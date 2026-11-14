@@ -33,6 +33,7 @@ import {
   computeRelation,
   type GuinjiV2RelationResult,
 } from "../guinji-v2/relation";
+import { presentGuinjiResult } from "../guinji-v2/score-presentation";
 
 export const GUNGHAP_FACT_ENGINE_VERSION = "gunghap-fact-1.0.0";
 export const GUNGHAP_FACT_RULE_VERSION = "gunghap-fact-rules-1.0.0";
@@ -243,7 +244,10 @@ export async function computeGunghapFact(
   const b = S.normalize(guestInput);
 
   // S1~S6 + 관계유형 + resultId — 귀인지도 V2 엔진 그대로 재사용(재구현 금지 원칙).
-  const base = await computeRelation(ownerInput, guestInput);
+  // [점수 표시 보정 — 대표 승인 2026-11-14] 귀인지도와 동일하게, 궁합지도가
+  // 재사용하는 base.chemistryScore/grade/gradeCode도 60~98 표시 구간으로
+  // 재매핑한다(ruleTrace.S6_점수.score에는 원본 raw가 그대로 보존됨).
+  const base = presentGuinjiResult(await computeRelation(ownerInput, guestInput));
 
   const tgMatrix = computeTenGodMatrix(a, b);
   const branchMatrix = computeBranchPairMatrix(a, b);

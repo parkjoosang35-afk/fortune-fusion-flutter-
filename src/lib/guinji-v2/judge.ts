@@ -27,6 +27,7 @@ import type { GuinjiSajuInput } from "../guinji-relation-judger";
 import { guinjiSajuInputToV2 } from "./adapter";
 import { computeRelation, type GuinjiV2RelationType } from "./relation";
 import { buildOhaengEvidence, type GuinjiOhaengEvidence } from "./narrative";
+import { presentGuinjiResult } from "./score-presentation";
 
 export interface GuinjiV2JudgeResult {
   relationType: GuinjiV2RelationType;
@@ -50,7 +51,13 @@ export async function judgeGuinjiRelationV2(
 ): Promise<GuinjiV2JudgeResult> {
   const minePerson = guinjiSajuInputToV2(mine, names?.mine);
   const otherPerson = guinjiSajuInputToV2(other, names?.other);
-  const result = await computeRelation(minePerson, otherPerson);
+  const rawResult = await computeRelation(minePerson, otherPerson);
+  // [점수 표시 보정 — 대표 승인 2026-11-14] 엔진 원본(raw)은 건드리지 않고
+  // (ruleTrace.S6_점수.score에 그대로 보존됨), 사용자 노출용
+  // chemistryScore/grade/gradeCode만 60~98 표시 구간으로 재매핑한다.
+  // `relationType`은 raw 점수 기준 판정(`decideType()`)을 그대로 따른다 —
+  // 표시 보정이 관계유형 판정 결과까지 바꾸지 않는다(사실 왜곡 방지).
+  const result = presentGuinjiResult(rawResult);
   const ohaengEvidence = buildOhaengEvidence(result);
 
   return {

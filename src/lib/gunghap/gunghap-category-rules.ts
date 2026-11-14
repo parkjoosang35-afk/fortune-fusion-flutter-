@@ -35,10 +35,25 @@
 //   친구      | 비겁(동류의식, 최우선) · S5 합(의리) · 충 감점 완화(친구는 충돌에 관대)
 //   가족      | 인성+관성(위계·돌봄) · S2/지지 합(안정) · 충형 감점 가중(가족은 갈등에 민감)
 //
-// [재사용] GRADES 컷오프는 `guinji-v2/relation.ts`에서 이미 검증된 표를
-// 그대로 import해 재사용한다(등급 경계값을 이 파일에서 새로 정의하지 않음).
-
-import { GRADES, type RuleTrace } from "../guinji-v2/relation";
+// [점수 표시 보정 — 대표 승인 2026-11-14] 8개 분야는 서로 다른 가중치
+// 공식(위 표 참고)을 쓰기 때문에, 분야마다 "이론적으로 나올 수 있는 점수
+// 범위" 자체가 다르다(예: '친구'는 아무리 좋아도 raw 70점을 넘기 어렵고,
+// '속궁합'은 raw 90점대까지 나온다). 귀인지도처럼 단일 선형 변환(0~100→
+// 60~98)을 그대로 적용하면 일부 분야는 영원히 "최상" 등급을 받을 수 없는
+// 구조적 불공정이 생긴다. 그래서 등급 컷오프를 "분야별 실측 분포"에 맞춰
+// 개별적으로 정한다(`CATEGORY_GRADE_CUTOFFS`) — 공식(SCORERS)과
+// `categoryScore` 자체는 전혀 바꾸지 않고(원본 FACT 기반 계산 그대로,
+// 화면에도 비노출 유지), "그 점수를 어느 등급으로 분류할지" 경계값만
+// 분야별로 다시 그었다.
+//
+// [산출 방법] 무작위 사주 4만 쌍 몬테카를로 시뮬레이션
+// (`scripts/dev-sim-score-distribution3.ts`)으로 분야별 categoryScore
+// 실측 분포를 뽑고, p20/p45/p70/p92 백분위수를 컷오프로 채택했다 — 결과
+// 검증(`scripts/dev-sim-score-distribution5.ts`, N=20000)에서 8개 분야
+// 모두 최상 8~12% · 상 20~29% · 중상 23~31% · 중 13~30% · 중하 15~19%로
+// 고르게 분산됨을 확인했다(기존 공용 GRADES 컷오프 사용 시 분야별로
+// "최상이 0%대" 또는 "중하가 30%대"로 치우치던 문제 해소).
+import type { RuleTrace } from "../guinji-v2/relation";
 import type { GunghapFactResult, BranchKindCounts } from "./gunghap-relation-fact";
 
 export const GUNGHAP_CATEGORY_RULES_VERSION = "gunghap-category-rules-1.0.0";
@@ -115,8 +130,26 @@ function clamp0to100(n: number): number {
   return Math.max(0, Math.min(100, n));
 }
 
-function gradeOf(score: number): { grade: string; gradeCode: string } {
-  const entry = GRADES.find((g) => score >= g[0]) ?? GRADES[GRADES.length - 1];
+/**
+ * [대표 확정값 — 2026-11-14] 분야별 등급 컷오프(categoryScore raw 기준,
+ * 0~100). 몬테카를로 실측 백분위수(p20/p45/p70/p92) 채택 — 위 주석 참고.
+ * `categoryScore`는 화면에 노출되지 않으므로, 귀인지도와 달리 60~98
+ * 선형 변환은 적용하지 않고 "등급 경계"만 분야별로 재조정한다.
+ */
+const CATEGORY_GRADE_CUTOFFS: Record<GunghapCategoryId, ReadonlyArray<[number, string, string]>> = {
+  love: [[81, "최상", "S"], [67.5, "상", "A"], [56.5, "중상", "B"], [45, "중", "C"], [0, "중하", "D"]],
+  marriage: [[78, "최상", "S"], [62.5, "상", "A"], [51, "중상", "B"], [43.5, "중", "C"], [0, "중하", "D"]],
+  intimacy: [[92, "최상", "S"], [77, "상", "A"], [69, "중상", "B"], [53, "중", "C"], [0, "중하", "D"]],
+  persona: [[61.5, "최상", "S"], [55.5, "상", "A"], [46, "중상", "B"], [37, "중", "C"], [0, "중하", "D"]],
+  wealth: [[67, "최상", "S"], [58, "상", "A"], [52, "중상", "B"], [49, "중", "C"], [0, "중하", "D"]],
+  business: [[71, "최상", "S"], [61, "상", "A"], [54, "중상", "B"], [47, "중", "C"], [0, "중하", "D"]],
+  friend: [[76, "최상", "S"], [68, "상", "A"], [61, "중상", "B"], [56, "중", "C"], [0, "중하", "D"]],
+  family: [[74, "최상", "S"], [63, "상", "A"], [56, "중상", "B"], [47, "중", "C"], [0, "중하", "D"]],
+};
+
+function gradeOf(score: number, categoryId: GunghapCategoryId): { grade: string; gradeCode: string } {
+  const cutoffs = CATEGORY_GRADE_CUTOFFS[categoryId];
+  const entry = cutoffs.find((g) => score >= g[0]) ?? cutoffs[cutoffs.length - 1];
   return { grade: entry[1], gradeCode: entry[2] };
 }
 
@@ -222,7 +255,7 @@ const SCORERS: Record<GunghapCategoryId, (ev: CategoryEvidence) => number> = {
 export function gradeCategory(fact: GunghapFactResult, categoryId: GunghapCategoryId): CategoryGradeResult {
   const evidence = buildEvidence(fact);
   const score = SCORERS[categoryId](evidence);
-  const { grade, gradeCode } = gradeOf(score);
+  const { grade, gradeCode } = gradeOf(score, categoryId);
   return { categoryId, categoryScore: score, grade, gradeCode, evidence };
 }
 
