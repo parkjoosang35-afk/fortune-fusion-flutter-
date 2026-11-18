@@ -282,6 +282,176 @@ export function applyUnlockAckOrThrow(params: { key: string; dayN: number; praye
   return { unlockedJson: serializeUnlockedAcked(acked), grantWelcome };
 }
 
+// ---------------- [S3 신규] 수호자에게 맡기기(代願, Entrust) ----------------
+// app3/entrust.jsx Entrust3 · flow.js API.pay(kind:'entrust')/cancelEntrust()/ackEntrust() 1:1 포팅.
+// "날" 단위는 WishRoom의 dayN(= computeUnlockView().dayN, 방 생성일부터 경과일)과 동일 체계를
+// 쓴다 — entrust.startDay/endDay도 전부 이 dayN 좌표계의 정수다.
+export const ENTRUST_DAYS = [1, 3, 7] as const;
+export type EntrustDays = (typeof ENTRUST_DAYS)[number];
+
+/** 하루 50 · 사흘 120 · 이레 250(복주머니) — wishroom_data.json POUCH.dispatch 표를 그대로 사용. */
+export function entrustPriceFor(days: number): number {
+  const table = WR.POUCH.dispatch as Record<string, number>;
+  return table[String(days)] ?? 0;
+}
+
+export interface EntrustRow {
+  id: number;
+  guardian: string;
+  days: number;
+  price: number;
+  startDay: number;
+  endDay: number;
+  status: string; // active | cancelled | done | acked
+  cancelDay: number | null;
+  refund: number | null;
+}
+
+export interface EntrustView {
+  entrustNow: EntrustRow | null; // 오늘 진행중(startDay <= dayN < endDay, status='active')
+  entrustNext: EntrustRow | null; // 예약됨(startDay > dayN, status='active')
+  entrustDone: EntrustRow | null; // 기간 끝났지만 아직 ack 안 함(dayN >= endDay, status='active')
+}
+
+/** app3/flow.js view()의 entrustNow/entrustNext/entrustDone 산출 로직 1:1. */
+export function computeEntrustView(entrusts: EntrustRow[], dayN: number): EntrustView {
+  const active = entrusts.filter((e) => e.status === "active");
+  const entrustNow = active.find((e) => e.startDay <= dayN && dayN < e.endDay) ?? null;
+  const entrustNext = active.find((e) => e.startDay > dayN) ?? null;
+  const entrustDone = active.find((e) => dayN >= e.endDay) ?? null;
+  return { entrustNow, entrustNext, entrustDone };
+}
+
+/**
+ * POST .../entrust 검증 — flow.js API.pay(kind:'entrust') 순서 그대로:
+ * ALREADY_PRAYED_TODAY(오늘 이미 직접 기도했는데 오늘부터 맡기려는 경우만 막음 — 내일부터는 허용) →
+ * ACTIVE_EXISTS(이미 진행중/예약된 맡기기가 있음) → OVER_LIMIT(지원 범위 밖 days) →
+ * CONSECUTIVE(끝난 다음 날부터만 다시 맡길 수 있음 — 가장 최근 entrust의 endDay 이후만 허용) →
+ * GUARDIAN_BUSY(그 수호자가 지금 다른 방에 파견 중이면 못 맡김).
+ */
+export function validateEntrustOrThrow(params: {
+  days: number;
+  startsToday: boolean; // true=오늘부터, false=내일부터
+  dayN: number;
+  devotedToday: boolean; // 오늘 이미 직접 기도했는지(devotionsToday 플래그)
+  existing: EntrustView;
+  lastEntrustEndDay: number | null; // 가장 최근(가장 늦게 끝난) entrust의 endDay, 없으면 null
+  guardianAway: boolean; // 그 수호자가 지금 dispatch로 다른 방에 나가 있는지
+}): { price: number; startDay: number; endDay: number } {
+  if (!(ENTRUST_DAYS as readonly number[]).includes(params.days)) {
+    throw new WishRoomError(400, "OVER_LIMIT", "하루 · 사흘 · 이레 중에서 골라주세요");
+  }
+  const startDay = params.startsToday ? params.dayN : params.dayN + 1;
+  if (params.startsToday && params.devotedToday) {
+    throw new WishRoomError(409, "ALREADY_PRAYED_TODAY", "오늘은 이미 직접 기도했어요 · 내일부터 맡길 수 있어요");
+  }
+  if (params.existing.entrustNow || params.existing.entrustNext) {
+    throw new WishRoomError(409, "ACTIVE_EXISTS", "이미 맡겨 둔 기간이 있어요");
+  }
+  if (params.lastEntrustEndDay != null && startDay <= params.lastEntrustEndDay) {
+    throw new WishRoomError(409, "CONSECUTIVE", "맡기기가 끝난 다음 날부터 다시 맡길 수 있어요");
+  }
+  if (params.guardianAway) {
+    throw new WishRoomError(409, "GUARDIAN_BUSY", "수호자가 다른 방에 가 있어요");
+  }
+  const price = entrustPriceFor(params.days);
+  return { price, startDay, endDay: startDay + params.days };
+}
+
+/** 그만두기 환급 — refund = floor(price * left / days), left = endDay - max(dayN+1, startDay). */
+export function computeEntrustCancelRefund(entrust: { price: number; days: number; startDay: number; endDay: number }, dayN: number): { cancelDay: number; refund: number } {
+  const cancelDay = Math.max(dayN + 1, entrust.startDay);
+  const left = Math.max(0, entrust.endDay - cancelDay);
+  const refund = Math.floor((entrust.price * left) / entrust.days);
+  return { cancelDay, refund };
+}
+
+// ---------------- [S3 신규] 찾아온 수호자 / 수호자 보내기(Dispatch) ----------------
+// app3/visit.jsx Visit3 · entrust.jsx Received3 · flow.js API.visit()/visitsIn()/sendBack()/
+// thanks()/ackDispatch()/recallDispatch() 1:1 포팅. 무료 · 하루 1곳 · 같은 방 주 1번.
+export interface DispatchAwayRow {
+  id: number;
+  guardian: string;
+  roomId: number;
+  days: number;
+  status: string; // asked | praying | done | recalled
+  createdAtMs: number; // [S3] 방마다 dayN 좌표계가 달라 day 정수 대신 실제 경과시간(ms)으로 만료를 판정한다.
+}
+
+/**
+ * 내 수호자 중 지금 다른 방에 파견 나가 있는(끝나지 않은) 것 — entrust GUARDIAN_BUSY 판정에도
+ * 재사용. [S3] dispatch.endDay는 보내는 사람 기준 dayN 좌표계가 없어 의미가 없으므로,
+ * "생성 후 days일(ms)이 지나지 않았고 status가 아직 praying/asked"인지로 판정한다
+ * (days=1 고정이라 사실상 "보낸 지 24시간 이내").
+ */
+export function isGuardianAway(dispatches: DispatchAwayRow[], guardian: string, nowMs: number): boolean {
+  return dispatches.some((d) => d.guardian === guardian && (d.status === "praying" || d.status === "asked") && nowMs < d.createdAtMs + d.days * DAY_MS);
+}
+
+/**
+ * POST .../visit (수호자 보내기) 검증 — flow.js API.visit() 순서 그대로:
+ * VISIT_OFF(받는 방이 visitPolicy='off'이고 답례도 아님) → THEME(테마 제한 방인데 테마 다름,
+ * 답례 제외) → DAY_CAP(내가 오늘 이미 한 곳 보냄) → ROOM_WEEK(이 방엔 이번 주 이미 다녀옴) →
+ * GUARDIAN_BUSY(그 수호자가 내 방을 지키고 있거나 이미 다른 곳에 가 있음).
+ * ask = targetPolicy==='ask' && !isReply(동의 대기로 보낼지), 호출부가 status 결정에 사용.
+ */
+export function validateDispatchOrThrow(params: {
+  targetPolicy: string; // 받는 방의 visitPolicy
+  targetSameThemeOnly: boolean; // 받는 방이 "같은 분위기만" 제한을 걸었는지(현재 데이터엔 없으나 확장 대비)
+  targetTheme: string;
+  myTheme: string;
+  isReply: boolean; // "받은 마음"에 대한 답례로 보내는 경우 정책/테마 제한을 건너뜀
+  sentToAnyRoomToday: boolean; // 오늘 이미 어딘가에 한 곳 보냈는지(DAY_CAP)
+  sentToThisRoomWithinWeek: boolean; // 이 방엔 최근 7일 내 이미 보낸 적 있는지(ROOM_WEEK)
+  guardianGuardsMyRoom: boolean; // 보내려는 그 수호자가 지금 내 entrustNow를 지키고 있는지
+  guardianAlreadyAway: boolean; // 그 수호자가 이미 다른 파견 중인지
+}): { ask: boolean } {
+  if (params.targetPolicy === "off" && !params.isReply) {
+    throw new WishRoomError(403, "VISIT_OFF", "이 소원방은 조용히 빌고 싶어 해요");
+  }
+  if (params.targetSameThemeOnly && params.targetTheme !== params.myTheme && !params.isReply) {
+    throw new WishRoomError(403, "THEME", "같은 방 분위기의 수호자만 받는 방이에요");
+  }
+  if (params.sentToAnyRoomToday) {
+    throw new WishRoomError(409, "DAY_CAP", "수호자 방문은 하루 한 곳이에요 · 내일 또 보낼 수 있어요");
+  }
+  if (params.sentToThisRoomWithinWeek) {
+    throw new WishRoomError(409, "ROOM_WEEK", "이 방엔 이번 주에 이미 다녀왔어요");
+  }
+  if (params.guardianGuardsMyRoom) {
+    throw new WishRoomError(409, "GUARDIAN_BUSY", "그 수호자는 내 방을 지키고 있어요");
+  }
+  if (params.guardianAlreadyAway) {
+    throw new WishRoomError(409, "GUARDIAN_BUSY", "그 수호자는 다른 곳에서 기도 중이에요");
+  }
+  const ask = params.targetPolicy === "ask" && !params.isReply;
+  return { ask };
+}
+
+/**
+ * 받는 쪽이 돌려보냄(recall) — 환급 = floor(price * 남은일수 / days), 현재 price=0이라 항상 0.
+ * [S3] dispatch는 day 정수 좌표계가 없으므로 createdAt+days(ms) 기준 실제 경과시간으로 계산한다.
+ */
+export function computeDispatchRecallRefund(dispatch: { price: number; days: number; createdAtMs: number }, nowMs: number): { refund: number } {
+  if (dispatch.price <= 0 || dispatch.days <= 0) return { refund: 0 };
+  const endMs = dispatch.createdAtMs + dispatch.days * DAY_MS;
+  const leftDays = Math.max(0, Math.ceil((endMs - nowMs) / DAY_MS));
+  const refund = Math.floor((dispatch.price * leftDays) / dispatch.days);
+  return { refund };
+}
+
+/**
+ * 받은 마음(visitsIn) 적립 — flow.js RULES.pouch.dispatchRecv(3) per 건, 평생 상한
+ * dispatchRecvMax(15)까지만. 호출부(POST .../thanks 또는 ack 시점)가 lifetimeEarned를
+ * 조회해 이 함수로 "이번에 줄 금액"을 구한 뒤 earnLuckPouch로 실제 지급한다.
+ */
+export function dispatchRecvRewardAmount(lifetimeEarned: number): number {
+  const per = WR.POUCH.dispatchRecv ?? 0;
+  const cap = WR.POUCH.dispatchRecvMax ?? 0;
+  if (lifetimeEarned >= cap) return 0;
+  return Math.min(per, cap - lifetimeEarned);
+}
+
 // ---------------- 장착 아이템 기운 합산 [SERVER] ----------------
 export interface EffectsResult {
   devo: number;
@@ -507,6 +677,7 @@ export interface WishRoomRow {
   paper: string;
   visibility: string;
   region: string;
+  visitPolicy: string; // [S3 신규] off/ask/open
   status: string;
   points: number;
   level: number;
@@ -543,6 +714,10 @@ export interface RoomViewOptions {
   supportedToday: boolean;
   supportRewardClaims: Array<{ at: number; itemCode: string | null }>;
   nowMs?: number;
+  // [S3 신규] 이 방(내 방일 때만 의미 있음)의 진행중/예약중 맡기기 — 없으면 전부 null로 전달.
+  entrusts?: EntrustRow[];
+  // [S3 신규] 대표 수호자가 지금 다른 방에 파견 나가 있는지(entrust 시작 전 GUARDIAN_BUSY 안내용)
+  guardianAway?: DispatchAwayRow | null;
 }
 
 export function roomView(r: WishRoomRow, opts: RoomViewOptions) {
@@ -578,6 +753,9 @@ export function roomView(r: WishRoomRow, opts: RoomViewOptions) {
   });
   // [v5 S1] 다음 날 KST 자정(ms epoch) — devotionsRemaining=0(오늘 이미 기도)일 때만 의미 있음.
   const nextMidnightKstMs = Date.parse(`${today}T00:00:00+09:00`) + DAY_MS;
+  // [S3 신규] 내 방일 때만 entrust 상태를 계산해 room.entrustNow/entrustNext/entrustDone으로
+  // 내려준다(남의 방 조회 시엔 opts.entrusts를 넘기지 않으므로 전부 null).
+  const entrustView = computeEntrustView(opts.entrusts ?? [], unlockView.dayN);
 
   const outfitNow = outfitNowOf({
     charCode: r.charCode,
@@ -600,6 +778,7 @@ export function roomView(r: WishRoomRow, opts: RoomViewOptions) {
     char: r.charCode,
     status: r.status,
     visibility: r.visibility,
+    visitPolicy: r.visitPolicy, // [S3 신규]
     theme: r.theme,
     outfit: r.outfit,
     outfitNow,
@@ -636,6 +815,11 @@ export function roomView(r: WishRoomRow, opts: RoomViewOptions) {
     unlocked: unlockView.unlocked,
     pendingUnlock: unlockView.pendingUnlock,
     lastUnlockAckDay: unlockView.lastUnlockAckDay,
+    // [S3 신규] 수호자에게 맡기기 상태 — 내 방이 아니면 opts.entrusts를 넘기지 않아 전부 null.
+    entrustNow: entrustView.entrustNow,
+    entrustNext: entrustView.entrustNext,
+    entrustDone: entrustView.entrustDone,
+    guardianAway: opts.guardianAway ?? null,
     completedAt: r.completedAt ? r.completedAt.getTime() : null,
     cancelUntil: r.completedAt ? r.completedAt.getTime() + 7 * DAY_MS : null,
     createdAt: r.createdAt.getTime(),
@@ -756,10 +940,14 @@ export async function getSupportRewardClaims(tx: Tx, roomId: number) {
 
 /** roomView까지 완전히 채워서 반환하는 헬퍼(여러 라우트에서 공용으로 사용). */
 export async function buildRoomView(tx: Tx, roomRow: WishRoomRow, currentUserId: number | null, nowMs: number = Date.now()) {
-  const [ownedOutfits, supportedToday, claims] = await Promise.all([
+  const isMine = roomRow.userId === currentUserId;
+  const [ownedOutfits, supportedToday, claims, entrusts, guardianAway] = await Promise.all([
     getOwnedOutfits(tx, roomRow.userId),
     getSupportedToday(tx, roomRow.id, currentUserId, nowMs),
     getSupportRewardClaims(tx, roomRow.id),
+    // [S3 신규] 남의 방 조회 시엔 조회하지 않음(entrust는 "내 방"만의 개념).
+    isMine ? getActiveEntrusts(tx, roomRow.id) : Promise.resolve([]),
+    isMine ? getGuardianAwayDispatch(tx, roomRow.userId, roomRow.charCode, nowMs) : Promise.resolve(null),
   ]);
   return roomView(roomRow, {
     currentUserId,
@@ -767,7 +955,72 @@ export async function buildRoomView(tx: Tx, roomRow: WishRoomRow, currentUserId:
     supportedToday,
     supportRewardClaims: claims,
     nowMs,
+    entrusts,
+    guardianAway,
   });
+}
+
+// ---------------- [S3 신규] Entrust/Dispatch DB 조회 헬퍼 ----------------
+/** 진행중/예약중/기간만료 미확인(status='active') entrust를 모두 가져온다 — computeEntrustView가 분류. */
+export async function getActiveEntrusts(tx: Tx, roomId: number): Promise<EntrustRow[]> {
+  const rows = await tx.wishRoomEntrust.findMany({
+    where: { roomId, status: "active" },
+    orderBy: { startDay: "desc" },
+  });
+  return rows.map((e) => ({
+    id: e.id,
+    guardian: e.guardian,
+    days: e.days,
+    price: e.price,
+    startDay: e.startDay,
+    endDay: e.endDay,
+    status: e.status,
+    cancelDay: e.cancelDay,
+    refund: e.refund,
+  }));
+}
+
+/** 가장 최근(가장 늦게 끝난) entrust의 endDay — CONSECUTIVE(연달아 맡기기 금지) 판정용.
+ * cancelled도 포함(중도 해지한 기간도 "그 날까지는 이미 썼다"는 의미이므로 연속 금지 대상). */
+export async function getLastEntrustEndDay(tx: Tx, roomId: number): Promise<number | null> {
+  const row = await tx.wishRoomEntrust.findFirst({
+    where: { roomId },
+    orderBy: { endDay: "desc" },
+    select: { endDay: true, cancelDay: true, status: true },
+  });
+  if (!row) return null;
+  return row.status === "cancelled" && row.cancelDay != null ? row.cancelDay : row.endDay;
+}
+
+/** 이 사용자의 대표 수호자가 지금 다른 방에 파견(praying/asked) 나가 있는지. */
+export async function getGuardianAwayDispatch(tx: Tx, userId: number, guardian: string, nowMs: number): Promise<DispatchAwayRow | null> {
+  const rows = await tx.wishRoomDispatch.findMany({
+    where: { senderUserId: userId, guardian, status: { in: ["praying", "asked"] } },
+    orderBy: { createdAt: "desc" },
+  });
+  const away: DispatchAwayRow[] = rows.map((r) => ({ id: r.id, guardian: r.guardian, roomId: r.roomId, days: r.days, status: r.status, createdAtMs: r.createdAt.getTime() }));
+  const found = away.find((d) => isGuardianAway([d], guardian, nowMs));
+  return found ?? null;
+}
+
+/** 오늘(KST) 이미 어딘가에 수호자를 보냈는지 — DAY_CAP 판정용. */
+export async function hasSentDispatchToday(tx: Tx, senderUserId: number, nowMs: number): Promise<boolean> {
+  const today = kstDate(nowMs);
+  const todayStartMs = Date.parse(`${today}T00:00:00+09:00`);
+  const row = await tx.wishRoomDispatch.findFirst({
+    where: { senderUserId, createdAt: { gte: new Date(todayStartMs) } },
+    select: { id: true },
+  });
+  return !!row;
+}
+
+/** 최근 7일 내 이 방에 이미 다녀왔는지 — ROOM_WEEK 판정용. */
+export async function hasSentDispatchToRoomWithinWeek(tx: Tx, senderUserId: number, roomId: number, nowMs: number): Promise<boolean> {
+  const row = await tx.wishRoomDispatch.findFirst({
+    where: { senderUserId, roomId, createdAt: { gte: new Date(nowMs - 7 * DAY_MS) } },
+    select: { id: true },
+  });
+  return !!row;
 }
 
 // ---------------- 보유 판정(아이템/캐릭터) ----------------

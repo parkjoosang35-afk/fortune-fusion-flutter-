@@ -63,6 +63,26 @@ export function parseWishRoomReviewId(publicId: string): number | null {
   return Number(match[1]);
 }
 
+/** [S3 신규] WishRoomEntrust.id 포맷 — `wre_{dbId}`. */
+export function toWishRoomEntrustPublicId(dbId: number): string {
+  return `wre_${dbId}`;
+}
+export function parseWishRoomEntrustId(publicId: string): number | null {
+  const match = /^wre_(\d+)$/.exec(publicId);
+  if (!match) return null;
+  return Number(match[1]);
+}
+
+/** [S3 신규] WishRoomDispatch.id 포맷 — `wrd_{dbId}` (찾아온 수호자/수호자 보내기 공용). */
+export function toWishRoomDispatchPublicId(dbId: number): string {
+  return `wrd_${dbId}`;
+}
+export function parseWishRoomDispatchId(publicId: string): number | null {
+  const match = /^wrd_(\d+)$/.exec(publicId);
+  if (!match) return null;
+  return Number(match[1]);
+}
+
 /** Flutter NotiType enum 8종(SUPPORT/POUCH/COMMENT/STATUS/GROWTH/COMPLETE/UNSEAL/REVIEW). */
 export type WrNotiType =
   | "SUPPORT"
