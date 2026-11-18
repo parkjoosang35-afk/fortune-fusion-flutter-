@@ -92,7 +92,19 @@ export interface WrSlotDef {
 interface WishRoomDataShape {
   LEVELS: WrLevel[];
   DECAY: WrDecayTier[];
-  DEVOTION_RULE: { dailyLimit: number; cooldownSec: number; bonusAt: number; bonusPouch: number };
+  // [v5 S1] ⚠️ dailyLimit/cooldownSec 필드명은 그대로 유지하되 의미가 바뀌었다(CHECKLIST.md v5
+  // S1 지시 — 앱 수정 최소화 목적). dailyLimit: 10회→1회. cooldownSec: "쿨타임(초)" 개념
+  // 자체가 폐기되어 항상 0(필드만 유지). holdMs/holdMinMs/streakAt/streakBonus는 v5 신규
+  // (3초 hold 검증 + 7일 연속 보너스, 구 bonusAt=10회/bonusPouch 폐기).
+  DEVOTION_RULE: { dailyLimit: number; cooldownSec: number; holdMs: number; holdMinMs: number; streakAt: number; streakBonus: number };
+  // [v5 S2 신규] 매핑표 00-C UNLOCK SPEC — dayN(방 생성일부터 경과일) 기준 기능별 열림 문턱.
+  UNLOCK: { guardian: number; decor: number; together: number; wardrobe: number; theme: number; wallpaper: number; shop: number };
+  // [v5 신규] 소원 목표일 시트(21/49/100/없음)
+  GOALS: number[];
+  // [v5 신규] 복주머니 적립 세부 수치(매핑표 03장 pouch)
+  POUCH: { pray: number; cheer: number; cheerMax: number; streak7: number; ad: number; adMax: number; welcome: number; won: number; dispatch: Record<string, number>; dispatchRecv: number; dispatchRecvMax: number };
+  // [v5 신규] 각종 상한값(매핑표 03장 limits)
+  LIMITS: { textMin: number; textMax: number; holdMinMs: number; adCooldownSec: number; cheerPerRoom: number; reportHide: number; txnKeep: number; msgMax: number; msgPerDay: number; msgPerMin: number; giftOptions: number[]; giftPerDay: number; giftNewDays: number; giftNewPerDay: number };
   CHARACTERS: WrCharacterDef[];
   SLOTS: WrSlotDef[];
   ITEMS: WrItemDef[];
@@ -143,30 +155,131 @@ export function daysBetween(from: Date, to: Date): number {
 }
 
 // ---------------- 레벨 · 포인트 ----------------
-export function levelOf(pts: number): number {
+// [v5 S1 변경] ⚠️ "정성은 돈으로 못 삼"(매핑표 00-A 원칙 ⑤) — 레벨은 이제 순수하게
+// "기도한 날 수"(= devotionCount, app3/flow.js의 n)로만 정해진다. WR.LEVELS[].pts는
+// 더 이상 "성장 포인트 문턱"이 아니라 "기도한 날 수 문턱"(1·3·5·7·10·14·21·30·40·50)이다
+// — 데이터 교체는 wishroom_data.json에서 끝났고, 여기 함수 두 개는 의미만 바뀌었을 뿐
+// 시그니처는 그대로라 호출부(devotions/route.ts 등)를 바꿀 필요가 없다.
+export function levelOf(prayedDays: number): number {
   let l = 1;
   for (const L of WR.LEVELS) {
-    if (pts >= L.pts) l = L.lv;
+    if (prayedDays >= L.pts) l = L.lv;
   }
   return l;
+}
+
+/** app3/flow.js stageIdx(n) 1:1 — 기도한 날 수(n) 기준 stage 인덱스(0-based, -1=기도 전). */
+export function stageIdxOf(prayedDays: number): number {
+  if (prayedDays <= 0) return -1;
+  let idx = 0;
+  WR.LEVELS.forEach((L, i) => {
+    if (prayedDays >= L.pts) idx = i;
+  });
+  return idx;
 }
 
 export function levelDef(lv: number): WrLevel {
   return WR.LEVELS[Math.max(0, Math.min(WR.LEVELS.length - 1, lv - 1))];
 }
 
-/** 성장 포인트 = 정성 + 응원×0.5 + 받은 복주머니×10 + bonusPts(아이템 기운 누적) [SERVER] */
+/**
+ * [v5 S1 변경] ⚠️ 레벨 산정 기준 = 기도한 날 수(devotionCount)만 반영한다(구: 정성 +
+ * 응원×0.5 + 받은 복주머니×10 + bonusPts 합산 — "정성을 돈으로 살 수 있던" 구조를
+ * 매핑표 00-A 원칙 ⑤에 따라 폐기). supportCount/pouchReceived/bonusPts 파라미터는
+ * 호출부(devotions/supports route) 수정을 최소화하기 위해 시그니처만 유지하고
+ * 계산에는 더 이상 사용하지 않는다 — 통계 표시용 컬럼은 여전히 별도로 누적된다.
+ */
 export function calcPoints(params: { devotionCount: number; supportCount: number; pouchReceived: number; bonusPts: number }): number {
-  return params.devotionCount + params.supportCount * 0.5 + params.pouchReceived * 10 + (params.bonusPts || 0);
+  return params.devotionCount;
 }
 
 // ---------------- 감쇠 ----------------
+// [v5 S1] 함수 로직은 그대로, WR.DECAY 데이터만 .8/.62/.48(최저 .48, 31일 티어 삭제)로 교체됨
+// (wishroom_data.json 참고) — 이 함수는 수정할 필요가 없었다.
 export function decayOf(days: number): WrDecayTier {
   let s = WR.DECAY[0];
   for (const d of WR.DECAY) {
     if (days >= d.minDays) s = d;
   }
   return s;
+}
+
+// ---------------- [v5 S2] 날짜별 열림(UNLOCK) — 매핑표 00-C UNLOCK SPEC 1:1 ----------------
+// app3/flow.js의 open(k)/pending 로직을 그대로 포팅. "열림"은 저장하지 않고 매 요청 시
+// dayN/prayedN으로부터 계산한다(순수 함수) — "ack(승인)했는지"만 WishRoom.unlockedJson에
+// 영속 기록한다. pending 카드는 하루 1장만 보여주기 위해 lastUnlockAckDay로 오늘 이미
+// 하나를 봤는지 판정한다.
+export const UNLOCK_ORDER = ["guardian", "decor", "together", "wardrobe", "theme", "shop"] as const;
+export type UnlockKey = (typeof UNLOCK_ORDER)[number] | "wallpaper";
+
+export function parseUnlockedAcked(json: string | null): string[] {
+  if (!json) return [];
+  try {
+    const arr = JSON.parse(json);
+    return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+export function serializeUnlockedAcked(acked: string[]): string {
+  return JSON.stringify(acked);
+}
+
+/** open(k) = 소원 있음(= 방 존재 자체로 항상 true) AND 기도 1번 이상 AND dayN >= UNLOCK[k] */
+export function isUnlocked(key: UnlockKey, dayN: number, prayedN: number): boolean {
+  if (prayedN <= 0) return false;
+  return dayN >= WR.UNLOCK[key];
+}
+
+export interface UnlockView {
+  dayN: number;
+  prayedN: number;
+  stage: number; // app3/flow.js stageIdx(n) — 0-based, -1 = 기도 전
+  unlocked: UnlockKey[]; // 현재 시점에 열려 있는 전체 키(ack 여부 무관)
+  pendingUnlock: UnlockKey | null; // 열렸지만 아직 ack 안 한 것 중 순서상 첫 번째, 하루 1장만
+  lastUnlockAckDay: string | null;
+}
+
+export function computeUnlockView(params: { createdAtMs: number; devotionCount: number; unlockedJson: string | null; lastUnlockAckDay: string | null; nowMs: number }): UnlockView {
+  const dayN = Math.max(1, Math.floor((params.nowMs - params.createdAtMs) / DAY_MS) + 1);
+  const prayedN = params.devotionCount; // v5: devotionCount = "기도한 날 수"(prayedN)
+  const stage = stageIdxOf(prayedN);
+  const unlocked = UNLOCK_ORDER.filter((k) => isUnlocked(k, dayN, prayedN));
+  const acked = parseUnlockedAcked(params.unlockedJson);
+  const today = kstDate(params.nowMs);
+  // [매핑표 00-C] "하루 1장만" — 오늘 이미 하나를 ack했으면 다음 카드는 보류.
+  const alreadyAckedToday = params.lastUnlockAckDay === today;
+  const pendingUnlock = prayedN > 0 && !alreadyAckedToday ? unlocked.find((k) => !acked.includes(k)) ?? null : null;
+  return { dayN, prayedN, stage, unlocked, pendingUnlock: pendingUnlock ?? null, lastUnlockAckDay: params.lastUnlockAckDay };
+}
+
+/**
+ * [v5 S2 신규] POST .../unlock-ack {key} — app3/flow.js `ack(k)` 1:1 포팅.
+ * "ack(승인)"이란 "열림 카드를 봤다"는 사용자 확인 — 열림 자체(isUnlocked)는 이미
+ * dayN/prayedN만으로 항상 계산되는 순수 함수이고, 여기서는 그 카드를 "이미 봤다"는
+ * 사실만 WishRoom.unlockedJson에 영속 기록한다.
+ *
+ * - key가 아직 열리지 않았으면(dayN < UNLOCK[key] 또는 기도 전) 409 LOCKED를 던진다
+ *   (매핑표 00-C "잠긴 기능 호출 시 LOCKED 에러").
+ * - 이미 ack된 key를 다시 ack해도 에러 없이 멱등하게 통과한다(app3/flow.js ack()도
+ *   `if (!S.acked.includes(k))`로 조용히 무시 — 네트워크 재시도 등으로 중복 호출돼도
+ *   안전해야 함).
+ * - key === 'decor'를 "처음" ack할 때만 평생 1회 🧧 WELCOME 보너스 지급 대상임을
+ *   grantWelcome=true로 알려준다(실제 지급은 호출부가 earnLuckPouch로 수행 —
+ *   이 함수는 트랜잭션에 접근하지 않는 순수 함수로 유지).
+ */
+export function applyUnlockAckOrThrow(params: { key: string; dayN: number; prayedN: number; unlockedJson: string | null }): { unlockedJson: string; grantWelcome: boolean } {
+  if (!(UNLOCK_ORDER as readonly string[]).includes(params.key)) {
+    throw new WishRoomError(400, "INVALID_KEY", "올바르지 않은 열림 항목이에요");
+  }
+  const key = params.key as UnlockKey;
+  if (!isUnlocked(key, params.dayN, params.prayedN)) {
+    throw new WishRoomError(409, "LOCKED", "아직 열리지 않았어요");
+  }
+  const acked = parseUnlockedAcked(params.unlockedJson);
+  const grantWelcome = key === "decor" && !acked.includes(key);
+  if (!acked.includes(key)) acked.push(key);
+  return { unlockedJson: serializeUnlockedAcked(acked), grantWelcome };
 }
 
 // ---------------- 장착 아이템 기운 합산 [SERVER] ----------------
@@ -405,6 +518,10 @@ export interface WishRoomRow {
   devotionsResetDate: string | null;
   lastDevotionAt: Date | null;
   lastActiveAt: Date;
+  // [v5 S1/S2 신규 — Prisma WishRoom 컬럼]
+  prayerStreak: number;
+  unlockedJson: string | null;
+  lastUnlockAckDay: string | null;
   equipJson: string;
   layoutJson: string;
   completedAt: Date | null;
@@ -440,8 +557,27 @@ export function roomView(r: WishRoomRow, opts: RoomViewOptions) {
   const fx = effectsOf(equip, r.wishColor);
   const today = kstDate(now);
   const devoToday = r.devotionsResetDate === today ? r.devotionsToday : 0;
-  const dailyLimit = WR.DEVOTION_RULE.dailyLimit + fx.daily;
-  const cooldownSec = WR.DEVOTION_RULE.cooldownSec - fx.cool;
+  // [v5 S1] ⚠️ 필드명 유지 + 의미 변경(CHECKLIST.md v5 지시, 앱 수정 최소화 목적):
+  //   dailyLimit  : 과거 "하루 10회+아이템daily보정" → 이제 거의 항상 1(fx.daily 보정은
+  //                 레거시 아이템 효과 호환을 위해 더해지지만 실질적으로 하루 1회 의미).
+  //   cooldownSec : 과거 "30초 쿨타임-아이템cool보정" → WR.DEVOTION_RULE.cooldownSec이
+  //                 이제 0으로 고정되어 있어 사실상 폐기(fx.cool 보정만 남아 음수가 될 수
+  //                 있으므로 0 미만을 방지).
+  //   devotionsRemaining : 0 또는 1 (오늘 기도했으면 0, 안 했으면 1).
+  //   cooldownUntil(아래) : "다음 날 KST 자정" — 더 이상 "30초 뒤"가 아니다.
+  const dailyLimit = Math.max(1, WR.DEVOTION_RULE.dailyLimit + fx.daily);
+  const cooldownSec = Math.max(0, WR.DEVOTION_RULE.cooldownSec - fx.cool);
+  // [v5 S2 신규] 날짜별 열림 계산 — app3/flow.js view()의 dayN/prayedN/stage/unlocked/
+  // pendingUnlock 포팅(computeUnlockView, 위 정의). 저장 없이 매 요청 시 파생한다.
+  const unlockView = computeUnlockView({
+    createdAtMs: r.createdAt.getTime(),
+    devotionCount: r.devotionCount,
+    unlockedJson: r.unlockedJson,
+    lastUnlockAckDay: r.lastUnlockAckDay,
+    nowMs: now,
+  });
+  // [v5 S1] 다음 날 KST 자정(ms epoch) — devotionsRemaining=0(오늘 이미 기도)일 때만 의미 있음.
+  const nextMidnightKstMs = Date.parse(`${today}T00:00:00+09:00`) + DAY_MS;
 
   const outfitNow = outfitNowOf({
     charCode: r.charCode,
@@ -490,7 +626,16 @@ export function roomView(r: WishRoomRow, opts: RoomViewOptions) {
     dailyLimit,
     cooldownSec,
     daysLit: Math.max(1, Math.floor((now - r.createdAt.getTime()) / DAY_MS) + 1),
-    cooldownUntil: r.lastDevotionAt ? r.lastDevotionAt.getTime() + cooldownSec * 1000 : 0,
+    // [v5 S1] ⚠️ 의미 변경: devoToday>=dailyLimit(=오늘 이미 기도함)일 때만 "다음 날 KST
+    // 자정"을 돌려준다. 아직 기도 전이면 0(= 잠금 없음, 구 로직과 동일하게 "기도 가능" 표시).
+    cooldownUntil: devoToday >= dailyLimit ? nextMidnightKstMs : 0,
+    // [v5 S2 신규] 날짜별 열림 — 매핑표 00-C 필드명 그대로.
+    dayN: unlockView.dayN,
+    prayedN: unlockView.prayedN,
+    stage: unlockView.stage,
+    unlocked: unlockView.unlocked,
+    pendingUnlock: unlockView.pendingUnlock,
+    lastUnlockAckDay: unlockView.lastUnlockAckDay,
     completedAt: r.completedAt ? r.completedAt.getTime() : null,
     cancelUntil: r.completedAt ? r.completedAt.getTime() + 7 * DAY_MS : null,
     createdAt: r.createdAt.getTime(),

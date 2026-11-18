@@ -1,6 +1,13 @@
-// 수동 획득처(광고 시청/출석/미션) 복주머니 적립 — Flutter WrRepository.earn() 대응. [SERVER] 일일 한도.
-// [원본] app/api.js 보조 · POST /me/earn { source }. EARN[].auto=true 항목(자동 지급)은
-// 이 라우트로 직접 호출할 수 없다(400 AUTO) — 서버 내부 트리거로만 지급되어야 함.
+// 수동 획득처(광고 시청) 복주머니 적립 — Flutter WrRepository.earn() 대응. [SERVER] 일일 한도.
+// [v5 S1 변경] ⚠️ CHECKLIST.md v5 S1 "적립값: 기도 +5 · 7일 연속 +20 · 함께 빌기 +1×5 ·
+// 광고 +2×5 · 시작 선물 50(출석·devo10·미션 폐기)" — 구 EARN 소스(attend/devo10/
+// m_visit/m_cheer/m_msg)는 전부 폐기되고 pray/streak7/cheer/ad/welcome/dispatchRecv로
+// 교체되었다(wishroom_data.json). 이 중 'ad'만 사용자가 직접 호출하는 수동 획득처로
+// 남는다 — pray/streak7/welcome은 devotions route가, cheer는 S4(함께 빌기) 전용
+// 엔드포인트가, dispatchRecv는 대리기도 수신 로직이 각자 내부에서 직접 지급한다
+// (모두 auto:true로 표시되어 이 라우트에서 직접 호출 시 400 AUTO로 거부됨).
+// 구버전에 있던 m_visit/m_cheer/m_msg 실제 행동 검증 로직은 해당 미션 자체가
+// 폐기되어 함께 제거했다.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { kstDate, WishRoomError, WR } from "@/lib/wishroom-engine";
@@ -29,39 +36,6 @@ export async function POST(request: NextRequest) {
         const today = kstDate();
         const count = await tx.wishRoomEarnLog.count({ where: { userId: auth.userId, source: src.id, dateKey: today } });
         if (count >= src.limit) throw new WishRoomError(429, "EARN_LIMIT", "오늘은 모두 받았어요");
-
-        // [버그수정 — 전수감사] m_visit/m_cheer/m_msg는 그동안 실제 행동(방문/응원/댓글)을
-        // 전혀 검증하지 않고 클릭만으로 즉시 지급되고 있었다. devo10이 auto=true로 보호되는
-        // 것과 동일한 수준의 보호를 걸기 위해, 각 미션의 실제 기록 테이블을 오늘(KST) 기준
-        // 으로 조회해 조건을 충족했는지 확인한다. 미충족 시 MISSION_INCOMPLETE로 거부.
-        if (src.id === "m_visit") {
-          const visited = await tx.wishRoomVisit.findMany({
-            where: { userId: auth.userId, dateKey: today },
-            select: { roomId: true },
-            distinct: ["roomId"],
-          });
-          if (visited.length < 3) {
-            throw new WishRoomError(400, "MISSION_INCOMPLETE", `다른 소원방을 ${3 - visited.length}곳 더 둘러봐야 해요`);
-          }
-        } else if (src.id === "m_cheer") {
-          const supported = await tx.wishRoomSupport.findMany({
-            where: { userId: auth.userId, dateKey: today },
-            select: { roomId: true },
-            distinct: ["roomId"],
-          });
-          if (supported.length < 3) {
-            throw new WishRoomError(400, "MISSION_INCOMPLETE", `응원을 ${3 - supported.length}번 더 보내야 해요`);
-          }
-        } else if (src.id === "m_msg") {
-          const dayStart = new Date(Date.parse(today + "T00:00:00+09:00"));
-          const dayEnd = new Date(dayStart.getTime() + 86400000);
-          const commented = await tx.wishRoomComment.count({
-            where: { userId: auth.userId, createdAt: { gte: dayStart, lt: dayEnd }, deletedAt: null },
-          });
-          if (commented < 1) {
-            throw new WishRoomError(400, "MISSION_INCOMPLETE", "응원 메시지를 먼저 남겨주세요");
-          }
-        }
 
         await earnLuckPouch(tx, {
         userId: auth.userId,

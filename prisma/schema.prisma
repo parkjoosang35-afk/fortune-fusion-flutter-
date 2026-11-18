@@ -259,6 +259,8 @@ model User {
   wishRoomBlocksMade            WishRoomBlock[]               @relation("WishRoomBlocker")
   wishRoomBlocksReceived        WishRoomBlock[]               @relation("WishRoomBlocked")
   wishRoomActionLogs            WishRoomActionLog[]
+  wishRoomEntrusts              WishRoomEntrust[]
+  wishRoomDispatchesSent        WishRoomDispatch[]            @relation("WishRoomDispatchSender")
   // [정통사주 리뉴얼 v1.0] 신규 topic 기반 UX 전용 — 기존 jeontong_eighty(69종)/
   // saju_v3 베타와는 완전히 분리된 신규 영역(saju_renewal). 계산은 여전히
   // saju_engine(Python, 무상태)이 하고, 이 두 테이블만 admin_web DB에 둔다.
@@ -4309,14 +4311,19 @@ model WishRoom {
   userId Int @map("user_id") // 소원방 주인
 
   // [SCR-02 소원 작성]
-  charCode   String  @default("F00") @map("char_code") // WrCharacter.id (예: "F00")
-  text       String // 소원 본문
-  theme      String  @default("free") // free/god/buddha/shaman (THEMES.id)
-  outfit     String? // 사용자가 고른 의상 테마. null=테마를 그대로 따라감
-  wishColor  String  @default("hope") @map("wish_color") // WISH_COLORS.id
-  paper      String  @default("hanji") // PAPERS.id
-  visibility String  @default("PUBLIC") // PUBLIC/LINK/PRIVATE
-  region     String  @default("") // 표시용 지역(선택)
+  charCode    String  @default("F00") @map("char_code") // WrCharacter.id (예: "F00")
+  text        String // 소원 본문
+  theme       String  @default("free") // free/god/buddha/shaman (THEMES.id)
+  outfit      String? // 사용자가 고른 의상 테마. null=테마를 그대로 따라감
+  wishColor   String  @default("hope") @map("wish_color") // WISH_COLORS.id
+  paper       String  @default("hanji") // PAPERS.id
+  visibility  String  @default("PUBLIC") // PUBLIC/LINK/PRIVATE
+  region      String  @default("") // 표시용 지역(선택)
+  // [S3 신규 — app3/shop.jsx Share3 "다른 분의 수호자 방문"] 내 방에 찾아오는
+  // 수호자(dispatch/visit)를 받을지 정하는 정책. off=받지 않기(버튼 자체가 안 보임)
+  // ask=찾아오면 동의를 구함(status='asked')  open=바로 받음(status='praying').
+  // 기존 visibility(공유 링크 공개범위)와는 별개 축이라 신규 필드로 추가한다.
+  visitPolicy String  @default("ask") @map("visit_policy")
 
   // [상태 머신 §6] DRAFT→ACTIVE→GROWING→COMPLETED→(SEALED)→ARCHIVED
   status String @default("ACTIVE")
@@ -4324,23 +4331,40 @@ model WishRoom {
   // [신고 §15, app/api.js r.reports 포팅] 신고 누적 수. 3회 이상이면 GET /wish-rooms/explore에서 제외.
   reportCount Int @default(0) @map("report_count")
 
-  // [성장치 §6] 정성 + 응원×0.5 + 받은 복주머니×10 + 아이템 기운 보너스(서버 계산 합산)
+  // [성장치 §6 → v5 S1 변경] ⚠️ 2026-11 v5 "정성→기도" 전환: 레벨/포인트는 이제
+  // devotionCount(= 기도한 날 수) 하나로만 정해진다 — "정성은 돈으로 못 삼"(매핑표
+  // 00-A 원칙 ⑤). supportCount/pouchReceived/bonusPts는 더 이상 레벨 계산에
+  // 쓰이지 않는다(calcPoints() 참고, wishroom-engine.ts). 컬럼 자체는 과거 데이터
+  // 호환과 응원/복주머니 통계 표시용으로 남겨둔다.
   points        Float @default(0)
   level         Int   @default(1)
-  devotionCount Int   @default(0) @map("devotion_count")
-  supportCount  Int   @default(0) @map("support_count")
-  pouchReceived Int   @default(0) @map("pouch_received")
+  devotionCount Int   @default(0) @map("devotion_count") // v5: "기도한 날 수"(prayedN) — 하루 1회만 증가 가능
+  supportCount  Int   @default(0) @map("support_count") // v5: 레벨 계산 제외, 통계 표시용만 유지
+  pouchReceived Int   @default(0) @map("pouch_received") // v5: 레벨 계산 제외, 통계 표시용만 유지
   commentCount  Int   @default(0) @map("comment_count")
-  // [SERVER] 정성 들일 때마다 장착 아이템 기운(devo effect)이 누적되는 보너스 포인트
-  // (app/api.js의 r.bonusPts 포팅). calcPoints()에 합산됨 — 별도 테이블 불필요.
+  // [SERVER, v5 레벨계산 제외] 정성 들일 때마다 장착 아이템 기운(devo effect)이 누적되던
+  // 보너스 포인트(app/api.js의 r.bonusPts 포팅). v5에서는 calcPoints()가 더 이상 이 값을
+  // 합산하지 않는다(레벨=기도일수 원칙) — 컬럼은 과거 데이터 호환을 위해 유지.
   bonusPts      Float @default(0) @map("bonus_pts")
 
-  // [정성 제한 §6] 하루 10회(KST 자정 리셋)·쿨타임 30초. 아이템 기운(effects.daily/cool)으로 보정.
+  // [기도 제한 §6 → v5 S1 변경] ⚠️ 하루 10회→하루 1회로 의미 변경(필드명은 Flutter
+  // 수정 최소화를 위해 그대로 유지, CHECKLIST.md v5 S1 지시). devotionsToday는
+  // 이제 "오늘 기도했는지(0/1)" 플래그로만 쓰인다(기존 다회 카운트 의미 폐기).
+  // 3초 hold(holdMs>=2900) 검증은 devotions/route.ts에서 수행.
   devotionsToday     Int       @default(0) @map("devotions_today")
   devotionsResetDate String?   @map("devotions_reset_date") // KST 'YYYY-MM-DD' — 날짜 바뀌면 devotionsToday를 0으로 리셋
-  lastDevotionAt     DateTime? @map("last_devotion_at") // 쿨타임 계산 기준
+  lastDevotionAt     DateTime? @map("last_devotion_at") // v5: 쿨타임(초단위) 계산에는 더 이상 쓰이지 않고, ALREADY_TODAY/스트릭 판정의 "최근 기도 시각" 기록용
   // [감쇠 §6] absentDays = today - lastActiveAt(KST, 날짜 단위). "다시 밝히기" 시 lastActiveAt=now로 갱신.
   lastActiveAt       DateTime  @default(now()) @map("last_active_at")
+  // [v5 S1 신규] 연속 기도 일수(어제도 기도했으면 +1, 끊기면 1로 리셋) — 7일 연속
+  // 보너스(+20 복주머니, EARN 'streak7') 판정용. app3/flow.js guardedDays() 포팅.
+  prayerStreak       Int       @default(0) @map("prayer_streak")
+  // [v5 S2 신규 — 날짜별 열림] 매핑표 00-C UNLOCK SPEC. ack(승인) 완료한 열림 키
+  // 배열을 JSON 문자열로 저장(예: '["guardian","decor"]'). S1에서 roomView()가
+  // 미리 계산해 내려주고, ack API(S2에서 추가)가 여기 기록을 갱신한다.
+  unlockedJson       String?   @map("unlocked_json")
+  // [v5 S2 신규] 열림 카드를 하루 1장만 보여주기 위한 마지막 ack 날짜(KST 'YYYY-MM-DD').
+  lastUnlockAckDay   String?   @map("last_unlock_ack_day")
 
   // [꾸미기 §6] 슬롯 7종(CANDLE1·FLOWER1·DECORATION5·BACKGROUND1·SPECIAL1·SEAL3·THEME5)
   // Equip{candle,flower,background,special,decoration[],seal[],theme[]} JSON 문자열(SQLite 네이티브 JSONB 없음, 기존 전례 동일)
@@ -4388,11 +4412,115 @@ model WishRoom {
   gifts               WishRoomGift[]
   reviews             WishRoomReview[]
   supportRewardClaims WishRoomSupportRewardClaim[]
+  entrusts            WishRoomEntrust[]
+  dispatchesReceived  WishRoomDispatch[]           @relation("WishRoomDispatchTargetRoom")
+  prayerLogs          WishRoomPrayerLog[]
 
   @@index([userId, status])
   @@index([visibility, status, createdAt])
   @@index([status, sealUntil])
   @@map("wish_rooms")
+}
+
+// ── [S3 신규] 수호자에게 맡기기(代願) ── app3/entrust.jsx · flow.js API.pay(kind:'entrust') 포팅.
+// 내가 못 오는 날 수호자가 대신 빈다 — 맡긴 기간은 연속·촛불(prayerStreak/lastActiveAt)만
+// 유지되고, 방 성장(devotionCount)·오늘의 복(복주머니 적립)은 내가 "직접" 빈 날만 쌓인다.
+// 하루 50 · 사흘 120 · 이레 250(복주머니) — 오늘/내일부터만 시작, 끝난 다음 날부터만 다시
+// 맡길 수 있음(연달아 불가). 그만두면 다음 날부터 남은 날만큼 환급
+// (refund = floor(price * left / days)).
+model WishRoomEntrust {
+  id       Int    @id @default(autoincrement())
+  roomId   Int    @map("room_id")
+  userId   Int    @map("user_id") // 방 주인(맡긴 사람) — roomId로도 알 수 있지만 조회 편의상 중복 저장
+  guardian String // WrCharacter.id (그 시점의 대표 수호자, 예: "F00")
+  days     Int // 1 | 3 | 7
+  price    Int // 그 시점에 결제한 복주머니 금액(가격표가 바뀌어도 과거 기록은 불변)
+  // [날짜 단위] 소원방 "기도일수" 기준 day 인덱스(실제 달력일이 아님, v5 dayN과 동일 체계).
+  // startDay 당일 0시부터 적용 — 오늘(dayN) 또는 내일(dayN+1)부터만 시작 가능.
+  startDay Int    @map("start_day")
+  endDay   Int    @map("end_day") // exclusive(= startDay + days)
+
+  // active(진행중) → done(기간만료, 일지 확인 전) → acked(일지 확인 완료) | cancelled(중도 해지)
+  status    String    @default("active")
+  cancelDay Int?      @map("cancel_day") // 중도 해지 시 "다음날"(환급 계산 기준일)
+  refund    Int? // 중도 해지 시 환급된 복주머니(없으면 null)
+  ackedAt   DateTime? @map("acked_at") // "마음에 담기"(기도 일지 확인) 완료 시각
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  room WishRoom @relation(fields: [roomId], references: [id])
+  user User     @relation(fields: [userId], references: [id])
+
+  // 진행중인 맡기기는 방마다 최대 1건(겹침 방지) — 조회 성능을 위한 인덱스(유니크는 애플리케이션에서 상태로 판단)
+  @@index([roomId, status])
+  @@index([userId, status])
+  @@map("wish_room_entrusts")
+}
+
+// ── [S3 신규] 찾아온 수호자 / 수호자 보내기(대신 기도) ── app3/visit.jsx Visit3 ·
+// entrust.jsx Received3 · flow.js API.visit()/visitsIn()/sendBack()/thanks()/
+// ackDispatch()/recallDispatch() 포팅. 내 수호자를 다른 유저의 소원방에 보내 대신
+// 기도하게 한다(무료) — 받는 방의 visitPolicy에 따라 바로 praying 또는 동의 대기
+// (asked). 하루 1곳 · 같은 방 주 1번 · 보낸 수호자는 그 기간 동안 내 entrust에
+// 쓸 수 없다(GUARDIAN_BUSY).
+model WishRoomDispatch {
+  id Int @id @default(autoincrement())
+
+  // 보낸 사람(내 수호자를 보낸 쪽) — 방이 없을 수도 있어 room이 아닌 user로 직접 연결
+  senderUserId Int     @map("sender_user_id")
+  guardian     String // 보낸 수호자(WrCharacter.id)
+  outfit       String? // 받는 방 테마 기본 옷으로 자동 적용(표시용 스냅샷)
+
+  // 받는 방(대신 기도를 받는 소원방)
+  roomId Int @map("room_id")
+
+  days  Int @default(1) // 현재는 방문 1일 고정(향후 확장 대비 컬럼 유지)
+  price Int @default(0) // 방문은 무료(0) — 추후 유상 파견 확장 대비
+
+  startDay Int @map("start_day")
+  endDay   Int @map("end_day") // exclusive
+
+  // asked(동의 대기) → praying(기도중) → done(기간종료/일지확인 완료) | recalled(받는 쪽이 돌려보냄, 중도종료)
+  status  String  @default("praying")
+  anon    Boolean @default(false) // 익명으로 보냈는지
+  word    String? // 함께 남긴 한마디(RULES.words 중 선택 또는 자유 문구 — checkText() 검사 통과분)
+  isAuto  Boolean @default(false) @map("is_auto") // autoVisit()으로 자동 매칭된 경우
+  isReply Boolean @default(false) @map("is_reply") // 받은 마음에 대한 "답례로 보내기"였는지
+
+  refund     Int? // 받는 쪽이 돌려보냈을 때(recall) 환급된 금액(현재 price=0이라 항상 0/null)
+  thankedAt  DateTime? @map("thanked_at") // 받는 쪽이 "고마워요"를 누른 시각
+  sentBackAt DateTime? @map("sent_back_at") // 받는 쪽이 "돌려보내기"를 누른 시각(=다시 보냄 처리, 목록에서 제외)
+  ackedAt    DateTime? @map("acked_at") // 보낸 쪽이 결과를 확인(ack)한 시각
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  sender User     @relation("WishRoomDispatchSender", fields: [senderUserId], references: [id])
+  room   WishRoom @relation("WishRoomDispatchTargetRoom", fields: [roomId], references: [id])
+
+  @@index([senderUserId, startDay])
+  @@index([roomId, createdAt])
+  @@index([guardian, status])
+  @@map("wish_room_dispatches")
+}
+
+// ── [S3 신규] 기도 일지(날짜별 기록) ── entrust.jsx EntrustBack 기도 일지 달력을 위한
+// per-day 로그. 기존 WishRoom은 devotionCount(누적치)만 저장해 "어느 날 내가 직접
+// 빌었는지/수호자가 대신 빌었는지"를 구분할 수 없었다 — S3에서 신규로 추가.
+// 하루 1행만 생성(whoPrayed로 구분), devotions API에서 기록한다.
+model WishRoomPrayerLog {
+  id        Int      @id @default(autoincrement())
+  roomId    Int      @map("room_id")
+  dayIdx    Int      @map("day_idx") // WishRoom 기준 dayN(실제 날짜가 아닌 "며칠째" 인덱스, entrust.startDay/endDay와 동일 체계)
+  dateKey   String   @map("date_key") // KST 'YYYY-MM-DD' — 달력 표시용
+  // me=내가 직접 빎 · guardian=맡긴 수호자가 대신 빎(代願) · missed=아무도 안 빎(과거분, 집계 시점에만 기록)
+  whoPrayed String   @map("who_prayed")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  room WishRoom @relation(fields: [roomId], references: [id])
+
+  @@unique([roomId, dayIdx])
+  @@index([roomId, dateKey])
+  @@map("wish_room_prayer_logs")
 }
 
 // ── 방문(§7 미션 04 "다른 소원방 3곳 둘러보기") — GET /wish-rooms/{id}(남의 방 상세
