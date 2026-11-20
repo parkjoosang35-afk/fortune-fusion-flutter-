@@ -109,14 +109,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       //   ② 7일 연속이면 +pouch.streak7(=20, +fx.pouch 아이템 보정) 추가 지급.
       // earnLog(소스별 dateKey unique 아님 — 같은 날 중복 방지는 "하루 1회 기도"
       // 제한 자체가 보장하므로 devo10처럼 별도 already-check가 필요 없다.
+      // [v5 S2 — 대표 판정 "보상 숫자 확인"] 통합 카드가 그날 기도로 실제 적립된
+      // 복주머니 "합계"를 보여줘야 하므로, 기본 지급(pray=5)과 7일 보너스(streak7=20)를
+      // 더한 pouchEarned를 별도로 응답에 싣는다. bonus는 "스트릭 보너스만" 값으로
+      // 기존 호환을 위해 그대로 둔다(7일째가 아니면 0).
       let bonus = 0;
+      let pouchEarned = 0;
       if (pouchOn) {
         const prayReward = WR.POUCH.pray;
+        pouchEarned += prayReward;
         await earnLuckPouch(tx, { userId: auth.userId, amount: prayReward, sourceType: "wishroom_pray", sourceId: room.id, memo: "오늘의 기도" });
         await tx.wishRoomEarnLog.create({ data: { userId: auth.userId, source: "pray", amount: prayReward, dateKey: today } });
 
         if (newStreak >= WR.DEVOTION_RULE.streakAt) {
           bonus = WR.DEVOTION_RULE.streakBonus + fx.pouch;
+          pouchEarned += bonus;
           await earnLuckPouch(tx, {
             userId: auth.userId,
             amount: bonus,
@@ -147,6 +154,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         prevLevel,
         leveledUp,
         bonus,
+        // [v5 S2] 이번 기도로 실제 적립된 복주머니 합계(기본 pray=5 + 7일째면 streak7=20).
+        // pouchOn(꾸미기 아직 안 열림)이면 0. 카드 표시는 이 값을 써야 "+5" 또는 "+25"가
+        // 정확히 보인다(예전 bonus만 쓰면 평소엔 0, 7일째는 20만 보여 기본 지급이 누락됨).
+        pouchEarned,
         // [v5 S1] gain.bonus(아이템 기운 devo% 보너스)는 레벨 계산에서 빠졌지만, 연출(0.7s
         // 아이템 기운 pill)용으로는 여전히 fx.devo를 그대로 내려준다 — 화면 연출 그대로 유지.
         gain: { base: 1, bonus: Number((fx.devo / 100).toFixed(2)), fx: fx.src },
