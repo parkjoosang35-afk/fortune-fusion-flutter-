@@ -6,7 +6,7 @@
 // 적립이다 — 이 엔드포인트에서 1회만 지급한다(thankedAt이 비어있을 때만, 중복 방지).
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { dispatchRecvRewardAmount, WishRoomError } from "@/lib/wishroom-engine";
+import { dispatchRecvRewardAmount, kstDate, WishRoomError } from "@/lib/wishroom-engine";
 import { earnLuckPouch } from "@/lib/luck-pouch-engine";
 import { requireUser, unauthorizedResponse, wishroomOptionsResponse, CORS_HEADERS, toErrorResponse, parseWishRoomDispatchId, buildMeView } from "../../../../_shared";
 
@@ -33,7 +33,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         const lifetimeEarned = lifetimeAgg._sum.amount ?? 0;
         rewarded = dispatchRecvRewardAmount(lifetimeEarned);
         if (rewarded > 0) {
-          const today = new Date().toISOString().slice(0, 10);
+          // [v5 S2 — 대표 판정 "하루는 반드시 KST 자정 기준"] 순수 UTC 날짜
+          // (new Date().toISOString())를 쓰면 KST 00:00~08:59 사이에는 전날
+          // 날짜로 기록되는 타임존 버그가 있었다 — kstDate()로 통일한다.
+          const today = kstDate();
           await earnLuckPouch(tx, { userId: auth.userId, amount: rewarded, sourceType: "wishroom_dispatch_recv", sourceId: d.id, memo: "찾아온 수호자 · 고마워요" });
           await tx.wishRoomEarnLog.create({ data: { userId: auth.userId, source: "dispatchRecv", amount: rewarded, dateKey: today } });
         }
