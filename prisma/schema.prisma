@@ -4452,6 +4452,14 @@ model WishRoomEntrust {
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
 
+  // [S5 경제 — 동일 결제 중복 처리 방지] 클라이언트(pay_screen.dart)가 생성한 주문번호를
+  // 그대로 멱등키로 받는다(app3/flow.js API.once(reqId,fn) · pay.jsx `oid` 1:1 설계).
+  // 맡기기는 아이템/캐릭터/옷과 달리 "같은 걸 여러 번 사면 또 사지는 게 정상"이라
+  // @@unique([userId,...]) 제약으로 막을 수 없다 — 버튼 연타·네트워크 재전송으로 동일
+  // 요청이 두 번 와도 한 번만 처리되도록 이 컬럼으로 재전송을 식별한다(route.ts에서
+  // 먼저 findUnique로 재전송 여부 확인 → 재전송이면 최초 결과를 그대로 반환).
+  idempotencyKey String? @unique @map("idempotency_key")
+
   room WishRoom @relation(fields: [roomId], references: [id])
   user User     @relation(fields: [userId], references: [id])
 
@@ -4661,6 +4669,10 @@ model WishRoomCharacterOwned {
   charCode      String   @map("char_code")
   purchasePrice Int      @default(0) @map("purchase_price")
   createdAt     DateTime @default(now()) @map("created_at")
+  // [S5 경제 — 동일 결제 중복 처리 방지] @@unique([userId,charCode])가 이미 "같은 캐릭터
+  // 두 번 구매"는 막아주지만(두 번째 시도는 OWNED 409), 멱등키가 있으면 재전송을 더
+  // 친절하게(에러 대신 최초 성공 결과 재반환) 처리할 수 있다 — entrust와 동일 패턴 일관성.
+  idempotencyKey String? @unique @map("idempotency_key")
 
   user User @relation(fields: [userId], references: [id])
 
@@ -4675,6 +4687,8 @@ model WishRoomItemOwned {
   itemId        String   @map("item_id") // ITEMS[].id (예: "c_basic","d_bell")
   purchasePrice Int      @default(0) @map("purchase_price")
   createdAt     DateTime @default(now()) @map("created_at")
+  // [S5 경제 — 동일 결제 중복 처리 방지] 위 WishRoomCharacterOwned 주석과 동일 이유.
+  idempotencyKey String? @unique @map("idempotency_key")
 
   user User @relation(fields: [userId], references: [id])
 
@@ -4690,6 +4704,8 @@ model WishRoomOutfitOwned {
   theme         String // god/buddha/shaman
   purchasePrice Int      @default(0) @map("purchase_price")
   createdAt     DateTime @default(now()) @map("created_at")
+  // [S5 경제 — 동일 결제 중복 처리 방지] 위 WishRoomCharacterOwned 주석과 동일 이유.
+  idempotencyKey String? @unique @map("idempotency_key")
 
   user User @relation(fields: [userId], references: [id])
 
