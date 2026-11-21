@@ -244,11 +244,20 @@ export function computeUnlockView(params: { createdAtMs: number; devotionCount: 
   const dayN = Math.max(1, Math.floor((params.nowMs - params.createdAtMs) / DAY_MS) + 1);
   const prayedN = params.devotionCount; // v5: devotionCount = "기도한 날 수"(prayedN)
   const stage = stageIdxOf(prayedN);
-  const unlocked = UNLOCK_ORDER.filter((k) => isUnlocked(k, dayN, prayedN));
   const acked = parseUnlockedAcked(params.unlockedJson);
+  // [4-B 후속 — 대표님 판정 CHECKLIST.md "잠금은 사용자 단위, 새 소원에서도 유지"]
+  // 매핑표 00-C "새 소원을 시작해도 이미 열린 기능은 다시 잠그지 않습니다". params.unlockedJson은
+  // 이제 사용자 단위(WishRoomUserState.unlockedJson)로 전달되므로, "지금 방 날짜로 열린 것
+  // (isUnlocked) ∪ 이 사용자가 이전에 연 것(acked)"의 합집합을 최종 unlocked로 쓴다 —
+  // 00-A 핵심 우선 원칙에 따라 프로토타입(app3/flow.js open())의 "방 날짜만으로 계산"
+  // 방식은 따르지 않는다(그건 프로토타입의 누락이었음).
+  const unlocked = UNLOCK_ORDER.filter((k) => isUnlocked(k, dayN, prayedN) || acked.includes(k));
   const today = kstDate(params.nowMs);
   // [매핑표 00-C] "하루 1장만" — 오늘 이미 하나를 ack했으면 다음 카드는 보류.
   const alreadyAckedToday = params.lastUnlockAckDay === today;
+  // acked에 이미 들어있는 키는 unlocked에 포함돼 있어도 `!acked.includes(k)`에서 걸러지므로,
+  // 새 소원에서 "이미 연 기능"에 대한 열림 카드가 다시 뜨는 일은 없다(대표님 판정 "새
+  // 소원에서는 열림 카드를 다시 보여주지 않습니다" 충족).
   const pendingUnlock = prayedN > 0 && !alreadyAckedToday ? unlocked.find((k) => !acked.includes(k)) ?? null : null;
   return { dayN, prayedN, stage, unlocked, pendingUnlock: pendingUnlock ?? null, lastUnlockAckDay: params.lastUnlockAckDay };
 }
@@ -268,6 +277,21 @@ export function computeUnlockView(params: { createdAtMs: number; devotionCount: 
  *   grantWelcome=true로 알려준다(실제 지급은 호출부가 earnLuckPouch로 수행 —
  *   이 함수는 트랜잭션에 접근하지 않는 순수 함수로 유지).
  */
+/**
+ * [4-B 후속 — 대표님 판정 "잠금은 사용자 단위, 새 소원에서도 유지"] 이 사용자가 평생
+ * 동안 ack한 열림 키 목록(WishRoomUserState.unlockedJson/lastUnlockAckDay)을 가져온다.
+ * 과거엔 WishRoom(방 단위) 컬럼에서 읽었는데, 새 방을 만들 때마다 이 값이 초기화돼
+ * 이미 열렸던 기능이 다시 잠기는 버그가 있었다(매핑표 00-C 위반 — 프로토타입 app3/
+ * flow.js가 방 날짜로만 계산하던 걸 그대로 포팅한 결과였다). 사용자 행(WishRoomUserState)이
+ * 아직 없으면(가입만 하고 아직 소원방을 만든 적 없는 극히 드문 경로) 빈 상태로 취급한다
+ * — 실제 생성은 getOrCreateUserState(_shared.ts)가 다른 진입점(POST /wish-rooms,
+ * GET /wish-rooms/me 등)에서 이미 보장하므로 여기서 새로 만들 필요는 없다.
+ */
+export async function getUserUnlockState(tx: Tx, userId: number): Promise<{ unlockedJson: string | null; lastUnlockAckDay: string | null }> {
+  const state = await tx.wishRoomUserState.findUnique({ where: { userId }, select: { unlockedJson: true, lastUnlockAckDay: true } });
+  return { unlockedJson: state?.unlockedJson ?? null, lastUnlockAckDay: state?.lastUnlockAckDay ?? null };
+}
+
 export function applyUnlockAckOrThrow(params: { key: string; dayN: number; prayedN: number; unlockedJson: string | null }): { unlockedJson: string; grantWelcome: boolean } {
   if (!(UNLOCK_ORDER as readonly string[]).includes(params.key)) {
     throw new WishRoomError(400, "INVALID_KEY", "올바르지 않은 열림 항목이에요");
@@ -720,6 +744,12 @@ export interface RoomViewOptions {
   entrusts?: EntrustRow[];
   // [S3 신규] 대표 수호자가 지금 다른 방에 파견 나가 있는지(entrust 시작 전 GUARDIAN_BUSY 안내용)
   guardianAway?: DispatchAwayRow | null;
+  // [4-B 후속 — 대표님 판정 "잠금은 사용자 단위, 새 소원에서도 유지"] 방 소유자(r.userId)의
+  // 평생 ack 기록(WishRoomUserState.unlockedJson/lastUnlockAckDay) — buildRoomView()가
+  // getUserUnlockState()로 조회해 넘긴다. 전달하지 않으면(옵션) 기존 방 단위 필드로
+  // 폴백한다(= 레거시 호출부 호환, 단 신규 소원 재시작 버그는 재발함).
+  userUnlockedJson?: string | null;
+  userLastUnlockAckDay?: string | null;
 }
 
 export function roomView(r: WishRoomRow, opts: RoomViewOptions) {
@@ -746,11 +776,15 @@ export function roomView(r: WishRoomRow, opts: RoomViewOptions) {
   const cooldownSec = Math.max(0, WR.DEVOTION_RULE.cooldownSec - fx.cool);
   // [v5 S2 신규] 날짜별 열림 계산 — app3/flow.js view()의 dayN/prayedN/stage/unlocked/
   // pendingUnlock 포팅(computeUnlockView, 위 정의). 저장 없이 매 요청 시 파생한다.
+  // [4-B 후속 — 대표님 판정 "잠금은 사용자 단위, 새 소원에서도 유지"] ack 기록은 이제
+  // 사용자 단위(opts.userUnlockedJson/userLastUnlockAckDay)를 우선 사용한다 — buildRoomView()가
+  // getUserUnlockState()로 조회해 전달한다. 전달이 없는 레거시 호출부만 방 단위 r.unlockedJson으로
+  // 폴백한다(opts가 undefined인 ?? 체이닝).
   const unlockView = computeUnlockView({
     createdAtMs: r.createdAt.getTime(),
     devotionCount: r.devotionCount,
-    unlockedJson: r.unlockedJson,
-    lastUnlockAckDay: r.lastUnlockAckDay,
+    unlockedJson: opts.userUnlockedJson !== undefined ? opts.userUnlockedJson : r.unlockedJson,
+    lastUnlockAckDay: opts.userLastUnlockAckDay !== undefined ? opts.userLastUnlockAckDay : r.lastUnlockAckDay,
     nowMs: now,
   });
   // [v5 S1] 다음 날 KST 자정(ms epoch) — devotionsRemaining=0(오늘 이미 기도)일 때만 의미 있음.
@@ -944,13 +978,18 @@ export async function getSupportRewardClaims(tx: Tx, roomId: number) {
 /** roomView까지 완전히 채워서 반환하는 헬퍼(여러 라우트에서 공용으로 사용). */
 export async function buildRoomView(tx: Tx, roomRow: WishRoomRow, currentUserId: number | null, nowMs: number = Date.now()) {
   const isMine = roomRow.userId === currentUserId;
-  const [ownedOutfits, supportedToday, claims, entrusts, guardianAway] = await Promise.all([
+  const [ownedOutfits, supportedToday, claims, entrusts, guardianAway, userUnlock] = await Promise.all([
     getOwnedOutfits(tx, roomRow.userId),
     getSupportedToday(tx, roomRow.id, currentUserId, nowMs),
     getSupportRewardClaims(tx, roomRow.id),
     // [S3 신규] 남의 방 조회 시엔 조회하지 않음(entrust는 "내 방"만의 개념).
     isMine ? getActiveEntrusts(tx, roomRow.id) : Promise.resolve([]),
     isMine ? getGuardianAwayDispatch(tx, roomRow.userId, roomRow.charCode, nowMs) : Promise.resolve(null),
+    // [4-B 후속 — 대표님 판정 "잠금은 사용자 단위, 새 소원에서도 유지"] 열림 ack는 방
+    // 소유자(roomRow.userId) 기준 — "지금 보는 사람"(currentUserId)이 아니라 "이 방의
+    // 주인"의 평생 열림 기록을 합쳐야 한다(남의 방을 봐도 그 방 주인 기준 unlocked가
+    // 나오는 게 맞다 — 기존 roomView()의 isMine 여부와 무관하게 항상 조회).
+    getUserUnlockState(tx, roomRow.userId),
   ]);
   return roomView(roomRow, {
     currentUserId,
@@ -960,6 +999,8 @@ export async function buildRoomView(tx: Tx, roomRow: WishRoomRow, currentUserId:
     nowMs,
     entrusts,
     guardianAway,
+    userUnlockedJson: userUnlock.unlockedJson,
+    userLastUnlockAckDay: userUnlock.lastUnlockAckDay,
   });
 }
 

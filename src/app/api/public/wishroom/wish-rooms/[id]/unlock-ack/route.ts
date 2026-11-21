@@ -6,7 +6,7 @@
 // - key === 'decor'를 "처음" ack할 때만 평생 1회 🧧 WELCOME(복주머니) 보너스 지급.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { buildRoomView, computeUnlockView, applyUnlockAckOrThrow, kstDate, WishRoomError, WR } from "@/lib/wishroom-engine";
+import { buildRoomView, computeUnlockView, applyUnlockAckOrThrow, getUserUnlockState, kstDate, WishRoomError, WR } from "@/lib/wishroom-engine";
 import { earnLuckPouch } from "@/lib/luck-pouch-engine";
 import { requireUser, unauthorizedResponse, wishroomOptionsResponse, CORS_HEADERS, toErrorResponse, parseWishRoomDbId, buildMeView } from "../../../_shared";
 
@@ -41,26 +41,36 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const nowMs = Date.now();
       const today = kstDate(nowMs);
 
+      // [4-B 후속 — 대표님 판정 "잠금은 사용자 단위, 새 소원에서도 유지"] ack 기록은
+      // 이제 방(room) 단위가 아니라 사용자(WishRoomUserState) 단위로 읽고 쓴다 —
+      // 매핑표 00-C "새 소원을 시작해도 이미 열린 기능은 다시 잠그지 않습니다"에 따라
+      // 00-A 핵심 우선 원칙으로 수정(과거 WishRoom.unlockedJson/lastUnlockAckDay 컬럼은
+      // 더 이상 이 흐름에서 쓰지 않는다 — 레거시 값 그대로 방치, 조회 폴백용으로만 남음).
+      const userUnlock = await getUserUnlockState(tx, auth.userId);
+
       // [app3/flow.js ack() 1:1] 열림 여부는 ack 전/후로 바뀌지 않으므로(순수 함수) 현재
       // dayN/prayedN 그대로 판정 기준으로 쓴다.
       const v = computeUnlockView({
         createdAtMs: room.createdAt.getTime(),
         devotionCount: room.devotionCount,
-        unlockedJson: room.unlockedJson,
-        lastUnlockAckDay: room.lastUnlockAckDay,
+        unlockedJson: userUnlock.unlockedJson,
+        lastUnlockAckDay: userUnlock.lastUnlockAckDay,
         nowMs,
       });
       const { unlockedJson, grantWelcome } = applyUnlockAckOrThrow({
         key: key!,
         dayN: v.dayN,
         prayedN: v.prayedN,
-        unlockedJson: room.unlockedJson,
+        unlockedJson: userUnlock.unlockedJson,
       });
 
-      const updated = await tx.wishRoom.update({
-        where: { id: room.id },
-        data: { unlockedJson, lastUnlockAckDay: today },
-        include: { user: { select: { nickname: true } } },
+      // [평생 1회 보장] grantWelcome은 applyUnlockAckOrThrow가 "사용자 단위" acked 목록
+      // 기준으로 판정하므로, 새 소원에서 decor가 이미 acked돼 있으면 두 번째 지급은
+      // 일어나지 않는다(기존 "평생 1회" 의미가 방 단위에서 사용자 단위로 더 정확해짐).
+      await tx.wishRoomUserState.upsert({
+        where: { userId: auth.userId },
+        create: { userId: auth.userId, unlockedJson, lastUnlockAckDay: today },
+        update: { unlockedJson, lastUnlockAckDay: today },
       });
 
       // [매핑표 00-C] "꾸미기 열림 보상: ack('decor') 때 🧧50 지급 · 평생 1번"
@@ -69,7 +79,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         await tx.wishRoomEarnLog.create({ data: { userId: auth.userId, source: "welcome", amount: WR.POUCH.welcome, dateKey: today } });
       }
 
-      const roomView = await buildRoomView(tx, updated, auth.userId, nowMs);
+      // [4-B 후속] 열림 ack는 이제 사용자 단위에만 저장하므로 room 로우 자체는 바뀌지
+      // 않는다 — buildRoomView()가 내부에서 getUserUnlockState()로 방금 upsert한 최신
+      // 값을 다시 조회해 unlocked[]/pendingUnlock을 계산한다.
+      const roomView = await buildRoomView(tx, room, auth.userId, nowMs);
       const me = await buildMeView(tx, auth.userId, nowMs);
       return { room: roomView, me, grantWelcome };
     });

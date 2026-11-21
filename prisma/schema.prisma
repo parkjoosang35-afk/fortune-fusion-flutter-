@@ -4706,6 +4706,20 @@ model WishRoomUserState {
   firstRoomIntroDone Boolean @default(false) @map("first_room_intro_done") // §0-2 마이그레이션된 사용자도 최초 1회 풀 인트로
   lastEnterDate      String? @map("last_enter_date") // KST 'YYYY-MM-DD' — GET /wish-rooms/me의 introMode('short') 판정용(app/api.js db.me.lastEnterDate 포팅)
 
+  // [4-B 후속 — 열림(unlock) 상태 방 단위 → 사용자 단위 전환, 대표님 판정 CHECKLIST.md
+  // "잠금은 사용자 단위, 새 소원에서도 유지"] 매핑표 00-C UNLOCK SPEC "새 소원을 시작해도
+  // 이미 열린 기능은 다시 잠그지 않습니다". 과거엔 WishRoom.unlockedJson(방 단위)에만
+  // 저장해 새 방을 만들 때마다 열림 기록이 초기화되는 버그가 있었다(프로토타입 app3/
+  // flow.js의 누락을 그대로 포팅한 것 — 00-A 핵심 기준에 따라 수정). 이제 "이 사용자가
+  // 평생 동안 ack한 열림 키 목록"을 여기(사용자 단위)에 영구 보관한다 — 포맷은 기존
+  // WishRoom.unlockedJson과 동일(JSON 배열 문자열, 예: '["guardian","decor"]',
+  // parseUnlockedAcked/serializeUnlockedAcked 재사용). computeUnlockView()가 "현재 방
+  // 날짜로 열린 것 ∪ 이 목록"을 합쳐 최종 unlocked[]를 계산한다(wishroom-engine.ts).
+  unlockedJson       String? @map("unlocked_json")
+  // 열림 카드(pendingUnlock)를 하루 1장만 보여주기 위한 마지막 ack 날짜(KST
+  // 'YYYY-MM-DD') — 역시 사용자 단위로 전환(새 방으로 넘어가도 하루 1장 원칙 유지).
+  lastUnlockAckDay   String? @map("last_unlock_ack_day")
+
   // [배경화면 W2~W5, docs/WALLPAPER.md] 1인 1설정 — roomId가 null이면 "설정 안 함"(Flutter
   // WallpaperStatus.isSet getter와 동치: roomId != null). version/latestVersion 비교로
   // needsUpdate 판정(§8 트리거 — 소원 등록·레벨업·꾸미기·특수효과·테마·FULFILLED일 때만
