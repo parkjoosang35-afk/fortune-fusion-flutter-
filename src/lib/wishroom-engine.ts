@@ -700,6 +700,8 @@ export interface WishRoomRow {
   sealUntil: string | null;
   capsule: string | null;
   outcome: string | null;
+  // [4-B 신규] 소원 마무리(成/放) 한 줄 메모 — CHECKLIST.md 대표님 판정.
+  note: string | null;
   wishStatus: string | null;
   shareToken: string | null;
   snapshot: string | null;
@@ -844,6 +846,7 @@ export function roomView(r: WishRoomRow, opts: RoomViewOptions) {
     sealTotalDays,
     capsuleDue: !!(r.sealUntil && r.capsule === "LOCKED" && sealDaysLeft !== null && sealDaysLeft <= 0),
     outcome: r.outcome,
+    note: r.note, // [4-B 신규]
     wishStatus: r.wishStatus,
     shareToken: r.shareToken,
     snapshot: r.snapshot ? JSON.parse(r.snapshot) : null,

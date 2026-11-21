@@ -4379,7 +4379,11 @@ model WishRoom {
   // [타임캡슐 C1-C2] 작성 시 정한 봉인일(KST 'YYYY-MM-DD') → 그날 캡슐 오픈
   sealUntil      String? @map("seal_until")
   capsule        String? @default("LOCKED") // LOCKED/OPENED
-  outcome        String? // FULFILLED/ONGOING/REWISH (POST .../outcome)
+  outcome        String? // FULFILLED/ONGOING/REWISH/RELEASED(放, 4-B) (POST .../outcome)
+  // [4-B 신규 — CHECKLIST.md 대표님 판정] 소원 마무리(成/放) 때 남기는 한 줄 메모.
+  // 최대 길이(40자)는 app3 extras.js 원본(60자)과 다르게 대표님 지시대로 40자로
+  // 앱/서버 양쪽에서 강제한다(route.ts의 .slice(0,40) 참고).
+  note           String?
   wishStatus     String? @default("IN_PROGRESS") @map("wish_status") // IN_PROGRESS/ACHIEVED
   // [알림 1회 트리거 플래그, app/api.js r.unsealNotified / r.decayNotified 포팅]
   unsealNotified Boolean @default(false) @map("unseal_notified") // GET /wish-rooms/me에서 UNSEAL 알림 중복 발송 방지
