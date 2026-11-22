@@ -1061,6 +1061,20 @@ export async function getGuardianAwayDispatch(tx: Tx, userId: number, guardian: 
   return found ?? null;
 }
 
+/** [G5 신규 — 46개 안내 팝업 전수 대조 공백 발견] app3/entrust.jsx DispatchBack 1:1.
+ * 내가 보낸 수호자 중 기간이 끝났지만(praying이고 createdAt+days일 경과, 또는 이미
+ * done으로 바뀜) 아직 확인(ackedAt)하지 않은 것 — 홈 화면 "代願 · 기도 일지" 카드용.
+ * 가장 최근 1건만 반환(entrustDone과 동일하게 "하루 1장"). */
+export async function getDispatchDone(tx: Tx, userId: number, nowMs: number): Promise<DispatchAwayRow | null> {
+  const rows = await tx.wishRoomDispatch.findMany({
+    where: { senderUserId: userId, ackedAt: null, status: { in: ["praying", "done"] } },
+    orderBy: { createdAt: "desc" },
+  });
+  const finished = rows.find((r) => r.status === "done" || nowMs >= r.createdAt.getTime() + r.days * DAY_MS);
+  if (!finished) return null;
+  return { id: finished.id, guardian: finished.guardian, roomId: finished.roomId, days: finished.days, status: finished.status, createdAtMs: finished.createdAt.getTime() };
+}
+
 /** 오늘(KST) 이미 어딘가에 수호자를 보냈는지 — DAY_CAP 판정용. */
 export async function hasSentDispatchToday(tx: Tx, senderUserId: number, nowMs: number): Promise<boolean> {
   const today = kstDate(nowMs);
@@ -1133,6 +1147,10 @@ export interface MeViewOptions {
   giftToday: number;
   unreadCount: number;
   earnToday: Record<string, number>;
+  // [G5 신규] 내가 보낸 수호자 중 기간이 끝났지만 아직 확인(ack) 안 한 것 — null이면
+  // 보여줄 카드 없음. room이 아니라 me 레벨 개념이라(어느 방으로 보냈든 상관없이
+  // "내" 홈 화면에 뜨는 카드) entrustDone과 달리 roomView가 아닌 meView에 싣는다.
+  dispatchDone?: DispatchAwayRow | null;
   nowMs?: number;
 }
 
@@ -1153,6 +1171,7 @@ export function meView(m: MeRow, opts: MeViewOptions) {
     giftToday: opts.giftToday,
     wallpaper: m.wallpaper ?? null,
     unread: opts.unreadCount,
+    dispatchDone: opts.dispatchDone ?? null,
     today,
     now,
   };

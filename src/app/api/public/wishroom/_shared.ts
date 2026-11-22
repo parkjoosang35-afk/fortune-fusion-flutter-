@@ -20,6 +20,7 @@ import {
   getOwnedCharacterIds,
   getOwnedItemIds,
   getOwnedOutfits,
+  getDispatchDone,
   kstDate,
   meView,
   buildWallpaperStatusView,
@@ -220,7 +221,7 @@ export async function buildMeView(tx: Tx, userId: number, nowMs: number = Date.n
   const user = await tx.user.findUnique({ where: { id: userId }, select: { nickname: true, createdAt: true } });
   if (!user) throw new WishRoomError(404, "USER_NOT_FOUND", "사용자를 찾을 수 없어요");
 
-  const [wallet, state, ownedChars, ownedItems, ownedOutfits, unreadCount, today] = await Promise.all([
+  const [wallet, state, ownedChars, ownedItems, ownedOutfits, unreadCount, today, dispatchDone] = await Promise.all([
     tx.wallet.findFirst({ where: { userId, currencyType: "POINT", deletedAt: null } }),
     getOrCreateUserState(tx, userId),
     getOwnedCharacterIds(tx, userId),
@@ -228,6 +229,10 @@ export async function buildMeView(tx: Tx, userId: number, nowMs: number = Date.n
     getOwnedOutfits(tx, userId),
     tx.notification.count({ where: { userId, isRead: false, deletedAt: null } }),
     Promise.resolve(kstDate(nowMs)),
+    // [G5 신규 — 46개 안내 팝업 전수 대조 공백 발견] 내가 보낸 수호자 중 끝났지만
+    // 아직 확인 안 한 것 — buildMeView를 쓰는 모든 라우트(me, devote, dispatch 등)
+    // 응답에 자동으로 실린다(room.entrustDone과 동일한 "홈 화면 카드" 패턴).
+    getDispatchDone(tx, userId, nowMs),
   ]);
 
   const giftToday = await tx.wishRoomGift.aggregate({
@@ -259,6 +264,7 @@ export async function buildMeView(tx: Tx, userId: number, nowMs: number = Date.n
     giftToday: giftToday._sum.amount ?? 0,
     unreadCount,
     earnToday,
+    dispatchDone,
     nowMs,
   });
 }

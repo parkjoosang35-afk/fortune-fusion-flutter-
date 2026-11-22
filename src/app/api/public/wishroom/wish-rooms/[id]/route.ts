@@ -60,11 +60,18 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ success: false, error: "로그인이 필요합니다.", code: "UNAUTHORIZED" }, { status: 401, headers: CORS_HEADERS });
   }
 
-  let body: { visibility?: "PUBLIC" | "LINK" | "PRIVATE"; text?: string; force?: boolean };
+  let body: { visibility?: "PUBLIC" | "LINK" | "PRIVATE"; visitPolicy?: "off" | "ask" | "open"; text?: string; force?: boolean };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ success: false, error: "요청 본문이 올바르지 않습니다.", code: "BAD_REQUEST" }, { status: 400, headers: CORS_HEADERS });
+  }
+  // [F5 신규 — 46개 안내 팝업 전수 대조 공백 발견] 매핑표 "함께 빌어달라고 하기"
+  // note("수호자 방문을 받을지도 여기서 정해요")가 가리키는 visitPolicy(off/ask/open)
+  // 편집 — 지금까지 이 필드는 서버가 읽기만 할 뿐 바꿀 방법이 없었다. 공개범위
+  // 전환과 같은 PATCH에 실어 보낸다(동일 엔드포인트, 선택 필드만 추가).
+  if (body.visitPolicy !== undefined && !["off", "ask", "open"].includes(body.visitPolicy)) {
+    return NextResponse.json({ success: false, error: "visitPolicy 값이 올바르지 않습니다.", code: "INVALID" }, { status: 400, headers: CORS_HEADERS });
   }
 
   try {
@@ -77,8 +84,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         throw new WishRoomError(403, "NOT_OWNER", "방 주인만 바꿀 수 있어요");
       }
 
-      const data: { visibility?: string; text?: string } = {};
+      const data: { visibility?: string; visitPolicy?: string; text?: string } = {};
       if (body.visibility) data.visibility = body.visibility;
+      if (body.visitPolicy) data.visitPolicy = body.visitPolicy;
       if (body.text != null) {
         if (room.status !== "DRAFT") {
           throw new WishRoomError(409, "LOCKED", "확정된 소원 문구는 바꿀 수 없어요");
