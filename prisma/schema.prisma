@@ -4372,6 +4372,24 @@ model WishRoom {
   // Map<itemId,{x,y,s}> — 390×844 캔버스 기준 사용자 배치 좌표
   layoutJson String @default("{}") @map("layout_json")
 
+  // [S6 신규 — CHECKLIST.md "소원 수정 제한", app3/extras.js WishEdit3 ·
+  // flow.js editWish()/rewish()/setGoal() 1:1 포팅] 소원·목표 고쳐 쓰기.
+  //   goalDays           : 기도 목표(21/49/100일). null=목표 없음(F1 GoalSheet3 1:1,
+  //                        0을 선택하면 null로 저장 — app3 원본도 g=0을 "정하지 않을래요"로
+  //                        취급하고 view().goal은 falsy 체크만 하므로 0과 null은 동치).
+  //   wishEditsToday/ResetDate : "문구 다듬기" 하루 3회 제한 — devotionsToday/
+  //                        devotionsResetDate와 동일한 KST 날짜별 리셋 패턴(day 바뀌면
+  //                        0으로 리셋). flow.js dayLog().edit 1:1.
+  //   rewished           : "다른 소원으로" 평생 1회 제한 플래그(flow.js S.rewished).
+  //                        release()/complete() 시 소원이 끝나면 false로 리셋되어
+  //                        다음 소원에서 다시 1회 쓸 수 있다(원본 동일 — 방 row 자체가
+  //                        1 소원=1 라이프사이클이라 ARCHIVED 후 새 WishRoom 행이 생기므로
+  //                        이 플래그도 자연히 기본값 false로 시작한다 — 별도 리셋 코드 불필요).
+  goalDays           Int?     @map("goal_days")
+  wishEditsToday     Int      @default(0) @map("wish_edits_today")
+  wishEditsResetDate String?  @map("wish_edits_reset_date")
+  rewished           Boolean  @default(false)
+
   // [완료·취소] 완료 뒤 7일 동안 취소 가능
   completedAt DateTime? @map("completed_at")
   cancelUntil DateTime? @map("cancel_until")

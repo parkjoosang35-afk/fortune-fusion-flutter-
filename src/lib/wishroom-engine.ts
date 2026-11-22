@@ -732,6 +732,13 @@ export interface WishRoomRow {
   createdAt: Date;
   owner?: { nickname: string } | null;
   bonusPts?: number; // 아이템 기운 보너스 누적(서버 계산용, DB에는 points에 통합 반영됨 — 캐시 전용 필드 아님. 별도 계산식에서만 사용)
+  // [S6 신규 — "소원 수정 제한", wish-edit/route.ts 참고] goalDays=기도 목표(21/49/100,
+  // null=없음). wishEditsToday/ResetDate=하루 3번 "문구 다듬기" 카운터. rewished=
+  // "다른 소원으로" 평생 1회 소진 플래그.
+  goalDays?: number | null;
+  wishEditsToday?: number;
+  wishEditsResetDate?: string | null;
+  rewished?: boolean;
 }
 
 export interface RoomViewOptions {
@@ -884,6 +891,13 @@ export function roomView(r: WishRoomRow, opts: RoomViewOptions) {
     wishStatus: r.wishStatus,
     shareToken: r.shareToken,
     snapshot: r.snapshot ? JSON.parse(r.snapshot) : null,
+    // [S6 신규 — "소원 수정 제한"] goal=기도 목표(21/49/100, null=없음, app3 view().goal
+    // 1:1). wishEditsRemaining=오늘 남은 "문구 다듬기" 횟수(0~3). canRewish=지금
+    // "다른 소원으로" 가능 여부(dayN<=3 && 아직 안 썼음) — Flutter가 매번 dayN을
+    // 재계산하지 않고 바로 버튼 활성화 여부를 쓸 수 있게 서버가 미리 판정해 내려준다.
+    goal: r.goalDays ?? null,
+    wishEditsRemaining: Math.max(0, 3 - (r.wishEditsResetDate === today ? (r.wishEditsToday ?? 0) : 0)),
+    canRewish: unlockView.dayN <= 3 && !r.rewished,
   };
 }
 
