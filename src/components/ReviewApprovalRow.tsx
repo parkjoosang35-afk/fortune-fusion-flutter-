@@ -1,6 +1,6 @@
 "use client";
 
-// [신통방통 관리자 통합 간소화 실행 지시서 task 6] 어뷰징 의심 후기(status="review")
+// [귀인지도 관리자 통합 간소화 실행 지시서 task 6] 어뷰징 의심 후기(status="review")
 // 승인/반려 행. 승인=보상 지급(grantReviewReward)+visible 전환, 반려=hidden_by_report
 // 전환(보상 미지급). 둘 다 05§1 원칙7(2단계 확인 대상: 환불/재발급/계정정지/역할변경)에
 // 해당하지 않으므로 ReportRow.tsx의 계정정지처럼 ConfirmDangerDialog를 쓰지 않는다.

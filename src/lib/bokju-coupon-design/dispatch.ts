@@ -104,7 +104,7 @@ export async function dispatchCouponRender(
     //     이 돌려준 origin 전체(scheme+host[:port])를 가공 없이 그대로
     //     넘긴다 — 로컬(`http://localhost:4300`)이든 운영(`https://sintong.kr`)
     //     이든 scheme 이 뒤바뀌거나 포트가 사라지지 않는다.
-    brand: { name: '신통방통', domain: new URL(input.registerBaseUrl).hostname },
+    brand: { name: '귀인지도', domain: new URL(input.registerBaseUrl).hostname },
     registerBaseUrl: input.registerBaseUrl,
     partnerName,
   };

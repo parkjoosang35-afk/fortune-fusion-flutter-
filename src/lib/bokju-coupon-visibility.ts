@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════
-// BokjuCouponVisibility — [신통방통 AI 쿠폰 디자인 표시·숨김 기능 §2/§3]
+// BokjuCouponVisibility — [귀인지도 AI 쿠폰 디자인 표시·숨김 기능 §2/§3]
 // 11개 쿠폰 정보 항목의 "표시/숨김" 설정 타입 + 기본값 + 레이아웃 재배치
 // (reflow) 로직을 한 곳에 모은 공용 모듈.
 //
@@ -14,7 +14,7 @@
 
 /** [§2 체크리스트 11개 항목] 각 boolean이 true면 쿠폰 이미지에 해당 요소를 그린다. */
 export interface CouponVisibilityConfig {
-  logo: boolean; // 신통방통 로고
+  logo: boolean; // 귀인지도 로고
   title: boolean; // 쿠폰명
   amount: boolean; // 지급 복주머니 수량
   couponNo: boolean; // 쿠폰번호
@@ -28,7 +28,7 @@ export interface CouponVisibilityConfig {
 }
 
 export const VISIBILITY_FIELD_LABELS: Record<keyof CouponVisibilityConfig, string> = {
-  logo: "신통방통 로고",
+  logo: "귀인지도 로고",
   title: "쿠폰명",
   amount: "지급 복주머니 수량",
   couponNo: "쿠폰번호",

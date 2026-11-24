@@ -1,6 +1,6 @@
 // [귀인지도(Guinji Map) Phase B-1 — PointPolicy 신규 등록]
 //
-// 신통방통_귀인지도_최종_개발계획서_v2.0.md §2 R5 / §6 API계약 기준 지급 규칙을
+// 귀인지도_최종_개발계획서_v2.0.md §2 R5 / §6 API계약 기준 지급 규칙을
 // PointPolicy 2종으로 등록한다(절대원칙: 모든 지급은 PointPolicy 등록).
 //
 // - guinji_join: 지인이 지도에 합류(GuinjiMapMember 생성)했을 때 "지도 소유자"에게

@@ -6,7 +6,7 @@ import { canAccessMenu, RBAC_MATRIX } from "@/lib/rbac";
 import TarotTopicMetaForm from "@/components/TarotTopicMetaForm";
 import TarotPositionRow from "@/components/TarotPositionRow";
 
-// [신통방통 타로 65종 주제 연동 지시서 - ④ 관리자 CMS]
+// [귀인지도 타로 65종 주제 연동 지시서 - ④ 관리자 CMS]
 // 주제 상세: 메타 편집 폼(좌) + 스프레드별 포지션(카드 자리) 편집 표(우).
 // categories/[categoryKey]/page.tsx와 동일한 2컬럼(lg:grid-cols-3) 레이아웃 패턴.
 export const dynamic = "force-dynamic";

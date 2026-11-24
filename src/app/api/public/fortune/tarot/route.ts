@@ -7,7 +7,7 @@
 // 로직이라 LLM 연동 대상이 아니다). 이번 연동의 핵심은 "총평(summary)" 텍스트를
 // rule-based 조합형 텍스트 대신 실제 LLM 응답으로 교체하는 것이다.
 //
-// [신통방통 타로 65종 주제 연동 - 서버 엔진 분리] 대표님 지시서에 따라 이 파일을
+// [귀인지도 타로 65종 주제 연동 - 서버 엔진 분리] 대표님 지시서에 따라 이 파일을
 // 두 축으로 완전히 분리한다:
 //   1) Card Draw Engine  — 78장 tarot_cards 기준 결정론적 추첨, 리딩 내 카드
 //      중복 금지, 카드가 확정되면 절대 불변(어뷰징 방지 원칙).
@@ -188,7 +188,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // ── [신통방통 타로 65종 주제 연동 §계획2 자유질문 자동매칭] ──
+  // ── [귀인지도 타로 65종 주제 연동 §계획2 자유질문 자동매칭] ──
   // 카테고리 상세화면을 거쳐 명시적으로 topic이 지정된 경우(레거시
   // general/love가 아닌 값)는 사용자의 의도를 그대로 존중해 자동매칭을
   // 건드리지 않는다. topic이 레거시 기본값(general/love)일 때만 —
@@ -230,7 +230,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // ── [신통방통 타로 65종 주제 연동] 신규 vs 레거시 경로 분기 판정 ──
+  // ── [귀인지도 타로 65종 주제 연동] 신규 vs 레거시 경로 분기 판정 ──
   // topic(Flutter가 보내는 값)이 tarot_topics.topic_key와 매칭되면 신규
   // 엔진 경로. 매칭 실패하면 완전히 기존 레거시 경로로 처리한다.
   const pilotTopic = await getTopicWithPositions(topic);

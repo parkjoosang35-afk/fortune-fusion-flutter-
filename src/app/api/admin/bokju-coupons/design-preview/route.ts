@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     ? templateRaw
     : "CLASSIC";
 
-  const title = sp.get("title")?.trim() || "신통방통 복주머니 선물";
+  const title = sp.get("title")?.trim() || "귀인지도 복주머니 선물";
   const grantAmountNum = Number(sp.get("grantAmount"));
   const grantAmount = Number.isFinite(grantAmountNum) && grantAmountNum > 0 ? grantAmountNum : 100;
   const guideText = sp.get("guideText")?.trim() || null;

@@ -14,7 +14,7 @@ import OpsSystemSubNav from "@/components/OpsSystemSubNav";
 // 05_Admin_System_Design.md §3.10 "운영/보안" — 2차 소단위: "역할/권한 매트릭스"
 // (04A B-2 admin_roles, B-3 admin_permissions — 메뉴별 read/write/delete 체크박스 매트릭스)
 //
-// [2026-11-11 신통방통 관리자 2.0 전면 재설계 - Task9a "조회 전용 전환"]
+// [2026-11-11 귀인지도 관리자 2.0 전면 재설계 - Task9a "조회 전용 전환"]
 // 과거(방안 A) 설계는 "admin_permissions DB 테이블은 편집 가능하지만 실제 접근
 // 제어는 코드(rbac.ts RBAC_MATRIX)가 담당해 저장값이 반영되지 않는다"는 구조적
 // 모순을 안고 있었다(보고서⑩ §1 설계원칙5 "숨김 메뉴 원칙 폐지" 및 보고서⑨에서

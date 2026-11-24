@@ -1,4 +1,4 @@
-// [신통방통 오늘·주간·월간 운세] HTTP API 통합(E2E) 테스트
+// [귀인지도 오늘·주간·월간 운세] HTTP API 통합(E2E) 테스트
 // GET /api/public/fortune-period/{kind} (생성-or-조회)
 // GET /api/public/fortune-period/{kind}/{periodKey} (과거 조회, 생성 안함)
 // GET /api/public/fortune-period/{kind}/history (목록)

@@ -11,7 +11,7 @@ import SubscriptionRow from "@/components/SubscriptionRow";
 // [RBAC] RBAC_MATRIX.payments={super_admin:RWD, operator:R, cs:R, content_manager:X}.
 //   강제해지는 write 액션이므로 표준 canWriteMenu(payments)를 그대로 사용(설계충돌 없음).
 //
-// [2026-11-11 신통방통 관리자 2.0 전면 재설계 - 구독 "정책준비중" 전환]
+// [2026-11-11 귀인지도 관리자 2.0 전면 재설계 - 구독 "정책준비중" 전환]
 // 과거 더미 구독 레코드는 앱 미출시 상태의 테스트 시드 데이터로 확인되어 완전삭제했다
 // (사용자 확정: "앱 출시도 안했는데 무슨 구독자냐"). 화면 자체(현황 조회/강제해지)는
 // 실제 구독자가 생기는 즉시 그대로 동작하는 뼈대로 유지하되, 상단에 "정책 준비중"
@@ -67,7 +67,7 @@ export default async function UserSubscriptionsPage() {
       <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4">
         <p className="text-sm font-semibold text-amber-900">⚠️ 정책 준비중</p>
         <p className="mt-1 text-xs text-amber-800">
-          신통방통은 아직 구독 서비스를 출시하지 않았습니다(과거 테스트 더미 구독 데이터는
+          귀인지도는 아직 구독 서비스를 출시하지 않았습니다(과거 테스트 더미 구독 데이터는
           2026-11-11 전면 재설계 시 전부 삭제됨). 아래 목록은 실제 구독자가 생기면 즉시
           조회·강제해지가 가능한 상태로 유지되는 뼈대 화면입니다.
         </p>

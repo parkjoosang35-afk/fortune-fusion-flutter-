@@ -21,13 +21,13 @@ import { GUINJI_V2_RELATION_TYPE_ORDER } from "@/lib/guinji-v2/relation";
 import { SINTONG_WEB_URLS } from "./sintong-web-urls";
 import { buildRelationNarrative, type OhaengEvidenceLike } from "./relation-narrative";
 
-// [2026-09, 웹 전환 원칙 최종 확정 — 사용자 명시 지시] 신통방통은 원래
+// [2026-09, 웹 전환 원칙 최종 확정 — 사용자 명시 지시] 귀인지도는 원래
 // 앱이지만, 지금은 `https://sintong.kr/app/` 경로에 Flutter Web 빌드가
-// 이미 배포되어 있어 "앱 설치 없이도" 브라우저에서 즉시 신통방통 메인을
+// 이미 배포되어 있어 "앱 설치 없이도" 브라우저에서 즉시 귀인지도 메인을
 // 그대로 열 수 있다. 이 페이지는 웹이므로, 커스텀 URI 스킴
 // (`fortunefusion://`)으로 앱을 열려 시도했다가 실패하면 플레이스토어로
 // 유도하던 기존 "딥링크+폴백" 패턴을 전부 제거하고, "내 지도 만들기" 버튼을
-// 누르면 곧바로 웹 신통방통 메인의 귀인지도 화면(SINTONG_WEB_URLS.guinji)
+// 누르면 곧바로 웹 귀인지도 메인의 귀인지도 화면(SINTONG_WEB_URLS.guinji)
 // 으로 이동한다 — 앱 설치를 요구하지 않는다.
 function goToSintongWeb(url: string) {
   window.location.href = url;
@@ -476,7 +476,7 @@ function ResultCard({
   // 지도가 실시간으로 보인다) — 게스트는 회원가입도, 앱 설치도 강요받지
   // 않는다. 아래 CTA는 "본인이 스스로 원할 때"만 누르는 선택적 다음
   // 단계인데, 이 서비스는 이미 웹으로도 완전히 동작하므로 눌렀을 때
-  // 앱 설치가 아니라 웹 신통방통 메인 귀인지도로 바로 이동한다.
+  // 앱 설치가 아니라 웹 귀인지도 메인 귀인지도로 바로 이동한다.
   return (
     <div className="mt-4 rounded-2xl border border-[#3A2A52] bg-[#0A0716] p-6 text-center">
       <p className="mb-1 text-xs text-[#8C7F6E]">
@@ -526,7 +526,7 @@ function ResultCard({
         ✧ 내 지도 만들기 · 무료
       </button>
       <p className="mt-2 text-center text-[11px] text-[#8C7F6E]">
-        설치 없이 바로 열려요 · 신통방통 웹
+        설치 없이 바로 열려요 · 귀인지도 웹
       </p>
     </div>
   );

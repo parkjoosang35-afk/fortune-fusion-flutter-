@@ -17,8 +17,8 @@ export const metadata: Metadata = {
   // [애드센스 소유 인증 — 2026-10-13] 게시자 ca-pub-4640621040048656.
   // (사이트 소유 확인용 meta 태그이며, 광고 스크립트 자체와는 별개 — 계속 유지)
   verification: { google: "ca-pub-4640621040048656" },
-  title: "Fortune Fusion Admin",
-  description: "Fortune Fusion 관리자 시스템",
+  title: "귀인지도 Admin",
+  description: "귀인지도 관리자 시스템",
 };
 
 export default function RootLayout({

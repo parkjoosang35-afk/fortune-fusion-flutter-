@@ -4,7 +4,7 @@ import { canAccessMenu } from "@/lib/rbac";
 import { redirect } from "next/navigation";
 import AiContentSubNav from "@/components/AiContentSubNav";
 
-// [신통방통 관리자 최종 간소화 실행 지시서 §2 "콘텐츠 관리 — 귀인지도/정통사주/
+// [귀인지도 관리자 최종 간소화 실행 지시서 §2 "콘텐츠 관리 — 귀인지도/정통사주/
 // 타로/소원방/관상/손금"] 전수조사 결과 6개 필수 콘텐츠 중 귀인지도만 유일하게
 // 관리자 조회 화면이 없었다(GuinjiMap/GuinjiMapMember/GuinjiRelationship/
 // GuinjiShareEvent/GuinjiUnlockRecord 5개 테이블은 라이브로 운영 중이나

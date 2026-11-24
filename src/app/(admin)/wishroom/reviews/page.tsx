@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import ReviewApprovalRow from "@/components/ReviewApprovalRow";
 import WishroomSubNav from "@/components/WishroomSubNav";
 
-// [신통방통 관리자 통합 간소화 실행 지시서 task 6] 소원방 어뷰징 의심 후기 승인 대기열.
+// [귀인지도 관리자 통합 간소화 실행 지시서 task 6] 소원방 어뷰징 의심 후기 승인 대기열.
 //
 // [배경 — 전수조사 발견 사항] WishRoomReview.status 필드 주석: "통과: visible(보상
 // 즉시 지급) · 의심 플래그 있음: review(보상 보류 + 관리자 검토) · hidden_by_report ·

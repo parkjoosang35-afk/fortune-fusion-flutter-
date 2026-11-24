@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// [신통방통 관리자 통합 간소화 실행 지시서 task 10 "운영/보안+시스템설정 최소
+// [귀인지도 관리자 통합 간소화 실행 지시서 task 10 "운영/보안+시스템설정 최소
 // 메뉴로 통합"] 기존에는 "운영/보안"(ops_security, super_admin 전용)과
 // "시스템 설정"(system_settings, super_admin+operator 열람 가능)이 사이드바
 // 최상위에 별도 메뉴로 분리되어 있었다(각 메뉴 내부는 이미 자체 nav로

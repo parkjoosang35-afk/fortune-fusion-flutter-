@@ -1,5 +1,5 @@
 // 공개(비인증) 복주머니 광고 시청 시작 API — Flutter 광고 시청 팝업의 "시작" 단계.
-// [신통방통 복주머니 광고 적립 시스템] 자격(checkFortuneAdEligibility)을 확인한 뒤
+// [귀인지도 복주머니 광고 적립 시스템] 자격(checkFortuneAdEligibility)을 확인한 뒤
 // FortuneAdWatchLog를 PENDING 상태로 생성해 세션을 발급한다. 실제 지급은 이 시점에
 // 이뤄지지 않으며, 클라이언트가 시청을 끝까지 마치고 /complete를 호출해야 지급된다
 // (중간에 종료하면 PENDING인 채로 남아 보상이 지급되지 않는다).

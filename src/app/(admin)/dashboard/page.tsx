@@ -94,7 +94,7 @@ export default async function DashboardPage() {
     prisma.luckybagOpenLog.count({ where: { createdAt: { gte: today }, status: "completed" } }),
     prisma.userAmulet.count({ where: { acquiredAt: { gte: today } } }),
     prisma.wish.count({ where: { createdAt: { gte: today } } }),
-    // [신통방통 관리자 최종 정리 지시서 - 대시보드 데이터소스 오류 수정]
+    // [귀인지도 관리자 최종 정리 지시서 - 대시보드 데이터소스 오류 수정]
     // 기존에는 matchingPair.count()를 사용했으나, MatchingPair는 이미 삭제된
     // "매칭(친구찾기/좋아요)" 기능의 모델이며 Flutter 앱 어디서도 호출되지
     // 않는 죽은 테이블이다. 라벨("궁합 매칭")과 실제 작동 중인 "궁합"

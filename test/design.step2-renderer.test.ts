@@ -27,27 +27,27 @@ import {
 
 const ctx = {
   campaign: {
-    title: '신통방통 복주머니 선물', grantAmount: 100,
+    title: '귀인지도 복주머니 선물', grantAmount: 100,
     guideText: 'QR코드를 찍고 복주머니를 받으세요',
     validFrom: new Date('2026-10-20T00:00:00Z'), validTo: new Date('2026-12-31T23:59:59Z'),
   },
   coupon: { couponNo: 'ST-ABCD-1234-EF', redeemToken: 'a'.repeat(32) },
-  brand: { name: '신통방통', domain: 'sintong.kr' },
+  brand: { name: '귀인지도', domain: 'sintong.kr' },
 };
 
 const themeCtx = {
   campaign: {
-    title: '신통방통 복주머니 이벤트', grantAmount: 1000,
+    title: '귀인지도 복주머니 이벤트', grantAmount: 1000,
     guideText: 'QR코드를 찍고 복주머니를 받으세요',
     validFrom: new Date('2026-10-01'), validTo: new Date('2026-10-31'),
   },
   coupon: { couponNo: 'SG-2026-0001-1234', redeemToken: 'a'.repeat(32) },
-  brand: { name: '신통방통', domain: 'sintong.kr' },
+  brand: { name: '귀인지도', domain: 'sintong.kr' },
 };
 
 describe('렌더러 — 레이아웃이 실제 그림이 된다', () => {
   it('텍스트 줄바꿈이 캔버스 폭을 넘지 않는다', () => {
-    const lines = wrapText('신통방통 복주머니 선물 쿠폰입니다 정말 긴 문장입니다', 40, 400, 2);
+    const lines = wrapText('귀인지도 복주머니 선물 쿠폰입니다 정말 긴 문장입니다', 40, 400, 2);
     expect(lines.length).toBeLessThanOrEqual(2);
     expect(lines[lines.length - 1].endsWith('…')).toBe(true);
   });
@@ -65,7 +65,7 @@ describe('렌더러 — 레이아웃이 실제 그림이 된다', () => {
   it('레이아웃대로 SVG 를 만들고 z 순서를 지킨다', async () => {
     const svg = await buildSvg(defaultLayout(), ctx);
     expect(svg.startsWith('<svg')).toBe(true);
-    expect(svg).toContain('신통방통');
+    expect(svg).toContain('귀인지도');
     expect(svg).toContain('ST-ABCD-1234-EF');
     expect(svg.indexOf('ST-ABCD-1234-EF')).toBeGreaterThan(svg.indexOf('복주머니'));
   });
@@ -123,12 +123,12 @@ describe('렌더러 — 레이아웃이 실제 그림이 된다', () => {
 describe('렌더러 — registerBaseUrl 과 brand.domain 역할 분리 (3단계)', () => {
   const localCtx = {
     campaign: {
-      title: '신통방통 복주머니 선물', grantAmount: 1000,
+      title: '귀인지도 복주머니 선물', grantAmount: 1000,
       guideText: 'QR코드를 찍고 복주머니를 받으세요',
       validFrom: new Date('2026-10-20T00:00:00Z'), validTo: new Date('2026-12-31T23:59:59Z'),
     },
     coupon: { couponNo: 'ST-ABCD-1234-EF', redeemToken: 'a'.repeat(32) },
-    brand: { name: '신통방통', domain: 'sintong.kr' }, // 표시 전용 — 짧은 도메인명
+    brand: { name: '귀인지도', domain: 'sintong.kr' }, // 표시 전용 — 짧은 도메인명
     registerBaseUrl: 'http://localhost:4300', // QR·등록URL 생성 전용 — scheme+포트 보존돼야 함
   };
 

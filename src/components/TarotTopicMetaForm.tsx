@@ -1,6 +1,6 @@
 "use client";
 
-// [신통방통 타로 65종 주제 연동 지시서 - ④ 관리자 CMS]
+// [귀인지도 타로 65종 주제 연동 지시서 - ④ 관리자 CMS]
 // 주제 메타(주제명/설명/질문유형/허용스프레드/YESNO/AB/프롬프트도메인/상태) 편집 폼.
 // FortuneCategoryMetaForm.tsx와 동일한 패턴(useActionState + 단일 저장 폼).
 import { useActionState } from "react";

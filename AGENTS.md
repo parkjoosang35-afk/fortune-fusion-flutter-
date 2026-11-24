@@ -4,10 +4,10 @@
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
 
-# 신통방통 공통 운영 지침 (필수 준수)
+# 귀인지도 공통 운영 지침 (필수 준수)
 
 이 프로젝트(admin_web)의 모든 개발·배포 작업은 **`OPERATIONS_POLICY.md`**
-(이 프로젝트 루트, 신통방통 개발·Preview·운영 배포 통합 지침서)를 반드시 따른다.
+(이 프로젝트 루트, 귀인지도 개발·Preview·운영 배포 통합 지침서)를 반드시 따른다.
 원본은 `/home/user/OPERATIONS_POLICY.md`에도 있으며, 두 파일은 동일 내용을 유지해야
 한다(원본 수정 시 이 프로젝트의 사본도 함께 갱신할 것).
 

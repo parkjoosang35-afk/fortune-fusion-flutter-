@@ -2,7 +2,7 @@ import { verifyAdminSession } from "@/lib/dal";
 import { canAccessMenu } from "@/lib/rbac";
 import { redirect } from "next/navigation";
 
-// [신통방통 관리자 최종 정리 지시서 §3 "복주머니관리"]
+// [귀인지도 관리자 최종 정리 지시서 §3 "복주머니관리"]
 // FeatureAssetBinding GET API(/api/public/feature-bindings)는 정상 작동하지만,
 // Flutter의 AccessChecker(lib/core/domain/access/access_checker.dart)가 이
 // API를 전혀 호출하지 않고 하드코딩된 canEnter() switch문만 사용한다. 즉

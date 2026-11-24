@@ -82,7 +82,7 @@ export default function AccountDeletionPage() {
       <header className="mb-8">
         <h1 className="text-xl font-bold text-slate-900">계정 삭제(회원탈퇴)</h1>
         <p className="mt-2 text-sm text-slate-500">
-          신통방통(Fortune Fusion) 계정을 삭제하려면 먼저 로그인해 주세요.
+          귀인지도 계정을 삭제하려면 먼저 로그인해 주세요.
         </p>
       </header>
 
@@ -193,7 +193,7 @@ export default function AccountDeletionPage() {
         <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-900">
           <p className="font-semibold">계정 삭제 요청이 완료되었습니다.</p>
           <p className="mt-1">
-            그동안 신통방통을 이용해 주셔서 감사합니다. 문의사항이 있으시면{" "}
+            그동안 귀인지도를 이용해 주셔서 감사합니다. 문의사항이 있으시면{" "}
             <a href="mailto:searciandmake@gmail.com" className="underline">
               searciandmake@gmail.com
             </a>

@@ -95,7 +95,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const title =
     invite.state === "ok"
       ? `${invite.ownerName}님이 초대한 귀인 지도`
-      : "신통방통 · 귀인지도";
+      : "귀인지도 · 귀인지도";
   const description = "생일만 넣으면, 내가 이 사람에게 어떤 사람인지 나와요.";
 
   return {
@@ -252,7 +252,7 @@ export default async function GuinjiInviteLandingPage({ params }: PageProps) {
                   <span className="text-[10px] font-bold leading-none text-white">신</span>
                 </span>
                 <span style={{ fontFamily: SERIF }} className="text-[13px] font-bold text-[#F8F2E6]">
-                  신통방통
+                  귀인지도
                 </span>
               </div>
 
@@ -370,7 +370,7 @@ export default async function GuinjiInviteLandingPage({ params }: PageProps) {
               <span className="text-[10px] font-bold leading-none text-white">신</span>
             </span>
             <span style={{ fontFamily: SERIF }} className="text-[13px] font-bold text-[#F8F2E6]">
-              신통방통
+              귀인지도
             </span>
           </div>
           {/* [v1.1 §7-2, E1 변형] 재요청 버튼을 넣지 않는다 — 주인의 중단
@@ -407,7 +407,7 @@ export default async function GuinjiInviteLandingPage({ params }: PageProps) {
               <span className="text-[10px] font-bold leading-none text-white">신</span>
             </span>
             <span style={{ fontFamily: SERIF }} className="text-[13px] font-bold text-[#F8F2E6]">
-              신통방통
+              귀인지도
             </span>
           </div>
           {/* [v1.1 §7-3, E5 그대로] 재발급된 옛 토큰도 이 화면으로 흡수된다
@@ -434,9 +434,9 @@ export default async function GuinjiInviteLandingPage({ params }: PageProps) {
         <p className="text-[10px] text-[#8C7F6E]">© 2026 Sintongbangtong. All rights reserved.</p>
       </footer>
 
-      {/* [2026-09, 웹 하단바 신설 — 사용자 명시 지시 "웹이니까 신통방통 하단바를
-          넣어주고"] 이 페이지는 웹(브라우저)에서 열리지만, 신통방통 앱의
-          정체성을 그대로 느낄 수 있도록 화면 하단에 고정된 신통방통 브랜드
+      {/* [2026-09, 웹 하단바 신설 — 사용자 명시 지시 "웹이니까 귀인지도 하단바를
+          넣어주고"] 이 페이지는 웹(브라우저)에서 열리지만, 귀인지도 앱의
+          정체성을 그대로 느낄 수 있도록 화면 하단에 고정된 귀인지도 브랜드
           내비게이션 바를 추가한다. 각 탭은 앱 설치 없이 곧바로
           `https://sintong.kr/app/` 웹 버전의 해당 화면으로 이동한다. */}
       <SintongBottomNavBar />

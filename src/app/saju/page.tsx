@@ -22,9 +22,9 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "정통사주 안내 | 신통방통",
+  title: "정통사주 안내 | 귀인지도",
   description:
-    "원국·대운·세운, 원전 명리학의 원칙으로 정통사주를 이해하는 방법. 신통방통이 사주를 해석하는 기준을 소개합니다.",
+    "원국·대운·세운, 원전 명리학의 원칙으로 정통사주를 이해하는 방법. 귀인지도가 사주를 해석하는 기준을 소개합니다.",
 };
 
 function Section({
@@ -55,14 +55,14 @@ export default function SajuGuidePage() {
           정통사주, 원전으로 풀어내는 나의 사주
         </h1>
         <p className="mt-2 text-sm text-slate-500">
-          신통방통이 정통사주를 해석하는 기준에 대한 안내입니다.
+          귀인지도가 정통사주를 해석하는 기준에 대한 안내입니다.
         </p>
       </header>
 
       <p className="mb-8 text-sm leading-relaxed text-slate-700">
         사주명리학은 생년월일시를 네 개의 기둥(四柱)으로 세우고, 그 안에
         담긴 오행(五行)과 십신(十神)의 흐름을 읽어 한 사람의 타고난 기질과
-        인생의 흐름을 가늠해보는 동양의 전통 학문입니다. 신통방통의
+        인생의 흐름을 가늠해보는 동양의 전통 학문입니다. 귀인지도의
         정통사주는 원전 명리학의 원칙 위에서, 다음 세 가지 층위를 순서대로
         풀어드립니다.
       </p>
@@ -71,7 +71,7 @@ export default function SajuGuidePage() {
         <p>
           태어난 순간의 연주·월주·일주·시주, 네 기둥에 새겨진 천간과 지지의
           조합을 원국이라 부릅니다. 원국은 &lsquo;타고난 설계도&rsquo;로,
-          성격의 뿌리와 타고난 기운의 강약을 보여줍니다. 신통방통은 이
+          성격의 뿌리와 타고난 기운의 강약을 보여줍니다. 귀인지도는 이
           원국을 십신(비견·겁재·식신·상관·편재·정재·편관·정관·편인·정인)의
           구조로 분해해, 어떤 기운이 강하고 어떤 기운이 약한지부터
           짚어드립니다.
@@ -95,9 +95,9 @@ export default function SajuGuidePage() {
         </p>
       </Section>
 
-      <Section title="신통방통 정통사주의 해석 방식">
+      <Section title="귀인지도 정통사주의 해석 방식">
         <p>
-          신통방통의 정통사주는 생년월일시만으로 정형화된 문구를 보여주는
+          귀인지도의 정통사주는 생년월일시만으로 정형화된 문구를 보여주는
           방식이 아니라, 원국·대운·세운을 순서대로 쌓아 해석하는 원전
           명리학의 절차를 그대로 따르며, 십신과 오행의 상생상극 관계를
           짚어 해석의 근거를 함께 제시하는 것을 원칙으로 합니다.
@@ -117,7 +117,7 @@ export default function SajuGuidePage() {
 
       <footer className="mt-12 border-t border-slate-200 pt-6 text-xs text-slate-400">
         <a href="/guide" className="underline hover:text-slate-600">
-          신통방통 전체 서비스 가이드 보기
+          귀인지도 전체 서비스 가이드 보기
         </a>
       </footer>
     </div>

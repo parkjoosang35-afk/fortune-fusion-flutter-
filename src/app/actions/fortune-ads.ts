@@ -1,6 +1,6 @@
 "use server";
 
-// [신통방통 복주머니 광고 적립 시스템] 관리자 광고(FortuneAd) CRUD Server Actions.
+// [귀인지도 복주머니 광고 적립 시스템] 관리자 광고(FortuneAd) CRUD Server Actions.
 // open-pass-ad-sources.ts의 검증된 패턴(zod schema + verifyAdminSession +
 // canWriteMenu/canDeleteMenu + operationLog + revalidatePath + soft-delete)을
 // 그대로 재사용한다. 기존 열림패스 광고소스와는 별개의 독립 엔티티이며,

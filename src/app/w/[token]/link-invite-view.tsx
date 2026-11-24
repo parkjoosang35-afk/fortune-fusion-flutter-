@@ -151,7 +151,7 @@ export function LinkInviteView({
             <span className="text-[10px] font-bold leading-none text-white">신</span>
           </span>
           <span style={{ fontFamily: SERIF }} className="text-[13px] font-bold text-[#F2ECDF]">
-            신통방통
+            귀인지도
           </span>
         </div>
         <div className="relative rounded-3xl border border-white/10 bg-white/[0.04] p-8 text-center shadow-[0_4px_20px_-8px_rgba(0,0,0,0.4)]">
@@ -194,7 +194,7 @@ export function LinkInviteView({
               <span className="text-[10px] font-bold leading-none text-white">신</span>
             </span>
             <span style={{ fontFamily: SERIF }} className="text-[13px] font-bold text-[#F2ECDF]">
-              신통방통
+              귀인지도
             </span>
           </div>
 
@@ -319,14 +319,14 @@ export function LinkInviteView({
                 {gatePanel === "gift" && "복주머니 보내기는 회원가입 후 이용할 수 있어요"}
               </p>
               <p className="mb-4 text-[12px] text-[#E8DCC8]/70">
-                신통방통 가입은 1분이면 충분해요. 가입 후 바로 이 소원방에 참여할 수 있어요.
+                귀인지도 가입은 1분이면 충분해요. 가입 후 바로 이 소원방에 참여할 수 있어요.
               </p>
               <a
                 href={SINTONG_SIGNUP_URL}
                 className="mb-2 block w-full rounded-2xl py-3 text-center text-[14px] font-bold text-[#0E0A14]"
                 style={{ backgroundImage: "linear-gradient(90deg, #F5CF6A, #E8B45C)" }}
               >
-                신통방통 회원가입하기
+                귀인지도 회원가입하기
               </a>
               <button
                 onClick={() => setGatePanel(null)}

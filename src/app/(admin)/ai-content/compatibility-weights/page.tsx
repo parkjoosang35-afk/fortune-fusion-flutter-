@@ -14,7 +14,7 @@ import AiContentSubNav from "@/components/AiContentSubNav";
 //   제공하지 않는다(초기 시딩으로 5건 고정, 수치 조정과 활성토글만 관리자
 //   가능 — actions 파일의 범위 결정 참조).
 //
-// [신통방통 관리자 통합 간소화 실행 지시서 task 7] matching(매칭/궁합 관리)은
+// [귀인지도 관리자 통합 간소화 실행 지시서 task 7] matching(매칭/궁합 관리)은
 // 매칭 기능 자체가 앱에서 완전히 제거되어 사이드바에서 off 처리되었지만,
 // "궁합"은 Flutter에 실사용 화면(features/compatibility)이 있어 삭제 대상이
 // 아니다(rbac.ts ADMIN_MENU_GROUPS 주석 참조). 이 화면을 matching 디렉터리에서

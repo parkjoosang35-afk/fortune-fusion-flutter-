@@ -121,7 +121,7 @@ export interface RenderContext {
 // env 는 로컬 실행·테스트의 폴백 기본값일 뿐이다. 실제 발행 경로는 항상
 // qrPayload() 에 registerBaseUrl 을 명시적으로 전달해야 한다(§4 결정).
 const FALLBACK_BASE_URL = process.env.COUPON_BASE_URL ?? 'https://sintong.kr';
-const BRAND_NAME = process.env.COUPON_BRAND ?? '신통방통';
+const BRAND_NAME = process.env.COUPON_BRAND ?? '귀인지도';
 const BRAND_DOMAIN = process.env.COUPON_DOMAIN ?? 'sintong.kr';
 // 기존 등록 라우트(src/app/coupon/[token]/page.tsx)와 일치. 하드코딩된
 // '/c' 는 쓰지 않는다 — 02b_지시서_2단계.md §0-1, step2-renderer.test.ts 57행 수정 대상.

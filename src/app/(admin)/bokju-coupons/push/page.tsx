@@ -44,7 +44,7 @@ export default async function BokjuPushPage() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">마케팅 쿠폰 — 회원 푸시 발송</h1>
         <p className="mt-1 text-sm text-slate-500">
-          기존 신통방통 회원에게 쿠폰 이벤트를 알립니다. 전체 이벤트 안내는 조건에 맞는 회원 모두에게,
+          기존 귀인지도 회원에게 쿠폰 이벤트를 알립니다. 전체 이벤트 안내는 조건에 맞는 회원 모두에게,
           개별 선물은 지정한 회원에게 쿠폰을 먼저 배정한 뒤 알림을 보냅니다(발송 실패해도 배정은
           유지됩니다).
         </p>

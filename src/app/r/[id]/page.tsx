@@ -90,9 +90,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   // [REQ-25] 소원방 결과 공유는 초대(/w/)와 문구를 구분한다.
   const isWishResult = shared.state === "ok" && shared.resultType === "wish";
-  const defaultTitle = "신통방통 · 결과 공유";
+  const defaultTitle = "귀인지도 · 결과 공유";
   const title = shared.state === "ok"
-    ? isWishResult ? "신통방통 · 소원방 결과" : shared.title
+    ? isWishResult ? "귀인지도 · 소원방 결과" : shared.title
     : defaultTitle;
   const description = shared.state === "ok"
     ? isWishResult ? "함께 빌었던 소원이 어떻게 되었는지 보여드려요." : shared.description
@@ -156,7 +156,7 @@ export default async function SharedResultPage({ params, webOnly = false }: Page
           <div style={{ textAlign: "center", padding: "70px 0" }}>
             <div style={{ fontSize: 44 }}>🕯️</div>
             <h1 style={{ fontFamily: SERIF, fontSize: 19, color: "#F5EFE6", marginTop: 18, whiteSpace: "pre-wrap" }}>{message}</h1>
-            <p style={{ fontSize: 13, color: "#8F857A", marginTop: 10 }}>신통방통 — 정통사주 · 귀인지도 · 타로 · 소원방 · 관상 · 손금</p>
+            <p style={{ fontSize: 13, color: "#8F857A", marginTop: 10 }}>귀인지도 — 정통사주 · 귀인지도 · 타로 · 소원방 · 관상 · 손금</p>
           </div>
         </div>
         <SintongBottomNavBar />

@@ -1,6 +1,6 @@
 // [귀인지도(Guinji Map) Phase B-4 — PointPolicy 신규 등록: guinji_daily_visit]
 //
-// 신통방통_귀인지도_최종_개발계획서_v2.0.md §11 "매일 첫 /guinji 방문 → 출석 적립"
+// 귀인지도_최종_개발계획서_v2.0.md §11 "매일 첫 /guinji 방문 → 출석 적립"
 // 트리거를 PointPolicy로 등록한다(절대원칙: 모든 지급은 PointPolicy 등록).
 // amount=3(기존 attendance 정책과 동일 수준으로 통일 — §11은 구체 금액을 명시하지
 // 않았으므로 유사 "1일 1회 방문형" 보상인 attendance(3P)를 기준값으로 삼음),

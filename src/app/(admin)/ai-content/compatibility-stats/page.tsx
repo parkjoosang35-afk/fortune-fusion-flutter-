@@ -22,7 +22,7 @@ import AiContentSubNav from "@/components/AiContentSubNav";
 //   CompatibilityRequest/CompatibilityResult 모델 주석과 동일 근거),
 //   화면에서 JSON.parse로 역직렬화하여 표시한다.
 //
-// [신통방통 관리자 통합 간소화 실행 지시서 task 7] matching 디렉터리에서
+// [귀인지도 관리자 통합 간소화 실행 지시서 task 7] matching 디렉터리에서
 // ai-content(6개콘텐츠관리) 아래로 이동(궁합은 Flutter에 실사용 화면이 있어
 // 삭제 대상이 아니고, matching 자체가 사이드바에서 off 처리되었기 때문 —
 // rbac.ts ADMIN_MENU_GROUPS 주석 참조). 가드도 matching→ai_content로 전환.

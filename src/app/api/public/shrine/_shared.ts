@@ -54,7 +54,7 @@ export const SHRINE_LIFE_DAYS = 49;
 export const SHRINE_INCENSE_BONUS_DAYS = 3;
 
 /**
- * README §2/§6 — UserProfile(realName/birthDate/...)로 신통방통 정통사주
+ * README §2/§6 — UserProfile(realName/birthDate/...)로 귀인지도 정통사주
  * 엔진 결과를 계산하고, 唯一 기록에 쓰일 한자 팔자 문자열
  * (예: "乙亥 甲申 丁丑 丁未")을 만든다. **프로토타입의 하드코딩 SAJU8
  * 상수는 여기서 영구히 대체된다.**

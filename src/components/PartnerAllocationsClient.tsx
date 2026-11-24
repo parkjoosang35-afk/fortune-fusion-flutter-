@@ -98,7 +98,7 @@ export default function PartnerAllocationsClient() {
     <div className="space-y-4">
       <h1 className="text-xl font-bold text-slate-900">내가 받은 쿠폰</h1>
       <p className="text-sm text-slate-500">
-        신통방통 운영팀으로부터 배정받은 복주머니 쿠폰 현황입니다. 쿠폰을 받으면 &quot;배정 확인&quot;을
+        귀인지도 운영팀으로부터 배정받은 복주머니 쿠폰 현황입니다. 쿠폰을 받으면 &quot;배정 확인&quot;을
         눌러주시고, 실제 고객에게 배포한 수량을 주기적으로 보고해주세요.
       </p>
 

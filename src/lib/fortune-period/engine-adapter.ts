@@ -1,4 +1,4 @@
-// [신통방통 오늘의 운세 — 2026-11 AI 무당체 전환] saju_engine 어댑터.
+// [귀인지도 오늘의 운세 — 2026-11 AI 무당체 전환] saju_engine 어댑터.
 //
 // [배경 — 2026-11 사용자 피드백] 기존 오늘/주간/월간 3종 운세는
 // daily_fortune_rules.json/monthly_fortune_rules.json의 "십신 10종 고정

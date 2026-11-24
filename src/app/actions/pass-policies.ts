@@ -1,7 +1,7 @@
 "use server";
 
 // 알림패스(AlarmPass) 정책 관리 Server Actions
-// [문서7/문서8 승인 반영] Fortune Fusion 3대 재화 중 ①알림패스(시간제 콘텐츠 열람권)의
+// [문서7/문서8 승인 반영] 귀인지도 3대 재화 중 ①알림패스(시간제 콘텐츠 열람권)의
 // 관리자 CRUD. point-policies.ts(key-value형 point_policies) 패턴을 그대로 복제하되,
 // pass_policies는 완전 CRUD 대상 테이블이므로 sourceType unique 대신 일반 id 기반 CRUD로 구성.
 // RBAC menuCode는 "reward"(리워드관리)를 재사용한다(신규 메뉴 미도입, 문서6 결정 반영).

@@ -4,7 +4,7 @@ import { canAccessMenu } from "@/lib/rbac";
 import { redirect } from "next/navigation";
 import RewardSubNav from "@/components/RewardSubNav";
 
-// [신통방통 복주머니 광고 적립 시스템] 시청 내역(조회 전용) 화면.
+// [귀인지도 복주머니 광고 적립 시스템] 시청 내역(조회 전용) 화면.
 // operation-logs/page.tsx의 필터+페이지네이션 패턴을 그대로 재사용.
 export const dynamic = "force-dynamic";
 

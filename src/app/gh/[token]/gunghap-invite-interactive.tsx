@@ -471,7 +471,7 @@ function ResultCard({
         ✧ 나도 궁합지도 만들기 · 무료
       </button>
       <p className="mt-2 text-center text-[11px] text-[#8C7F6E]">
-        설치 없이 바로 열려요 · 신통방통 웹
+        설치 없이 바로 열려요 · 귀인지도 웹
       </p>
     </div>
   );

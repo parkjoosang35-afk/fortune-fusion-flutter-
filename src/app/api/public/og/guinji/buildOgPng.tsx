@@ -120,7 +120,7 @@ export async function buildOgPng(data: OgCardData): Promise<ImageResponse> {
               marginBottom: "28px",
             }}
           >
-            신통방통 · 귀인지도
+            귀인지도 · 귀인지도
           </div>
           <div
             style={{

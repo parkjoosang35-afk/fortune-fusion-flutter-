@@ -1,5 +1,5 @@
 // 귀인지도 스페셜 해설 해금 API — Flutter RelationDetailScreen(S6) 잠금 카드 대응.
-// [신통방통_귀인지도_최종_개발계획서_v2.0.md §6-5] `POST /guinji/unlocks`.
+// [귀인지도_최종_개발계획서_v2.0.md §6-5] `POST /guinji/unlocks`.
 //
 // [흐름] S6 "이 관계, 어떻게 대해야 할까" 잠금 카드에서 지도 소유자(owner)가
 // 특정 멤버의 스페셜 해설을 해금한다. 해금 경로는 3가지:

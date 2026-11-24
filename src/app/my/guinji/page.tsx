@@ -227,7 +227,7 @@ export default function MyGuinjiManagePage() {
               {loginLoading ? "로그인 중..." : "로그인"}
             </button>
             <p className="pt-1 text-center text-[11px] text-[#A08C82]">
-              신통방통 앱에서 사용하는 계정으로 로그인해 주세요.
+              귀인지도 앱에서 사용하는 계정으로 로그인해 주세요.
             </p>
           </form>
         )}

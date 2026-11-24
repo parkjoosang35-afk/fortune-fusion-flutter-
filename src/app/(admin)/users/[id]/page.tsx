@@ -55,7 +55,7 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
         take: 10,
         include: { policy: true, categoryUsages: true },
       },
-      // [신통방통 관리자 통합 간소화 실행 지시서 task 9 "복주머니/회원 이용내역
+      // [귀인지도 관리자 통합 간소화 실행 지시서 task 9 "복주머니/회원 이용내역
       // 메뉴 통합 정리"] 기존에는 이 화면에 프리패스 이용현황만 있고 복주머니
       // (Wallet currencyType=POINT) 잔액/적립·사용 내역이 전혀 노출되지 않아
       // "회원 이용내역"이라는 메뉴 라벨(task 3)과 실제 화면 내용이 불일치했다.

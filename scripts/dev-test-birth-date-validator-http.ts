@@ -1,4 +1,4 @@
-// [신통방통 정통사주 생년월일검증·일일재조회·어뷰징방지 최종지시서] HTTP 레벨 통합
+// [귀인지도 정통사주 생년월일검증·일일재조회·어뷰징방지 최종지시서] HTTP 레벨 통합
 // 테스트 — 실제 실행 중인 Next.js dev 서버에 PATCH /api/public/auth/profile을
 // 호출해 §4 입력 검증이 "출생정보 저장" 지점에서 실제로 동작하는지 확인한다.
 // 기존 scripts/dev-test-topics-select-api.ts와 동일한 패턴(server-only 우회,

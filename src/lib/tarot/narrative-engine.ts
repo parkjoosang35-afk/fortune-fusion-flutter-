@@ -1,4 +1,4 @@
-// [신통방통 타로 65종 주제 연동 - AI Narrative Engine]
+// [귀인지도 타로 65종 주제 연동 - AI Narrative Engine]
 //
 // Card Draw Engine이 확정한 카드에 대해서만 해석 텍스트를 생성하도록, AI에게
 // 전달할 프롬프트를 구성한다. 원 지시서 핵심 요구사항:

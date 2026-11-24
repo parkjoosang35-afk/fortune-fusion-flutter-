@@ -1,4 +1,4 @@
-// [신통방통 오늘의 운세 — 2026-11 AI 무당체 전환] 과거 특정 기간 결과 조회.
+// [귀인지도 오늘의 운세 — 2026-11 AI 무당체 전환] 과거 특정 기간 결과 조회.
 // "GET /api/fortune/{kind}/{periodKey} (view past result, never generates)" —
 // PastBanner "지난 운세 다시 보기" 클릭 시 사용. 이 라우트는 절대 새로
 // 생성하지 않는다(조회만, 없으면 404). [주간/월간 삭제] kind는 "today" 하나만.

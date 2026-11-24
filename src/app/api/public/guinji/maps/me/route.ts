@@ -1,5 +1,5 @@
 // 내 귀인지도 조회 API — Flutter GuinjiRepository.fetchMyMap() 대응.
-// [신통방통_귀인지도_최종_개발계획서_v2.0.md §6-2] `GET /guinji/maps/me`.
+// [귀인지도_최종_개발계획서_v2.0.md §6-2] `GET /guinji/maps/me`.
 //
 // [응답] { map, members, relationships } — S4(빈 지도)/S5(지도 메인) 화면이
 // 이 하나의 응답으로 분기한다(members.length === 0 → 빈 지도).

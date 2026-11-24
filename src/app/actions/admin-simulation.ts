@@ -385,7 +385,7 @@ export async function adminManualDeductHappyMoney(input: {
   return { success: true, message: `복주머니 ${input.amount.toLocaleString()} 차감 완료 (잔액 ${result.toLocaleString()})`, data: { balance: result } };
 }
 
-// [2026-11-11 신통방통 관리자 2.0 전면 재설계] adminSimulatePurchaseHappyMoneyProduct는
+// [2026-11-11 귀인지도 관리자 2.0 전면 재설계] adminSimulatePurchaseHappyMoneyProduct는
 // HappyMoneyProduct 모델/화면이 완전삭제되면서 함께 제거했다(UI 호출처도 0건 확인됨).
 // 충전상품 구매 시뮬레이션은 이후 신규 "복주머니 충전상품" 체계가 설계되면 그에 맞춰
 // 별도로 재구축한다.
@@ -674,7 +674,7 @@ export async function adminRunIntegratedScenario(input: {
 
   switch (input.scenarioKey) {
     case "purchase_happy_money_then_open_pass": {
-      // [2026-11-11 신통방통 관리자 2.0 전면 재설계] HappyMoneyProduct(충전 카탈로그)가
+      // [2026-11-11 귀인지도 관리자 2.0 전면 재설계] HappyMoneyProduct(충전 카탈로그)가
       // 완전삭제되어 "충전→패스구매" 2단계 시나리오의 1단계를 수행할 수 없다.
       // 2단계(복주머니로 열림패스 구매)만 단독으로 테스트하려면 adminManualGrantLuckPouch로
       // 먼저 잔액을 수동 지급한 뒤 별도 호출하도록 안내한다.

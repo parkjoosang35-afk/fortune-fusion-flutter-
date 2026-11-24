@@ -139,7 +139,7 @@ export function SharedResultView({
             <span className="text-[10px] font-bold leading-none text-white">신</span>
           </span>
           <span style={{ fontFamily: SERIF }} className="text-[13px] font-bold text-[#2A2438]">
-            신통방통
+            귀인지도
           </span>
         </div>
         <div className="relative rounded-3xl border border-[#E8DDD0] bg-white/85 p-8 text-center shadow-[0_4px_20px_-8px_rgba(166,121,94,0.15)]">
@@ -163,7 +163,7 @@ export function SharedResultView({
           아래 버튼 모두 사용자가 직접 눌러야만 앱으로 이동한다. */}
       {!webOnly && <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-[#2A2438] px-4 py-2.5 text-white">
         <span className="text-[12px] leading-snug">
-          신통방통 앱에서 더 다양한 운세를 만나보세요
+          귀인지도 앱에서 더 다양한 운세를 만나보세요
         </span>
         <a
           href="https://play.google.com/store/apps/details?id=com.fortunefusion.fortune"
@@ -183,7 +183,7 @@ export function SharedResultView({
               <span className="text-[10px] font-bold leading-none text-white">신</span>
             </span>
             <span style={{ fontFamily: SERIF }} className="text-[13px] font-bold text-[#2A2438]">
-              신통방통
+              귀인지도
             </span>
           </div>
 

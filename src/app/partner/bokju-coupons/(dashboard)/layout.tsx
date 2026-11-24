@@ -14,7 +14,7 @@ export default async function PartnerDashboardLayout({ children }: { children: R
     <div className="min-h-screen bg-slate-50">
       <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
         <div>
-          <p className="text-sm font-bold text-slate-900">신통방통 제휴업체 센터</p>
+          <p className="text-sm font-bold text-slate-900">귀인지도 제휴업체 센터</p>
           <p className="text-xs text-slate-500">
             {session.loginId} ({session.role === "PARTNER_ADMIN" ? "업체 관리자" : "업체 직원"})
           </p>

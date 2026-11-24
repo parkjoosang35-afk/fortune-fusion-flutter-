@@ -76,7 +76,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       ? `${baseUrl}/api/public/og/bokju-coupon/${token}/${coupon.revCode}`
       : `${baseUrl}/api/public/og/bokju-coupon/${token}`;
 
-  const title = coupon.state === "ok" ? `${coupon.campaignTitle} — 복주머니 쿠폰 받기` : "신통방통 · 복주머니 쿠폰";
+  const title = coupon.state === "ok" ? `${coupon.campaignTitle} — 복주머니 쿠폰 받기` : "귀인지도 · 복주머니 쿠폰";
   const description =
     coupon.state === "ok"
       ? (coupon.guideText ?? `지금 등록하면 복주머니 ${coupon.grantAmount.toLocaleString()}개를 바로 받아요!`)

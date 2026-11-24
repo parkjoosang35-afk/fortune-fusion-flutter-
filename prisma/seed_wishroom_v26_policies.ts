@@ -1,4 +1,4 @@
-// [신통방통 소원방(WishRoom) v2.6] PointPolicy 신규 등록 — §7 EARN 획득처 6종
+// [귀인지도 소원방(WishRoom) v2.6] PointPolicy 신규 등록 — §7 EARN 획득처 6종
 // + 정성 10회 완료 보너스. 금액/한도는 data/wishroom_data.json(design_handoff
 // 패키지, EARN·DEVOTION_RULE 키)을 그대로 따른다(README §10-2: "기획 확정값으로
 // 바뀌면 이 JSON만 고칩니다" — 추후 수치가 바뀌면 이 seed의 값도 JSON을 보고

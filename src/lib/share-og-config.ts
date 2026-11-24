@@ -31,7 +31,7 @@ export type ShareContentType =
 export type OgConfigEntry = {
   /** `/r/[id]` 페이지 상단 뱃지 등에 쓰는 짧은 한글 표시명(예: "정통사주"). */
   label: string;
-  /** OG PNG 카드 좌상단 브랜드 라벨(예: "신통방통 · 정통사주"). */
+  /** OG PNG 카드 좌상단 브랜드 라벨(예: "귀인지도 · 정통사주"). */
   brandLabel: string;
   /** OG PNG 카드 기본 태그라인(한 줄 카피). description이 없을 때 폴백으로도 사용. */
   defaultTagline: string;
@@ -51,43 +51,43 @@ export const OG_CONFIG: Record<ShareContentType, OgConfigEntry> = {
   // 쓰지 않는다(saju로 대체됨).
   fortune: {
     label: "오늘의 운세",
-    brandLabel: "신통방통 · 오늘의 운세",
+    brandLabel: "귀인지도 · 오늘의 운세",
     defaultTagline: "생년월일만 넣으면 바로 나와요",
     imageFile: "fortune.png",
   },
   saju: {
     label: "정통사주",
-    brandLabel: "신통방통 · 정통사주",
+    brandLabel: "귀인지도 · 정통사주",
     defaultTagline: "생년월일만 넣으면 바로 나와요",
     imageFile: "saju.png",
   },
   tarot: {
     label: "타로",
-    brandLabel: "신통방통 · 타로",
+    brandLabel: "귀인지도 · 타로",
     defaultTagline: "카드가 알려주는 오늘의 이야기",
     imageFile: "tarot.png",
   },
   face: {
     label: "관상",
-    brandLabel: "신통방통 · 관상",
+    brandLabel: "귀인지도 · 관상",
     defaultTagline: "얼굴에 담긴 나의 이야기",
     imageFile: "face.png",
   },
   palm: {
     label: "손금",
-    brandLabel: "신통방통 · 손금",
+    brandLabel: "귀인지도 · 손금",
     defaultTagline: "손금이 알려주는 나의 이야기",
     imageFile: "palm.png",
   },
   wish: {
     label: "소원방",
-    brandLabel: "신통방통 · 소원방",
+    brandLabel: "귀인지도 · 소원방",
     defaultTagline: "소원을 빌고 함께 이뤄가요",
     imageFile: "wish.png",
   },
   relationship: {
     label: "귀인지도",
-    brandLabel: "신통방통 · 귀인지도",
+    brandLabel: "귀인지도 · 귀인지도",
     defaultTagline: "내 곁의 귀인을 찾아드려요",
     imageFile: "relationship.png",
   },

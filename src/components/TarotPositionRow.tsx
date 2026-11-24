@@ -1,6 +1,6 @@
 "use client";
 
-// [신통방통 타로 65종 주제 연동 지시서 - ④ 관리자 CMS]
+// [귀인지도 타로 65종 주제 연동 지시서 - ④ 관리자 CMS]
 // 포지션(카드 자리) 1개 행 — 포지션명/해석목적만 인라인 편집. topicId/spreadType/
 // positionIndex는 unique key라서 고정(재배치 불가), TarotCardRow.tsx와 동일한
 // "editing 토글 + colSpan 폼" 패턴을 재사용한다. 삭제는 지원하지 않는다(65개 주제의

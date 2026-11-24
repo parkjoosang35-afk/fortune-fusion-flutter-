@@ -75,7 +75,7 @@ export default function BokjuCampaignCreateForm({ canWrite }: { canWrite: boolea
         // 알고 있으므로 템플릿 id만 넘기면 된다.
         const qs = new URLSearchParams({
           templateId: String(customTemplateId),
-          title: title.trim() || "신통방통 복주머니 선물",
+          title: title.trim() || "귀인지도 복주머니 선물",
           grantAmount: String(grantAmount || 100),
           guideText: guideText.trim(),
           validFrom: validFrom || "",
@@ -86,7 +86,7 @@ export default function BokjuCampaignCreateForm({ canWrite }: { canWrite: boolea
       }
       const qs = new URLSearchParams({
         template: designTemplate,
-        title: title.trim() || "신통방통 복주머니 선물",
+        title: title.trim() || "귀인지도 복주머니 선물",
         grantAmount: String(grantAmount || 100),
         guideText: guideText.trim(),
         validFrom: validFrom || "",
@@ -196,7 +196,7 @@ export default function BokjuCampaignCreateForm({ canWrite }: { canWrite: boolea
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="예: 신통방통 복주머니 선물"
+              placeholder="예: 귀인지도 복주머니 선물"
               className="w-full rounded border border-slate-300 px-3 py-2 text-sm text-slate-900"
             />
           </div>

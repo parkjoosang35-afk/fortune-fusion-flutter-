@@ -1,6 +1,6 @@
 "use server";
 
-// [신통방통 관리자 통합 간소화 실행 지시서 task 6] 소원방(WishRoom) 운영 Server Actions
+// [귀인지도 관리자 통합 간소화 실행 지시서 task 6] 소원방(WishRoom) 운영 Server Actions
 //
 // 이번 task에서 전수조사 중 발견한 2가지 구조적 결함을 해결한다:
 //   1) 신고 처리함(actions/reports.ts의 actionReport)에 wish_room/wish_room_comment/

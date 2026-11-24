@@ -49,7 +49,7 @@ const GROUPS: NavGroup[] = [
     key: "luckpouch",
     label: "복주머니관리",
     href: "/reward/luck-pouch-rules",
-    // [신통방통 관리자 최종 정리 지시서 §3 "복주머니관리"] achievements(업적,
+    // [귀인지도 관리자 최종 정리 지시서 §3 "복주머니관리"] achievements(업적,
     // 대응 공개 API 0건 — 완전히 죽은 기능)와 feature-bindings(기능-자산매핑,
     // API는 있으나 Flutter AccessChecker가 전혀 참조하지 않는 죽은 연동)는
     // 탭에서 제거한다(라우트 자체는 /reward/luck-pouch-rules로 리다이렉트

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import BokjuCouponSubNav from "@/components/BokjuCouponSubNav";
 import BokjuDesignTemplateManager from "@/components/BokjuDesignTemplateManager";
 
-// [신통방통 AI 쿠폰 디자인 표시·숨김 기능] 관리자가 AI로 쿠폰 배경을 요청하고,
+// [귀인지도 AI 쿠폰 디자인 표시·숨김 기능] 관리자가 AI로 쿠폰 배경을 요청하고,
 // 11개 정보 항목의 표시/숨김을 자유롭게 조합해 실시간 미리보기를 확인한 뒤
 // "디자인 템플릿"으로 저장하는 화면. 저장된 템플릿은 "쿠폰 만들기" 화면의
 // 디자인 선택 목록에 나타난다(캠페인 생성 폼과는 별개 화면으로 분리해,

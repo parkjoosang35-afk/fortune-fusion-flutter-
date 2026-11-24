@@ -385,7 +385,7 @@ export function defaultLayout(canvas: { width: number; height: number } = CANVAS
     canvas: { width: W, height: H, background: '#fffdfb', backgroundToken: '@surface' },
     redeemMode: 'QR',
     elements: [
-      { id: 'logo', kind: 'text', name: '로고', bind: 'static', text: '신통방통',
+      { id: 'logo', kind: 'text', name: '로고', bind: 'static', text: '귀인지도',
         x: cx, y: H * 0.075, fontSize: W * 0.032, fontWeight: 700,
         color: '#7a2115', colorToken: '@primary',
         align: 'center', letterSpacing: 8, z: 0, locked: true, visible: true },

@@ -84,14 +84,14 @@ async function main() {
   // ── 공통 테스트 데이터 ──
   const ctx: SvgRenderContext = {
     campaign: {
-      title: "신통방통 복주머니 선물 — 완료기준1 검증",
+      title: "귀인지도 복주머니 선물 — 완료기준1 검증",
       grantAmount: 500,
       guideText: "QR코드를 찍고 복주머니를 받으세요",
       validFrom: new Date("2026-11-01T00:00:00Z"),
       validTo: new Date("2026-12-31T23:59:59Z"),
     },
     coupon: { couponNo: "ST-CRIT1-0001-AB", redeemToken: "c".repeat(32) },
-    brand: { name: "신통방통", domain: "sintong.kr" },
+    brand: { name: "귀인지도", domain: "sintong.kr" },
     registerBaseUrl: "https://coupon-studio-crit1.example",
   };
   const layout = defaultLayout();

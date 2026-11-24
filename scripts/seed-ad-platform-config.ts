@@ -1,4 +1,4 @@
-// [신통방통 관리자 통합 간소화 실행 지시서 - task 4 "광고관리 통합메뉴"]
+// [귀인지도 관리자 통합 간소화 실행 지시서 - task 4 "광고관리 통합메뉴"]
 // AdPlatformConfig 초기 시드 데이터(admob/adsense 2행) 생성 스크립트.
 // 1회성 실행 스크립트이지만 결과(영구 데이터)는 유지한다 — 테스트 후 롤백하지 않음.
 // 실행: npx tsx scripts/seed-ad-platform-config.ts

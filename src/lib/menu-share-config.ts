@@ -49,7 +49,7 @@ export const MENU_SHARE_CONFIG: Record<MenuKey, MenuShareConfigEntry> = {
   guinji: {
     key: "guinji",
     label: "귀인지도",
-    title: "신통방통 · 귀인지도 — 내 편이 되는 사람을 미리 아는 법",
+    title: "귀인지도 · 귀인지도 — 내 편이 되는 사람을 미리 아는 법",
     description: "내 사주 속에서 귀인이 언제, 어느 방향에서 나타나는지 짚어주는 나만의 인연 지도.",
     imageFile: "relationship.png",
     appRoute: "/guinji-map",
@@ -57,7 +57,7 @@ export const MENU_SHARE_CONFIG: Record<MenuKey, MenuShareConfigEntry> = {
   saju: {
     key: "saju",
     label: "정통사주",
-    title: "신통방통 · 정통사주 — 유행이 아닌 원전으로 풉니다",
+    title: "귀인지도 · 정통사주 — 유행이 아닌 원전으로 풉니다",
     description: "생년월일시에서 펼쳐지는 원국·대운·세운을 원전 명리학의 원칙 위에서 하나하나 읽어드려요.",
     imageFile: "saju.png",
     appRoute: "/jeontong/input",
@@ -65,7 +65,7 @@ export const MENU_SHARE_CONFIG: Record<MenuKey, MenuShareConfigEntry> = {
   tarot: {
     key: "tarot",
     label: "타로",
-    title: "신통방통 · 타로 — 지금 이 순간의 질문에, 카드로 답합니다",
+    title: "귀인지도 · 타로 — 지금 이 순간의 질문에, 카드로 답합니다",
     description: "연애, 이직, 인간관계 — 머릿속에 맴도는 질문을 그대로 카드에 던져보세요.",
     imageFile: "tarot.png",
     appRoute: "/tarot/intro",
@@ -73,7 +73,7 @@ export const MENU_SHARE_CONFIG: Record<MenuKey, MenuShareConfigEntry> = {
   wish: {
     key: "wish",
     label: "소원방",
-    title: "신통방통 · 소원방 — 소원은 정해져야 이루어집니다",
+    title: "귀인지도 · 소원방 — 소원은 정해져야 이루어집니다",
     description: "무엇을, 언제, 어떻게 빌어야 하는지 함께 정리하고 빚어가는 공간.",
     imageFile: "wish.png",
     appRoute: "/wish-room",
@@ -81,7 +81,7 @@ export const MENU_SHARE_CONFIG: Record<MenuKey, MenuShareConfigEntry> = {
   face: {
     key: "face",
     label: "관상",
-    title: "신통방통 · 관상 — 얼굴은 지금까지의 나를 기록합니다",
+    title: "귀인지도 · 관상 — 얼굴은 지금까지의 나를 기록합니다",
     description: "내가 어떤 사람인지, 어떤 흐름을 타고 있는지 읽는 오래된 학문, 관상.",
     imageFile: "face.png",
     appRoute: "/ai-fortune/face/capture",
@@ -89,7 +89,7 @@ export const MENU_SHARE_CONFIG: Record<MenuKey, MenuShareConfigEntry> = {
   palm: {
     key: "palm",
     label: "손금",
-    title: "신통방통 · 손금 — 손안에 그려진 인생의 지도",
+    title: "귀인지도 · 손금 — 손안에 그려진 인생의 지도",
     description: "인생선·지혜선·감정선이 만나는 지점에서 성향과 운의 방향을 읽어드려요.",
     imageFile: "palm.png",
     appRoute: "/ai-fortune/palm/capture",

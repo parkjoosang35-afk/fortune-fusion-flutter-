@@ -1,7 +1,7 @@
 "use server";
 
 // 복(福) 경제 설정(economy_config) Server Action
-// [배경] "Fortune Fusion 마스터 개발 프롬프트" 2부(복주머니 경제 엔진) 철학 이식
+// [배경] "귀인지도 마스터 개발 프롬프트" 2부(복주머니 경제 엔진) 철학 이식
 // (옵션B: 기존 Provider/Next.js/Prisma 스택 유지, 경제 로직만 이식) — Phase4(관리자 대시보드).
 //
 // economy_config는 key-value 구조이며, wallet/send·spend API가 이미

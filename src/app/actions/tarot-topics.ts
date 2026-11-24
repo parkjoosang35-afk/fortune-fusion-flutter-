@@ -1,6 +1,6 @@
 "use server";
 
-// [신통방통 타로 65종 주제 연동 지시서 - ④ 관리자 CMS: 65개 주제/포지션 관리]
+// [귀인지도 타로 65종 주제 연동 지시서 - ④ 관리자 CMS: 65개 주제/포지션 관리]
 // tarot_topics(65개, topicKey 고정) / tarot_positions(topic×spreadType별 고정 구성) 관리.
 // 65개 주제는 Flutter TarotCategoryData.id(topicKey)와 강하게 결합되어 있고,
 // tarot_positions는 unique(topicId, spreadType, positionIndex) 구조를 갖는 고정

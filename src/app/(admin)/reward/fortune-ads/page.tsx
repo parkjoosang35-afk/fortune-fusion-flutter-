@@ -8,7 +8,7 @@ import FortuneAdCreateForm from "@/components/FortuneAdCreateForm";
 import FortuneAdRow from "@/components/FortuneAdRow";
 import { AdmobConfigCard, AdsenseConfigCard } from "@/components/AdPlatformConfigPanel";
 
-// [신통방통 복주머니 광고 적립 시스템] 관리자 광고 관리 화면.
+// [귀인지도 복주머니 광고 적립 시스템] 관리자 광고 관리 화면.
 // open-pass-ad-sources/page.tsx 패턴을 그대로 재사용.
 export const dynamic = "force-dynamic";
 

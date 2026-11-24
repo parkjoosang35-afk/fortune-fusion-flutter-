@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import ReportRow from "@/components/ReportRow";
 import WishroomSubNav from "@/components/WishroomSubNav";
 
-// [신통방통 관리자 통합 간소화 실행 지시서 task 6] 소원방(WishRoom) 신고 처리함.
+// [귀인지도 관리자 통합 간소화 실행 지시서 task 6] 소원방(WishRoom) 신고 처리함.
 //
 // [배경 — 전수조사 발견 사항] prisma/schema.prisma의 Report 모델 주석에는 이미
 // target_type 화이트리스트로 wish_room/wish_room_comment/wish_room_review가

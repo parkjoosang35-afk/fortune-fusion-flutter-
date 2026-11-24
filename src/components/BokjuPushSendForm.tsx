@@ -283,7 +283,7 @@ export default function BokjuPushSendForm({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={120}
-            placeholder="예: 신통방통 복주머니 선물 쿠폰이 도착했어요!"
+            placeholder="예: 귀인지도 복주머니 선물 쿠폰이 도착했어요!"
             className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
           />
         </div>

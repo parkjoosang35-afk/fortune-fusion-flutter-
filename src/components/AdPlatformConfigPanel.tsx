@@ -1,6 +1,6 @@
 "use client";
 
-// [신통방통 관리자 통합 간소화 실행 지시서 - task 4 "광고관리 통합메뉴"]
+// [귀인지도 관리자 통합 간소화 실행 지시서 - task 4 "광고관리 통합메뉴"]
 // AdMob/AdSense 설정 패널. SystemSettingCreateForm.tsx 패턴(useActionState)을 재사용.
 import { useActionState } from "react";
 import {

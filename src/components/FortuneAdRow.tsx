@@ -1,6 +1,6 @@
 "use client";
 
-// [신통방통 복주머니 광고 적립 시스템] 광고 목록 행. OpenPassAdSourceRow.tsx 패턴 재사용.
+// [귀인지도 복주머니 광고 적립 시스템] 광고 목록 행. OpenPassAdSourceRow.tsx 패턴 재사용.
 import { useActionState, useState, useTransition } from "react";
 import {
   updateFortuneAd,

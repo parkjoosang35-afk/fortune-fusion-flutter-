@@ -1,5 +1,5 @@
 "use client";
-// [REQ-21/23 — 웹 공유 링크 생성 + 신통방통 웹 결과 공유 기능 복원, 2027-02]
+// [REQ-21/23 — 웹 공유 링크 생성 + 귀인지도 웹 결과 공유 기능 복원, 2027-02]
 // 웹 결과 페이지 안의 공유 버튼은 웹 결과 페이지 URL
 // (`{origin}/web-result/{shareId}`)을 생성·공유한다 — 앱 공유 링크
 // (`/r/{shareId}`, Android App Links autoVerify로 설치 기기에서 앱 직행)와

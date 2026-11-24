@@ -6,7 +6,7 @@ import Link from "next/link";
 import SubscriptionPlanCreateForm from "@/components/SubscriptionPlanCreateForm";
 import SubscriptionPlanRow from "@/components/SubscriptionPlanRow";
 
-// [2026-11-11 신통방통 관리자 2.0 전면 재설계 - 구독 "정책준비중" 전환]
+// [2026-11-11 귀인지도 관리자 2.0 전면 재설계 - 구독 "정책준비중" 전환]
 // 과거 더미 플랜 4개(베이직/프리미엄 월간·연간)는 앱 미출시 상태의 테스트 시드
 // 데이터로 확인되어 완전삭제했다(사용자 확정: "앱 출시도 안했는데 무슨 구독자냐").
 // 화면 자체(CRUD 폼/목록)는 "구독 가격 정책이 확정되면 바로 플랜을 등록할 수 있는"
@@ -57,7 +57,7 @@ export default async function SubscriptionPlansPage() {
       <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4">
         <p className="text-sm font-semibold text-amber-900">⚠️ 정책 준비중</p>
         <p className="mt-1 text-xs text-amber-800">
-          신통방통은 아직 구독 서비스를 출시하지 않았습니다(과거 테스트 더미 플랜/구독/결제 데이터는
+          귀인지도는 아직 구독 서비스를 출시하지 않았습니다(과거 테스트 더미 플랜/구독/결제 데이터는
           2026-11-11 전면 재설계 시 전부 삭제됨). 가격·혜택 정책이 확정되기 전까지는 아래에서 플랜을
           생성하지 마세요. 플랜이 1개라도 등록되면 앱의 구독 가입 API가 즉시 활성화됩니다.
         </p>

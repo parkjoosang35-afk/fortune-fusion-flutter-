@@ -120,7 +120,7 @@ function buildClassicSvg(p: SvgBuildParams): string {
   <circle cx="90" cy="110" r="150" fill="#ffd54f" opacity="0.08"/>
   <circle cx="${IMG_WIDTH - 60}" cy="${IMG_HEIGHT - 160}" r="200" fill="#ffd54f" opacity="0.07"/>
 
-  <text x="${IMG_WIDTH / 2}" y="100" font-size="34" font-weight="700" fill="#ffd54f" text-anchor="middle" font-family="sans-serif">신통방통</text>
+  <text x="${IMG_WIDTH / 2}" y="100" font-size="34" font-weight="700" fill="#ffd54f" text-anchor="middle" font-family="sans-serif">귀인지도</text>
   <text x="${IMG_WIDTH / 2}" y="150" font-size="26" fill="#ffe9c0" text-anchor="middle" font-family="sans-serif">${escapeXml(p.campaignTitle)}</text>
 
   <rect x="60" y="200" width="${IMG_WIDTH - 120}" height="${IMG_HEIGHT - 400}" rx="28" fill="url(#card)"/>
@@ -134,7 +134,7 @@ function buildClassicSvg(p: SvgBuildParams): string {
   <text x="${IMG_WIDTH / 2}" y="930" font-size="22" fill="#8a6a3a" text-anchor="middle" font-family="sans-serif">${escapeXml(p.guide)}</text>
   <text x="${IMG_WIDTH / 2}" y="975" font-size="20" fill="#9b7b4a" text-anchor="middle" font-family="sans-serif">사용기한 ${fmtDate(p.validFrom)} ~ ${fmtDate(p.validTo)}</text>
 
-  <text x="${IMG_WIDTH / 2}" y="${IMG_HEIGHT - 50}" font-size="18" fill="#ffe9c0" text-anchor="middle" font-family="sans-serif" opacity="0.85">신통방통 마케팅 쿠폰 · 1회 등록 가능</text>
+  <text x="${IMG_WIDTH / 2}" y="${IMG_HEIGHT - 50}" font-size="18" fill="#ffe9c0" text-anchor="middle" font-family="sans-serif" opacity="0.85">귀인지도 마케팅 쿠폰 · 1회 등록 가능</text>
 </svg>`.trim();
 }
 
@@ -176,7 +176,7 @@ function buildPremiumSvg(p: SvgBuildParams): string {
   <text x="${IMG_WIDTH / 2}" y="975" font-size="20" fill="#8a7a50" text-anchor="middle" font-family="serif">${escapeXml(p.guide)}</text>
   <text x="${IMG_WIDTH / 2}" y="1015" font-size="18" fill="#6e6248" text-anchor="middle" font-family="serif">${fmtDate(p.validFrom)} ~ ${fmtDate(p.validTo)}</text>
 
-  <text x="${IMG_WIDTH / 2}" y="${IMG_HEIGHT - 50}" font-size="16" fill="#8a7a50" text-anchor="middle" font-family="serif" letter-spacing="2" opacity="0.85">신통방통 프리미엄 선물 · 1회 등록 가능</text>
+  <text x="${IMG_WIDTH / 2}" y="${IMG_HEIGHT - 50}" font-size="16" fill="#8a7a50" text-anchor="middle" font-family="serif" letter-spacing="2" opacity="0.85">귀인지도 프리미엄 선물 · 1회 등록 가능</text>
 </svg>`.trim();
 }
 
@@ -199,7 +199,7 @@ function buildKakaoSvg(p: SvgBuildParams): string {
   <!-- 상단 카카오톡 채팅방 헤더 느낌 -->
   <circle cx="${IMG_WIDTH / 2}" cy="78" r="34" fill="#3C1E1E"/>
   <text x="${IMG_WIDTH / 2}" y="89" font-size="28" text-anchor="middle" font-family="sans-serif">🧧</text>
-  <text x="${IMG_WIDTH / 2}" y="140" font-size="22" font-weight="700" fill="#3C1E1E" text-anchor="middle" font-family="sans-serif">신통방통 선물이 도착했어요!</text>
+  <text x="${IMG_WIDTH / 2}" y="140" font-size="22" font-weight="700" fill="#3C1E1E" text-anchor="middle" font-family="sans-serif">귀인지도 선물이 도착했어요!</text>
 
   <!-- 말풍선 카드(좌상단 꼬리) -->
   <path d="M ${bubbleX + 36} ${bubbleY} h -16 l 10 -22 z" fill="#ffffff"/>
@@ -218,7 +218,7 @@ function buildKakaoSvg(p: SvgBuildParams): string {
   <text x="${IMG_WIDTH / 2}" y="${bubbleY + bubbleH + 55}" font-size="22" fill="#3C1E1E" text-anchor="middle" font-family="sans-serif">${escapeXml(p.guide)}</text>
   <text x="${IMG_WIDTH / 2}" y="${bubbleY + bubbleH + 92}" font-size="19" fill="#5b4a1a" text-anchor="middle" font-family="sans-serif">사용기한 ${fmtDate(p.validFrom)} ~ ${fmtDate(p.validTo)}</text>
 
-  <text x="${IMG_WIDTH / 2}" y="${IMG_HEIGHT - 45}" font-size="18" fill="#3C1E1E" text-anchor="middle" font-family="sans-serif" opacity="0.75">신통방통 마케팅 쿠폰 · 1회 등록 가능</text>
+  <text x="${IMG_WIDTH / 2}" y="${IMG_HEIGHT - 45}" font-size="18" fill="#3C1E1E" text-anchor="middle" font-family="sans-serif" opacity="0.75">귀인지도 마케팅 쿠폰 · 1회 등록 가능</text>
 </svg>`.trim();
 }
 
@@ -249,7 +249,7 @@ function buildMinimalSvg(p: SvgBuildParams): string {
   <text x="${IMG_WIDTH / 2}" y="955" font-size="19" fill="#555555" text-anchor="middle" font-family="sans-serif">${escapeXml(p.guide)}</text>
   <text x="${IMG_WIDTH / 2}" y="990" font-size="17" fill="#999999" text-anchor="middle" font-family="sans-serif">${fmtDate(p.validFrom)} ~ ${fmtDate(p.validTo)}</text>
 
-  <text x="${IMG_WIDTH / 2}" y="${IMG_HEIGHT - 50}" font-size="15" fill="#bbbbbb" text-anchor="middle" font-family="sans-serif" letter-spacing="1">신통방통 마케팅 쿠폰 · 1회 등록 가능</text>
+  <text x="${IMG_WIDTH / 2}" y="${IMG_HEIGHT - 50}" font-size="15" fill="#bbbbbb" text-anchor="middle" font-family="sans-serif" letter-spacing="1">귀인지도 마케팅 쿠폰 · 1회 등록 가능</text>
 </svg>`.trim();
 }
 
@@ -269,7 +269,7 @@ function buildSvgForTemplate(template: string, p: SvgBuildParams): string {
 }
 
 // ══════════════════════════════════════════════════════════════════
-// [신통방통 AI 쿠폰 디자인 표시·숨김 기능] 커스텀 템플릿(AI 배경 + 11개
+// [귀인지도 AI 쿠폰 디자인 표시·숨김 기능] 커스텀 템플릿(AI 배경 + 11개
 // 항목 표시/숨김 설정) 렌더링. 기존 4종 내장 템플릿(buildClassicSvg 등)과
 // 완전히 독립된 별도 함수이며, 기존 템플릿 코드는 단 한 줄도 수정하지
 // 않는다(하위 호환 100% 보장 — 기존에 발급된 쿠폰/진행 중인 캠페인은
@@ -342,11 +342,11 @@ function buildCustomDesignSvg(p: CustomSvgBuildParams): string {
     parts.push(`<circle cx="${W - 40}" cy="${H - 90}" r="130" fill="#d4a94a" opacity="0.06"/>`);
   }
 
-  // ── 신통방통 로고 ──
+  // ── 귀인지도 로고 ──
   if (blocks.logo) {
     const b = blocks.logo;
     parts.push(
-      `<text x="${cx}" y="${b.y + 36}" font-size="30" font-weight="700" fill="#7a1f1f" text-anchor="middle" font-family="sans-serif">신통방통</text>`
+      `<text x="${cx}" y="${b.y + 36}" font-size="30" font-weight="700" fill="#7a1f1f" text-anchor="middle" font-family="sans-serif">귀인지도</text>`
     );
   }
 
@@ -431,7 +431,7 @@ function buildCustomDesignSvg(p: CustomSvgBuildParams): string {
 
 /**
  * 쿠폰 1장의 모바일 이미지를 합성한다.
- * - 상단: 신통방통 로고 텍스트 + 쿠폰명
+ * - 상단: 귀인지도 로고 텍스트 + 쿠폰명
  * - 중앙: 지급 복주머니 수량(큰 숫자) + QR코드
  * - 하단: 쿠폰 고유번호(마스킹 없이 전체 표시 — 고객이 직접 입력할 수도 있어야 함),
  *   사용 시작일/만료일, 안내 문구
@@ -938,7 +938,7 @@ export async function renderPreviewCouponImage(params: {
   validTo: Date;
 }): Promise<Buffer> {
   return renderCouponImage({
-    campaignTitle: params.campaignTitle || "신통방통 복주머니 선물",
+    campaignTitle: params.campaignTitle || "귀인지도 복주머니 선물",
     grantAmount: params.grantAmount || 100,
     couponNo: "ST-PRVW-DEMO-X",
     redeemToken: "preview-demo-token-0000000000000",
@@ -994,7 +994,7 @@ export async function renderCustomTemplatePreview(params: {
   const dummyValidTo = params.validTo ?? new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
   return renderCouponImage({
-    campaignTitle: params.campaignTitle?.trim() || "신통방통 복주머니 선물",
+    campaignTitle: params.campaignTitle?.trim() || "귀인지도 복주머니 선물",
     grantAmount: params.grantAmount && params.grantAmount > 0 ? params.grantAmount : 100,
     couponNo: "ST-PRVW-DEMO-X",
     redeemToken: "preview-demo-token-0000000000000",

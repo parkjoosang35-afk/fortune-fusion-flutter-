@@ -29,7 +29,7 @@ export interface AdminMenuGroup {
   path: string;
   icon: string;
   children?: AdminMenuItem[];
-  // [신통방통 관리자 통합 간소화 실행 지시서 task 10] 사이드바 "표시 전용"
+  // [귀인지도 관리자 통합 간소화 실행 지시서 task 10] 사이드바 "표시 전용"
   // 다중 경로 활성(active) 판정 필드. AdminSidebar.tsx가 ops_security+
   // system_settings 2개 메뉴 코드를 "운영·시스템관리" 1개 사이드바 행으로
   // 시각적으로 병합할 때만 사용한다(RBAC_MATRIX/canAccessMenu/getVisibleMenusForRole
@@ -54,7 +54,7 @@ export interface AdminMenuGroup {
 //     /ai-content/compatibility-stats로 변경, actions/compatibility-weights.ts의
 //     write 권한도 ai_content 기준으로 전환. "매칭 삭제, 궁합은 콘텐츠관리로 이전"
 //     원칙을 실제 라우트/권한 구조에 반영 완료.)
-//     [신통방통 관리자 통합 간소화 실행 지시서 — 승인 지시 §2, 2단계 진행]
+//     [귀인지도 관리자 통합 간소화 실행 지시서 — 승인 지시 §2, 2단계 진행]
 //     위 "off"(사이드바 노출만 제거) 조치에서 한 단계 더 나아가, 전수조사로
 //     실사용 0건임을 재확인한 뒤 matching/profiles·likes-pairs·friends-follows·
 //     chats 4개 page.tsx와 전용 컴포넌트/서버 액션을 실제로 삭제했다("off"→
@@ -63,7 +63,7 @@ export interface AdminMenuGroup {
 //     ChatMessage 등 Prisma 모델·테이블은 전혀 건드리지 않았다 — 특히
 //     MatchingProfile은 lib/account-purge.ts(회원탈퇴 개인정보 파기)가 실제
 //     참조 중이라 데이터 보존이 필수다.
-//   - payments(결제/구독 관리): [신통방통 관리자 최종 간소화 실행 지시서 §3
+//   - payments(결제/구독 관리): [귀인지도 관리자 최종 간소화 실행 지시서 §3
 //     "결제·구독 관리: 현재 구독 서비스를 운영하지 않으므로 노출하지 말 것"]
 //     지시에 따라 비노출을 유지한다. [재확인 메모 — 과거 "실제 결제 플로우가
 //     앱에 없다"는 기록은 부정확했다. 전수조사 결과 Flutter 앱에 /my/subscription,
@@ -76,7 +76,7 @@ export interface AdminMenuGroup {
 //     revenue-report·subscriptions 5개 page.tsx와 RBAC_MATRIX.payments 엔트리는
 //     전혀 수정하지 않았다 — URL을 알면 super_admin/operator가 여전히 접근
 //     가능하고, 필요해지면 ADMIN_MENU_GROUPS에 1줄만 추가하면 즉시 복원된다.
-//   - community(커뮤니티 관리): [신통방통 관리자 통합 간소화 실행 지시서] 전수조사 결과
+//   - community(커뮤니티 관리): [귀인지도 관리자 통합 간소화 실행 지시서] 전수조사 결과
 //     boards/posts/comments/reports/likes/files 6개 하위 화면 전부 Flutter 앱에서
 //     참조하는 api/public 엔드포인트가 없음을 재확인(ReportTargetType enum,
 //     POST /api/public/reports, community/posts 등 레거시 커뮤니티 API 호출 코드가
@@ -98,7 +98,7 @@ export interface AdminMenuGroup {
 //     접근 가능해도 허용"하는 판정에 실제로 참조하므로 삭제하지 않는다(고아
 //     권한코드가 아니라 wishroom 신고처리 권한 판정 로직의 일부로 계속 필요).
 //
-// [신통방통 관리자 통합 간소화 실행 지시서 - 목표 6+1 구조 1단계] 사장님 운영 실체(콘텐츠6개
+// [귀인지도 관리자 통합 간소화 실행 지시서 - 목표 6+1 구조 1단계] 사장님 운영 실체(콘텐츠6개
 // /프리패스/복주머니/광고/회원)에 맞춰 최상위 메뉴를 재편한다:
 //   - "리워드 관리(reward)" 1개 메뉴를 "프리패스관리"/"복주머니관리" 2개로 분리 노출한다.
 //     하위 14개 페이지 파일은 전부 canAccessMenu(roleCode,"reward")로 가드되어 있어 그대로
@@ -109,7 +109,7 @@ export interface AdminMenuGroup {
 //     웹 AdSense 설정 화면은 DB 모델이 아직 없어(task 4) 별도로 신설해 이 메뉴에 통합할
 //     예정이다.
 //   - "AI 콘텐츠 관리" → "6개콘텐츠관리"로 라벨만 변경(코드/경로 불변). 소원방/궁합은
-//     task 5~8에서 허브로 통합 완료. [신통방통 관리자 최종 간소화 실행 지시서 §2]
+//     task 5~8에서 허브로 통합 완료. [귀인지도 관리자 최종 간소화 실행 지시서 §2]
 //     귀인지도는 관리 화면이 전혀 없는 공백이었던 것을 재확인해 /ai-content/guinji
 //     (조회 전용 — 지도/멤버/관계판정/바이럴 공유 현황)를 신설하고 AiContentSubNav에
 //     탭을 추가했다(ai_content 권한코드 그대로 재사용, RBAC_MATRIX 변경 없음).
@@ -122,7 +122,7 @@ export interface AdminMenuGroup {
 //     /reward/operation-logs?historyUserId=로 서로 연결해 "복주머니관리"와
 //     "회원·이용내역" 두 메뉴를 양방향 링크로 통합했다(별도 메뉴 신설/삭제 없음 —
 //     기존 두 화면 사이의 누락된 연결고리만 보강).
-// [2026-11-11 신통방통 관리자 2.0 전면 재설계 - 6메뉴 구조 전환]
+// [2026-11-11 귀인지도 관리자 2.0 전면 재설계 - 6메뉴 구조 전환]
 // 사용자 확정 지시("보고서⑩ 신규 관리자 설계 제안" 기반, 승인 지시 전달)에 따라
 // 기존 12개 최상위 사이드바 항목을 아래 6개 그룹으로 재편한다:
 //   통합대시보드 / 콘텐츠관리 / 복주머니결제쿠폰 / 회원운영관리 / 광고외부연동 / AI시스템관리
@@ -237,7 +237,7 @@ export const ADMIN_MENU_GROUPS: AdminMenuGroup[] = [
   },
 
   // ── 6) AI시스템관리 ────────────────────────────────────────────
-  // [신통방통 관리자 통합 간소화 실행 지시서 task 10에서 신설했던 "운영·
+  // [귀인지도 관리자 통합 간소화 실행 지시서 task 10에서 신설했던 "운영·
   // 시스템관리"(ops_system, ops_security+system_settings 미러링) 그룹을
   // "AI시스템관리"로 재편입한다. 실제 하위 7개 page.tsx의 canAccessMenu 가드는
   // 전혀 변경하지 않는다(ops_security/system_settings 코드 그대로 유지).
@@ -298,7 +298,7 @@ export const RBAC_MATRIX: Record<string, Record<AdminRoleCode, Perm>> = {
   // [2026-11 정책변경] 상품권(giftcard) 교환 상점 기능 전체 삭제(관리자 화면 포함).
   shop: { super_admin: RWD, operator: RW, cs: R, content_manager: R },
   community: { super_admin: RWD, operator: RW, cs: RW, content_manager: R },
-  // [신통방통 관리자 통합 간소화 실행 지시서 — 승인 지시 §2 "매칭 관리"]
+  // [귀인지도 관리자 통합 간소화 실행 지시서 — 승인 지시 §2 "매칭 관리"]
   // matching_profiles/likes-pairs/friends-follows/chats 4개 관리자 화면(및
   // 전용 컴포넌트 MatchingProfileRow.tsx, 서버 액션 actions/matching.ts)을
   // 완전 삭제했다(Flutter 앱에 매칭 진입점이 없어 관리할 실사용 데이터가

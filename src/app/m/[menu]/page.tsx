@@ -43,8 +43,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!isValidMenuKey(menu)) {
     return {
-      title: "신통방통",
-      description: "사주 · 타로 · 귀인지도까지, 신통방통이 들려주는 오늘 당신의 운명 이야기.",
+      title: "귀인지도",
+      description: "사주 · 타로 · 귀인지도까지, 귀인지도가 들려주는 오늘 당신의 운명 이야기.",
     };
   }
 
@@ -60,7 +60,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       url: pageUrl,
       images: [{ url: imageUrl, width: 1200, height: 630 }],
       type: "website",
-      siteName: "신통방통",
+      siteName: "귀인지도",
     },
     twitter: {
       card: "summary_large_image",

@@ -1,5 +1,5 @@
 // 귀인지도 멤버 추가(+즉시 관계 판정) API — Flutter GuinjiRepository.join() 대응.
-// [신통방통_귀인지도_최종_개발계획서_v2.0.md §6-3] `POST /guinji/maps/{mapId}/members`.
+// [귀인지도_최종_개발계획서_v2.0.md §6-3] `POST /guinji/maps/{mapId}/members`.
 //
 // [흐름] S9(지인 참여) 딥링크 진입 화면에서, 이미 초대 토큰으로 mapId를
 // 알고 있는 지인(guest, 로그인 필요)이 자신의 생년월일 정보를 제출하면:

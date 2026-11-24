@@ -68,7 +68,7 @@ export async function authenticateRequest(
 /**
  * UserModel(Flutter) DTO 변환 — users + user_profiles(1:1) + user_grades(마스터) 매핑
  *
- * [신통방통 2단계 - 회원/운세 프로필 통합] isLeapMonth(윤달)/birthTimeUnknown
+ * [귀인지도 2단계 - 회원/운세 프로필 통합] isLeapMonth(윤달)/birthTimeUnknown
  * (출생시간 모름 여부)/birthPlace(출생지역) 3개 필드를 추가 노출한다. 계산엔진
  * (ManseryeokCoreEngine)이 이미 지원하는 필드만 연결했으며, DTO 변환 로직
  * 외에는 어떤 계산도 수행하지 않는다.

@@ -1,5 +1,5 @@
 // [신규] 알림패스(AlarmPass) 정책 목업 데이터 시딩
-// pass_policies: Fortune Fusion 3대 재화 중 ①알림패스(시간제 콘텐츠 열람권)
+// pass_policies: 귀인지도 3대 재화 중 ①알림패스(시간제 콘텐츠 열람권)
 // 문서3(정책표) 승인 반영: 타입 4종(ad/partner/subscription/event) x 지속시간 3종(1h/3h/24h)
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";

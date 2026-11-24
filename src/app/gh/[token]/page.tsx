@@ -1,5 +1,5 @@
 // 궁합지도(Gunghap Map) 초대 링크 — 공개 웹 랜딩페이지.
-// [신통방통 궁합지도 — 통합 최종 개발 지시서, Phase 1 승인]
+// [귀인지도 궁합지도 — 통합 최종 개발 지시서, Phase 1 승인]
 //
 // [배경 — 실제 운영 404 버그] Flutter `buildGunghapInviteLink()`
 // (`lib/features/gunghap/share/gunghap_share_kakao.dart`)가 카카오톡
@@ -59,7 +59,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const title =
     invite.state === "ok"
       ? `${invite.ownerName}님이 보낸${topicSuffix ? ` ${invite.majorLabel}` : ""} 궁합지도 초대장`
-      : "신통방통 · 궁합지도";
+      : "귀인지도 · 궁합지도";
   const description =
     invite.state === "ok" && invite.majorLabel
       ? `${invite.majorLabel} 궁합, 이름과 생년월일만 넣으면 바로 나와요.`
@@ -149,7 +149,7 @@ function BrandMark() {
         <span className="text-[10px] font-bold leading-none text-white">신</span>
       </span>
       <span style={{ fontFamily: SERIF }} className="text-[13px] font-bold text-[#F8F2E6]">
-        신통방통
+        귀인지도
       </span>
     </div>
   );

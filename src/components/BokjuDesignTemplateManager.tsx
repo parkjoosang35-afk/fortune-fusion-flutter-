@@ -1,6 +1,6 @@
 "use client";
 
-// [신통방통 AI 쿠폰 디자인 표시·숨김 기능 §4/§5/§6/§9] 관리자 "AI 쿠폰 디자인"
+// [귀인지도 AI 쿠폰 디자인 표시·숨김 기능 §4/§5/§6/§9] 관리자 "AI 쿠폰 디자인"
 // 화면의 클라이언트 컴포넌트. 3개 패널로 구성:
 //   1) AI 배경 생성 요청 + 생성된 배경 목록(선택)
 //   2) 11개 표시/숨김 체크박스 + 이름/기본지정 + 저장
@@ -131,7 +131,7 @@ export default function BokjuDesignTemplateManager({ canWrite }: { canWrite: boo
     debounceRef.current = setTimeout(() => {
       const qs = new URLSearchParams({
         visibility: JSON.stringify(visibility),
-        title: name.trim() || "신통방통 복주머니 선물",
+        title: name.trim() || "귀인지도 복주머니 선물",
       });
       if (selectedAssetId) qs.set("designAssetId", String(selectedAssetId));
       setPreviewUrl(`/api/admin/bokju-coupons/design-templates/preview?${qs.toString()}`);

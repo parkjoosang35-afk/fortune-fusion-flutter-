@@ -2,7 +2,7 @@ import { verifyAdminSession } from "@/lib/dal";
 import { canAccessMenu } from "@/lib/rbac";
 import { redirect } from "next/navigation";
 
-// [신통방통 관리자 최종 정리 지시서 §3 "CMS"]
+// [귀인지도 관리자 최종 정리 지시서 §3 "CMS"]
 // notices/faqs/events/page.tsx와 동일한 사유 — Popup에 대응하는 공개 API
 // (/api/public/*popup*)가 전혀 없어 Flutter 앱에서 팝업을 표시할 방법이
 // 없는, 관리자만 존재하고 실제로는 도달 불가능한 CMS 화면이다. banners

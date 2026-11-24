@@ -1,6 +1,6 @@
 "use server";
 
-// [신통방통 관리자 통합 간소화 실행 지시서 - task 4 "광고관리 통합메뉴"]
+// [귀인지도 관리자 통합 간소화 실행 지시서 - task 4 "광고관리 통합메뉴"]
 // AdMob/AdSense 광고 플랫폼 설정 Server Actions.
 // system-settings.ts 패턴(zod 검증 + operationLog 기록 + revalidatePath)을 재사용한다.
 //

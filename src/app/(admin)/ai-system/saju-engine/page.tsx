@@ -78,7 +78,7 @@ export default async function SajuEngineAdminPage() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">🔮 사주엔진관리</h1>
         <p className="mt-1 text-sm text-slate-500">
-          신통방통 정통사주 계산 엔진(saju_engine, 69종 전체 구현, 별도 FastAPI 저장소)의 구성·상태·캐시 현황을
+          귀인지도 정통사주 계산 엔진(saju_engine, 69종 전체 구현, 별도 FastAPI 저장소)의 구성·상태·캐시 현황을
           조회하고, 로컬/샌드박스 엔진에 한해 라이브 테스트를 실행할 수 있습니다. 운영 엔진(systemd
           saju-engine.service)으로는 어떠한 테스트 요청도 보내지 않습니다(OPERATIONS_POLICY §10).
         </p>

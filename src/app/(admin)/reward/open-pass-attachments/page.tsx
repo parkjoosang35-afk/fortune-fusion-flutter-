@@ -2,7 +2,7 @@ import { verifyAdminSession } from "@/lib/dal";
 import { canAccessMenu } from "@/lib/rbac";
 import { redirect } from "next/navigation";
 
-// [신통방통 관리자 최종 정리 지시서 §3 "프리패스관리"]
+// [귀인지도 관리자 최종 정리 지시서 §3 "프리패스관리"]
 // open-pass-bindings/page.tsx와 동일한 사유 — RewardSubNav 어디에도
 // 링크되지 않은 완전 고립 화면. 프리패스는 쿠팡파트너스 전용 4항목으로
 // pass-policies 화면 하나에 통합되었다. 접근 시 /reward/pass-policies로

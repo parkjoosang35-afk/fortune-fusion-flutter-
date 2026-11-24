@@ -1,4 +1,4 @@
-// [신통방통 타로 65종 주제 연동 - 78장 풀덱 시딩]
+// [귀인지도 타로 65종 주제 연동 - 78장 풀덱 시딩]
 // Flutter lib/features/fortune/tarot/domain/tarot_model.dart의
 // majorArcana(22장) + minorSuits(4) x minorRanks(14) = 56장 데이터를
 // 그대로 서버 DB(tarot_cards)에 반영한다. 기존 22행(메이저, 로컬 name이

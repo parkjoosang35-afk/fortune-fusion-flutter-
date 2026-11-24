@@ -1,5 +1,5 @@
 // 귀인지도 초대 토큰 열람 API — Flutter GuestJoinScreen(S9) 딥링크 진입 대응.
-// [신통방통_귀인지도_최종_개발계획서_v2.0.md §6-4] `GET /guinji/g/{token}`.
+// [귀인지도_최종_개발계획서_v2.0.md §6-4] `GET /guinji/g/{token}`.
 //
 // [흐름] `sintong.app/g/{token}` 딥링크로 진입한 지인(guest, 로그인 필요)이
 // 참여 폼(S9)을 보여주기 전에, 토큰이 유효한지·이미 참여했는지 확인한다.

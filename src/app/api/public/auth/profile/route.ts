@@ -32,7 +32,7 @@ export async function PATCH(request: NextRequest) {
     birth_time?: string | null;
     is_lunar?: boolean;
     gender?: string | null;
-    // [신통방통 2단계 - 회원/운세 프로필 통합]
+    // [귀인지도 2단계 - 회원/운세 프로필 통합]
     // is_leap_month: 음력 선택 시에만 의미 있음(양력이면 false로 취급, 계산엔진 미변경).
     // birth_time_unknown: 계산에는 영향 없음(관례값 12:00 그대로 사용), 결과 화면 안내 문구 노출용으로만 저장.
     is_leap_month?: boolean;
@@ -60,7 +60,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    // ── [신통방통 정통사주 생년월일검증·일일재조회·어뷰징방지 최종지시서 §4·§8·§10]
+    // ── [귀인지도 정통사주 생년월일검증·일일재조회·어뷰징방지 최종지시서 §4·§8·§10]
     // 출생정보 "저장" 시점에도 서버 기준(KST) 검증을 수행한다 — 69종 레거시
     // (fortune/saju)와 신규 29종(saju-renewal) 모두 이 UserProfile.birthDate를
     // 그대로 읽어 쓰므로, 여기서 한 번만 막으면 두 레이어 모두 보호된다.

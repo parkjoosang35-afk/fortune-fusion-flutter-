@@ -1,5 +1,5 @@
 // 궁합지도(Gunghap Map) 초대 생성 API.
-// [신통방통 궁합지도 개발 지시서 §1 "초대 생성", 개발 승인(API 단계) §2]
+// [귀인지도 궁합지도 개발 지시서 §1 "초대 생성", 개발 승인(API 단계) §2]
 //
 // [요청] { ownerName?: string, saju: GuinjiSajuInput }
 //   - saju는 초대자(owner) 본인의 사주 계산 결과(귀인지도와 동일하게

@@ -12,7 +12,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-white px-4">
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-xl">
         <div className="mb-8 text-center">
-          <h1 className="text-xl font-bold text-slate-900">Fortune Fusion Admin</h1>
+          <h1 className="text-xl font-bold text-slate-900">귀인지도 Admin</h1>
           <p className="mt-1 text-sm text-slate-500">관리자 시스템에 로그인하세요</p>
         </div>
 

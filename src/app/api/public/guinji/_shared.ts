@@ -1,6 +1,6 @@
 // 귀인지도(Guinji Map) 공개 API 공용 헬퍼 — DTO 변환 + 인증 + 토큰 발급.
 //
-// [신통방통_귀인지도_최종_개발계획서_v2.0.md §6] API 계약 10종이 공유하는
+// [귀인지도_최종_개발계획서_v2.0.md §6] API 계약 10종이 공유하는
 // 유틸을 모은다. wishes/_shared.ts와 동일하게 requireUser()는 JWT
 // Bearer 인증(서버최종판단 원칙)을 강제한다 — luckybag/attendance 등
 // 구버전 라우트의 `body.userId` 신뢰 패턴은 채택하지 않는다.

@@ -1,5 +1,5 @@
 // 귀인지도 생성 API — Flutter GuinjiRepository.createMap() 대응.
-// [신통방통_귀인지도_최종_개발계획서_v2.0.md §6-1] `POST /guinji/maps`.
+// [귀인지도_최종_개발계획서_v2.0.md §6-1] `POST /guinji/maps`.
 //
 // [요청] { name?: string, saju: GuinjiSajuInput } — name 생략 시
 // "{닉네임}의 지도"로 자동 생성한다(S2 온보딩 화면 확정 문구 참고).

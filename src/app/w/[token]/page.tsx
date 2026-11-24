@@ -73,7 +73,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const title =
     room.state === "ok"
       ? `${room.ownerNickname}님의 소원방에 초대해요`
-      : "신통방통 · 소원방 초대";
+      : "귀인지도 · 소원방 초대";
   const description =
     room.state === "ok"
       ? `"${room.text}"\n촛불 하나 함께 밝혀주세요`

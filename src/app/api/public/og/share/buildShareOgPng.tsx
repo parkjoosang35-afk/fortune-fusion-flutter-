@@ -80,7 +80,7 @@ export async function buildShareOgPng(data: OgShareCardData): Promise<ImageRespo
   ]);
 
   const config = OG_CONFIG[data.resultType];
-  const brandLabel = config?.brandLabel ?? "신통방통";
+  const brandLabel = config?.brandLabel ?? "귀인지도";
   const title = clampLine(data.title);
   const tagline = clampLine(data.tagline ?? config?.defaultTagline ?? "");
 

@@ -1,4 +1,4 @@
-// [애드센스 승인 개선 — 2026-11-02] 신통방통 전체 서비스 가이드 SSR 페이지.
+// [애드센스 승인 개선 — 2026-11-02] 귀인지도 전체 서비스 가이드 SSR 페이지.
 //
 // [배경] /saju/page.tsx와 동일한 목적 — AdSense "게시자 콘텐츠가 없는
 // 화면에 광고 게재" 거부 사유를 해소하기 위해, 7개 서비스를 실제 구현된
@@ -24,9 +24,9 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "서비스 가이드 | 신통방통",
+  title: "서비스 가이드 | 귀인지도",
   description:
-    "정통사주, 귀인지도, 타로, 소원방, 관상, 손금, 신당부적 — 신통방통이 제공하는 7가지 서비스를 소개합니다.",
+    "정통사주, 귀인지도, 타로, 소원방, 관상, 손금, 신당부적 — 귀인지도가 제공하는 7가지 서비스를 소개합니다.",
 };
 
 function ServiceCard({
@@ -54,10 +54,10 @@ export default function GuidePage() {
     <div className="mx-auto min-h-screen max-w-3xl px-6 py-12">
       <header className="mb-10 border-b border-slate-200 pb-6">
         <h1 className="text-2xl font-bold text-slate-900">
-          신통방통 서비스 안내
+          귀인지도 서비스 안내
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-500">
-          신통방통은 동양 전통 명리학에 기반한 분석 서비스와, 소원을
+          귀인지도는 동양 전통 명리학에 기반한 분석 서비스와, 소원을
           기록하고 키워가는 리추얼 공간을 함께 제공합니다. 각 서비스는
           보는 관점과 쓰임이 다릅니다.
         </p>
@@ -129,7 +129,7 @@ export default function GuidePage() {
       <div className="mt-10 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-relaxed text-amber-900">
         <p className="font-semibold">안내</p>
         <p className="mt-1">
-          신통방통이 제공하는 모든 분석(사주·타로·관상·손금·귀인지도)은
+          귀인지도가 제공하는 모든 분석(사주·타로·관상·손금·귀인지도)은
           전통 명리학·점술 이론에 근거한 해석이며, 미래나 결과를 보장하거나
           단정하지 않습니다. 참고 정보로 활용해 주시기 바랍니다.
         </p>

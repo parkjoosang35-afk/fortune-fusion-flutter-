@@ -3,10 +3,10 @@
 // [귀인지도 바이럴 랜딩 - ServiceGrid, 2026-09 웹 전환 최종 확정] 사용자
 // 명시 지시: 이 페이지는 웹이므로, 소원방/타로/정통사주/오늘의 운세 카드는
 // 앱 설치를 유도하는 딥링크+폴백이 아니라 `https://sintong.kr/app/`에
-// 이미 배포된 신통방통 메인(Flutter Web)의 해당 화면으로 곧바로 이동한다.
+// 이미 배포된 귀인지도 메인(Flutter Web)의 해당 화면으로 곧바로 이동한다.
 //
 // [바이럴 원칙 재확인] 귀인지도 결과 자체(케미 점수/관계지도 그래프)는
-// 이미 이 웹페이지 안에서 완결된다. 이 ServiceGrid는 "다른 신통방통
+// 이미 이 웹페이지 안에서 완결된다. 이 ServiceGrid는 "다른 귀인지도
 // 서비스도 궁금하면" 눌러보는 선택적 다음 단계일 뿐, 결과 확인의 필수
 // 경로가 아니다.
 import { type ReactElement } from "react";
@@ -72,7 +72,7 @@ export function ServiceGrid() {
     <div className="rounded-3xl border border-[#3A2A52] bg-[#1F1133] p-5 shadow-[0_4px_20px_-8px_rgba(245,207,106,0.15)]">
       <div className="mb-4 text-center">
         <div className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-[#F5CF6A]">
-          신통방통 다른 서비스
+          귀인지도 다른 서비스
         </div>
         {/* [2026-12 균형 버그수정] 440px 폭에서 자동 줄바꿈에 맡기면
             "...만나보세" + "요"처럼 어절 중간이 아니라 글자 단위로
@@ -80,7 +80,7 @@ export function ServiceGrid() {
             많은" / "운세를 만나보세요")로 끊어지도록 명시적 줄바꿈을
             넣는다. */}
         <h3 style={{ fontFamily: "'Noto Serif KR', serif" }} className="text-[16px] font-bold text-[#F8F2E6]">
-          신통방통에서 더 많은
+          귀인지도에서 더 많은
           <br />
           운세를 만나보세요
         </h3>
@@ -120,7 +120,7 @@ export function ServiceGrid() {
         ))}
       </div>
       <p className="mt-3 text-center text-[11px] text-[#8C7F6E]">
-        설치 없이 바로 열려요 · 신통방통 웹
+        설치 없이 바로 열려요 · 귀인지도 웹
       </p>
     </div>
   );

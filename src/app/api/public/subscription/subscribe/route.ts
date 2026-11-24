@@ -1,6 +1,6 @@
 // 공개(비인증) 구독 시작(결제 시뮬레이션 포함) API — SubscriptionRepository.subscribe() 대응.
 //
-// [2026-11-11 신통방통 관리자 2.0 전면 재설계 - 구독 "정책준비중" 전환]
+// [2026-11-11 귀인지도 관리자 2.0 전면 재설계 - 구독 "정책준비중" 전환]
 // 과거 더미 플랜 4개 + 더미 구독 10건 + 더미 결제 6건이 전부 앱 미출시 상태의
 // 테스트 시드 데이터로 확인되어 완전삭제했다(사용자 확정: "앱 출시도 안했는데
 // 무슨 구독자냐"). 구독 기능 자체는 "정책 준비중" 상태로 코드 뼈대만 유지하고,
@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
         include: { plan: true },
       });
 
-      // [Fortune Fusion 3축 정책] 구독 = "알림패스 자동/추가 지급 + 복주머니 정기 지급"
+      // [귀인지도 3축 정책] 구독 = "알림패스 자동/추가 지급 + 복주머니 정기 지급"
       // 구독 성공 시 passType="subscription" 정책을 조회해 UserPass를 즉시 발급하고,
       // bonusPoint가 있으면 복주머니(포인트)도 함께 지급한다(claim-ad/route.ts와 동일한
       // 트랜잭션 패턴 재사용). 정책이 비활성/미시딩 상태면 조용히 건너뛴다(구독 자체는 유효).
@@ -214,7 +214,7 @@ export async function POST(request: NextRequest) {
           status: subscription.status,
           startedAt: subscription.startedAt.toISOString(),
           currentPeriodEnd: subscription.currentPeriodEnd.toISOString(),
-          // [Fortune Fusion 3축 정책] 구독 성공 시 함께 발급된 알림패스 정보.
+          // [귀인지도 3축 정책] 구독 성공 시 함께 발급된 알림패스 정보.
           // passPolicy가 시딩되어 있지 않으면 null(구독 자체는 정상 처리됨).
           issuedPass: issuedPass
             ? {

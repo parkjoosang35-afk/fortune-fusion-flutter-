@@ -75,7 +75,7 @@ export default function AdminSidebar({
   return (
     <aside className="flex h-screen w-64 flex-col border-r border-slate-200 bg-white">
       <div className="border-b border-slate-200 px-4 py-5">
-        <p className="text-sm font-bold text-slate-900">Fortune Fusion</p>
+        <p className="text-sm font-bold text-slate-900">귀인지도</p>
         <p className="text-xs text-slate-500">Admin Console 2.0</p>
       </div>
 

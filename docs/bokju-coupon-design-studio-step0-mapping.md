@@ -107,7 +107,7 @@ model BokjuCouponDesignTemplate {
 
 ```ts
 export interface CouponVisibilityConfig {
-  logo: boolean;        // 신통방통 로고
+  logo: boolean;        // 귀인지도 로고
   title: boolean;       // 쿠폰명
   amount: boolean;      // 지급 복주머니 수량
   couponNo: boolean;    // 쿠폰번호

@@ -5,7 +5,7 @@
 // 처리방침이다. 인증/로그인 없이 접근 가능해야 하므로 (admin) 그룹 밖에 위치한다.
 //
 // [2026-10-29 전면개정 — 개발자 전달용 개정판 반영] 사용자가 제공한
-// `신통방통_이용약관_개인정보처리방침_개정판.md`의 "개인정보처리방침(개정판)"
+// `귀인지도_이용약관_개인정보처리방침_개정판.md`의 "개인정보처리방침(개정판)"
 // 섹션을 그대로 텍스트로 옮겼다. 주요 변경점: 소셜 로그인(카카오/구글) 가입 시
 // 수집 항목 추가(1조 나), 얼굴 사진 등 민감정보 별도 동의 조항 신설(1조 다),
 // "전화번호" 수집 항목 삭제(3조 — 실제로 수집하지 않으므로), AI 모델 제공업체를
@@ -17,8 +17,8 @@
 // 기재하지 않는다.
 
 export const metadata = {
-  title: "개인정보처리방침 | Fortune Fusion",
-  description: "Fortune Fusion(신통방통) 개인정보처리방침",
+  title: "개인정보처리방침 | 귀인지도",
+  description: "귀인지도 개인정보처리방침",
 };
 
 const EFFECTIVE_DATE = "2026년 11월 28일";
@@ -53,7 +53,7 @@ export default function PrivacyPolicyPage() {
       </header>
 
       <p className="mb-8 text-sm leading-relaxed text-slate-700">
-        {OPERATOR_NAME}(이하 &ldquo;회사&rdquo;)이 운영하는 신통방통(Fortune
+        {OPERATOR_NAME}(이하 &ldquo;회사&rdquo;)이 운영하는 귀인지도(Fortune
         Fusion, 이하 &ldquo;서비스&rdquo;)은 「개인정보 보호법」 등 관련 법령을
         준수하며, 이용자의 개인정보를 안전하게 처리하기 위하여 다음과 같이
         개인정보처리방침을 수립·공개합니다.

@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 // 04A H-3 user_amulets, H-4 amulet_usage_logs, H-5 amulet_gifts,
 // H-6 amulet_collections(조회 전용, missions 화면의 user_missions 패턴과 동일).
 //
-// [신통방통 관리자 최종 간소화 실행 지시서 §3 "그 밖에 현재 사용하지 않는 메뉴"]
+// [귀인지도 관리자 최종 간소화 실행 지시서 §3 "그 밖에 현재 사용하지 않는 메뉴"]
 // [전수조사 재확인] Flutter 앱의 부적 상점 화면(talisman_shop_screen.dart)은 이
 // 화면이 다루는 AmuletItem/UserAmulet 모델이 아니라 별도의 ShopCatalogItem
 // (itemType="talisman") + UserInventoryItem 모델을 사용한다(shop_api_repository.dart

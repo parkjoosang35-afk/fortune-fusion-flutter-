@@ -25,7 +25,7 @@
 //      바인딩한다. README의 state 예시(`type: '운세 · 사주 이용권'`)가
 //      캠페인마다 달라질 수 있는 바인딩 필드임을 시사하므로, 티켓 타입
 //      칩 텍스트는 campaignTitle로 바인딩한다.
-// 그 외 브랜드명("신통방통")·단위("복주머니")·도장("福")·메타 라벨
+// 그 외 브랜드명("귀인지도")·단위("복주머니")·도장("福")·메타 라벨
 // ("SINTONG · COUPON N°01")·레이아웃·색상·폰트·애니메이션은 레퍼런스와
 // 동일하게 유지한다(순수 디자인 장식 요소 — README가 실데이터 교체를
 // 요구한 두 항목에 해당하지 않음).
@@ -367,7 +367,7 @@ export function CouponPreviewView({
               className="relative mt-[10px]"
               style={{ fontFamily: FONT_BODY, fontWeight: 700, fontSize: 16, color: C.fg }}
             >
-              신통방통
+              귀인지도
             </div>
             <div
               className="relative mt-2 inline-block rounded-full px-[14px] py-[5px]"
@@ -524,7 +524,7 @@ export function CouponPreviewView({
           {isBlocked ? "지금은 등록할 수 없어요" : "로그인하고 쿠폰 등록하러 가기"}
         </a>
         <p className="mt-[10px] text-center text-[12px] leading-[1.5]" style={{ color: C.muted }}>
-          신통방통 회원이 아니라면 다음 화면에서 바로 가입할 수 있어요.
+          귀인지도 회원이 아니라면 다음 화면에서 바로 가입할 수 있어요.
         </p>
 
         <div
@@ -551,7 +551,7 @@ function Brand() {
         <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 14, color: "#fff9e8" }}>신</span>
       </span>
       <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 17, letterSpacing: "-0.02em", color: C.fg }}>
-        신통방통
+        귀인지도
       </span>
     </div>
   );

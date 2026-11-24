@@ -1,6 +1,6 @@
 // 공개(비인증) 복주머니 광고 오늘 현황 조회 API — Flutter 화면의 "오늘 N/M회" 표시,
 // 그리고 시청 다이얼로그를 열기 전 사전 자격 확인(빠른 실패)에 사용한다.
-// [신통방통 복주머니 광고 적립 시스템] checkFortuneAdEligibility()를 단일 소스로 사용해
+// [귀인지도 복주머니 광고 적립 시스템] checkFortuneAdEligibility()를 단일 소스로 사용해
 // 관리자 설정(회원당 하루 시청 횟수/광고당 하루 최대 지급량)과 실제 판정이 갈라지지 않게 한다.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";

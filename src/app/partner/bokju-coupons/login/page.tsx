@@ -38,7 +38,7 @@ export default function PartnerLoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-[#2a0a0a] px-4">
       <div className="w-full max-w-sm rounded-2xl border border-amber-900/30 bg-white p-8 shadow-xl">
         <div className="mb-8 text-center">
-          <h1 className="text-xl font-bold text-slate-900">신통방통 제휴업체 센터</h1>
+          <h1 className="text-xl font-bold text-slate-900">귀인지도 제휴업체 센터</h1>
           <p className="mt-1 text-sm text-slate-500">복주머니 쿠폰 배포 현황 조회/보고</p>
         </div>
 
@@ -76,7 +76,7 @@ export default function PartnerLoginPage() {
           </button>
         </form>
         <p className="mt-6 text-center text-xs text-slate-400">
-          로그인 계정은 신통방통 운영팀이 발급합니다. 계정 문의는 담당자에게 연락해주세요.
+          로그인 계정은 귀인지도 운영팀이 발급합니다. 계정 문의는 담당자에게 연락해주세요.
         </p>
       </div>
     </div>

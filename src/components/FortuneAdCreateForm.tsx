@@ -1,6 +1,6 @@
 "use client";
 
-// [신통방통 복주머니 광고 적립 시스템] 광고 신규 등록 폼.
+// [귀인지도 복주머니 광고 적립 시스템] 광고 신규 등록 폼.
 // OpenPassAdSourceCreateForm.tsx 패턴을 그대로 재사용.
 import { useActionState, useRef, useState } from "react";
 import { createFortuneAd, type FortuneAdFormState } from "@/app/actions/fortune-ads";

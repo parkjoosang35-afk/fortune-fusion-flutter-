@@ -1,10 +1,10 @@
 "use client";
 
-// [2026-09, 웹 하단바 신설 — 사용자 명시 지시 "웹이니까 신통방통 하단바를
+// [2026-09, 웹 하단바 신설 — 사용자 명시 지시 "웹이니까 귀인지도 하단바를
 // 넣어주고"] 이 초대 랜딩 페이지는 웹(브라우저)에서 열리지만, 실제로는
-// `https://sintong.kr/app/`에 배포된 Flutter Web 신통방통 앱과 같은
-// 도메인 아래 있다. 화면 맨 아래 신통방통 브랜드 하단 내비게이션 바를
-// 고정해, 게스트가 이 랜딩페이지 안에서도 신통방통 앱 전체를 자연스럽게
+// `https://sintong.kr/app/`에 배포된 Flutter Web 귀인지도 앱과 같은
+// 도메인 아래 있다. 화면 맨 아래 귀인지도 브랜드 하단 내비게이션 바를
+// 고정해, 게스트가 이 랜딩페이지 안에서도 귀인지도 앱 전체를 자연스럽게
 // 느끼고 다른 탭으로 곧장 넘어갈 수 있게 한다.
 //
 // [2026-11, "웹 UI 간편 통일 지시서" — 하단바 4탭 동기화] 앱 쪽
@@ -74,7 +74,7 @@ export function SintongBottomNavBar() {
     <nav
       className="fixed inset-x-0 bottom-0 z-40 border-t border-[#1EFFEBC8]/10 bg-[#0E0A14]/95 backdrop-blur-sm"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
-      aria-label="신통방통 하단 내비게이션"
+      aria-label="귀인지도 하단 내비게이션"
     >
       <div className="mx-auto flex h-[60px] w-full max-w-[440px] items-stretch justify-between px-2">
         {NAV_ITEMS.map((item) => (

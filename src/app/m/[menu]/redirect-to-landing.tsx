@@ -26,7 +26,7 @@ export function RedirectToLanding({ menu }: { menu: string }) {
         background: "#0B0B0D",
       }}
     >
-      <p style={{ fontSize: 13, color: "#8A8880" }}>신통방통으로 이동하는 중...</p>
+      <p style={{ fontSize: 13, color: "#8A8880" }}>귀인지도으로 이동하는 중...</p>
     </div>
   );
 }
