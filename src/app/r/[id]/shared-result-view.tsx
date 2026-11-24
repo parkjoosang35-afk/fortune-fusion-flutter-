@@ -166,7 +166,7 @@ export function SharedResultView({
           귀인지도 앱에서 더 다양한 운세를 만나보세요
         </span>
         <a
-          href="https://play.google.com/store/apps/details?id=com.fortunefusion.fortune"
+          href="https://play.google.com/store/apps/details?id=com.guinjido.app"
           className="shrink-0 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#2A2438]"
         >
           앱 설치
