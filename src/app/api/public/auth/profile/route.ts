@@ -10,6 +10,11 @@ import {
   BirthDateValidationError,
   BIRTH_DATE_ERROR_STATUS,
 } from "@/lib/saju-birth-date-validator";
+import {
+  sajuAffectingFieldsChanged,
+  checkAndAdvanceBirthEditGuard,
+  SajuEditLimitExceededError,
+} from "@/lib/saju-abuse-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -105,6 +110,42 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
+    // ── [귀인지도 회원가입 및 통합 사주 프로필 시스템 — PART 3 "사주 수정
+    // 가능하되 남용은 막는다"] "최초 입력"(기존 birthDate가 비어 있던
+    // 상태)은 수정이 아니므로 쿼터를 소비하지 않는다. 이미 완성된 프로필의
+    // 사주 영향 필드(생년월일/시/음양력/윤달/시간모름/성별) 중 하나라도
+    // 실제로 바뀌는 요청에 한해 최근 30일 롤링 윈도우 한도를 적용한다.
+    const isFirstTimeFill = !existing.profile?.birthDate;
+    const isSajuEdit =
+      !isFirstTimeFill && sajuAffectingFieldsChanged(existing, body);
+    let birthEditGuardUpdate: {
+      lastBirthEditAt: Date;
+      birthEditCount30d: number;
+      birthEditWindowStart: Date;
+    } | null = null;
+    if (isSajuEdit) {
+      try {
+        birthEditGuardUpdate = await checkAndAdvanceBirthEditGuard({
+          lastBirthEditAt: existing.profile?.lastBirthEditAt ?? null,
+          birthEditCount30d: existing.profile?.birthEditCount30d ?? 0,
+          birthEditWindowStart: existing.profile?.birthEditWindowStart ?? null,
+        });
+      } catch (e) {
+        if (e instanceof SajuEditLimitExceededError) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: e.message,
+              reason: "SAJU_EDIT_LIMIT_EXCEEDED",
+              resetAt: e.resetAt.toISOString(),
+            },
+            { status: 429, headers: CORS_HEADERS }
+          );
+        }
+        throw e;
+      }
+    }
+
     const updated = await prisma.user.update({
       where: { id: payload.userId },
       data: {
@@ -131,6 +172,21 @@ export async function PATCH(request: NextRequest) {
                 ? { birthTimeUnknown: body.birth_time_unknown }
                 : {}),
               ...(body.birth_place !== undefined ? { birthPlace: body.birth_place } : {}),
+              // [sajuRev 자동 증가 — 기존 버그 수정] 스키마 주석은 "사주정보
+              // 수정 저장 시 이 값을 올려 FortunePeriodResult 캐시를
+              // 무효화한다"고 명시했지만, 실제로 증가시키는 코드가 어디에도
+              // 없었다(사주를 바꿔도 지난 운세가 무효화되지 않는 버그).
+              // isSajuEdit일 때만 올린다(최초 입력은 캐시가 애초에 없으므로
+              // 불필요한 리비전 증가를 피한다).
+              ...(isSajuEdit
+                ? {
+                    sajuRev: { increment: 1 },
+                    profileVersion: { increment: 1 },
+                    lastBirthEditAt: birthEditGuardUpdate!.lastBirthEditAt,
+                    birthEditCount30d: birthEditGuardUpdate!.birthEditCount30d,
+                    birthEditWindowStart: birthEditGuardUpdate!.birthEditWindowStart,
+                  }
+                : {}),
             },
           },
         },

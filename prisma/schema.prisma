@@ -310,6 +310,27 @@ model UserProfile {
   // 재계산을 유도한다. 지난 기간 결과는 보관 기록으로 그대로 둔다. 기존
   // 회원은 전부 1(기본값)에서 시작 — 소급 변경 없음.
   sajuRev          Int       @default(1) @map("saju_rev")
+  // [귀인지도 회원가입 및 통합 사주 프로필 시스템 — PART 3-2] 이 프로필
+  // row 자체의 버전(사주 입력 필드가 바뀔 때마다 +1 — sajuRev와 값은
+  // 같이 움직이지만 의미가 다르다: sajuRev는 "이번 기간 캐시 무효화용
+  // 리비전", profileVersion은 "이 프로필 데이터 자체의 이력 식별자"로
+  // 향후 saju_profile_id 등 별도 테이블 분리가 필요해질 때를 대비한
+  // 식별 기준이다). engineVersion은 이 프로필을 마지막으로 계산했던
+  // PHASE1~4 사주 계산 엔진의 버전 문자열 — 엔진이 실제로 바뀌는
+  // 시점에만 의미가 생기므로 지금은 고정 상수("phase1-4-v1")로 채운다.
+  // 기존 회원은 전부 1 / "phase1-4-v1" 기본값에서 시작(소급 재계산 없음).
+  profileVersion      Int      @default(1) @map("profile_version")
+  engineVersion       String   @default("phase1-4-v1") @map("engine_version")
+  // [귀인지도 통합 사주 프로필 — 어뷰징 방지, PART 3 "수정 가능하되
+  // 남용은 막는다"] 생년월일 등 사주 입력이 실제로 바뀐 시각/최근 30일
+  // 수정 횟수를 추적한다. birthEditWindowStart는 현재 집계 중인 30일
+  // 창의 시작 시각(없으면 아직 한 번도 수정 안 한 상태) — 이 창이 지나면
+  // birthEditCount30d를 0으로 리셋하고 새 창을 연다(고정 달력월이 아닌
+  // "최근 30일 롤링 윈도우"). 저장은 PATCH /api/public/auth/profile가
+  // birth_date 등 사주 필드가 실제로 바뀔 때만 갱신한다.
+  lastBirthEditAt     DateTime? @map("last_birth_edit_at")
+  birthEditCount30d   Int      @default(0) @map("birth_edit_count_30d")
+  birthEditWindowStart DateTime? @map("birth_edit_window_start")
   mbti             String?
   introText        String?   @map("intro_text")
   status           String    @default("active")
