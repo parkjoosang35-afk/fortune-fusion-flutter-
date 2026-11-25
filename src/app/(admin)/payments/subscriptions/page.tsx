@@ -57,6 +57,9 @@ export default async function UserSubscriptionsPage() {
           <Link href="/payments/plans" className="px-3 py-2 text-slate-500 hover:text-slate-900">
             구독 플랜 관리
           </Link>
+          <Link href="/payments/pouch-products" className="px-3 py-2 text-slate-500 hover:text-slate-900">
+            복주머니 충전상품 관리
+          </Link>
           <span className="border-b-2 border-indigo-500 px-3 py-2 text-slate-900">구독 현황</span>
           <Link href="/payments/revenue-report" className="px-3 py-2 text-slate-500 hover:text-slate-900">
             매출 리포트

@@ -60,6 +60,12 @@ export default function SubscriptionPlanCreateForm({ canWrite }: SubscriptionPla
         <input type="checkbox" name="isActive" defaultChecked className="accent-indigo-500" />
         활성화
       </label>
+      <input
+        type="text"
+        name="googlePlayProductId"
+        placeholder="Google Play 구독 상품ID (예: sub_chosim, 비워두면 정책준비중)"
+        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 md:col-span-2"
+      />
 
       {state.error && (
         <p className="col-span-full rounded-lg bg-red-100 px-3 py-2 text-sm text-red-700">{state.error}</p>

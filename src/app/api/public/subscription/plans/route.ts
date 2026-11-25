@@ -30,6 +30,10 @@ export async function GET() {
       period: p.period,
       benefits: parseBenefits(p.benefits),
       isActive: p.isActive,
+      // [Google Play Billing 실연동 — 2026-11-26] 관리자가 등록한 상품ID.
+      // null이면 아직 실결제 미연동(정책준비중) 상태 — 앱은 이 경우 실제
+      // 결제 버튼을 비활성화해야 한다.
+      googlePlayProductId: p.googlePlayProductId,
     }));
     return NextResponse.json({ success: true, data }, { headers: CORS_HEADERS });
   } catch (e) {

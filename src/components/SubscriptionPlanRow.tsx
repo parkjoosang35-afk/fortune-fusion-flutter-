@@ -15,6 +15,7 @@ interface SubscriptionPlanRowProps {
     period: string; // monthly/yearly
     benefits: string[]; // 애플리케이션 레벨에서 JSON.parse된 배열
     isActive: boolean;
+    googlePlayProductId: string | null;
   };
   canWrite: boolean;
   canDelete: boolean;
@@ -69,6 +70,13 @@ export default function SubscriptionPlanRow({ plan, canWrite, canDelete }: Subsc
               <input type="checkbox" name="isActive" defaultChecked={plan.isActive} className="accent-indigo-500" />
               활성화
             </label>
+            <input
+              type="text"
+              name="googlePlayProductId"
+              defaultValue={plan.googlePlayProductId ?? ""}
+              placeholder="Google Play 상품ID"
+              className="w-44 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-900 outline-none focus:border-indigo-500"
+            />
             <button
               type="submit"
               disabled={updatePending}
@@ -110,6 +118,11 @@ export default function SubscriptionPlanRow({ plan, canWrite, canDelete }: Subsc
         >
           {plan.isActive ? "활성" : "비활성"}
         </span>
+        {plan.googlePlayProductId ? (
+          <p className="mt-1 font-mono text-[11px] text-indigo-700">{plan.googlePlayProductId}</p>
+        ) : (
+          <p className="mt-1 text-[11px] text-amber-700">상품ID 미등록(정책준비중)</p>
+        )}
       </td>
       <td className="px-4 py-3">
         <div className="flex gap-2">

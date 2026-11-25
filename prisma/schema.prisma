@@ -2679,10 +2679,57 @@ model SubscriptionPlan {
   createdBy String?   @map("created_by")
   updatedBy String?   @map("updated_by")
 
+  // [귀인지도 Google Play Billing 실연동 — 2026-11-26] 이 플랜을 실제
+  // 구글 플레이 구독 상품과 연결하는 식별자. null이면 기존처럼 "정책준비중"
+  // 목업 상태(앱이 PG 미연동 상태로 취급)로 남고, 값이 채워지면 Flutter
+  // in_app_purchase가 이 productId로 실제 결제창을 띄운다. Play Console에
+  // 등록한 구독 상품 ID와 반드시 1:1로 정확히 일치해야 한다.
+  googlePlayProductId String? @unique @map("google_play_product_id")
+
   userSubscriptions UserSubscription[]
 
   @@index([isActive])
   @@map("subscription_plans")
+}
+
+// ══════════════════════════════════════════════════════════════════
+// [귀인지도 Google Play Billing 실연동 — 2026-11-26] 복주머니 일회성
+// 충전상품(소모성, consumable) 카탈로그. 지금까지 가격/수량(복주머니 팩
+// 6종)이 Flutter 앱 코드(pouch_pay_catalog.dart)에 하드코딩되어 있어
+// 관리자가 가격을 바꾸려면 앱을 다시 빌드/배포해야 했다. 이 테이블로
+// 옮겨 관리자 화면에서 즉시 가격/수량/노출 여부를 바꿀 수 있게 한다.
+// googlePlayProductId는 Play Console "일회성 제품"에 등록한 상품 ID와
+// 반드시 1:1로 정확히 일치해야 하며(구매 검증 시 서버가 이 값으로 Google
+// Play Developer API를 조회), 등록 전에는 null로 두어 "정책준비중" 상태로
+// 둘 수 있다(이 경우 Flutter 앱은 결제 버튼을 비활성화해야 함).
+model PouchProduct {
+  id                  Int       @id @default(autoincrement())
+  // Flutter 쪽 로컬 식별자(p100/p300 등, pouch_pay_catalog.dart 기존 id와
+  // 호환) — Play Console 상품ID(googlePlayProductId)와는 별개 값이다.
+  clientId            String    @unique @map("client_id")
+  name                String
+  // 기본 지급 복주머니 개수.
+  baseAmount          Int       @map("base_amount")
+  // 덤으로 더 지급하는 개수(0이면 덤 없음).
+  bonusAmount         Int       @default(0) @map("bonus_amount")
+  // 정가(원). Google Play Console에 등록한 실제 결제 금액과 반드시 일치해야
+  // 한다(이 값은 화면 표시/영수증 기록용이며, 실제 과금액은 Play Console
+  // 설정이 최종 기준이다).
+  priceKrw            Int       @map("price_krw")
+  // "가장 많이 담아요" 같은 추천 배지 문구(nullable).
+  tag                 String?
+  sortOrder           Int       @default(0) @map("sort_order")
+  isActive            Boolean   @default(true) @map("is_active")
+  // Play Console "일회성 제품" 상품 ID. null = 아직 미등록(정책준비중).
+  googlePlayProductId String?   @unique @map("google_play_product_id")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  deletedAt           DateTime? @map("deleted_at")
+  createdBy           String?   @map("created_by")
+  updatedBy           String?   @map("updated_by")
+
+  @@index([isActive, sortOrder])
+  @@map("pouch_products")
 }
 
 // ══════════════════════════════════════════════════════════════════

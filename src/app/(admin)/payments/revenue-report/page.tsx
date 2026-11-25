@@ -37,6 +37,7 @@ const ORDER_TYPE_LABEL: Record<string, string> = {
   giftcard: "상품권",
   amulet: "디지털 부적",
   luckybag: "복주머니",
+  pouch_charge: "복주머니 충전",
 };
 
 function fmtDate(d: Date): string {
@@ -120,6 +121,9 @@ export default async function RevenueReportPage() {
           </Link>
           <Link href="/payments/plans" className="px-3 py-2 text-slate-500 hover:text-slate-900">
             구독 플랜 관리
+          </Link>
+          <Link href="/payments/pouch-products" className="px-3 py-2 text-slate-500 hover:text-slate-900">
+            복주머니 충전상품 관리
           </Link>
           <Link href="/payments/subscriptions" className="px-3 py-2 text-slate-500 hover:text-slate-900">
             구독 현황

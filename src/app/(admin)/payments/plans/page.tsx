@@ -45,6 +45,9 @@ export default async function SubscriptionPlansPage() {
             환불 처리
           </Link>
           <span className="border-b-2 border-indigo-500 px-3 py-2 text-slate-900">구독상품 관리</span>
+          <Link href="/payments/pouch-products" className="px-3 py-2 text-slate-500 hover:text-slate-900">
+            복주머니 충전상품 관리
+          </Link>
           <Link href="/payments/subscriptions" className="px-3 py-2 text-slate-500 hover:text-slate-900">
             구독 현황
           </Link>
@@ -55,11 +58,12 @@ export default async function SubscriptionPlansPage() {
       </div>
 
       <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4">
-        <p className="text-sm font-semibold text-amber-900">⚠️ 정책 준비중</p>
+        <p className="text-sm font-semibold text-amber-900">⚠️ Google Play 구독 상품ID 등록 안내</p>
         <p className="mt-1 text-xs text-amber-800">
-          귀인지도는 아직 구독 서비스를 출시하지 않았습니다(과거 테스트 더미 플랜/구독/결제 데이터는
-          2026-11-11 전면 재설계 시 전부 삭제됨). 가격·혜택 정책이 확정되기 전까지는 아래에서 플랜을
-          생성하지 마세요. 플랜이 1개라도 등록되면 앱의 구독 가입 API가 즉시 활성화됩니다.
+          플랜의 &quot;Google Play 상품ID&quot;가 비어 있으면 정책준비중 상태로 취급되어 앱에서 실제
+          결제가 불가합니다. Play Console &quot;구독&quot; 메뉴에서 등록한 상품 ID와 정확히 일치하는
+          값을 입력해야 실제 결제가 연동됩니다. 가격은 이 화면과 Play Console 양쪽에 동일하게
+          설정해주세요(Play Console 금액이 실제 과금 기준입니다).
         </p>
       </div>
 
@@ -110,6 +114,7 @@ export default async function SubscriptionPlansPage() {
                   period: p.period,
                   benefits: JSON.parse(p.benefits) as string[],
                   isActive: p.isActive,
+                  googlePlayProductId: p.googlePlayProductId,
                 }}
                 canWrite={canWrite}
                 canDelete={canDelete}

@@ -41,7 +41,15 @@ const PlanSchema = z.object({
   period: z.enum(PERIOD_WHITELIST, { message: "기간은 monthly 또는 yearly여야 합니다." }),
   benefitsText: z.string().min(1, "혜택은 최소 1개 이상 입력해주세요."),
   isActive: z.coerce.boolean(),
+  // [Google Play Billing 실연동 — 2026-11-26] Play Console에 등록한 구독
+  // 상품 ID. 비워두면 null(=정책준비중 상태 유지, 앱이 결제 비활성화).
+  googlePlayProductId: z.string().optional(),
 });
+
+function normalizeOptional(v: string | undefined): string | null {
+  const t = v?.trim();
+  return t && t.length > 0 ? t : null;
+}
 
 function benefitsTextToJson(text: string): string {
   const lines = text
@@ -67,15 +75,32 @@ export async function createSubscriptionPlan(
     period: formData.get("period"),
     benefitsText: formData.get("benefitsText"),
     isActive: formData.get("isActive") === "on",
+    googlePlayProductId: formData.get("googlePlayProductId") ?? undefined,
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "입력값이 올바르지 않습니다." };
   }
-  const { name, price, period, benefitsText, isActive } = parsed.data;
+  const { name, price, period, benefitsText, isActive, googlePlayProductId } = parsed.data;
   const benefits = benefitsTextToJson(benefitsText);
+  const gpid = normalizeOptional(googlePlayProductId);
+  if (gpid) {
+    const dup = await prisma.subscriptionPlan.findUnique({ where: { googlePlayProductId: gpid } });
+    if (dup) {
+      return { error: "이미 다른 플랜에 등록된 Google Play 상품 ID입니다." };
+    }
+  }
 
   const created = await prisma.subscriptionPlan.create({
-    data: { name, price, period, benefits, isActive, createdBy: session.email, updatedBy: session.email },
+    data: {
+      name,
+      price,
+      period,
+      benefits,
+      isActive,
+      googlePlayProductId: gpid,
+      createdBy: session.email,
+      updatedBy: session.email,
+    },
   });
 
   await prisma.operationLog.create({
@@ -86,7 +111,7 @@ export async function createSubscriptionPlan(
       targetType: "subscription_plan",
       targetId: created.id,
       before: null,
-      after: JSON.stringify({ name, price, period, benefits, isActive }),
+      after: JSON.stringify({ name, price, period, benefits, isActive, googlePlayProductId: gpid }),
     },
   });
 
@@ -113,11 +138,12 @@ export async function updateSubscriptionPlan(
     period: formData.get("period"),
     benefitsText: formData.get("benefitsText"),
     isActive: formData.get("isActive") === "on",
+    googlePlayProductId: formData.get("googlePlayProductId") ?? undefined,
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "입력값이 올바르지 않습니다." };
   }
-  const { id, name, price, period, benefitsText, isActive } = parsed.data;
+  const { id, name, price, period, benefitsText, isActive, googlePlayProductId } = parsed.data;
   const benefits = benefitsTextToJson(benefitsText);
 
   const before = await prisma.subscriptionPlan.findUnique({ where: { id } });
@@ -125,9 +151,17 @@ export async function updateSubscriptionPlan(
     return { error: "존재하지 않는 플랜입니다." };
   }
 
+  const gpid = normalizeOptional(googlePlayProductId);
+  if (gpid) {
+    const dup = await prisma.subscriptionPlan.findFirst({ where: { googlePlayProductId: gpid, NOT: { id } } });
+    if (dup) {
+      return { error: "이미 다른 플랜에 등록된 Google Play 상품 ID입니다." };
+    }
+  }
+
   await prisma.subscriptionPlan.update({
     where: { id },
-    data: { name, price, period, benefits, isActive, updatedBy: session.email },
+    data: { name, price, period, benefits, isActive, googlePlayProductId: gpid, updatedBy: session.email },
   });
 
   await prisma.operationLog.create({
@@ -143,8 +177,9 @@ export async function updateSubscriptionPlan(
         period: before.period,
         benefits: before.benefits,
         isActive: before.isActive,
+        googlePlayProductId: before.googlePlayProductId,
       }),
-      after: JSON.stringify({ name, price, period, benefits, isActive }),
+      after: JSON.stringify({ name, price, period, benefits, isActive, googlePlayProductId: gpid }),
     },
   });
 
