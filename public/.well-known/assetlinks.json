@@ -3,9 +3,10 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "com.guinjido.app",
+      "package_name": "com.fortunefusion.fortune",
       "sha256_cert_fingerprints": [
-        "98:85:8E:63:95:58:51:4C:13:C1:07:71:10:65:2F:86:52:2E:ED:34:8A:B8:43:72:5D:0D:45:1F:8C:F3:E1:3D"
+        "98:85:8E:63:95:58:51:4C:13:C1:07:71:10:65:2F:86:52:2E:ED:34:8A:B8:43:72:5D:0D:45:1F:8C:F3:E1:3D",
+        "87:E0:D2:7C:38:D5:E3:00:2C:4A:AC:09:50:E5:E4:09:C5:4D:2C:51:A9:F9:38:A2:5A:12:4F:4F:85:24:29:3D"
       ]
     }
   }
