@@ -17,8 +17,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const data = await prisma.$transaction(async (tx) => {
-      const myRooms = await tx.wishRoom.findMany({ where: { userId: auth.userId, deletedAt: null }, select: { id: true, region: true } });
-      const myRoomIds = myRooms.map((r) => r.id);
+      const myRoomIds = (await tx.wishRoom.findMany({ where: { userId: auth.userId, deletedAt: null }, select: { id: true } })).map((r) => r.id);
       if (myRoomIds.length === 0) return [];
 
       const nowMs = Date.now();
@@ -33,12 +32,28 @@ export async function GET(request: NextRequest) {
         include: { sender: { select: { nickname: true } } },
       });
 
-      const roomRegionById = new Map(myRooms.map((r) => [r.id, r.region] as const));
+      // [버그수정 — "who" 필드가 받는 방(나 자신)의 region을 잘못 표시하던 문제]
+      // who는 "누가 찾아왔는지" 보여주는 필드이므로 보낸 사람(senderUserId)의 방 region을
+      // 써야 한다. 한 사용자가 방을 여러 개 가질 수 있으므로(과거분 ARCHIVED 포함) 가장
+      // 최근 방 하나의 region만 사용한다(createdAt desc 정렬 후 Map에 먼저 들어온 값 유지).
+      const senderUserIds = Array.from(new Set(rows.map((d) => d.senderUserId)));
+      const senderRooms =
+        senderUserIds.length > 0
+          ? await tx.wishRoom.findMany({
+              where: { userId: { in: senderUserIds }, deletedAt: null },
+              select: { userId: true, region: true },
+              orderBy: { createdAt: "desc" },
+            })
+          : [];
+      const senderRegionByUserId = new Map<number, string>();
+      for (const r of senderRooms) {
+        if (!senderRegionByUserId.has(r.userId)) senderRegionByUserId.set(r.userId, r.region);
+      }
 
       return rows.map((d) => ({
         id: `wrd_${d.id}`,
         room: `wr_${d.roomId}`,
-        who: d.anon ? "익명" : (roomRegionById.get(d.roomId) || d.sender.nickname || "익명"),
+        who: d.anon ? "익명" : (senderRegionByUserId.get(d.senderUserId) || d.sender.nickname || "익명"),
         guardian: d.guardian,
         word: d.word,
         anon: d.anon,
