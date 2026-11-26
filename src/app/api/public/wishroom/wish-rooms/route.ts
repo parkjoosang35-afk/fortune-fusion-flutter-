@@ -46,8 +46,12 @@ export async function POST(request: NextRequest) {
       }
       filterText(text, !!body.force); // 비어있음/욕설/개인정보 의심 시 WishRoomError throw
 
+      // [S1 재구축 — 소원 작성 간소화 2026-11] 봉인일(sealUntil)은 항상 선택
+      // 사항이다. draft 플래그와 무관하게, 클라이언트가 값을 보냈을 때만
+      // 형식/범위를 검증(checkSealDate)하고, 보내지 않으면 그냥 null로
+      // 저장한다(이전엔 draft가 아니면 무조건 SEAL_DATE_REQUIRED로 막았음).
       const isDraft = !!body.draft;
-      const sealUntil = isDraft ? null : checkSealDate(body.sealUntil ?? undefined);
+      const sealUntil = body.sealUntil ? checkSealDate(body.sealUntil) : null;
 
       const state = await getOrCreateUserState(tx, auth.userId);
       // [보안 수정 2026-10-19 — 전수검수 fix/wishroom-server-audit f655c6f+bbbe549
@@ -69,7 +73,10 @@ export async function POST(request: NextRequest) {
           theme,
           wishColor: body.wishColor || "hope",
           paper: body.paper || "hanji",
-          visibility: body.visibility || "PUBLIC",
+          // [S1 재구축 — 소원 작성 간소화 2026-11] 기본 공개범위는 "나만 보기"
+          // (PRIVATE)다. 작성 화면에서 공개범위 선택 UI를 지웠으므로, 사용자가
+          // 나중에 ⋯ 「함께 빌어달라고 하기」에서 직접 바꾸기 전까지는 PRIVATE으로 생성된다.
+          visibility: body.visibility || "PRIVATE",
           status: isDraft ? "DRAFT" : "ACTIVE",
           equipJson: serializeEquip(DEFAULT_EQUIP),
           sealUntil,

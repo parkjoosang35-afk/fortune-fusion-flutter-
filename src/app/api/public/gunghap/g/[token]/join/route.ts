@@ -289,6 +289,10 @@ function buildJoinResponse(
 ) {
   const fact = JSON.parse(result.factTrace) as GunghapFactResult;
   const stored = JSON.parse(result.categoryResults) as StoredCategoryResult[];
+  const memberDayMasterKr = guestManseryeok ? guestManseryeok.dayMaster.kr : fact.member.dayMaster;
+  const memberDayMasterElement = guestManseryeok
+    ? guestManseryeok.dayMaster.element
+    : fact.member.dayMasterElement;
 
   return NextResponse.json(
     {
@@ -304,15 +308,29 @@ function buildJoinResponse(
         grade: fact.base.grade,
         gradeCode: fact.base.gradeCode,
         timeUnknown: guestManseryeok ? guestManseryeok.timeUnknown : result.guestBirthTimeMissing,
-        dayMasterKr: guestManseryeok ? guestManseryeok.dayMaster.kr : fact.member.dayMaster,
-        dayMasterElement: guestManseryeok
-          ? guestManseryeok.dayMaster.element
-          : fact.member.dayMasterElement,
+        dayMasterKr: memberDayMasterKr,
+        dayMasterElement: memberDayMasterElement,
         majorId: majorId ?? result.majorId ?? null,
         subName: subName ?? result.subName ?? null,
         categories: toFreeCategoryView(stored, majorId ?? result.majorId),
         unlockCost: 100,
         joined: true,
+        // [궁합지도 핸드오프 v4 §4 — PersonPair/ElementBars 지원] 기존
+        // top-level 필드(dayMasterKr/dayMasterElement 등)는 그대로 두고,
+        // 두 사람 모두의 일간·오행 개수를 담은 하위호환 신규 필드만
+        // 추가한다(기존 클라이언트는 이 필드를 몰라도 전혀 영향 없음).
+        // fact.owner/fact.member는 이미 서버가 계산해 factTrace에 저장해
+        // 둔 SajuSummary이므로 재계산 없이 그대로 노출한다.
+        owner: {
+          dayMasterKr: fact.owner.dayMaster,
+          dayMasterElement: fact.owner.dayMasterElement,
+          elementCounts: fact.owner.elementCounts,
+        },
+        member: {
+          dayMasterKr: memberDayMasterKr,
+          dayMasterElement: memberDayMasterElement,
+          elementCounts: fact.member.elementCounts,
+        },
       },
     },
     { status: created ? 201 : 200, headers: CORS_HEADERS },

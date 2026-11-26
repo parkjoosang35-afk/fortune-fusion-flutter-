@@ -202,6 +202,20 @@ export async function GET(
           unlockCost: 100,
           // [유료 — 해금된 경우에만 상세 해석 포함]
           ...(unlocked ? { detail, llmSource: result.llmSource ?? "template", refunded } : {}),
+          // [궁합지도 핸드오프 v4 §4 — PersonPair/ElementBars 지원] join/
+          // direct route.ts와 동일한 하위호환 신규 필드 — 기존 필드는
+          // 그대로 유지한다. 이 GET은 소유자 재열람 경로(S17)이므로
+          // fact.owner/fact.member를 그대로 노출해도 된다.
+          owner: {
+            dayMasterKr: fact.owner.dayMaster,
+            dayMasterElement: fact.owner.dayMasterElement,
+            elementCounts: fact.owner.elementCounts,
+          },
+          member: {
+            dayMasterKr: fact.member.dayMaster,
+            dayMasterElement: fact.member.dayMasterElement,
+            elementCounts: fact.member.elementCounts,
+          },
         },
       },
       { headers: CORS_HEADERS },

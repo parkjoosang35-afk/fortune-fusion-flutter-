@@ -297,6 +297,10 @@ function buildDirectResponse(
 ) {
   const fact = JSON.parse(result.factTrace) as GunghapFactResult;
   const stored = JSON.parse(result.categoryResults) as StoredCategoryResult[];
+  const memberDayMasterKr = partnerManseryeok ? partnerManseryeok.dayMaster.kr : fact.member.dayMaster;
+  const memberDayMasterElement = partnerManseryeok
+    ? partnerManseryeok.dayMaster.element
+    : fact.member.dayMasterElement;
 
   return NextResponse.json(
     {
@@ -313,15 +317,26 @@ function buildDirectResponse(
         grade: fact.base.grade,
         gradeCode: fact.base.gradeCode,
         timeUnknown: partnerManseryeok ? partnerManseryeok.timeUnknown : result.guestBirthTimeMissing,
-        dayMasterKr: partnerManseryeok ? partnerManseryeok.dayMaster.kr : fact.member.dayMaster,
-        dayMasterElement: partnerManseryeok
-          ? partnerManseryeok.dayMaster.element
-          : fact.member.dayMasterElement,
+        dayMasterKr: memberDayMasterKr,
+        dayMasterElement: memberDayMasterElement,
         majorId: result.majorId ?? null,
         subName: result.subName ?? null,
         categories: toFreeCategoryView(stored, result.majorId),
         unlockCost: 100,
         created,
+        // [궁합지도 핸드오프 v4 §4 — PersonPair/ElementBars 지원] join
+        // route.ts와 동일한 하위호환 신규 필드(owner/member) — 기존 필드는
+        // 그대로 유지한다.
+        owner: {
+          dayMasterKr: fact.owner.dayMaster,
+          dayMasterElement: fact.owner.dayMasterElement,
+          elementCounts: fact.owner.elementCounts,
+        },
+        member: {
+          dayMasterKr: memberDayMasterKr,
+          dayMasterElement: memberDayMasterElement,
+          elementCounts: fact.member.elementCounts,
+        },
       },
     },
     { status: created ? 201 : 200, headers: CORS_HEADERS },
