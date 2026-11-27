@@ -86,7 +86,18 @@ class GuinjiPerson {
     // Map/List/String 어느 형태로든 올 수 있다 — 어떤 형태가 와도 안전하게
     // Map으로 강등(실패 시 빈 Map). 기존 `as Map` 캐스트가 크래시 원인이었다.
     final ohaengEvidence = _asSafeMap(relation?['ohaengEvidence']);
-    final reason = ohaengEvidence['reason'] as String? ?? '';
+    // [2026-귀인지도 수정요청 4 — "상생동행 눌렀을 때 이상한 안내"] 서버가
+    // 내려주는 `reason`은 S1~S5 판정 근거 전체를 " · "로 길게 이어붙인
+    // 디버그용 원본 문자열이다(예: "...생(生)하는 상생관계 · 일지는 특별한
+    // 합충 없음 · 오행보완 지수 2/5(...) · 상대는 나에게 '상관'(식상), 나는
+    // 상대에게 '정인'(인성) · 합 5건 · 충 1건 · 형 1건 · 종합 60점(중상등급)
+    // · 상생동행"). 관계 상세 화면 "오행 근거" 카드는 원래 "천을귀인 ·
+    // 인성"처럼 짧은 한 줄 메모를 보여주도록 설계됐는데, 이 전체 디버그
+    // 문자열을 그대로 넣으면 점수·등급·관계명까지 중복된 긴 문단이 통째로
+    // 노출돼 "이상한 안내"로 보인다. 이 가운데 사람이 읽기 좋은 첫 구절
+    // (S1: 일간 오행 관계 설명)만 잘라서 짧은 메모로 사용한다.
+    final rawReason = ohaengEvidence['reason'] as String? ?? '';
+    final reason = rawReason.split(' · ').first.trim();
     final otherElements =
         ohaengEvidence['other'] as Map<String, dynamic>? ?? const {};
 

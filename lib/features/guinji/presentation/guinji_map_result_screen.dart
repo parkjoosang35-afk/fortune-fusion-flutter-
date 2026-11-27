@@ -678,8 +678,14 @@ class _GuinjiMapResultScreenState extends State<GuinjiMapResultScreen> {
                   ),
 
                   // 여섯 가지 인연 알아보기 — 2열 그리드.
+                  // [2026-귀인지도 수정요청 3 — "카드 영역 아래 여백이 보기
+                  // 싫다, 전체적으로 위로 당겨달라"] 이 섹션 위쪽 여백(18→14)
+                  // 과 카드 자체 높이([_TypeGuideCard] childAspectRatio/내부
+                  // 패딩), 그리고 다음 "최근 들어온 인연" 섹션까지의 간격
+                  // (32→20)을 함께 줄여, 카드 블록 전체가 화면 더 위쪽으로
+                  // 당겨지고 그 아래 빈 공간이 눈에 덜 띄도록 조정한다.
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
                     child: _GuinjiTypeGuideSection(
                       people: widget.people,
                       // [2026-귀인지도 수정요청 2] 지도 바깥 인장 탭과
@@ -693,7 +699,7 @@ class _GuinjiMapResultScreenState extends State<GuinjiMapResultScreen> {
                   // 최근 들어온 인연.
                   if (!empty)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
                       child: _GuinjiRecentSection(
                         people: recent,
                         onOpenAll: _openRanking,
@@ -934,14 +940,18 @@ class _GuinjiTypeGuideSection extends StatelessWidget {
             color: GmColors.fg,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
-          childAspectRatio: 1.5,
+          // [2026-귀인지도 수정요청 3] 카드 안에 내용(아이콘 줄 + 설명
+          // 2줄 + "N명 · 자세히")보다 세로 폭이 남아 카드 자체와 그 아래
+          // 섹션 사이에 불필요한 여백이 생기던 것을, 카드 비율을 살짝
+          // 낮춰(1.5→1.62) 내용에 더 맞춘 높이로 줄인다.
+          childAspectRatio: 1.62,
           children: [
             for (final t in guinjiTypeOrder)
               _TypeGuideCard(
