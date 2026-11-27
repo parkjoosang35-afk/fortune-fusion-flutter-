@@ -485,6 +485,22 @@ class _PodiumSlot extends StatelessWidget {
     final d = big ? 84.0 : 64.0;
     // 핸드오프: 단상 높이 74(1위) / 52(2위) / 38(3위).
     final barHeight = big ? 74.0 : (rank == 2 ? 52.0 : 38.0);
+    // [2026-귀인지도 수정요청 5 — "전체목록 → 랭킹에 캐릭터가 없음"
+    // 근본 수정] 기존에는 `GuinjiCharacter(person.id, '')`로 직접
+    // 생성자를 호출했는데, 이 생성자는 id가 실제 캐릭터 파일명(f30·m20a
+    // 등)일 때만 유효하다. `person.id`는 서버가 내려주는 memberId(UUID
+    // 등)라서 존재하지 않는 에셋 경로를 가리켰고, `onError`가 조용히
+    // 실패를 삼켜 빈 원만 보였다 — 바로 아래 `_RankRow`가 쓰는 것과
+    // 동일하게 `GuinjiCharacter.of(birth:, gender:, stableKey:)` 팩토리로
+    // 생년월일·성별 기반 정식 캐릭터를 조회하도록 통일한다.
+    final birth = parseGuinjiBirthLabel(person.birth);
+    final character = birth == null
+        ? null
+        : GuinjiCharacter.of(
+            birth: birth,
+            gender: GuinjiCharacter.fromKey(person.gender),
+            stableKey: person.id,
+          );
 
     return GestureDetector(
       onTap: onTap,
@@ -518,11 +534,14 @@ class _PodiumSlot extends StatelessWidget {
                     height: d,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      image: DecorationImage(
-                        image: AssetImage(GuinjiCharacter(person.id, '').face),
-                        fit: BoxFit.cover,
-                        onError: (_, _) {},
-                      ),
+                      color: const Color(0xFF222222),
+                      image: character == null
+                          ? null
+                          : DecorationImage(
+                              image: AssetImage(character.face),
+                              fit: BoxFit.cover,
+                              onError: (_, _) {},
+                            ),
                       border: Border.all(
                         color: big ? GmColors.gold : type.color,
                         width: 1.5,

@@ -459,17 +459,11 @@ class _GuinjiMapResultScreenState extends State<GuinjiMapResultScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'GUINJI · 貴人之圖',
-                                style: TextStyle(
-                                  fontFamily: GmText.mono,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w500,
-                                  letterSpacing: 2.6,
-                                  color: GmColors.gold,
-                                ),
-                              ),
-                              const SizedBox(height: 7),
+                              // [2026-귀인지도 수정요청 1-①] 영어/한문 라벨
+                              // "GUINJI · 貴人之圖"을 삭제했다 — 다른 홈
+                              // 화면들("운세 엔진"·"궁합지도")과 동일하게
+                              // 영문/한문 서브라벨을 제거해 타이틀만 바로
+                              // 보이게 통일한다.
                               Text(
                                 empty
                                     ? '빈 자리에 귀인의\n별을 띄워 보세요'

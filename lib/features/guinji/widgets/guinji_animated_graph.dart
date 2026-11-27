@@ -404,11 +404,16 @@ class _GuinjiAnimatedRelationGraphState
     final gestureWrapped = widget.interactive
         ? GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onDoubleTap: () => setState(() {
-              _scale = 1;
-              _panX = 0;
-              _panY = 0;
-            }),
+            // [2026-귀인지도 수정요청 2 — "노드 눌렀을 때 느림" 근본 수정]
+            // `onDoubleTap`이 같은 GestureDetector에 등록돼 있으면, 제스처
+            // 아레나가 "이게 싱글탭인지 더블탭인지" 구분하기 위해 매 탭마다
+            // 프레임워크 기본 대기시간(`kDoubleTapTimeout`, 약 300ms) 동안
+            // `onTapUp`/`onScaleEnd` 발동을 미룬다 — 사람 노드를 눌러도
+            // 즉시 바텀시트가 뜨지 않고 한 박자 늦게 열리던 원인이 바로
+            // 이것이다. 더블탭으로 줌을 리셋하던 기능은 확대 중일 때만
+            // 나타나는 우상단 리셋 버튼([_GmGraphResetButton])이 이미
+            // 동일한 역할을 하므로, onDoubleTap을 제거해도 기능 손실 없이
+            // 모든 탭(노드·유형 인장·빈 자리)이 지연 없이 바로 반응한다.
             onScaleStart: (details) {
               _moved = false;
               final n = _hitTestNode(details.localFocalPoint);
