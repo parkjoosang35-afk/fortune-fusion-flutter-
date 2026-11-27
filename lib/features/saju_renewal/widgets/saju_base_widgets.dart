@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme/saju_dark_tokens.dart';
 import '../utils/saju_motion_prefs.dart';
+import 'saju_visual_widgets.dart';
 
 /// [귀인지도 정통사주 리뉴얼 — 다크 핸드오프] 공용 베이스 위젯 모음.
 /// `design_handoff_jeongtong_saju_v3/design_files/saju/screens-a.jsx`의
@@ -536,19 +537,18 @@ class SajuDetailGeneratingOverlay extends StatefulWidget {
       _SajuDetailGeneratingOverlayState();
 }
 
-/// [UI 개선 — 2026-12 로딩 디자인 리디자인] 기존 구현은 94%-불투명 검은
-/// 배경 위에 단순 골드 링 하나가 도는 것뿐이라 "너무 구려 보인다"는
-/// 사용자 피드백을 받았다. 앱의 다른 화면이 이미 쓰고 있는 다크 디자인
-/// 언어(별 필드 배경 · 골드 글로우 · Serif 타이포)를 그대로 재사용해
-/// 완전 불투명 배경 + 별빛 + 숨쉬는 글로우 + 도넛형 회전 아크 + 중앙
-/// 글자(卦) + 진행 점(dots) 조합으로 바꾼다. 로직(표시/해제 타이밍)은
-/// 전혀 바꾸지 않는다 — 시각 레이어만 교체한다.
+/// [UI 개선 — 2026-귀인지도 "①번 로딩 디자인을 ②번에도" 요청] 기존에는
+/// 이 화면만의 커스텀 미니 스피너(원형 링 + 가운데 "卦" 글자)를 썼으나,
+/// 사용자가 "정통사주 계산 화면(③ 분석 세레모니, [CalculatingScreen])의
+/// 로딩 디자인을 이 화면에도 그대로 넣어 달라"고 명시적으로 요청했다.
+/// 그래서 문구만 바꾸는 선에서 그치지 않고, ③ 화면이 실제로 쓰는 시각
+/// 오브제인 [SajuBagua](회전하는 팔괘 링)를 이 화면의 중앙 오브제로
+/// 그대로 가져와 교체한다 — 커스텀 원형+卦 스피너는 더 이상 쓰지 않는다.
+/// 표시/해제 타이밍 로직(SajuDetailGeneratingOverlay가 떠 있는 구간)은
+/// 전혀 바꾸지 않는다 — 오직 "어떻게 보여주는가(중앙 오브제)"만 ③과
+/// 동일하게 맞춘다.
 class _SajuDetailGeneratingOverlayState
-    extends State<SajuDetailGeneratingOverlay>
-    with TickerProviderStateMixin {
-  late final AnimationController _spin;
-  late final AnimationController _pulse;
-
+    extends State<SajuDetailGeneratingOverlay> {
   // [2026-귀인지도 로딩문구 분리요청] "정통사주 계산 중"(①, 9단계
   // 세레모니 — BIRTH INPUT/FOUR PILLARS 등 분석적인 톤)과는 다른 어조로,
   // 이 화면(②, "자세한 이야기 열어 보기" 클릭 후)은 당신의 이야기를
@@ -560,26 +560,6 @@ class _SajuDetailGeneratingOverlayState
   ];
 
   @override
-  void initState() {
-    super.initState();
-    _spin = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2200),
-    )..repeat();
-    _pulse = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _spin.dispose();
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Positioned.fill(
       child: Material(
@@ -587,8 +567,6 @@ class _SajuDetailGeneratingOverlayState
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // [버그 수정 — 대표 신고 "정통사주 점들 다 없애"] 기존 별
-            // 필드(30개) 제거.
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
@@ -603,88 +581,11 @@ class _SajuDetailGeneratingOverlayState
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AnimatedBuilder(
-                    animation: Listenable.merge([_spin, _pulse]),
-                    builder: (context, _) {
-                      final pulseScale = 0.88 + (_pulse.value * 0.18);
-                      final glyphAlpha = 0.75 + (_pulse.value * 0.25);
-                      return SizedBox(
-                        width: 112,
-                        height: 112,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            // 숨쉬는 외곽 글로우.
-                            Container(
-                              width: 104 * pulseScale,
-                              height: 104 * pulseScale,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: RadialGradient(
-                                  colors: [
-                                    SajuGold.g300.withValues(alpha: 0.3),
-                                    SajuGold.g300.withValues(alpha: 0.0),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            // 고정 얇은 테두리 링.
-                            Container(
-                              width: 76,
-                              height: 76,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: SajuText.line,
-                                  width: 1,
-                                ),
-                              ),
-                            ),
-                            // 도넛형 회전 아크 — SweepGradient + 중앙 마스킹.
-                            RotationTransition(
-                              turns: _spin,
-                              child: Container(
-                                width: 76,
-                                height: 76,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: SweepGradient(
-                                    colors: [
-                                      SajuGold.g300.withValues(alpha: 0.0),
-                                      SajuGold.g300.withValues(alpha: 0.15),
-                                      SajuGold.g100,
-                                    ],
-                                    stops: const [0.0, 0.7, 1.0],
-                                  ),
-                                ),
-                                child: Center(
-                                  child: Container(
-                                    width: 68,
-                                    height: 68,
-                                    decoration: const BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: SajuInk.i900,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Text(
-                              '卦',
-                              style: TextStyle(
-                                fontFamily: SajuType.serif,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 27,
-                                color: SajuGold.g100.withValues(
-                                  alpha: glyphAlpha.clamp(0.0, 1.0),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
+                  // ③ 분석 세레모니([CalculatingScreen])와 동일한 회전
+                  // 팔괘 오브제. lit: -1(전부 점등)로 "진행 단계" 의미
+                  // 없이 완전히 밝힌 상태로 계속 회전시킨다(이 화면에는
+                  // 9단계 같은 구분 단계가 없으므로).
+                  const SajuBagua(size: 160, speedSeconds: 40, intensity: 1.1),
                   const SizedBox(height: 30),
                   // [2026-귀인지도 로딩문구 분리요청] 제목도 분석적인
                   // "계산 중" 톤이 아니라 다정한 말투로.
