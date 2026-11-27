@@ -138,24 +138,10 @@ class _GuinjiHomeV2ScreenState extends State<GuinjiHomeV2Screen> {
                   fit: StackFit.expand,
                   children: [
                     const GuinjiHeroVideo(),
-                    // [§6.1 오버레이 콘텐츠 — 하단 30% 그라데이션 +
-                    // 타이틀/설명] 캐러셀에는 슬라이드별 6종 캡션이
-                    // 있었지만, 영상은 콘텐츠가 하나이므로 실제 영상
-                    // 말미(28.5s)에 등장하는 카피와 동일한 문구를
-                    // 고정 오버레이로 노출한다(§6.3 CSS pointer-events:
-                    // none과 동일하게 IgnorePointer로 감싸 아래 칩
-                    // 탭을 막지 않는다).
-                    // [칩 로우와 겹치지 않도록 배치] 칩 로우가
-                    // bottom:54~86(높이 32) 구간을 차지하므로, 캡션은
-                    // 그 위(bottom:100)부터 위로 펼쳐지게 배치한다.
-                    const Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 100,
-                      child: IgnorePointer(
-                        child: _HeroVideoCaption(),
-                      ),
-                    ),
+                    // [2026-귀인지도 홈 수정요청 — 히어로 캡션 삭제]
+                    // 영상 위에 고정으로 떠 있던 "귀인지도 · 神通方通" +
+                    // "사주는 나의 이야기를 읽는 것입니다" 캡션 오버레이를
+                    // 요청에 따라 제거한다(영상 자체 내용과 중복 노출).
                     const Positioned(
                       top: 0,
                       left: 0,
@@ -205,38 +191,4 @@ class _GuinjiHomeV2ScreenState extends State<GuinjiHomeV2Screen> {
   }
 }
 
-/// [§6.1 오버레이 콘텐츠] 히어로 영상 위에 고정 노출하는 eyebrow +
-/// 설명 캡션. 실제 영상 말미(28.5s)에 로고와 함께 등장하는 카피
-/// ("사주는 나의 이야기를 읽는 것입니다")를 그대로 재사용해, 자동재생
-/// 여부·재생 위치와 무관하게 서비스 메시지가 항상 보이도록 한다.
-class _HeroVideoCaption extends StatelessWidget {
-  const _HeroVideoCaption();
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '귀인지도 · 神通方通',
-            textAlign: TextAlign.center,
-            style: GHomeV2Text.heroEyebrow(),
-          ),
-          const SizedBox(height: 10),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 280),
-            child: Text(
-              '사주는 나의 이야기를 읽는 것입니다',
-              textAlign: TextAlign.center,
-              style: GHomeV2Text.heroSub().copyWith(
-                color: Colors.white.withValues(alpha: 0.88),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
