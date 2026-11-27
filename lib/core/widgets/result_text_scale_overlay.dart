@@ -1,7 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../theme/text_scale_provider.dart';
-import 'text_scale_fab.dart';
 
 /// [결과페이지 글씨 확대 기능 — 배치 수정, 2026-11] 글씨 크기 조절 캡슐을
 /// "앱 전체 화면"이 아니라 "결과 페이지 각각"에만 노출하고, 배율도 그
@@ -48,33 +45,15 @@ class ResultTextScaleOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scale = context.watch<TextScaleProvider>().scale;
-    // [범위 제한] 이 MediaQuery는 child(이 결과 화면 하나)에만 적용된다 —
-    // 캡슐(TextScaleFab) 자신은 이 MediaQuery 바깥에 둬서 "가-/100%/가+"
-    // 버튼 자체 크기는 배율과 무관하게 항상 일정하게 유지한다.
-    final scaledChild = scale == 1.0
-        ? child
-        : MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(scale)),
-            child: child,
-          );
-    return Stack(
-      children: [
-        scaledChild,
-        Positioned.fill(
-          child: IgnorePointer(
-            ignoring: false,
-            child: SafeArea(
-              child: Align(
-                alignment: alignment,
-                child: TextScaleFab(alignment: alignment),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+    // [2026-귀인지도 "핑거확대로 충분" 요청 — 글씨 크기 조절 캡슐(가-/100%/
+    // 가+) 전면 삭제] 사용자가 지도 화면의 "확대 플러스 마이너스"를
+    // 지워 달라고 요청하며 첨부한 스크린샷이 실제로는 지도 핀치줌이 아니라
+    // 이 위젯이 모든 결과 화면 위에 띄우던 [TextScaleFab]("A- 100% A+"
+    // 캡슐)이었음을 확인했다. 핀치 제스처로 지도를 확대/축소할 수 있어
+    // 글씨별도 확대 기능은 더는 필요 없다는 판단 하에, 캡슐 렌더링과 배율
+    // 적용(MediaQuery textScaler 오버라이드) 로직을 모두 제거하고 이
+    // 래퍼는 child를 그대로 통과시키기만 한다. 18개 결과 화면 호출부는
+    // 모두 이 위젯 하나만 쓰므로 코드 변경 없이 전체에서 함께 사라진다.
+    return child;
   }
 }
