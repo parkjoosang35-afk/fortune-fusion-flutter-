@@ -947,11 +947,16 @@ class _GuinjiTypeGuideSection extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
-          // [2026-귀인지도 수정요청 3] 카드 안에 내용(아이콘 줄 + 설명
-          // 2줄 + "N명 · 자세히")보다 세로 폭이 남아 카드 자체와 그 아래
-          // 섹션 사이에 불필요한 여백이 생기던 것을, 카드 비율을 살짝
-          // 낮춰(1.5→1.62) 내용에 더 맞춘 높이로 줄인다.
-          childAspectRatio: 1.62,
+          // [2026-귀인지도 수정요청 3 — 재수정] 직전 턴에 1.5→1.62로
+          // 올렸더니, 카드 폭 대비 높이가 너무 낮아져 설명 2줄(ellipsis)
+          // 마지막 줄과 바로 아래 "N명 · 자세히 ›" 카운터 줄이 겹쳐
+          // 보이는 새 버그가 생겼다(위젯 테스트로 재현 — 폭 320px에서는
+          // 실제 RenderFlex 오버플로 예외까지 발생). 사용자가 원한 것은
+          // "카드 내용이 더 빡빡해지는 것"이 아니라 "그리드 아래 빈
+          // 공간을 줄이는 것"이었으므로, 카드 높이는 내용이 안전하게
+          // 들어가는 1.4로 되돌리고(1.5보다 약간 낮춰 안전마진 확보),
+          // 빈 공간 자체는 아래 "최근 들어온 인연" 섹션 쪽에서 해결한다.
+          childAspectRatio: 1.4,
           children: [
             for (final t in guinjiTypeOrder)
               _TypeGuideCard(

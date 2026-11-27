@@ -574,16 +574,24 @@ class _GuinjiMapRelationDetailScreenState
                                 color: GmColors.fg,
                               ),
                             ),
-                            if (person.note.isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                person.note,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: GmColors.muted,
-                                ),
+                            // [2026-귀인지도 수정요청 4 — "상생동행 눌렀을 때
+                            // 이상한 안내"] 과거엔 여기에 `person.note`(서버
+                            // `reason` — "나와 상대의 관계" 판정 문장, 예:
+                            // "일간 오행이 나(목)→상대(화)로 생(生)하는 상생
+                            // 관계")를 그대로 넣었다. 하지만 이 카드 제목은
+                            // "화(火) 기운의 사람"처럼 상대방의 오행 자체를
+                            // 가리키는데, 본문은 "관계"를 설명해 제목과 안
+                            // 맞고, 바로 위 "이렇게 판정했어요" 카드와 내용도
+                            // 거의 중복됐다. 제목에 맞게 그 오행 고유의 성향
+                            // 설명(`GuinjiOhaengMeta.desc`)으로 교체한다.
+                            const SizedBox(height: 2),
+                            Text(
+                              ohaeng.desc,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: GmColors.muted,
                               ),
-                            ],
+                            ),
                           ],
                         ),
                       ),

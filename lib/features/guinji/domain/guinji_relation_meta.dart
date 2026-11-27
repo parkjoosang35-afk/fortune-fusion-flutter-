@@ -220,6 +220,7 @@ class GuinjiOhaengMeta {
     required this.label,
     required this.name,
     required this.color,
+    required this.desc,
   });
 
   final String key;
@@ -228,6 +229,17 @@ class GuinjiOhaengMeta {
   final String label;
   final String name;
   final Color color;
+
+  /// [2026-귀인지도 수정요청 4 — "상생동행 눌렀을 때 이상한 안내"] 카드
+  /// 제목 "${name}(${label}) 기운의 사람"에 맞는, 그 오행 자체의 성향을
+  /// 설명하는 짧은 한 줄. 과거에는 이 자리에 `person.note`(서버가 내려주는
+  /// "나와 상대의 관계" 판정 문장 — 예: "일간 오행이 나(목)→상대(화)로
+  /// 생(生)하는 상생 관계")를 그대로 넣었는데, 그 문장은 "오행 기운 자체"가
+  /// 아니라 "관계"를 설명하는 내용이라 제목과 어긋나고, 바로 위 "이렇게
+  /// 판정했어요" 카드(S1~S5)와 내용이 거의 중복되어 "이상한 안내"로
+  /// 보였다. 이제 상대방이 어떤 성향의 사람인지(오행 고유 특성)를
+  /// 설명하는 고정 문구로 교체한다.
+  final String desc;
 }
 
 const Map<String, GuinjiOhaengMeta> guinjiOhaengTypes = {
@@ -236,29 +248,34 @@ const Map<String, GuinjiOhaengMeta> guinjiOhaengTypes = {
     label: '木',
     name: '목',
     color: GuinjiColors.ohaengMok,
+    desc: '성장과 확장을 좋아하고 추진력이 강한 기운이에요',
   ),
   'hwa': GuinjiOhaengMeta(
     key: 'hwa',
     label: '火',
     name: '화',
     color: GuinjiColors.ohaengHwa,
+    desc: '열정적이고 표현이 솔직해 분위기를 밝히는 기운이에요',
   ),
   'to': GuinjiOhaengMeta(
     key: 'to',
     label: '土',
     name: '토',
     color: GuinjiColors.ohaengTo,
+    desc: '묵직하고 안정적이라 곁에 있으면 든든한 기운이에요',
   ),
   'geum': GuinjiOhaengMeta(
     key: 'geum',
     label: '金',
     name: '금',
     color: GuinjiColors.ohaengGeum,
+    desc: '원칙이 분명하고 맺고 끊음이 확실한 기운이에요',
   ),
   'su': GuinjiOhaengMeta(
     key: 'su',
     label: '水',
     name: '수',
     color: GuinjiColors.ohaengSu,
+    desc: '생각이 유연하고 지혜로워 상황에 잘 적응하는 기운이에요',
   ),
 };
