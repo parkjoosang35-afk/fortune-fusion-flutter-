@@ -115,6 +115,8 @@ export default async function SubscriptionPlansPage() {
                   benefits: JSON.parse(p.benefits) as string[],
                   isActive: p.isActive,
                   googlePlayProductId: p.googlePlayProductId,
+                  pouchBaseAmount: p.pouchBaseAmount,
+                  pouchBonusAmount: p.pouchBonusAmount,
                 }}
                 canWrite={canWrite}
                 canDelete={canDelete}

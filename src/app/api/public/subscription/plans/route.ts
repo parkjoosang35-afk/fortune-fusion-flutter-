@@ -34,6 +34,11 @@ export async function GET() {
       // null이면 아직 실결제 미연동(정책준비중) 상태 — 앱은 이 경우 실제
       // 결제 버튼을 비활성화해야 한다.
       googlePlayProductId: p.googlePlayProductId,
+      // [초심/정성/신통 구독 실결제 연동 — 2026-11-27] 구독 1회 결제 성공 시
+      // 지급할 복주머니 수량(기본/보너스). 둘 다 null이면 복주머니 미지급
+      // (기존 알림패스 전용 구독과 동일 동작).
+      pouchBaseAmount: p.pouchBaseAmount,
+      pouchBonusAmount: p.pouchBonusAmount,
     }));
     return NextResponse.json({ success: true, data }, { headers: CORS_HEADERS });
   } catch (e) {

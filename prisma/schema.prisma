@@ -2686,6 +2686,13 @@ model SubscriptionPlan {
   // 등록한 구독 상품 ID와 반드시 1:1로 정확히 일치해야 한다.
   googlePlayProductId String? @unique @map("google_play_product_id")
 
+  // [귀인지도 초심/정성/신통 구독 실결제 연동 — 2026-11-27] 이 플랜(기본요금제
+  // 1개 = 1 row)을 1회 결제 성공 시 지급할 복주머니 수량. pouch_products와
+  // 동일한 base/bonus 분리 패턴. 둘 다 null이면(기존 알림패스 전용 구독)
+  // 복주머니를 지급하지 않는다 — confirm-purchase 라우트가 null 체크로 분기.
+  pouchBaseAmount  Int? @map("pouch_base_amount")
+  pouchBonusAmount Int? @map("pouch_bonus_amount")
+
   userSubscriptions UserSubscription[]
 
   @@index([isActive])

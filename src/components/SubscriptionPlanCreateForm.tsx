@@ -63,8 +63,22 @@ export default function SubscriptionPlanCreateForm({ canWrite }: SubscriptionPla
       <input
         type="text"
         name="googlePlayProductId"
-        placeholder="Google Play 구독 상품ID (예: sub_chosim, 비워두면 정책준비중)"
+        placeholder="Google Play 구독 상품ID (예: chosim-monthly, 비워두면 정책준비중)"
         className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 md:col-span-2"
+      />
+      <input
+        type="number"
+        name="pouchBaseAmount"
+        placeholder="복주머니 기본 지급량 (비워두면 미지급)"
+        min={0}
+        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500"
+      />
+      <input
+        type="number"
+        name="pouchBonusAmount"
+        placeholder="복주머니 보너스 지급량 (비워두면 미지급)"
+        min={0}
+        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500"
       />
 
       {state.error && (

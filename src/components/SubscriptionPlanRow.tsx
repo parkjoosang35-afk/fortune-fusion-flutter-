@@ -16,6 +16,8 @@ interface SubscriptionPlanRowProps {
     benefits: string[]; // 애플리케이션 레벨에서 JSON.parse된 배열
     isActive: boolean;
     googlePlayProductId: string | null;
+    pouchBaseAmount: number | null;
+    pouchBonusAmount: number | null;
   };
   canWrite: boolean;
   canDelete: boolean;
@@ -77,6 +79,22 @@ export default function SubscriptionPlanRow({ plan, canWrite, canDelete }: Subsc
               placeholder="Google Play 상품ID"
               className="w-44 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-900 outline-none focus:border-indigo-500"
             />
+            <input
+              type="number"
+              name="pouchBaseAmount"
+              defaultValue={plan.pouchBaseAmount ?? ""}
+              min={0}
+              placeholder="복주머니 기본"
+              className="w-28 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-900 outline-none focus:border-indigo-500"
+            />
+            <input
+              type="number"
+              name="pouchBonusAmount"
+              defaultValue={plan.pouchBonusAmount ?? ""}
+              min={0}
+              placeholder="복주머니 보너스"
+              className="w-28 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-900 outline-none focus:border-indigo-500"
+            />
             <button
               type="submit"
               disabled={updatePending}
@@ -122,6 +140,14 @@ export default function SubscriptionPlanRow({ plan, canWrite, canDelete }: Subsc
           <p className="mt-1 font-mono text-[11px] text-indigo-700">{plan.googlePlayProductId}</p>
         ) : (
           <p className="mt-1 text-[11px] text-amber-700">상품ID 미등록(정책준비중)</p>
+        )}
+        {plan.pouchBaseAmount != null ? (
+          <p className="mt-1 text-[11px] text-purple-700">
+            복주머니 {plan.pouchBaseAmount.toLocaleString()}
+            {plan.pouchBonusAmount ? ` + ${plan.pouchBonusAmount.toLocaleString()}` : ""}개
+          </p>
+        ) : (
+          <p className="mt-1 text-[11px] text-slate-400">복주머니 미지급</p>
         )}
       </td>
       <td className="px-4 py-3">

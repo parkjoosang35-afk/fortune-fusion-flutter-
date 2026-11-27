@@ -44,11 +44,23 @@ const PlanSchema = z.object({
   // [Google Play Billing 실연동 — 2026-11-26] Play Console에 등록한 구독
   // 상품 ID. 비워두면 null(=정책준비중 상태 유지, 앱이 결제 비활성화).
   googlePlayProductId: z.string().optional(),
+  // [곳간 구독 실결제 연동 — 2026-11-27] 구독 결제 성공 시 지급할 복주머니
+  // 기본/보너스 수량. 비워두면 null(=복주머니 미지급 플랜).
+  pouchBaseAmount: z.coerce.number().int().min(0).optional(),
+  pouchBonusAmount: z.coerce.number().int().min(0).optional(),
 });
 
 function normalizeOptional(v: string | undefined): string | null {
   const t = v?.trim();
   return t && t.length > 0 ? t : null;
+}
+
+// 복주머니 수량 입력칸을 비워두면 "미지급"(null)로 취급해야 한다. z.coerce.number는
+// 빈 문자열을 0으로 바꿔버리므로, 폼 파싱 전에 빈 값은 undefined로 정규화한다.
+function emptyToUndefined(v: FormDataEntryValue | null): string | undefined {
+  if (v === null) return undefined;
+  const t = String(v).trim();
+  return t.length > 0 ? t : undefined;
 }
 
 function benefitsTextToJson(text: string): string {
@@ -76,11 +88,14 @@ export async function createSubscriptionPlan(
     benefitsText: formData.get("benefitsText"),
     isActive: formData.get("isActive") === "on",
     googlePlayProductId: formData.get("googlePlayProductId") ?? undefined,
+    pouchBaseAmount: emptyToUndefined(formData.get("pouchBaseAmount")),
+    pouchBonusAmount: emptyToUndefined(formData.get("pouchBonusAmount")),
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "입력값이 올바르지 않습니다." };
   }
-  const { name, price, period, benefitsText, isActive, googlePlayProductId } = parsed.data;
+  const { name, price, period, benefitsText, isActive, googlePlayProductId, pouchBaseAmount, pouchBonusAmount } =
+    parsed.data;
   const benefits = benefitsTextToJson(benefitsText);
   const gpid = normalizeOptional(googlePlayProductId);
   if (gpid) {
@@ -98,6 +113,8 @@ export async function createSubscriptionPlan(
       benefits,
       isActive,
       googlePlayProductId: gpid,
+      pouchBaseAmount: pouchBaseAmount ?? null,
+      pouchBonusAmount: pouchBonusAmount ?? null,
       createdBy: session.email,
       updatedBy: session.email,
     },
@@ -111,7 +128,16 @@ export async function createSubscriptionPlan(
       targetType: "subscription_plan",
       targetId: created.id,
       before: null,
-      after: JSON.stringify({ name, price, period, benefits, isActive, googlePlayProductId: gpid }),
+      after: JSON.stringify({
+        name,
+        price,
+        period,
+        benefits,
+        isActive,
+        googlePlayProductId: gpid,
+        pouchBaseAmount: pouchBaseAmount ?? null,
+        pouchBonusAmount: pouchBonusAmount ?? null,
+      }),
     },
   });
 
@@ -139,11 +165,14 @@ export async function updateSubscriptionPlan(
     benefitsText: formData.get("benefitsText"),
     isActive: formData.get("isActive") === "on",
     googlePlayProductId: formData.get("googlePlayProductId") ?? undefined,
+    pouchBaseAmount: emptyToUndefined(formData.get("pouchBaseAmount")),
+    pouchBonusAmount: emptyToUndefined(formData.get("pouchBonusAmount")),
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "입력값이 올바르지 않습니다." };
   }
-  const { id, name, price, period, benefitsText, isActive, googlePlayProductId } = parsed.data;
+  const { id, name, price, period, benefitsText, isActive, googlePlayProductId, pouchBaseAmount, pouchBonusAmount } =
+    parsed.data;
   const benefits = benefitsTextToJson(benefitsText);
 
   const before = await prisma.subscriptionPlan.findUnique({ where: { id } });
@@ -161,7 +190,17 @@ export async function updateSubscriptionPlan(
 
   await prisma.subscriptionPlan.update({
     where: { id },
-    data: { name, price, period, benefits, isActive, googlePlayProductId: gpid, updatedBy: session.email },
+    data: {
+      name,
+      price,
+      period,
+      benefits,
+      isActive,
+      googlePlayProductId: gpid,
+      pouchBaseAmount: pouchBaseAmount ?? null,
+      pouchBonusAmount: pouchBonusAmount ?? null,
+      updatedBy: session.email,
+    },
   });
 
   await prisma.operationLog.create({
@@ -178,8 +217,19 @@ export async function updateSubscriptionPlan(
         benefits: before.benefits,
         isActive: before.isActive,
         googlePlayProductId: before.googlePlayProductId,
+        pouchBaseAmount: before.pouchBaseAmount,
+        pouchBonusAmount: before.pouchBonusAmount,
       }),
-      after: JSON.stringify({ name, price, period, benefits, isActive, googlePlayProductId: gpid }),
+      after: JSON.stringify({
+        name,
+        price,
+        period,
+        benefits,
+        isActive,
+        googlePlayProductId: gpid,
+        pouchBaseAmount: pouchBaseAmount ?? null,
+        pouchBonusAmount: pouchBonusAmount ?? null,
+      }),
     },
   });
 

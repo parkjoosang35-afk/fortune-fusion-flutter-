@@ -26,6 +26,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { countPassGrantFields, OpenPassServiceError } from "@/lib/open-pass-service";
+import { earnLuckPouch } from "@/lib/luck-pouch-engine";
 import {
   isBillingVerifierReady,
   verifySubscriptionPurchase,
@@ -36,6 +37,10 @@ import { requireUser, unauthorizedResponse } from "../../wishes/_shared";
 export const dynamic = "force-dynamic";
 
 const CORS_HEADERS = { "Access-Control-Allow-Origin": "*" };
+
+// [초심/정성/신통 구독 실결제 연동 — 2026-11-27] Flutter pouch_pay_service.dart의
+// kSourceTypeSubGrant와 반드시 동일해야 한다(관리자/앱 정책 불일치 금지 원칙).
+const SOURCE_TYPE_SUB_GRANT = "iap_sub_grant";
 
 // Google Play Developer API v2 subscriptionState 중 "결제가 유효하게 유지 중"으로
 // 간주할 상태 — 유예기간(결제 실패했지만 아직 서비스 유지 중)도 포함한다.
@@ -135,6 +140,9 @@ export async function POST(request: NextRequest) {
           id: `sub_${existingSub.id}`,
           status: existingSub.status,
           currentPeriodEnd: existingSub.currentPeriodEnd.toISOString(),
+          // [초심/정성/신통] 이미 처리된 재시도 요청이므로 복주머니를 다시
+          // 지급하지 않는다(이중 지급 방지 — 최초 처리 시점에 이미 지급됨).
+          grantedPouchAmount: 0,
         },
       },
       { headers: CORS_HEADERS }
@@ -255,7 +263,23 @@ export async function POST(request: NextRequest) {
         };
       }
 
-      return { subscription, issuedPass };
+      // [초심/정성/신통 구독 실결제 연동 — 2026-11-27] plan.pouchBaseAmount가
+      // 설정된 플랜(초심/정성/신통)만 복주머니를 추가 지급한다. 기존 알림패스
+      // 전용 구독(베이직/프리미엄류, pouchBaseAmount=null)은 이 분기를 건너뛰어
+      // 기존 동작을 100% 그대로 유지한다.
+      let grantedPouchAmount = 0;
+      if (plan.pouchBaseAmount != null) {
+        grantedPouchAmount = plan.pouchBaseAmount + (plan.pouchBonusAmount ?? 0);
+        await earnLuckPouch(tx, {
+          userId,
+          amount: grantedPouchAmount,
+          sourceType: SOURCE_TYPE_SUB_GRANT,
+          sourceId: subscription.id,
+          memo: `${plan.name} 구독 복주머니 지급`,
+        });
+      }
+
+      return { subscription, issuedPass, grantedPouchAmount };
     });
 
     // acknowledge는 DB 트랜잭션과 별개(Google 쪽 상태 전이) — 실패해도 사용자는
@@ -266,13 +290,14 @@ export async function POST(request: NextRequest) {
       console.error("[POST /api/public/subscription/confirm-purchase] acknowledge 실패(활성화는 완료됨):", e);
     }
 
-    const { subscription, issuedPass } = result;
+    const { subscription, issuedPass, grantedPouchAmount } = result;
     return NextResponse.json(
       {
         success: true,
         data: {
           alreadyProcessed: false,
           id: `sub_${subscription.id}`,
+          grantedPouchAmount,
           plan: {
             id: `plan_${subscription.plan.id}`,
             name: subscription.plan.name,
