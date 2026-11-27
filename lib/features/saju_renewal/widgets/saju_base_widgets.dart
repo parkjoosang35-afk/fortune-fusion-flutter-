@@ -549,10 +549,14 @@ class _SajuDetailGeneratingOverlayState
   late final AnimationController _spin;
   late final AnimationController _pulse;
 
+  // [2026-귀인지도 로딩문구 분리요청] "정통사주 계산 중"(①, 9단계
+  // 세레모니 — BIRTH INPUT/FOUR PILLARS 등 분석적인 톤)과는 다른 어조로,
+  // 이 화면(②, "자세한 이야기 열어 보기" 클릭 후)은 당신의 이야기를
+  // 정성껏 써내려가는 듯한 따뜻하고 다정한 말투로 바꾼다.
   static const List<String> _messages = [
-    '당신만의 이야기를 쓰고 있어요',
-    '사주의 결을 하나씩 풀어내고 있어요',
-    '조금만 더 기다려 주세요',
+    '당신의 이야기를 정성스럽게 담고 있어요',
+    '한 글자 한 글자, 마음을 다해 써내려가고 있어요',
+    '조금만 기다려 주시면 곧 전해드릴게요',
   ];
 
   @override
@@ -682,8 +686,10 @@ class _SajuDetailGeneratingOverlayState
                     },
                   ),
                   const SizedBox(height: 30),
+                  // [2026-귀인지도 로딩문구 분리요청] 제목도 분석적인
+                  // "계산 중" 톤이 아니라 다정한 말투로.
                   const Text(
-                    '이야기를 짓는 중',
+                    '당신의 이야기를 쓰는 중',
                     style: TextStyle(
                       fontFamily: SajuType.serif,
                       fontWeight: FontWeight.w800,
