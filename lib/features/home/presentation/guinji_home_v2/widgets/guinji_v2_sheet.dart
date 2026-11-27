@@ -205,8 +205,8 @@ class _EngineHeaderTitle extends StatelessWidget {
           ).createShader(bounds),
           child: Text('운세 엔진', style: GHomeV2Text.sheetTitle()),
         ),
-        const SizedBox(height: 8),
-        Text('SINTONG · 命理書', style: GHomeV2Text.sheetSubtitleMono()),
+        // [2026-귀인지도 홈 수정요청 — 영문/한문 서브타이틀 삭제]
+        // "SINTONG · 命理書" 보조 텍스트를 요청에 따라 제거.
       ],
     );
   }

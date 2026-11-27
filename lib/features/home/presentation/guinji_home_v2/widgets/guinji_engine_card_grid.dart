@@ -62,8 +62,9 @@ List<_EngineCard> _buildCards(BuildContext context) => [
     onTap: (ctx) => openSubScreen(ctx, SHomeV2Category.guide),
   ),
   _EngineCard(
+    // [2026-귀인지도 홈 수정요청 — 궁합지도 카드 영문/한문 라벨 삭제]
+    // "宮合 · HARMONY" 라벨을 요청에 따라 제거(hanjaLabel: null).
     title: '궁합지도',
-    hanjaLabel: '宮合 · HARMONY',
     big: true,
     asset: 'assets/images/guinji_home_v2/menu/gunghap_map.jpg',
     alignment: const Alignment(0, -0.16), // center 42%
