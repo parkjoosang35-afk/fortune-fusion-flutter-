@@ -93,6 +93,110 @@ export class SajuEngineClientError extends Error {
   }
 }
 
+// ════════════════════════════════════════════════════════════════
+// [귀인지도 AI 사주 해석 시진 적용 규칙 — 2026-11 "진행" 지시 대응]
+//
+// [버그] saju_calculator.py의 calculate_saju()는 기본값 true_solar=True,
+// longitude=126.98(서울 고정)로 모든 입력에 "진태양시 보정"을 항상 적용한다.
+// apply_true_solar()(saju_facts.py)가 `(longitude-135)*4분` ≈ -32.08분을 입력
+// 시각에서 항상 빼는데, 이 보정이 12지신의 "정각 경계"(rangeStart:00)를 전부
+// 체계적으로 넘어가 버려, 사용자가 선택한 시진보다 한 칸 이른 시진으로 엔진이
+// 계산해버린다(2026-11 실측: lunar_python 재현 + calculate_saju() 실제 함수
+// 재현 + 운영 saju_facts_cache 실측 데이터 3중 검증 — 12지신 정각 전부(12/12,
+// 100%) 불일치 확인됨. 사용자가 "자시를 선택했는데 AI가 축시라고 해석한 적이
+// 있다"고 보고한 실제 경험의 근본 원인).
+//
+// [엔진 비수정 원칙 재확인] saju_calculator.py/saju_facts.py의 apply_true_solar()
+// 로직은 단 한 글자도 수정하지 않는다. longitude는 api/saju_api.py의
+// BirthInput(V3) Pydantic 스키마에 아예 노출되어 있지 않아, 클라이언트가 경도를
+// 바꿔 보낼 방법이 원천적으로 없다(확인 완료) — 즉 "엔진에 보내는 hour 자체를
+// 교정"하는 것이 유일하게 가능한 해결 경로다.
+//
+// [해결책 — 시진 중앙시각 교정, 12/12 검증 완료] 정각(rangeStart:00) 대신 그
+// 시진 구간의 "중앙 시각"(rangeStart+1시, 분=0)을 엔진에 보내면, 최대 -32분
+// 보정을 받아도 여전히 올바른 시진 구간 안에 머무른다. 자시(23시 선택→익일
+// 00:00 전송)의 월/연 경계 케이스도 일주(day pillar)가 흔들리지 않음을
+// 재검증했다(계산 기준일이 그대로 유지되고 시주만 올바르게 보정됨).
+//
+// [적용 범위 — 왜 "정각 + 분=0"만 교정 대상인가] UserProfile.birthTime을 쓰는
+// 모든 실사용자 입력 경로(birth_input_screen.dart, birth_info_minimal_screen.dart,
+// guinji_onboarding_screen.dart, saju_input_screen.dart — 전수 확인 완료)는
+// BirthdayPickerModal(12지신 정각 선택 UI)만 사용하며 저장값은 항상
+// "{rangeStart 2자리}:00"다. 즉 "정각 + 분=0"은 사실상 "사용자가 12지신 중
+// 하나를 직접 선택했다"와 동치다. DB의 레거시/테스트 시드 데이터(분단위 정밀값,
+// prisma/seed_users.ts 등)는 이 집합에 속하지 않으므로 교정 대상에서 자동으로
+// 제외되어 하위호환이 깨지지 않는다.
+//
+// [지시서 §1~§4 — "사용자가 선택한 시진을 그대로 전달, AI가 임의 재판정 금지"]
+// 이 교정은 "AI가 시진을 재판정"하는 것이 아니다 — 사용자가 고른 시진을
+// 엔진에 정확히 전달되도록 "엔진 자체의 경도 보정 버그를 상쇄"하는 입력값
+// 보정일 뿐이며, 교정 후 엔진이 돌려주는 시주가 사용자가 고른 시진과 일치하는지
+// checkHourPillarConflict()로 반드시 재확인한다(§6 "충돌 시 임의 해석 금지,
+// 충돌 확인" 요건).
+// ════════════════════════════════════════════════════════════════
+
+/** rangeStart(시진 정각 hour) → 엔진이 반환하는 시지(時支) 한자(getTimeZhi()).
+ * birthday_picker_types.dart의 kBirthdayZhiTimes와 1:1 대응(자시만 23시 고정,
+ * 나머지는 rangeStart 그대로). */
+const ZHI_RANGE_START_TO_HANJA: Record<number, string> = {
+  23: "子", // 자시
+  1: "丑", // 축시
+  3: "寅", // 인시
+  5: "卯", // 묘시
+  7: "辰", // 진시
+  9: "巳", // 사시
+  11: "午", // 오시
+  13: "未", // 미시
+  15: "申", // 신시
+  17: "酉", // 유시
+  19: "戌", // 술시
+  21: "亥", // 해시
+};
+
+/**
+ * [시진 중앙시각 교정] 사용자가 12지신 정각(분=0)을 선택한 경우에 한해, 엔진에
+ * 보낼 hour를 "그 시진 구간의 중앙 시각"(rangeStart+1)으로 바꾼다. 그 외(시간
+ * 모름 기본값 12, 레거시 분단위 데이터 등)는 입력을 그대로 반환한다 — 이 교정은
+ * 오직 "12지신 정각 선택" 케이스에만 적용되는 좁은 범위의 안전장치다.
+ */
+export function correctHourForEngineTrueSolarBias(hour: number, minute: number): number {
+  if (minute !== 0) return hour;
+  if (!(hour in ZHI_RANGE_START_TO_HANJA)) return hour;
+  return (hour + 1) % 24;
+}
+
+export interface HourPillarConflict {
+  /** 사용자가 실제로 선택한 시진의 rangeStart(교정 전 원래 hour). */
+  selectedHour: number;
+  /** 그 시진에서 기대되는 시지 한자. */
+  expectedZhiHanja: string;
+  /** 엔진이 실제로 반환한 시지 한자(교정 적용 후에도 다르면 진짜 충돌). */
+  actualZhiHanja: string | undefined;
+}
+
+/**
+ * [지시서 §6 "충돌 확인"] 중앙시각 교정을 적용한 뒤에도(알려지지 않은 엣지케이스로)
+ * 엔진이 반환한 시주 지지가 사용자가 선택한 시진과 다르면, 그 값을 조용히 그대로
+ * 믿고 해석을 진행하지 않는다 — 운영 로그에 명확히 남겨 확인 가능하게 한다.
+ * [서비스 중단 안 함] 엔진 응답이 정상 스키마인 이상 해석 자체는 계속 진행한다
+ * (운영 중단보다 로그 가시성 확보가 우선 — 기존 폴백 설계 원칙과 동일). 검증 대상이
+ * 아니면(시간 모름, 레거시 분단위 데이터 등) null을 반환한다.
+ */
+export function checkHourPillarConflict(
+  originalHour: number,
+  originalMinute: number,
+  facts: SajuV3Facts
+): HourPillarConflict | null {
+  if (originalMinute !== 0) return null;
+  const expected = ZHI_RANGE_START_TO_HANJA[originalHour];
+  if (!expected) return null;
+  const actual = facts.pillars?.hour?.zhi;
+  if (actual && actual !== expected) {
+    return { selectedHour: originalHour, expectedZhiHanja: expected, actualZhiHanja: actual };
+  }
+  return null;
+}
+
 function normalizeInput(input: SajuBirthInput): Required<SajuBirthInput> {
   return {
     year: input.year,
@@ -185,6 +289,10 @@ export interface GetSajuFactsResult {
   birthKey: string;
   /** true면 SajuFactsCache 재사용(엔진 재호출 없음), false면 이번 호출에서 새로 계산. */
   fromCache: boolean;
+  /** [시진 적용 규칙 §6] 중앙시각 교정 후에도 엔진이 반환한 시주가 사용자가 선택한
+   * 시진과 다르면 여기 채워진다(정상 케이스에서는 항상 null). 호출부는 이 값을
+   * 임의로 해석하지 말고 로그/운영 확인 대상으로만 다뤄야 한다. */
+  hourPillarConflict: HourPillarConflict | null;
 }
 
 /**
@@ -197,24 +305,46 @@ export interface GetSajuFactsResult {
  * [재계산 금지 재확인] docs/05_데이터_API_상태.md "09 순환에서는 재계산 금지"와
  * 정확히 대응 — 09(더보기/추가 이야기) 화면이 topics/select를 다시 호출해도, 이
  * 함수가 같은 birthKey로 캐시 히트하므로 엔진 재계산이 일어나지 않는다.
+ *
+ * [귀인지도 AI 사주 해석 시진 적용 규칙 — 진태양시 경도 보정 버그 교정]
+ * 사용자가 선택한 hour/minute(= 12지신 정각)을 "원본"으로 보존하되, 엔진에
+ * 실제로 전송하는 hour는 correctHourForEngineTrueSolarBias()로 중앙시각 교정한
+ * 값을 쓴다. birthKey도 "엔진에 실제로 전달되는 값" 기준으로 산출되므로, 이
+ * 수정 배포 이후에는 과거(버그 상태에서 계산된) 캐시 레코드와 자동으로 다른
+ * birthKey가 나와 절대 재사용되지 않는다(별도 캐시 무효화 작업 불필요).
  */
 export async function getSajuFacts(
   input: SajuBirthInput,
   options: SajuEngineClientOptions = {}
 ): Promise<GetSajuFactsResult> {
   const normalized = normalizeInput(input);
-  const birthKey = computeBirthKey(normalized);
+  const originalHour = normalized.hour;
+  const originalMinute = normalized.minute;
+  const correctedHour = correctHourForEngineTrueSolarBias(originalHour, originalMinute);
+  const engineInput: Required<SajuBirthInput> = { ...normalized, hour: correctedHour };
+  const birthKey = computeBirthKey(engineInput);
 
   const cached = await prisma.sajuFactsCache.findUnique({ where: { birthKey } });
   if (cached && cached.status === "active" && !cached.deletedAt) {
-    return {
-      facts: JSON.parse(cached.factsJson) as SajuV3Facts,
-      birthKey,
-      fromCache: true,
-    };
+    const facts = JSON.parse(cached.factsJson) as SajuV3Facts;
+    const hourPillarConflict = checkHourPillarConflict(originalHour, originalMinute, facts);
+    if (hourPillarConflict) {
+      console.warn(
+        `[saju-engine-client] 시진 충돌 감지(캐시) — 선택=${hourPillarConflict.selectedHour}시 ` +
+          `기대=${hourPillarConflict.expectedZhiHanja} 실제=${hourPillarConflict.actualZhiHanja} birthKey=${birthKey}`
+      );
+    }
+    return { facts, birthKey, fromCache: true, hourPillarConflict };
   }
 
-  const facts = await callSajuEngineFacts(normalized, options);
+  const facts = await callSajuEngineFacts(engineInput, options);
+  const hourPillarConflict = checkHourPillarConflict(originalHour, originalMinute, facts);
+  if (hourPillarConflict) {
+    console.warn(
+      `[saju-engine-client] 시진 충돌 감지(신규 계산) — 선택=${hourPillarConflict.selectedHour}시 ` +
+        `기대=${hourPillarConflict.expectedZhiHanja} 실제=${hourPillarConflict.actualZhiHanja} birthKey=${birthKey}`
+    );
+  }
 
   // [멱등 upsert] 동시 요청(레이스)으로 같은 birthKey가 두 번 계산되더라도 unique
   // 제약(birthKey)에 의해 저장은 1건으로 귀결된다 — upsert로 레이스 컨디션 자체를
@@ -225,6 +355,10 @@ export async function getSajuFacts(
       userId: options.userId ?? null,
       birthKey,
       birthDate: `${normalized.year}-${String(normalized.month).padStart(2, "0")}-${String(normalized.day).padStart(2, "0")}`,
+      // [시진 적용 규칙] 레코드에는 "사용자가 실제로 선택한 원본 시각"을 남긴다
+      // (운영 조회/디버깅 시 사용자 입력을 그대로 보여주기 위함 — birthKey 자체는
+      // 위에서 이미 엔진 전송값(engineInput) 기준으로 산출되어 캐시 유일성을
+      // 올바르게 보장하므로, 이 표시용 필드가 원본이어도 캐시 판정에는 영향 없음).
       birthTime: `${String(normalized.hour).padStart(2, "0")}:${String(normalized.minute).padStart(2, "0")}`,
       isLunar: normalized.isLunar,
       isLeapMonth: normalized.isLeapMonth,
@@ -239,5 +373,5 @@ export async function getSajuFacts(
     },
   });
 
-  return { facts, birthKey, fromCache: false };
+  return { facts, birthKey, fromCache: false, hourPillarConflict };
 }

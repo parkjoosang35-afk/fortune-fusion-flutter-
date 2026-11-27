@@ -256,6 +256,17 @@ export async function POST(request: NextRequest) {
       const result = await getSajuFacts(birthInput, { userId });
       facts = result.facts;
       birthKey = result.birthKey;
+      // [귀인지도 AI 사주 해석 시진 적용 규칙 §6 "충돌 확인"] 사용자가 선택한
+      // 시진과 엔진이 확정한 시주가 (중앙시각 교정 후에도) 다르면 조용히 넘어가지
+      // 않고 운영 로그로 남긴다 — 해석 자체는 계속 진행한다(getSajuFacts()가 이미
+      // 1차 로그를 남기므로, 여기서는 userId를 포함해 추적 가능하게 보강한다).
+      if (result.hourPillarConflict) {
+        console.warn(
+          `[POST /api/public/saju-renewal/interpret] 시진 충돌 — userId=${userId} ` +
+            `선택=${result.hourPillarConflict.selectedHour}시 기대=${result.hourPillarConflict.expectedZhiHanja} ` +
+            `실제=${result.hourPillarConflict.actualZhiHanja} birthKey=${birthKey}`
+        );
+      }
     } catch (e) {
       if (e instanceof SajuEngineClientError) {
         console.error("[POST /api/public/saju-renewal/interpret] FACT 조회 실패:", e.message);

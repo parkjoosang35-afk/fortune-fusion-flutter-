@@ -31,6 +31,7 @@
 import {
   freePassToken,
   DEFAULT_BASE_URL,
+  correctHourForEngineTrueSolarBias,
   type SajuBirthInput,
 } from "@/lib/saju-renewal/saju-engine-client";
 import { kstYmd } from "./period-key";
@@ -176,6 +177,13 @@ export interface ProfileBirthInfo {
   gender: string | null;
 }
 
+// [귀인지도 AI 사주 해석 시진 적용 규칙 — 2026-11] "오늘의 운세"도
+// saju-renewal(interpret/topics)과 동일한 saju_engine(/fortune/today/mudang 내부도
+// calculate_saju()를 재사용)을 호출하므로, 같은 진태양시 경도 보정 버그(정각
+// 경계가 체계적으로 한 칸 앞으로 밀리는 버그)의 영향을 동일하게 받는다. 두 곳이
+// 서로 다른 시주를 사용자에게 보여주면 안 되므로, saju-engine-client.ts의
+// correctHourForEngineTrueSolarBias()를 그대로 재사용해 일관되게 교정한다
+// (교정 로직을 이 파일에 따로 복제하지 않음 — 단일 소스 유지).
 function toEngineBaseInput(profile: ProfileBirthInfo): Pick<
   SajuBirthInput,
   "hour" | "minute" | "gender" | "isLunar" | "isLeapMonth"
@@ -189,6 +197,7 @@ function toEngineBaseInput(profile: ProfileBirthInfo): Pick<
       minute = Number(m[2]);
     }
   }
+  hour = correctHourForEngineTrueSolarBias(hour, minute);
   const gender: "male" | "female" = profile.gender === "female" ? "female" : "male";
   return { hour, minute, gender, isLunar: profile.isLunar, isLeapMonth: profile.isLeapMonth };
 }
