@@ -52,12 +52,31 @@ export async function POST(request: NextRequest) {
   // 일일 상한(80/120)조차 우회된다. 이 계열은 서버 내부 경로(회원가입
   // 시딩, 관리자 지급)에서만 발행해야 하며, 이 라우트는 명시적 sourceType
   // 없이도 호출할 수 없다(기존 기본값 "admin_adjust" 위임 제거).
+  //
+  // [결제 보안 감사 2026-11-27] iap_pack_purchase/iap_sub_grant도 여기 추가
+  // 차단한다. 이 둘은 원래 "Google Play Billing 실연동 전, 관리자가 아직
+  // Play Console에 상품을 등록하지 못한 과도기" 동안 Flutter
+  // PouchPayService.buyPack()/buySubscription()이 호출하던 모의결제
+  // 폴백 전용 sourceType이었다. 지금은 모든 상품이 실제로 등록되어
+  // pouch/confirm-purchase, subscription/confirm-purchase가 Google Play
+  // 서버 검증을 거친 뒤 earnLuckPouch()를 직접(트랜잭션 내부에서) 호출하는
+  // 방식으로만 복주머니가 지급되며, 이 두 sourceType은 이 라우트를 거칠
+  // 필요가 전혀 없다. 그런데 일일 상한이 전면 폐지된 지금(clipToDailyCap
+  // 참고) 데다 PointPolicy에도 이 두 sourceType에 대한 레코드가 없어
+  // dailyLimit=null → 무제한 통과라서, 로그인한 사용자가 앱을 변조해
+  // `POST /wallet/earn {"sourceType":"iap_pack_purchase","amount":999999}`를
+  // 직접 호출하면 결제 없이 무제한 복주머니를 받을 수 있는 백도어가
+  // 실존했다(실기기 결제 레이스 컨디션 버그 조사 중 발견). 진짜 결제
+  // 확정 경로는 이 라우트를 전혀 거치지 않으므로 차단해도 정상 결제에는
+  // 영향이 없다 — 막히면 모의결제 폴백이 그대로 "실패"로 처리될 뿐이다.
   const BLOCKED_CLIENT_SOURCE_TYPES = new Set([
     "admin_adjust",
     "admin_grant",
     "manual",
     "signup_reward",
     "first_login_reward",
+    "iap_pack_purchase",
+    "iap_sub_grant",
   ]);
   if (!sourceType || BLOCKED_CLIENT_SOURCE_TYPES.has(sourceType)) {
     return NextResponse.json(
