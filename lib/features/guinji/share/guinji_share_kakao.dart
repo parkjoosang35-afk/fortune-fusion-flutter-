@@ -29,12 +29,25 @@ String inviteUrl(String token) => buildGuinjiInviteLink(token);
 
 /// OG 공유 이미지 URL. 서버(admin_web) `/g/[token]/page.tsx`가 생성하는
 /// 동적 OG 이미지 경로를 그대로 따른다(가로 1200×630).
+///
+/// [2026-12 버그수정 — 카카오톡 OG 미리보기 전체 미노출] 실제 서버 라우트는
+/// `/api/public/og/guinji/[token]/[shareCode]/route.ts`에 있는데(admin_web
+/// 소스 확인), 여기서는 `/api/public` 접두사 없이 `/og/guinji/...`만
+/// 조합해 보내고 있었다 — 직접 curl로 두 경로를 비교한 결과
+/// `/og/guinji/{token}/{code}.png`는 **HTTP 404**(HTML 에러 페이지)를
+/// 반환하고, `/api/public/og/guinji/{token}/{code}.png`만 실제 PNG를
+/// 200으로 반환한다. 카카오톡 크롤러가 FeedTemplate의 `imageUrl`로 이
+/// 404 URL을 가져가려다 실패해 링크 미리보기(OG 카드) 자체가 전혀 붙지
+/// 않았던 것이 근본 원인 — `/g/[token]/page.tsx`의 `generateMetadata()`
+/// (웹 브라우저에서 직접 열 때 쓰는 메타태그)는 처음부터 `/api/public`
+/// 접두사를 올바르게 쓰고 있어 그쪽은 문제없었다. 접두사를 맞춘다.
 String ogInviteUrl(String token) =>
-    '${_webOrigin(token)}/og/guinji/$token/${generateGuinjiShareCode()}.png';
+    '${_webOrigin(token)}/api/public/og/guinji/$token/${generateGuinjiShareCode()}.png';
 
-/// 결과 카드 OG 이미지 URL(관계 상세 공유용).
+/// 결과 카드 OG 이미지 URL(관계 상세 공유용). 위와 동일한 `/api/public`
+/// 접두사 누락 버그가 있었다 — 함께 수정.
 String ogResultUrl(String token) =>
-    '${_webOrigin(token)}/og/guinji/$token/result.png';
+    '${_webOrigin(token)}/api/public/og/guinji/$token/result.png';
 
 /// [2026-귀인지도 수정요청 5] `ShareService`가 생성한 공식 공유 레코드
 /// (`shareId`) 기반 OG 카드 이미지 URL. 귀인지도 전용 `ogResultUrl(token)`
