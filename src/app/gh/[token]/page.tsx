@@ -37,19 +37,26 @@ export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: Promise<{ token: string }>;
+  searchParams: Promise<{ v?: string }>;
 };
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+/**
+ * [궁합지도 초대장 OG + 공유 개발 — Phase 2 완료] 궁합지도 전용 동적 OG
+ * PNG 라우트(`/api/public/og/gunghap/...`)를 신설했다(귀인지도
+ * `/g/[token]/page.tsx`와 동일한 2단 캐시버스팅 패턴). Flutter
+ * `buildGunghapInviteLink()`가 `?v={shareCode}`를 붙여 보내면 그 값을
+ * 이미지 URL의 **경로**에 심어(`/api/public/og/gunghap/{token}/{v}.png`)
+ * 내보낸다 — `v`가 없는 구버전 링크(이미 퍼진 링크 호환)는 캐시버스팅
+ * 세그먼트 없는 기존 라우트로 그대로 간다.
+ */
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { token } = await params;
+  const { v: shareCode } = await searchParams;
   const invite = await loadInvite(token);
   const baseUrl = process.env.PUBLIC_BASE_URL ?? "http://localhost:3000";
-  // [OG 이미지 — Phase 1 범위] 궁합지도 전용 동적 OG PNG 라우트
-  // (`/api/public/og/gunghap/...`)는 아직 없다(귀인지도 전용
-  // `/api/public/og/guinji/[token].png`만 존재). 이번 Phase는 "링크가
-  // 404 없이 정상적으로 열리는 것"이 목표이므로, 신규 OG 이미지 생성
-  // 파이프라인을 새로 만들지 않고 기존 정적 히어로 이미지를 재사용한다
-  // (추후 Phase에서 궁합 전용 동적 OG가 필요하면 별도 작업으로 추가).
-  const ogImageUrl = `${baseUrl}/images/hero-hanbok.png`;
+  const ogImageUrl = shareCode
+    ? `${baseUrl}/api/public/og/gunghap/${token}/${shareCode}.png`
+    : `${baseUrl}/api/public/og/gunghap/${token}.png`;
 
   // [2026-11 궁합 주제 반영 지시서 — Section 1] 초대 생성 시 선택한 주제가
   // 있으면 OG 제목/설명에 반영한다(예: "OO님이 보낸 연애 궁합 초대장").
