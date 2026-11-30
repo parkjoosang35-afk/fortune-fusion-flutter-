@@ -10,6 +10,8 @@
 // guinji_map_share_screen.dart의 GuinjiShareTarget(sms/kakao/more) 분기
 // 패턴을 그대로 이식했다(웹에서 sms: 스킴이 net::ERR_UNKNOWN_URL_SCHEME로
 // 깨지는 문제를 이미 그쪽에서 해결해 둔 로직을 재사용).
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -23,19 +25,97 @@ import '../../../core/widgets/app_toast.dart';
 /// [v4 핸드오프 S13] 공유 Footer 3분할 버튼이 가리키는 대상.
 enum GunghapShareTarget { kakao, sms, more }
 
+/// [궁합지도 초대장 OG/카카오 공유 업그레이드] 짧은 캐시버스팅 코드 생성기.
+///
+/// `guinji_share_screen.dart`의 [generateGuinjiShareCode](절대 변경 금지
+/// API)와 완전히 동일한 알고리즘을 궁합지도 전용으로 로컬 복제했다(기능
+/// 영역 분리 원칙 — gunghap 기능은 guinji 기능 파일을 import하지 않는다).
+/// 6자리 소문자+숫자 코드로, 서버(admin_web) `/gh/[token]/page.tsx`와
+/// `/api/public/og/gunghap/[token]/[shareCode]/route.ts`가 이미 이 값을
+/// 받아 2단 캐시버스팅(쿼리스트링 + OG 이미지 경로)에 사용하도록 구현되어
+/// 있다.
+const _kShareCodeAlphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+final math.Random _shareCodeRandom = math.Random();
+
+String generateGunghapShareCode({int length = 6}) {
+  return List.generate(
+    length,
+    (_) =>
+        _kShareCodeAlphabet[_shareCodeRandom.nextInt(
+          _kShareCodeAlphabet.length,
+        )],
+  ).join();
+}
+
 /// 궁합지도 초대 링크. 서버 랜딩페이지(`/gh/{token}`, admin_web 측)가 초대
 /// 내용을 보여주고 앱으로 열기를 지원한다는 전제(귀인지도 `/g/{token}`과
-/// 동일 패턴). 캐시버스팅 쿼리스트링은 궁합지도에는 OG 동적 이미지가 아직
-/// 없으므로(이번 단계 범위 밖) 붙이지 않는다 — 추후 필요 시 guinji 패턴 그대로
-/// 추가 가능.
-String buildGunghapInviteLink(String token) =>
-    '${EnvConfig.adminApiBaseUrl}/gh/$token';
+/// 동일 패턴).
+///
+/// [궁합지도 초대장 OG/카카오 공유 업그레이드] 서버에 궁합지도 전용 동적 OG
+/// 이미지 생성 라우트(`/api/public/og/gunghap/[token]/[shareCode]/route.ts`)가
+/// 신설되어, 호출될 때마다 [generateGunghapShareCode]로 새 코드를 만들어
+/// `?v=` 쿼리스트링으로 붙인다(귀인지도 [buildGuinjiInviteLink]와 동일한
+/// 2단 캐시버스팅 — 쿼리스트링 + OG 이미지 경로 세그먼트).
+String buildGunghapInviteLink(String token) {
+  final shareCode = generateGunghapShareCode();
+  return '${EnvConfig.adminApiBaseUrl}/gh/$token?v=$shareCode';
+}
 
-/// 카카오톡 FeedTemplate 없이, 텍스트 기반 공유로 단순화한다(이번 단계
-/// 범위: OG 이미지 동적 생성 서버 라우트는 미구현 — 정식 지시서 범위 밖).
-/// 카카오톡 설치 시 `ShareClient.shareDefault(template: TextTemplate(...))`로
-/// 카카오톡 공유 시트를 직접 띄우고, 실패/미설치/웹이면 `safeShareText`로
-/// 폴백한다(귀인지도와 동일한 폴백 원칙).
+/// 궁합지도 초대장 OG 카드 이미지 URL. 서버(admin_web)의 신규 동적 라우트
+/// `/api/public/og/gunghap/{token}/{shareCode}.png`를 그대로 따른다(가로
+/// 1200×630 — 귀인지도 `ogInviteUrl`과 동일 패턴). 주제(majorId)별
+/// 일러스트 선택은 서버가 DB의 `GunghapInvite.majorId`를 직접 조회해
+/// 처리하므로, 클라이언트는 majorId를 URL에 실어 보낼 필요가 없다.
+String ogInviteUrl(String token) =>
+    '${_webOrigin(token)}/api/public/og/gunghap/$token/${generateGunghapShareCode()}.png';
+
+String _webOrigin(String token) {
+  final uri = Uri.parse(buildGunghapInviteLink(token));
+  return '${uri.scheme}://${uri.host}${uri.hasPort ? ':${uri.port}' : ''}';
+}
+
+/// [궁합지도 초대장 OG/카카오 공유 업그레이드] 카카오톡 FeedTemplate(이미지
+/// 카드 포함) — 귀인지도 `guinjiInviteTemplate()` 패턴을 그대로 이식했다.
+/// [topicLabel]이 있으면 제목/설명에 반영해, 받는 사람이 "무슨 궁합으로
+/// 초대됐는지" 카카오 미리보기만 보고도 알 수 있게 한다.
+FeedTemplate gunghapInviteTemplate({
+  required String token,
+  String? ownerName,
+  String? topicLabel,
+}) {
+  final host = ownerName ?? '친구';
+  final inviteLink = Uri.parse(buildGunghapInviteLink(token));
+  final title = topicLabel == null
+      ? '$host님이 궁합지도에 초대했어요' // K-1 ≤24자 내외
+      : '$host님의 "$topicLabel" 궁합지도';
+  final description = topicLabel == null
+      ? '생년월일만 넣으면 두 사람의 궁합이 30초 만에 나와요' // K-2 ≤40자 내외
+      : '$topicLabel, 생년월일만 넣으면 바로 확인해요';
+  return FeedTemplate(
+    content: Content(
+      title: title,
+      description: description,
+      imageUrl: Uri.parse(ogInviteUrl(token)),
+      imageWidth: 1200,
+      imageHeight: 630,
+      link: Link(webUrl: inviteLink, mobileWebUrl: inviteLink),
+    ),
+    buttons: [
+      Button(
+        title: '궁합 확인하기',
+        link: Link(webUrl: inviteLink, mobileWebUrl: inviteLink),
+      ),
+      Button(
+        title: '앱에서 열기', // 미설치 시 카카오가 마켓으로 이동
+        link: Link(androidExecutionParams: {'gh': token}),
+      ),
+    ],
+  );
+}
+
+/// 카카오톡 설치 시 `ShareClient.shareDefault(template: FeedTemplate(...))`로
+/// 이미지 카드가 포함된 공유 시트를 직접 띄우고, 실패/미설치/웹이면
+/// `safeShareText`로 폴백한다(귀인지도와 동일한 폴백 원칙).
 ///
 /// [2026-11 궁합 주제 반영 지시서 — Section 1] [topicLabel]은 사용자가
 /// 고른 궁합 분야/세부 카테고리 표시 문구(예: "연애 궁합 · 썸 단계
@@ -93,12 +173,10 @@ Future<void> shareGunghapInvite(
           .isKakaoTalkSharingAvailable();
       if (available) {
         final shareUri = await ShareClient.instance.shareDefault(
-          template: TextTemplate(
-            text: message,
-            link: Link(
-              webUrl: Uri.parse(link),
-              mobileWebUrl: Uri.parse(link),
-            ),
+          template: gunghapInviteTemplate(
+            token: token,
+            ownerName: ownerName,
+            topicLabel: topicLabel,
           ),
         );
         await ShareClient.instance.launchKakaoTalk(shareUri);
