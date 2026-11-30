@@ -97,7 +97,7 @@ export function isStructuredPayload(payload: unknown, resultType: string): boole
   const o = asObj(payload);
   if (!o) return false;
   const kind = typeof o.kind === "string" ? o.kind : resultType;
-  return ["tarot", "saju", "face", "palm", "wish", "relationship"].includes(kind);
+  return ["tarot", "saju", "face", "palm", "wish", "relationship", "gunghap"].includes(kind);
 }
 
 function Shell(props: { label: string; children: ReactNode; footer?: ReactNode }) {
@@ -553,6 +553,55 @@ function RelationshipView({ p }: { p: AnyObj }) {
   );
 }
 
+// ---------- 궁합지도 결과 카드 ----------
+// [궁합지도 "결과 카드" FeedTemplate화 — 2027-02] GunghapShareCardScreen이
+// 보내는 payload(ownerName/guestName/majorHanja/majorName/subDisplay/score/
+// quote)를 귀인지도 1:1 관계상세 카드(RelationshipView의 personName 분기)와
+// 유사한 레이아웃으로 그린다. 생년월일·사주 한자 등은 앱이 애초에 이
+// payload에 담지 않는다(화이트리스트 원칙 — gunghap_share_card_screen.dart
+// 참고).
+const GH_ACCENT = "#B59CF0";
+
+function GunghapView({ p }: { p: AnyObj }) {
+  const ownerName = pickStr(p, ["ownerName"]) ?? "";
+  const guestName = pickStr(p, ["guestName"]) ?? "";
+  const majorHanja = pickStr(p, ["majorHanja"]);
+  const majorName = pickStr(p, ["majorName"]);
+  const subDisplay = pickStr(p, ["subDisplay"]);
+  const score = pickNum(p, ["score"]);
+  const quote = pickStr(p, ["quote"]);
+  const showSub = subDisplay && subDisplay !== majorName;
+
+  return (
+    <Shell label="궁합지도">
+      <div style={{ borderRadius: 20, background: "#FFFFFF0A", border: "1px solid #FFFFFF14", padding: "28px 20px", textAlign: "center" }}>
+        <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 2, color: GH_ACCENT }}>GUINJIDO</div>
+        <div style={{ marginTop: 14, fontSize: 20, fontWeight: 800, fontFamily: SERIF, color: "#F5EFE6" }}>
+          {ownerName} ✦ {guestName}
+        </div>
+        {(majorHanja || majorName) ? (
+          <div style={{ marginTop: 6, fontSize: 13, color: "#C9BFAF" }}>
+            {majorHanja ? `${majorHanja} · ` : ""}
+            {majorName ?? ""}
+            {showSub ? ` · ${subDisplay}` : ""}
+          </div>
+        ) : null}
+        {score != null ? (
+          <>
+            <div style={{ marginTop: 18, display: "flex", alignItems: "baseline", justifyContent: "center", gap: 4 }}>
+              <span style={{ fontSize: 40, fontWeight: 800, color: GH_ACCENT }}>{score}</span>
+              <span style={{ fontSize: 13, color: "#C9BFAF" }}>/ 100</span>
+            </div>
+            <div style={{ marginTop: 2, fontSize: 10.5, color: "#8F857A" }}>궁합 점수</div>
+          </>
+        ) : null}
+      </div>
+      {quote ? <Section title="한 줄 요약">{quote}</Section> : null}
+      {!quote && score == null && !majorName ? <ErrorEmpty text="궁합 결과 내용이 준비되지 않았어요" /> : null}
+    </Shell>
+  );
+}
+
 export function ServiceResultView(props: { resultType: string; payload: unknown; createdAt: string | null }) {
   const o = asObj(props.payload);
   if (!o) {
@@ -577,6 +626,8 @@ export function ServiceResultView(props: { resultType: string; payload: unknown;
       return <WishResultView p={o} />;
     case "relationship":
       return <RelationshipView p={o} />;
+    case "gunghap":
+      return <GunghapView p={o} />;
     default:
       return (
         <Shell label={props.resultType}>

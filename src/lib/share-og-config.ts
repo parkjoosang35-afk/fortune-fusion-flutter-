@@ -26,7 +26,8 @@ export type ShareContentType =
   | "face"
   | "palm"
   | "wish"
-  | "relationship";
+  | "relationship"
+  | "gunghap";
 
 export type OgConfigEntry = {
   /** `/r/[id]` 페이지 상단 뱃지 등에 쓰는 짧은 한글 표시명(예: "정통사주"). */
@@ -90,6 +91,18 @@ export const OG_CONFIG: Record<ShareContentType, OgConfigEntry> = {
     brandLabel: "귀인지도 · 귀인지도",
     defaultTagline: "내 곁의 귀인을 찾아드려요",
     imageFile: "relationship.png",
+  },
+  // [궁합지도 "결과 카드" FeedTemplate화 — 2027-02] 궁합지도 결과(
+  // GunghapPairResult)는 로그인·소유자 전용 리소스라 공개 토큰 조회 키가
+  // 없다. 초대장(gunghap invite)과 달리 결과 자체 전용 OG 라우트를 새로
+  // 만들지 않고, 이미 귀인지도 "관계 상세" 공유가 쓰고 있는 이 범용
+  // ShareService/OG_CONFIG/SharedResult 인프라를 재사용한다(궁합지도
+  // 전용 엔트리만 추가 — 서버 라우트/빌더는 전부 공용 그대로).
+  gunghap: {
+    label: "궁합지도",
+    brandLabel: "귀인지도 · 궁합지도",
+    defaultTagline: "우리 궁합도 확인해 보세요",
+    imageFile: "gunghap.png",
   },
 };
 
