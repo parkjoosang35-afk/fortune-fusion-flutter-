@@ -619,6 +619,8 @@ class _SharedResultScreenState extends State<SharedResultScreen> {
         return '정통사주';
       case ShareResultType.relationship:
         return '귀인지도';
+      case ShareResultType.gunghap:
+        return '궁합지도';
     }
   }
 }

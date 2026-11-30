@@ -229,6 +229,55 @@ Future<void> copyGunghapInviteLink(
   );
 }
 
+/// [궁합지도 "결과 카드" FeedTemplate화 — 2027-02] `ShareService`가 생성한
+/// 공식 공유 레코드(`shareId`) 기반 OG 카드 이미지 URL. 귀인지도
+/// `guinji_share_kakao.dart`의 [shareOgImageUrl]과 완전히 동일한 서버
+/// 엔드포인트(`/api/public/og/share/{shareId}.png`, resultType='gunghap'로
+/// 생성됨)를 그대로 재사용한다(기능 영역 분리 원칙 — guinji 파일을
+/// import하지 않고 로컬에 동일 함수를 복제).
+String gunghapShareOgImageUrl(String shareId) =>
+    '${EnvConfig.adminApiBaseUrl}/api/public/og/share/${Uri.encodeComponent(shareId)}.png';
+
+/// [궁합지도 "결과 카드" FeedTemplate화 — 2027-02] 궁합지도 결과 공유
+/// 전용 개인화 카드. 귀인지도 `guinjiRelationDetailTemplate()`과 동일한
+/// 패턴 — `ShareService.shareResult()`가 발급한 `shareId`/`deepLinkUrl`을
+/// 그대로 받아 이미지(서버가 shareId로 동적 생성하는 OG 카드) + 두 사람
+/// 이름 + 분야 + 점수 + 결과 확인 링크를 담는다. 새 서버 라우트를 만들지
+/// 않고 기존 `/api/public/og/share/{shareId}.png`·`/r/{shareId}` 인프라를
+/// 그대로 재사용한다.
+FeedTemplate gunghapResultTemplate({
+  required String ownerName,
+  required String guestName,
+  required String majorName,
+  required String shareId,
+  required String deepLinkUrl,
+  int? score,
+}) {
+  final scoreText = score != null ? ' · $score점' : '';
+  return FeedTemplate(
+    content: Content(
+      title: '$ownerName님과 $guestName님의 $majorName 결과', // ≤24자 내외
+      description: '우리 궁합도 확인해 보세요$scoreText · 귀인지도',
+      imageUrl: Uri.parse(gunghapShareOgImageUrl(shareId)),
+      imageWidth: 1200,
+      imageHeight: 630,
+      link: Link(
+        webUrl: Uri.parse(deepLinkUrl),
+        mobileWebUrl: Uri.parse(deepLinkUrl),
+      ),
+    ),
+    buttons: [
+      Button(
+        title: '결과 확인하기', // 미설치자도 /r/{id} SSR 웹페이지로 폴백해 바로 확인 가능
+        link: Link(
+          webUrl: Uri.parse(deepLinkUrl),
+          mobileWebUrl: Uri.parse(deepLinkUrl),
+        ),
+      ),
+    ],
+  );
+}
+
 /// [미사용 예비] 네이티브에서 직접 URL을 여는 경우가 필요할 때를 대비한
 /// 헬퍼(현재 호출부 없음 — lint 무시 목적 아님, 추후 "앱에서 보기" 버튼 등에
 /// 재사용 가능하도록 남겨둔다).

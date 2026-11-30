@@ -21,20 +21,24 @@
 //   gunghap_repository.dart 확인 완료) 이미 결과 화면이 쓰는 `relationTypeDesc`를
 //   그대로 재사용한다(guinji_guest_result_screen.dart 주석에서도 동일하게
 //   "한 줄 요약" 역할로 재사용된 선례가 있다).
-// · 카카오 공유: 궁합 결과는 로그인 전용·소유자 전용 리소스라 서버에
-//   결과 전용 OG 이미지 생성 라우트가 없다(gunghap_share_kakao.dart 상단
-//   주석 재확인). FeedTemplate은 imageUrl이 필수이므로, 이미 검증된
-//   `shareGunghapInvite`와 동일하게 TextTemplate 기반으로 단순화한다 —
-//   카카오톡 설치 시 텍스트+링크를 공유 시트로 보내고, 미설치/웹/실패 시
-//   `safeShareText`(공용 폴백)로 넘어간다. 새 서버 API를 추가하지 않는다.
-// · "링크 복사": 궁합 결과 자체는 비공개(소유자 전용)이므로 그 결과를
-//   그대로 여는 공개 링크가 서버에 없다. 대신 "우리 궁합도 확인해
-//   보세요" 하단 박스가 안내하는 궁합지도 홈 진입 링크
-//   (`EnvConfig.adminApiBaseUrl`)를 복사한다 — 디자인 카피의 의도(상대를
-//   궁합지도로 초대)와 일치한다.
 // · StarMap 배경: `StarMap`이 `AspectRatio(4/3)`으로 고정돼 있어, 카드
 //   전체(9:16/1:1)를 채우는 배경으로 쓰려면 `SizedBox.expand` +
 //   `FittedBox(fit: BoxFit.cover)`로 감싸 카드 크기에 맞게 확대한다.
+//
+// [설계 결정 변경 — 결과 카드 FeedTemplate화, 2027-02] 위 "카카오 공유"/
+// "링크 복사" 설계는 전용 서버 OG 라우트가 없다는 전제로 TextTemplate에
+// 머물렀었다. 귀인지도의 "관계 상세" 공유가 이미 정확히 이 문제(비공개
+// 소유자 전용 결과를 공개 가능하게 만드는 것)를 해결하는 범용
+// `ShareService`+`SharedResult`+`OG_CONFIG` 인프라를 쓰고 있음을 확인하고,
+// 이를 그대로 재사용한다(새 서버 라우트를 만들지 않음 — admin_web
+// `share-og-config.ts`에 `gunghap` 엔트리만 추가, `service-result-view.tsx`에
+// `GunghapView` 케이스만 추가). 카카오 공유는 이제 `ShareService.shareResult`
+// + `tryCustomChannel` 훅으로 FeedTemplate(이미지 카드 포함, shareId 기반
+// 동적 OG)을 먼저 시도하고, 실패/미설치/웹이면 기존과 동일하게 이미지+
+// 텍스트 공유로 폴백한다(guinji_map_relation_detail_screen.dart의
+// `_handleShare()` 패턴을 그대로 이식). "링크 복사"는 결과 자체를 다시
+// 여는 공개 링크가 여전히 없으므로 기존 동작(궁합지도 홈 링크 복사)을
+// 그대로 유지한다 — 이 변경은 카카오 공유 경로에만 적용된다.
 // ═══════════════════════════════════════════════════════════════
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
@@ -43,10 +47,12 @@ import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
 
 import '../../../core/config/env_config.dart';
 import '../../../core/util/original_result_capture.dart';
-import '../../../core/util/safe_share.dart';
 import '../../../core/util/save_filename.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../share/application/share_service.dart';
+import '../../share/domain/share_result_model.dart';
 import '../domain/gunghap_data.dart';
+import '../share/gunghap_share_kakao.dart' show gunghapResultTemplate;
 import '../theme/gh_tokens.dart';
 import '../theme/gh_typography.dart';
 import '../widgets/gh_button.dart';
@@ -124,63 +130,74 @@ class _GunghapShareCardScreenState extends State<GunghapShareCardScreen> {
     }
   }
 
-  // [S24 — 카카오톡 공유] 설계 결정 참고(파일 상단 주석). 결과 전용 OG
-  // 이미지 라우트가 없어 FeedTemplate 대신 TextTemplate으로 단순화한다
-  // (gunghap_share_kakao.dart의 `shareGunghapInvite`와 동일한 폴백
-  // 원칙: 미설치/웹/실패 시 `safeShareText`).
+  // [S24 — 카카오톡 공유, FeedTemplate화 2027-02] 파일 상단 주석 참고.
+  // 귀인지도 `guinji_map_relation_detail_screen.dart`의 `_handleShare()`
+  // 패턴을 그대로 이식 — `ShareService.shareResult()`가 서버에 공개
+  // shareId/deepLinkUrl을 발급하면, 네이티브 환경에서는 `tryCustomChannel`
+  // 훅으로 카카오 FeedTemplate(①shareId 기반 동적 OG 이미지 ②두 사람
+  // 이름 ③분야 ④점수 ⑤결과 확인 링크)을 먼저 시도한다. 성공 시 true를
+  // 반환해 기본 폴백(이미지+텍스트 공유)을 생략하고, 카카오톡 미설치/웹/
+  // 실패 시에는 기존과 동일하게 폴백으로 이어진다.
   Future<void> _shareKakao() async {
     if (_kakaoSharing) return;
-    final link = EnvConfig.adminApiBaseUrl;
-    final scoreText = widget.score != null ? '${widget.score}점 · ' : '';
-    final message =
-        '${widget.ownerName}님과 ${widget.guestName}님의 ${widget.subDisplay} 결과\n'
-        '$scoreText${widget.major.hanja} · ${widget.major.name}\n'
-        '우리 궁합도 확인해 보세요 › $link';
-
-    if (kIsWeb) {
-      await safeShareText(
-        context,
-        message,
-        subject: '궁합지도 결과 공유 · 귀인지도',
-        copiedMessage: '공유 메시지를 복사했어요. 원하는 앱에 붙여넣어 전달해 주세요.',
-        failedMessage: '공유 시트를 열 수 없어 메시지를 복사했어요.',
-      );
-      return;
-    }
-
+    final title =
+        '${widget.ownerName}님과 ${widget.guestName}님의 ${widget.subDisplay} 결과';
+    if (!mounted) return;
     setState(() => _kakaoSharing = true);
     try {
-      final available = await ShareClient.instance.isKakaoTalkSharingAvailable();
-      if (available) {
-        final shareUri = await ShareClient.instance.shareDefault(
-          template: TextTemplate(
-            text: message,
-            link: Link(
-              webUrl: Uri.parse(link),
-              mobileWebUrl: Uri.parse(link),
-            ),
-          ),
-        );
-        await ShareClient.instance.launchKakaoTalk(shareUri);
-        return;
-      } else if (kDebugMode) {
-        debugPrint('[GunghapShareCard] 카카오톡 미설치/공유 불가 — 공통 폴백으로 전환');
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('[GunghapShareCard] 카카오톡 공유 실패: $e — 공통 폴백으로 전환');
-      }
+      await ShareService.shareResult(
+        context,
+        resultType: ShareResultType.gunghap,
+        title: title,
+        description: '${widget.major.hanja} · ${widget.major.name} · 귀인지도',
+        // [화이트리스트 원칙] 생년월일·사주 한자·오행 등 민감정보는 절대
+        // 담지 않는다 — 화면에 이미 공개로 보여주는 값(두 사람 이름·분야·
+        // 점수·한 줄 요약)만 서버 admin_web GunghapView 렌더러에 전달한다.
+        payload: {
+          'kind': 'gunghap',
+          'ownerName': widget.ownerName,
+          'guestName': widget.guestName,
+          'majorHanja': widget.major.hanja,
+          'majorName': widget.major.name,
+          'subDisplay': widget.subDisplay,
+          if (widget.score != null) 'score': widget.score,
+          if (widget.relationTypeDesc != null)
+            'quote': widget.relationTypeDesc,
+        },
+        subject: '궁합지도 결과 공유 · 귀인지도',
+        // [원본 캡처] 이미 저장 기능이 쓰는 동일 카드 레이어(_cardKey)를
+        // 재사용 — 공개 동의 후 캡처된 PNG는 커스텀 채널 실패 시 폴백
+        // (이미지+텍스트 공유)에 그대로 쓰인다.
+        originalResultKey: _cardKey,
+        tryCustomChannel: (shareId, deepLinkUrl) async {
+          if (kIsWeb) return false;
+          try {
+            final available = await ShareClient.instance
+                .isKakaoTalkSharingAvailable();
+            if (!available) return false;
+            final shareUri = await ShareClient.instance.shareDefault(
+              template: gunghapResultTemplate(
+                ownerName: widget.ownerName,
+                guestName: widget.guestName,
+                majorName: widget.major.name,
+                shareId: shareId,
+                deepLinkUrl: deepLinkUrl,
+                score: widget.score,
+              ),
+            );
+            await ShareClient.instance.launchKakaoTalk(shareUri);
+            return true;
+          } catch (e) {
+            if (kDebugMode) {
+              debugPrint('[GunghapShareCard] 카카오톡 공유 실패: $e — 공통 폴백으로 전환');
+            }
+            return false;
+          }
+        },
+      );
     } finally {
       if (mounted) setState(() => _kakaoSharing = false);
     }
-    if (!mounted) return;
-    await safeShareText(
-      context,
-      message,
-      subject: '궁합지도 결과 공유 · 귀인지도',
-      copiedMessage: '공유 메시지를 복사했어요. 카카오톡 등 원하는 앱에 붙여넣어 전달해 주세요.',
-      failedMessage: '공유 시트를 열 수 없어 메시지를 복사했어요.',
-    );
   }
 
   @override

@@ -7,6 +7,12 @@
 /// `OG_CONFIG`의 키)와 반드시 동일한 문자열 값을 사용해야 한다(서버가
 /// 화이트리스트로 검증).
 ///
+/// [궁합지도 "결과 카드" FeedTemplate화 — 2027-02] `gunghap` 추가 —
+/// 궁합지도 결과(GunghapPairResult)는 로그인·소유자 전용이라 공개 토큰
+/// 조회 키가 없다. 초대장과 달리 전용 서버 라우트를 새로 만들지 않고
+/// 이 범용 ShareService/OG_CONFIG/SharedResult 인프라를 재사용한다
+/// (admin_web `share-og-config.ts`의 OG_CONFIG에도 동일하게 추가됨).
+///
 /// [하위 호환 — 절대 원칙] `fortune`은 과거(이 작업 이전) "오늘의 운세"
 /// 통합 화면이 공유에 사용했던 값으로, 기존에 이미 생성된 SharedResult
 /// 레코드와 `/r/{shareId}` 링크가 계속 정상 동작하도록 서버 화이트리스트에
@@ -23,7 +29,8 @@ enum ShareResultType {
   palm,
   wish,
   saju,
-  relationship;
+  relationship,
+  gunghap;
 
   /// 서버 API에 실어 보내는 문자열 값(그대로 매칭).
   String get apiValue => name;

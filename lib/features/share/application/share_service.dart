@@ -322,6 +322,8 @@ class ShareService {
         return '정통사주 결과 · 귀인지도';
       case ShareResultType.relationship:
         return '귀인지도 결과 · 귀인지도';
+      case ShareResultType.gunghap:
+        return '궁합지도 결과 · 귀인지도';
     }
   }
 }
