@@ -131,12 +131,35 @@ GuinjiTypeSpec guinjiTypeOf(String? code) =>
       '',
     );
 
-String gradeOf(int score) => score >= 90
-    ? 'S'
-    : score >= 75
-    ? 'A'
-    : score >= 60
-    ? 'B'
-    : score >= 45
-    ? 'C'
-    : 'D';
+// [2026 등급 17단계 세분화 재조정] 서버 `score-presentation.ts`의
+// `DISPLAY_SCORE_RANGE`(50~98) + `DISPLAY_GRADES`(17단계: S + A+++/A++/A+/A
+// + B+++/B++/B+/B + C+++/C++/C+/C + D+++/D++/D+/D)와 컷오프를 정확히
+// 동일하게 유지한다 — 귀인지도 raw score 몬테카를로 4만 건 실측 분포
+// 기반(`scripts/dev-sim-guinji-score-distribution.ts`)으로 서버가 계산한
+// display score 컷오프를 그대로 이식했다.
+//
+// [중요] 서버가 보내는 `gradeCode`는 이 화면에서 쓰지 않는다 — 이 함수가
+// `chemistryScore`(정수) 하나만으로 등급을 독자적으로 재계산하는 "실제
+// 화면 표시를 결정하는" 함수다. 서버 쪽 컷오프가 바뀌면 반드시 이 함수도
+// 같은 턴에 맞춰 수정해야 한다(두 쪽이 다르면 서버와 다른 등급이 화면에
+// 보이는 불일치가 생긴다).
+String gradeOf(int score) {
+  final s = score.toDouble();
+  if (s >= 81.68) return 'S';
+  if (s >= 79.28) return 'A+++';
+  if (s >= 77.84) return 'A++';
+  if (s >= 76.88) return 'A+';
+  if (s >= 75.44) return 'A';
+  if (s >= 74.48) return 'B+++';
+  if (s >= 73.04) return 'B++';
+  if (s >= 72.08) return 'B+';
+  if (s >= 70.64) return 'B';
+  if (s >= 69.68) return 'C+++';
+  if (s >= 68.24) return 'C++';
+  if (s >= 67.28) return 'C+';
+  if (s >= 65.84) return 'C';
+  if (s >= 64.4) return 'D+++';
+  if (s >= 62.48) return 'D++';
+  if (s >= 60.56) return 'D+';
+  return 'D';
+}
