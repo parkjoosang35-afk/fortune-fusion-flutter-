@@ -23,7 +23,7 @@ async function main() {
     const ruleTracePreserved = presented.ruleTrace.S6_점수.score === rawScore;
     // relationType은 raw 기준 판정 그대로 유지되는지 확인
     const typePreserved = presented.relationType === raw.relationType;
-    const inRange = displayScore >= 59 && displayScore <= 99; // 반올림 여유
+    const inRange = displayScore >= 49 && displayScore <= 99; // 반올림 여유 (표시구간 50~98)
     if (!ruleTracePreserved || !typePreserved || !inRange) {
       ok = false;
       console.log(`❌ ${name}: raw=${rawScore} display=${displayScore} ruleTracePreserved=${ruleTracePreserved} typePreserved=${typePreserved}`);
@@ -45,9 +45,9 @@ async function main() {
         console.log(`❌ ${name}/${g.categoryId}: 잘못된 등급 ${g.grade}`);
       }
     }
-    // base(귀인지도 재사용) chemistryScore도 표시구간(60~98 부근)인지 확인
+    // base(귀인지도 재사용) chemistryScore도 표시구간(50~98 부근)인지 확인
     const baseScore = fact.base.chemistryScore;
-    if (baseScore < 59 || baseScore > 99) {
+    if (baseScore < 49 || baseScore > 99) {
       ok2 = false;
       console.log(`❌ ${name}: fact.base.chemistryScore=${baseScore} 표시구간 밖`);
     }
