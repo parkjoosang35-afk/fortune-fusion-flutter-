@@ -487,6 +487,19 @@ void main() {
       ),
     );
     await tester.pump();
+    // [정밀진단 — 단독실행 재현성 결함 수정] 전체 스위트 실행에서만 우연히
+    // 통과하던 이유: Image.asset의 비동기 디코딩이 테스트 전역 imageCache에
+    // 걸쳐 재사용되기 때문(앞선 테스트가 같은 에셋을 이미 캐시해 둠). 단독
+    // 실행 시 pump를 아무리 늘려도(10×300ms) 해결되지 않았던 것이 그 증거.
+    // → 기존 outfit_actual_preview_test.dart/outfits20_test.dart 패턴대로
+    // precacheImage()로 룸 배경 이미지를 명시적으로 선로드해 테스트 실행
+    // 순서와 무관하게 결정적으로 만든다.
+    await tester.runAsync(() async {
+      final context = tester.element(find.byType(WallpaperScreen));
+      for (final t in WrTheme.values) {
+        await precacheImage(AssetImage(WrCatalog.I.roomImage(t)), context);
+      }
+    });
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
 
@@ -514,6 +527,17 @@ void main() {
         ),
       ),
     );
+    // [정밀진단 — 단독실행 재현성 결함 수정] wallpaper_screen과 동일 원인:
+    // 'assets/wishroom/room-empty.jpg' 배경의 비동기 디코딩이 테스트 전역
+    // imageCache에 의존해, 전체 스위트에서만 우연히 통과했다.
+    // precacheImage()로 명시적으로 선로드해 결정적으로 만든다.
+    await tester.runAsync(() async {
+      final context = tester.element(find.byType(WishLightScreen));
+      await precacheImage(
+        const AssetImage('assets/wishroom/room-empty.jpg'),
+        context,
+      );
+    });
     await tester.pump();
     // ph0→ph1→ph2→ph3(1.3s/1.9s/3.3s) 전환을 전부 지나 ph3 안정 상태로.
     await tester.pump(const Duration(milliseconds: 3500));
@@ -553,6 +577,16 @@ void main() {
       ),
     );
     await tester.pump();
+    // [정밀진단 — 단독실행 재현성 결함 수정] RoomThumb → RoomScene의 room 배경
+    // 이미지(theme='free') 비동기 디코딩이 테스트 전역 imageCache에 의존해
+    // 전체 스위트에서만 우연히 통과했다. precacheImage()로 선로드.
+    await tester.runAsync(() async {
+      final context = tester.element(find.byType(LinkInviteScreen));
+      await precacheImage(
+        AssetImage(WrCatalog.I.roomImage(WrTheme.free)),
+        context,
+      );
+    });
     await tester.pump(const Duration(milliseconds: 1200));
     expect(tester.takeException(), isNull);
 

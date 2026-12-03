@@ -111,18 +111,66 @@ STEP 5 리팩터링 판정 대상에서 **제외**한다. 다른 11장은 그대
   자체를 "고칠지 말지"는 이번 범위 밖(STEP5 스케일러 변경과 무관) —
   필요시 별도 티켓으로 분리할 것을 제안.
 
-## 6. 다음 세션 시작점 (기준선 11장 확정됨 — STEP5 착수 가능)
+## 5-1. wr_fx 파티클 사용 화면 재검증 (사용자 지시 — 11장 신뢰도 재확인)
+
+`grep -rln "WrBurst\|WrPetalRain\|WrButterflies" lib/features/wishroom`로
+파티클을 실제 사용하는 화면을 추출해, baseline 12장 중 해당하는 화면을
+각 3~5회 단독 반복 실행해 재검증했다(코드 변경 없이 먼저 재현 시도,
+문제 확인된 화면만 테스트 파일 수정 — lib/ 변경 없음, 프로덕션
+`Random()` 변경 없음 원칙 준수).
+
+| 화면 | 파티클 사용 | 재검증 결과 | 조치 |
+|---|---|---|---|
+| main_room_screen | WrBurst 등(단, devote() 이벤트 트리거 전까지 미렌더링) | 단독 3/3 통과 | 수정 불필요, 확정 유지 |
+| vault_screen | WrPetalRain/WrBurst | 단독 3/3 통과 | 수정 불필요, 확정 유지 |
+| wish_room_intro_screen | WrPetalRain | 단독 3/3 통과 | 수정 불필요, 확정 유지 |
+| wallpaper_screen | (파티클 아님, RoomScene 배경 Image.asset) | **최초 단독 실패 → 원인 규명 → 수정 후 3/3 통과** | precacheImage 추가 |
+| wish_light_screen | WrBurst/WrPetalRain + 배경 Image.asset | **최초 단독 실패 → 수정 후 3/3 통과** | precacheImage 추가 |
+| link_invite_screen | WrPetalRain(화면 최상단, n=10) + RoomThumb 배경 | 배경 이미지 수정 후에도 **5회 중 2회 실패**(diff 19.6~19.7%) | **화면 비결정으로 확정, 미해결 상태 유지** |
+
+**중대 발견 — 당초 "11/12 재현 성공"은 과대평가였음**: `wallpaper_screen`,
+`wish_light_screen`, `link_invite_screen` 3개 화면은 **전체 스위트
+실행에서만 우연히 통과**하고 있었다. 근본 원인은 파티클의 `Random()`이
+아니라 **`Image.asset`의 비동기 디코딩이 Flutter 테스트 전역
+`imageCache`에 의존**한다는 점 — 앞선 테스트가 동일 에셋(룸 배경
+이미지)을 이미 캐시해 둔 상태에서는 즉시 완성된 프레임이 그려지지만,
+단독 실행 시 캐시가 비어 있어 `pump()`를 아무리 늘려도(10×300ms 실험)
+디코딩이 끝나지 않은 중간 프레임이 캡처됐다. `test/outfit_actual_preview_test.dart`
+등 기존 테스트의 `precacheImage(AssetImage(...), context)` 패턴을
+`tester.runAsync()` 안에서 호출하도록 추가해 `wallpaper_screen`/
+`wish_light_screen` 2건은 완전히 해결(3/3 확정).
+
+**`link_invite_screen`은 배경 이미지 수정 후에도 잔여 비결정 존재**:
+RoomThumb 내부(`frozen:true`)는 안정화됐지만, 화면 최상단의
+`WrPetalRain(n: 10, dur: (8,12), spread: 8)`가 화면 전역에 떠다니는
+꽃잎 파티클을 그려 1% 허용오차를 넘는 경우가 간헐적으로 발생
+(diff 19.6~19.7%, 5회 중 2회). 이는 `complete_screen`과 동일한
+범주("화면 비결정 · 파티클 Random")이므로 같은 결정 규칙 적용:
+**픽셀 golden 비교 대상에서 제외**, STEP5 판정에서 제외, 변경 후
+레이아웃 육안 검증으로 대체.
+
+**갱신된 확정 기준선 수**: 12장 중 **10장 확정**(main_room_screen,
+decor_screen, vault_screen, wallpaper_screen, wish_light_screen,
+wish_room_intro_screen, shrine_v3_gate_screen, guinji_intro_cinematic,
+guinji_map_result_screen, story_detail_screen), **2장 화면 비결정으로
+판정 제외**(complete_screen, link_invite_screen — 둘 다 STEP5 변경 후
+레이아웃 육안 검증으로 대체).
+
+## 6. 다음 세션 시작점 (기준선 10장 확정됨 — STEP5 착수 가능)
 
 1. **STEP 5 스케일러 변경을 별도 커밋으로 진행**(사용자 지시 3번):
    고정 비율이 필요한 시각 영역에만 적용, `main_room`과
    `decor_screen:277`의 `legacyFitWidth:true` 미리보기는 유지,
    decor/wish_light의 캔버스 외부 Column 넘침은 이번 변경에서 제외.
-2. 변경 후 확정 11장(`complete_screen` 제외)을 **재생성 없이 비교**해
-   390×844 기준 크기에서 의도치 않은 디자인 차이가 0인지 확인
-   (`flutter test test/phase2_step5_baseline_golden_test.dart`,
-   update-goldens 없이).
-3. `complete_screen`은 변경 후 마지막에 단독 실행해 레이아웃·텍스트·버튼
-   위치만 육안 비교(픽셀 비교는 적용하지 않음).
+2. 변경 후 확정 10장(`complete_screen`, `link_invite_screen` 제외)을
+   **재생성 없이 비교**해 390×844 기준 크기에서 의도치 않은 디자인
+   차이가 0인지 확인(`flutter test test/phase2_step5_baseline_golden_test.dart`,
+   update-goldens 없이). `link_invite_screen`은 간헐적 파티클 diff로
+   실패할 수 있으므로, 실패 시 diff 영역이 레이아웃이 아닌 파티클
+   영역에 한정되는지 확인 후 무시 가능.
+3. `complete_screen`과 `link_invite_screen`은 변경 후 마지막에 단독
+   실행해 레이아웃·텍스트·버튼 위치만 육안 비교(픽셀 비교는 적용하지
+   않음, 둘 다 wr_fx 파티클 Random()에 의한 화면 비결정으로 확정됨).
 4. 키보드 합성 테스트(decor 370px, wish_light 100px) 같은 조건으로
    재측정, 남으면 "이번 범위 밖 외부 Column 결함"으로 기록.
 5. 실기기에서 확인하지 않은 항목은 "실기기 미검증"으로 표기.
