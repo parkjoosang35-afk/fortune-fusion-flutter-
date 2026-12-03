@@ -24,10 +24,14 @@
 // 텍스트 겹침(Rect 비교)까지 보는 전용 overflow 테스트와는 역할이 다르다.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
+import 'package:flutter_app/core/theme/text_scale_provider.dart';
 import 'package:flutter_app/features/auth/application/auth_provider.dart';
 import 'package:flutter_app/features/auth/data/auth_repository.dart';
+import 'package:flutter_app/features/guinji/application/guinji_provider.dart';
+import 'package:flutter_app/features/guinji/data/guinji_repository.dart';
 import 'package:flutter_app/features/guinji/widgets/guinji_intro_cinematic.dart';
 import 'package:flutter_app/features/guinji/presentation/guinji_map_result_screen.dart';
 import 'package:flutter_app/features/shrine_v3/presentation/screens/shrine_v3_gate_screen.dart';
@@ -41,6 +45,7 @@ import 'package:flutter_app/features/wishroom/features/compose/wish_light_screen
 
 import 'support/critical_cases.dart';
 import 'support/matrix.dart';
+import 'support/story_detail_harness.dart';
 
 class _FakeWrRepository implements WrRepository {
   @override
@@ -226,6 +231,13 @@ void main() {
     }
   });
 
+  // [Phase2 런북 STEP 1] 1b-lite 최초 측정(2026-xx-xx)에서 4케이스 전부
+  // 실패한 원인은 화면 버그가 아니라 하네스 결함(Provider 누락)이었다 —
+  // test/responsive/_diag_map_result_test.dart로 확정(docs/
+  // phase2_step1_step2_diag.md). GuinjiMapResultScreen은
+  // AuthProvider/GuinjiProvider/TextScaleProvider를 요구하므로, 여기서는
+  // 그 Provider들을 MultiProvider로 감싼 뒤 재측정한다(화면 코드는 1줄도
+  // 바꾸지 않았다).
   group('1b-lite: guinji_map_result_screen (전체 4케이스 — 4:3 그래프 비율)', () {
     for (final c in kCritical) {
       testWidgets(c.name, (tester) async {
@@ -237,11 +249,54 @@ void main() {
               textScaler: TextScaler.linear(c.textScale),
               viewInsets: c.viewInsets,
             ),
-            child: const MaterialApp(home: GuinjiMapResultScreen()),
+            child: MultiProvider(
+              providers: [
+                ChangeNotifierProvider(
+                  create: (_) => AuthProvider(AuthRepository()),
+                ),
+                ChangeNotifierProvider(
+                  create: (_) => GuinjiProvider(GuinjiRepository()),
+                ),
+                ChangeNotifierProvider<TextScaleProvider>(
+                  create: (_) => TextScaleProvider(),
+                ),
+              ],
+              child: const MaterialApp(home: GuinjiMapResultScreen()),
+            ),
           ),
         );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
+        final ex = tester.takeException();
+        if (ex != null) debugDumpRenderTree();
+        expect(ex, isNull);
+      });
+    }
+  });
+
+  // [Phase2 런북 STEP 3] "4케이스 루프를 그 위에 얹는다" — 새 모킹을
+  // 만들지 않고 test/support/story_detail_harness.dart의 기존
+  // pumpToStoryDetail()을 그대로 재사용한다. 다만 detail 응답만
+  // storyDetailInterpretLongBodyResponse()(5블록 전부 긴 본문)로 바꿔
+  // ClipRect+긴 글 overflow 여부를 kCritical 4케이스로 측정한다.
+  group('1b-lite: story_detail_screen (전체 4케이스 — ClipRect+긴 글)', () {
+    for (final c in kCritical) {
+      testWidgets(c.name, (tester) async {
+        await _applyCase(tester, c);
+        await http.runWithClient(() async {
+          await pumpToStoryDetail(
+            tester,
+            storyDetailInterpretLongBodyResponse,
+            mediaQueryData: MediaQueryData(
+              size: c.size,
+              devicePixelRatio: c.devicePixelRatio,
+              textScaler: TextScaler.linear(c.textScale),
+              viewInsets: c.viewInsets,
+              padding: c.safeArea,
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 300));
+        }, () => storyDetailClientWith(storyDetailInterpretLongBodyResponse));
         final ex = tester.takeException();
         if (ex != null) debugDumpRenderTree();
         expect(ex, isNull);
