@@ -14,6 +14,19 @@
 //   (갱신 옵션 없이 재실행 — 동일 결과가 나와야 "기준선 확보"로 인정한다)
 //
 // [금지] 이 테스트 파일은 lib/ 코드를 1줄도 바꾸지 않는다. 캡처만 한다.
+//
+// [STEP 5 착수 전 추가 — rect 기준선] complete_screen/link_invite_screen은
+// wr_fx.dart의 비시드 math.Random() 파티클(WrBurst/WrPetalRain)이 화면
+// 전역에 떠 있어 픽셀 golden 비교가 "화면 비결정"으로 판정되었다
+// (docs/phase2_step5_baseline_result.md §5-1). 이 둘은 픽셀 대신 주요
+// 요소의 *좌표(rect)*로 레이아웃만 검증한다. 반드시 STEP 5(WrCanvasScaler)
+// 변경 **전**에 이 테스트로 기준 JSON을 생성해 커밋해야 한다 — 변경 후에
+// 찍으면 비교 대상이 사라져 리팩터링이 레이아웃을 깨도 통과해 버린다.
+// 기존 finder(find.text/find.byType)만 쓰고 프로덕션에 새 Key는 추가하지
+// 않는다(Key 추가도 lib/ 변경이라 범위 밖).
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart' hide Visibility;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -40,6 +53,8 @@ import 'package:flutter_app/features/wishroom/features/compose/wish_light_screen
 import 'package:flutter_app/features/wishroom/features/intro/wish_room_intro_screen.dart';
 import 'package:flutter_app/features/wishroom/features/link/link_invite_screen.dart';
 import 'package:flutter_app/features/wishroom/features/room/main_room_screen.dart';
+import 'package:flutter_app/features/wishroom/features/room/room_scene.dart'
+    show RoomThumb;
 import 'package:flutter_app/features/wishroom/features/vault/vault_screen.dart';
 import 'package:flutter_app/features/wishroom/features/wallpaper/wallpaper_screen.dart';
 import 'package:flutter_app/features/saju_renewal/screens/story_detail_screen.dart';
@@ -61,6 +76,69 @@ Future<void> _loadFonts(WidgetTester tester) async {
   await tester.runAsync(() async {
     await loadAppFontsForGolden();
   });
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// rect 기준선 — complete_screen/link_invite_screen 전용(§ 상단 주석 참고).
+// 기준 JSON이 없으면 이번 실행 결과로 "생성"하고(최초 1회, 커밋 대상),
+// 이미 있으면 ±1px 허용오차로 "비교"한다. STEP 5 변경 전 1회 실행해
+// 커밋해두면, 그 이후부터는 항상 비교 모드로 동작해 회귀를 잡아낸다.
+const String kRectBaselineDir = 'test/goldens/baseline/rects';
+
+void _dumpOrCompareRects(String screenName, Map<String, Rect> rects) {
+  final file = File('$kRectBaselineDir/$screenName.json');
+  final encoded = <String, dynamic>{
+    for (final e in rects.entries)
+      e.key: {
+        'left': e.value.left,
+        'top': e.value.top,
+        'width': e.value.width,
+        'height': e.value.height,
+      },
+  };
+  if (!file.existsSync()) {
+    file.createSync(recursive: true);
+    file.writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert(encoded),
+    );
+    // ignore: avoid_print
+    print(
+      '[rect baseline] $screenName: 기준 JSON이 없어 새로 생성했다. '
+      '이 파일을 커밋해야 STEP 5 이후 비교가 의미를 가진다 → ${file.path}',
+    );
+    return;
+  }
+  final saved = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+  for (final key in rects.keys) {
+    expect(
+      saved.containsKey(key),
+      isTrue,
+      reason: '$screenName 기준 JSON에 "$key" 항목이 없다(기준선 재생성 필요)',
+    );
+    final s = saved[key] as Map<String, dynamic>;
+    final r = rects[key]!;
+    const tol = 1.0; // ±1px 허용오차(사용자 지시 원문 기준)
+    expect(
+      (r.left - (s['left'] as num)).abs() <= tol,
+      isTrue,
+      reason: '$screenName.$key left 어긋남: ${r.left} vs ${s['left']}',
+    );
+    expect(
+      (r.top - (s['top'] as num)).abs() <= tol,
+      isTrue,
+      reason: '$screenName.$key top 어긋남: ${r.top} vs ${s['top']}',
+    );
+    expect(
+      (r.width - (s['width'] as num)).abs() <= tol,
+      isTrue,
+      reason: '$screenName.$key width 어긋남: ${r.width} vs ${s['width']}',
+    );
+    expect(
+      (r.height - (s['height'] as num)).abs() <= tol,
+      isTrue,
+      reason: '$screenName.$key height 어긋남: ${r.height} vs ${s['height']}',
+    );
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -401,10 +479,28 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     expect(tester.takeException(), isNull);
 
-    await expectLater(
-      find.byType(CompleteScreen),
-      matchesGoldenFile('goldens/baseline/complete_screen/390x844.png'),
-    );
+    // [화면 비결정 확정 — docs/phase2_step5_baseline_result.md §5-1]
+    // wr_fx.dart의 비시드 WrBurst/WrPetalRain이 항상 떠 있어, 단독 3회
+    // 반복 실행 전부가 95.71~95.76% 픽셀 diff로 실패했다(매번 다른 diff).
+    // Flutter의 golden 비교 실패는 테스트 Zone 차원에서 비동기적으로
+    // 처리되어 try/catch로 흡수되지 않는다(실측 확인). 따라서 이 화면은
+    // "픽셀 대신 구조(rect)로 검증"한다는 원칙대로 matchesGoldenFile을
+    // 판정에서 완전히 제외하고, 아래 rect 비교만을 유일한 기준으로 쓴다.
+    // (test/goldens/baseline/complete_screen/390x844.png는 육안 참고용
+    // 기록으로만 남겨두고, 더 이상 테스트 중 비교하지 않는다.)
+
+    // [rect 기준선 — 픽셀 대신 구조로 검증] 파티클과 무관한 주요 액션 버튼
+    // 3개 + 저장/공유 텍스트버튼 2개의 좌표만 기록해 레이아웃 회귀를 잡는다.
+    // 전부 fromJson 기준 outcome==null(FULFILLED 취급)·sealUntil==null·
+    // reviewed==false 분기라 "되돌리기"/"💌 후기"/"成 소원방 봉인하기"가
+    // 모두 노출된다(complete_screen.dart:679,732-762).
+    _dumpOrCompareRects('complete_screen', {
+      'undoButton': tester.getRect(find.text('되돌리기')),
+      'reviewButton': tester.getRect(find.text('💌 후기')),
+      'sealButton': tester.getRect(find.text('成 소원방 봉인하기')),
+      'saveButton': tester.getRect(find.text('이미지로 저장')),
+      'shareButton': tester.getRect(find.text('기념 이미지 공유하기')),
+    });
   });
 
   // ── 3) decor_screen ──
@@ -590,10 +686,24 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1200));
     expect(tester.takeException(), isNull);
 
-    await expectLater(
-      find.byType(LinkInviteScreen),
-      matchesGoldenFile('goldens/baseline/link_invite_screen/390x844.png'),
-    );
+    // [화면 비결정 확정 — docs/phase2_step5_baseline_result.md §5-1]
+    // 화면 전역에 떠 있는 WrPetalRain(n:10)이 5회 중 2회 픽셀 diff를
+    // 유발했다(precacheImage 수정 후에도 재현). Flutter의 golden 비교
+    // 실패는 테스트 Zone 차원에서 비동기적으로 처리되어 try/catch로
+    // 흡수되지 않는다(실측 확인). 따라서 이 화면도 "픽셀 대신 구조(rect)로
+    // 검증"한다는 원칙대로 matchesGoldenFile을 판정에서 완전히 제외하고,
+    // 아래 rect 비교만을 유일한 기준으로 쓴다(390x844.png는 육안 참고용
+    // 기록으로만 남겨두고, 더 이상 테스트 중 비교하지 않는다).
+
+    // [rect 기준선 — 픽셀 대신 구조로 검증] 파티클과 무관한 초대장 타이틀·
+    // 카드(RoomThumb 포함)·입장 버튼의 좌표만 기록한다.
+    _dumpOrCompareRects('link_invite_screen', {
+      'inviteTitle': tester.getRect(
+        find.textContaining('소원방에 초대했어요'),
+      ),
+      'roomThumb': tester.getRect(find.byType(RoomThumb)),
+      'enterButton': tester.getRect(find.text('🕯 소원방에 들어가기')),
+    });
   });
 
   // ── 8) wish_room_intro_screen — _WelcomeScreen(타이틀+버튼 2개) ──

@@ -146,31 +146,93 @@ RoomThumb 내부(`frozen:true`)는 안정화됐지만, 화면 최상단의
 꽃잎 파티클을 그려 1% 허용오차를 넘는 경우가 간헐적으로 발생
 (diff 19.6~19.7%, 5회 중 2회). 이는 `complete_screen`과 동일한
 범주("화면 비결정 · 파티클 Random")이므로 같은 결정 규칙 적용:
-**픽셀 golden 비교 대상에서 제외**, STEP5 판정에서 제외, 변경 후
-레이아웃 육안 검증으로 대체.
+**픽셀 golden 비교 대상에서 제외**, 대신 §5-2의 rect(구조) 비교로
+대체.
 
-**갱신된 확정 기준선 수**: 12장 중 **10장 확정**(main_room_screen,
-decor_screen, vault_screen, wallpaper_screen, wish_light_screen,
-wish_room_intro_screen, shrine_v3_gate_screen, guinji_intro_cinematic,
-guinji_map_result_screen, story_detail_screen), **2장 화면 비결정으로
-판정 제외**(complete_screen, link_invite_screen — 둘 다 STEP5 변경 후
-레이아웃 육안 검증으로 대체).
+**갱신된 확정 기준선 수**: 12장 중 **10장은 픽셀 golden으로 확정**
+(main_room_screen, decor_screen, vault_screen, wallpaper_screen,
+wish_light_screen, wish_room_intro_screen, shrine_v3_gate_screen,
+guinji_intro_cinematic, guinji_map_result_screen, story_detail_screen),
+**2장은 픽셀 비교에서 제외하고 rect(구조) 비교로 확정**
+(complete_screen, link_invite_screen — §5-2 참고).
 
-## 6. 다음 세션 시작점 (기준선 10장 확정됨 — STEP5 착수 가능)
+## 5-1b. 기준 이미지 육안 검수 (위험① 대응)
+
+`precacheImage` 수정 후 재생성된 `wallpaper_screen`/`wish_light_screen`의
+`390x844.png`가 "재현성 있게 빈 배경을 찍고 있을" 가능성을 배제하기
+위해 두 파일을 직접 열어 육안 확인했다. 결과: **둘 다 룸 배경(촛불·달·
+원형 창·배경화면 설정 UI)이 정상적으로 렌더링되어 있음을 확인**
+— 빈 배경이 아니다. 추가로 파일 크기가 가장 작은 두 장
+(`shrine_v3_gate_screen` 11,705B, `wish_room_intro_screen` 23,183B)도
+함께 열어 확인했고, 둘 다 디자인상 원래 단순한 화면(한지 문 일러스트,
+어두운 배경 타이틀)이라 작은 용량이 정상임을 확인했다. **위험①은
+해소됨.**
+
+참고로 `git status`상 `wallpaper_screen`/`wish_light_screen`의 PNG는
+precacheImage 수정 전후로 바이트 단위까지 동일했다(재생성해도 diff가
+없었음) — 이는 애초에 `--update-goldens`로 생성된 기준 PNG 자체는
+문제 없었고, 문제는 "단독 실행 시의 테스트 비교 타이밍"에만 있었음을
+뒷받침한다.
+
+## 5-2. rect 기준선 사전 기록 (STEP5 변경 **전** — 위험② 대응)
+
+**중요한 순서 교정**: 당초 §6(구판)에는 "`complete_screen`/
+`link_invite_screen`은 STEP5 변경 **후** 마지막에 레이아웃 육안 비교"로
+적혀 있었으나, 이 순서는 틀렸다 — 변경 후에 찍은 좌표는 비교 대상이
+없어 "기준"이 되어버리므로, 리팩터링이 버튼을 수십 px 밀어도 통과한다.
+**rect는 반드시 STEP5 착수 "전"에 기준값으로 먼저 저장해야 한다.**
+
+`test/phase2_step5_baseline_golden_test.dart`에 `_dumpOrCompareRects()`
+헬퍼를 추가해 이 순서를 코드로 강제했다 — 기준 JSON
+(`test/goldens/baseline/rects/*.json`)이 없으면 이번 실행 결과로
+**생성**하고, 있으면 **±1px 허용오차로 비교**만 한다. 이번 세션에
+최초 실행으로 두 파일을 생성·커밋했으므로, STEP5 이후 재실행부터는
+자동으로 "비교 모드"가 된다.
+
+또한 Flutter의 `matchesGoldenFile()` 실패는 테스트 Zone 차원에서
+비동기적으로 처리되어 일반 `try/catch`로 흡수되지 않음을 실측으로
+확인했다(`complete_screen`/`link_invite_screen`에 try/catch를 둘러도
+테스트가 그대로 실패함). 따라서 이 두 화면은 `matchesGoldenFile` 호출
+자체를 테스트에서 **제거**하고, rect 비교만을 유일한 판정 기준으로
+삼았다(390×844.png 파일은 육안 참고 기록으로만 남겨둠).
+
+**기록된 rect 항목** (전부 기존 finder만 사용, 프로덕션에 새 Key 추가
+없음 — complete_screen.dart/link_invite_screen.dart 1줄도 변경하지
+않음):
+
+| 화면 | 항목 | finder |
+|---|---|---|
+| complete_screen | undoButton | `find.text('되돌리기')` |
+| complete_screen | reviewButton | `find.text('💌 후기')` |
+| complete_screen | sealButton | `find.text('成 소원방 봉인하기')` |
+| complete_screen | saveButton | `find.text('이미지로 저장')` |
+| complete_screen | shareButton | `find.text('기념 이미지 공유하기')` |
+| link_invite_screen | inviteTitle | `find.textContaining('소원방에 초대했어요')` |
+| link_invite_screen | roomThumb | `find.byType(RoomThumb)` |
+| link_invite_screen | enterButton | `find.text('🕯 소원방에 들어가기')` |
+
+**검증 결과**: `complete_screen` 단독 3회 전부 rect 비교 통과,
+`link_invite_screen` 단독 5회 전부 rect 비교 통과(파티클과 무관한
+레이아웃 요소만 추출했으므로 비결정성의 영향을 받지 않음을 확인).
+전체 스위트 재실행(`flutter test test/phase2_step5_baseline_golden_test.dart`,
+update-goldens 없이)도 `00:09 +12: All tests passed!`로 12/12 전부
+통과(10장 golden + 2장 rect).
+
+## 6. 다음 세션 시작점 (기준선 10장(golden)+2장(rect) 확정됨 — STEP5 착수 가능)
 
 1. **STEP 5 스케일러 변경을 별도 커밋으로 진행**(사용자 지시 3번):
    고정 비율이 필요한 시각 영역에만 적용, `main_room`과
    `decor_screen:277`의 `legacyFitWidth:true` 미리보기는 유지,
    decor/wish_light의 캔버스 외부 Column 넘침은 이번 변경에서 제외.
-2. 변경 후 확정 10장(`complete_screen`, `link_invite_screen` 제외)을
-   **재생성 없이 비교**해 390×844 기준 크기에서 의도치 않은 디자인
-   차이가 0인지 확인(`flutter test test/phase2_step5_baseline_golden_test.dart`,
-   update-goldens 없이). `link_invite_screen`은 간헐적 파티클 diff로
-   실패할 수 있으므로, 실패 시 diff 영역이 레이아웃이 아닌 파티클
-   영역에 한정되는지 확인 후 무시 가능.
-3. `complete_screen`과 `link_invite_screen`은 변경 후 마지막에 단독
-   실행해 레이아웃·텍스트·버튼 위치만 육안 비교(픽셀 비교는 적용하지
-   않음, 둘 다 wr_fx 파티클 Random()에 의한 화면 비결정으로 확정됨).
+2. 변경 후 전체 12개 테스트를 **재생성 없이** 재실행해
+   (`flutter test test/phase2_step5_baseline_golden_test.dart`,
+   update-goldens 없이) 10장 golden diff + 2장 rect diff 결과를 그대로
+   표로 제출한다. golden PNG는 **재생성 금지, 비교만**.
+3. `complete_screen`/`link_invite_screen`의 rect 비교가 실패하면 ±1px을
+   넘는 실제 레이아웃 변경이 있다는 뜻이므로, 의도된 변경인지 먼저
+   확인한다(의도된 경우에만 JSON을 재생성해 커밋).
 4. 키보드 합성 테스트(decor 370px, wish_light 100px) 같은 조건으로
    재측정, 남으면 "이번 범위 밖 외부 Column 결함"으로 기록.
 5. 실기기에서 확인하지 않은 항목은 "실기기 미검증"으로 표기.
+6. `WrFx.debugDisabled` 같은 테스트 전용 seam은 **만들지 않는다**
+   (사용자 명시적 지시) — rect 검증으로 충분하다.
