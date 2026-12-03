@@ -1,0 +1,86 @@
+file,line,classification,reason
+lib/core/theme/legacy_wish_room/wish_room_candle.dart,86,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/core/widgets/birthday_picker/birthday_picker_modal.dart,743,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/core/widgets/fortune/fortune_loading_screen.dart,157,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/core/widgets/intro_shell.dart,178,C_layout_scale_candidate,인자 블록 내부에 Text( 리터럴 발견
+lib/features/attendance/presentation/attendance_minimal_screen.dart,677,C_layout_scale_candidate,외부에서 주입된 임의 서브트리(child: child)를 그대로 감쌈
+lib/features/auth/presentation/splash_screen.dart,590,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/fortune/shared/presentation/reading_timeline_screen.dart,541,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/fortune/tarot/presentation/oz/widgets/oz_card_spread.dart,219,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/fortune/tarot/presentation/oz/widgets/oz_card_spread.dart,538,C_layout_scale_candidate,외부에서 주입된 임의 서브트리(child: child)를 그대로 감쌈
+lib/features/fortune/tarot/presentation/oz/widgets/oz_reveal_ritual_overlay.dart,122,C_layout_scale_candidate,인자 블록 내부에 Text( 리터럴 발견
+lib/features/fortune/tarot/presentation/tarot_category_detail_screen.dart,207,C_layout_scale_candidate,인자 블록 내부에 Text( 리터럴 발견
+lib/features/fortune/tarot/presentation/tarot_intro_screen.dart,199,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/fortune/tarot/presentation/tarot_intro_screen.dart,534,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/fortune/tarot/presentation/tarot_result_screen.dart,800,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/fortune/tarot/presentation/tarot_result_screen.dart,821,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/guinji/presentation/guinji_host_welcome_screen.dart,205,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/guinji/presentation/guinji_invitation_story_hero.dart,373,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/guinji/widgets/guinji_arrival_overlay.dart,1143,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/guinji/widgets/guinji_chemistry_candle.dart,35,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/guinji/widgets/guinji_intro_cinematic.dart,757,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/guinji/widgets/guinji_intro_cinematic.dart,785,C_layout_scale_candidate,인자 블록 내부에 Text( 리터럴 발견
+lib/features/guinji/widgets/guinji_intro_cinematic.dart,1216,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/guinji/widgets/guinji_star_field.dart,132,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/gunghap/gate/result_gate.dart,687,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/gunghap/presentation/gunghap_calculating_screen.dart,198,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/gunghap/presentation/gunghap_result_screen.dart,755,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/home/presentation/guinji_home/widgets/guinji_story_hero.dart,393,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/home/presentation/guinji_home_v2/widgets/guinji_engine_card_grid.dart,223,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/home/presentation/home_banner_carousel.dart,570,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/home/presentation/home_banner_carousel.dart,642,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/home/presentation/home_banner_carousel.dart,713,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/home/presentation/home_banner_carousel.dart,1135,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/home/presentation/widgets/welcome_reward_modal.dart,481,C_layout_scale_candidate,인자 블록 내부에 Text( 리터럴 발견
+lib/features/home/presentation/widgets/welcome_reward_pouch.dart,222,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/intro/presentation/intro_pager_screen.dart,477,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/intro/presentation/widgets/onboarding_hero_frame.dart,221,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/intro/presentation/widgets/onboarding_hero_frame.dart,342,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/luckybag/presentation/luckybag_open_animation_screen.dart,129,C_layout_scale_candidate,인자 블록 내부에 Text( 리터럴 발견
+lib/features/luckybag/presentation/luckybag_result_screen.dart,121,C_layout_scale_candidate,인자 블록 내부에 Text( 리터럴 발견
+lib/features/pouch_box/presentation/widgets/pouch_opening_view.dart,55,C_layout_scale_candidate,외부에서 주입된 임의 서브트리(child: child)를 그대로 감쌈
+lib/features/saju_renewal/screens/calculating_screen.dart,522,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/saju_renewal/screens/saju_intro_screen.dart,248,C_layout_scale_candidate,외부에서 주입된 임의 서브트리(child: child)를 그대로 감쌈
+lib/features/saju_renewal/screens/saju_intro_screen.dart,391,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/saju_renewal/widgets/saju_result_access_gate_sheet.dart,861,C_layout_scale_candidate,인자 블록 내부에 Text( 리터럴 발견
+lib/features/shop/widgets/shop_purchase_effect.dart,140,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/shrine_v3/presentation/screens/shrine_v3_gate_screen.dart,111,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/shrine_v3/presentation/widgets/incense_rite_overlay.dart,564,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/wallet/presentation/widgets/send_bok_success_dialog.dart,166,C_layout_scale_candidate,인자 블록 내부에 Text( 리터럴 발견
+lib/features/wishroom/core/fx/wr_fx.dart,242,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/wishroom/core/fx/wr_fx.dart,283,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/wishroom/core/fx/wr_fx.dart,621,C_layout_scale_candidate,인자 블록 내부에 Text( 리터럴 발견
+lib/features/wishroom/core/fx/wr_level_up.dart,140,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/wishroom/core/wr_canvas.dart,101,C_layout_scale_candidate,외부에서 주입된 임의 서브트리(child: child)를 그대로 감쌈
+lib/features/wishroom/core/wr_canvas.dart,136,C_layout_scale_candidate,외부에서 주입된 임의 서브트리(child: child)를 그대로 감쌈
+lib/features/wishroom/core/wr_item_icon.dart,103,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/wishroom/features/capsule/capsule_screen.dart,42,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/wishroom/features/capsule/capsule_screen.dart,242,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/wishroom/features/capsule/capsule_screen.dart,481,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/wishroom/features/capsule/capsule_screen.dart,487,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/wishroom/features/capsule/capsule_screen.dart,499,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/wishroom/features/capsule/capsule_screen.dart,518,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/wishroom/features/capsule/capsule_screen.dart,588,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/wishroom/features/compose/compose_screen.dart,624,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/wishroom/features/compose/sealed_done_screen.dart,76,C_layout_scale_candidate,인자 블록 내부에 Text( 리터럴 발견
+lib/features/wishroom/features/compose/sealed_done_screen.dart,118,C_layout_scale_candidate,인자 블록 내부에 Text( 리터럴 발견
+lib/features/wishroom/features/compose/wish_light_screen.dart,250,C_layout_scale_candidate,인자 블록 내부에 Text( 리터럴 발견
+lib/features/wishroom/features/compose/wish_light_screen.dart,296,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/wishroom/features/intro/wish_room_intro_screen.dart,465,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/wishroom/features/intro/wish_room_intro_screen.dart,587,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/wishroom/features/intro/wish_room_intro_screen.dart,931,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/wishroom/features/link/link_invite_screen.dart,107,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/wishroom/features/room/main_room_screen.dart,2233,C_layout_scale_candidate,인자 블록 내부에 Text( 리터럴 발견
+lib/features/wishroom/features/room/main_room_screen.dart,2302,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/wishroom/features/room/main_room_screen.dart,2462,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/wishroom/features/room/main_room_screen.dart,2838,C_layout_scale_candidate,인자 블록 내부에 Text( 리터럴 발견
+lib/features/wishroom/features/room/main_room_screen.dart,2959,C_layout_scale_candidate,외부에서 주입된 임의 서브트리(child: child)를 그대로 감쌈
+lib/features/wishroom/features/room/main_room_screen.dart,3002,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/wishroom/features/room/main_room_screen.dart,4687,C_layout_scale_candidate,외부에서 주입된 임의 서브트리(child: child)를 그대로 감쌈
+lib/features/wishroom/features/room/room_scene.dart,203,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/wishroom/features/room/room_scene.dart,270,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/wishroom/features/room/room_scene.dart,305,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/wishroom/features/room/room_scene.dart,369,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/wishroom/features/room/room_scene.dart,573,A_animation,상위 5줄 내 애니메이션 마커 발견
+lib/features/wishroom/features/room/room_scene.dart,782,B_visual_decoration,"Text 자손 없음, 외부 임의 서브트리 주입 없음 — 장식성 확대/축소로 판단"
+lib/features/wishroom/features/vault/vault_screen.dart,605,A_animation,상위 5줄 내 애니메이션 마커 발견
