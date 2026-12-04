@@ -23,8 +23,20 @@
        맞춰 축소했다. 그 결과 Flutter UI가 실제 화면보다 훨씬 넓은
        뷰포트를 기준으로 배치되어, 콘텐츠가 화면 상단에 압축되고 나머지는
        거대한 빈 공간(흰 배경 또는 다크 배경)으로 남는 문제가 발생했다.
-       표준 Flutter 웹 프로젝트의 기본 viewport 태그를 복원한다. -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+       표준 Flutter 웹 프로젝트의 기본 viewport 태그를 복원한다.
+       [반응형 Phase2 후속 — "폴드에서 확대/축소가 안 됨" 원문 불만 해소]
+       `maximum-scale=1.0, user-scalable=no`는 모바일 브라우저의 핀치
+       줌/더블탭 줌을 OS 레벨에서 강제로 차단한다. 폴더블 기기를 펼쳐
+       4:3류 화면비가 됐을 때 사용자가 손가락으로 확대해 보려 해도 전혀
+       반응하지 않던 원인이 바로 이 속성이었다 — Flutter 앱 내부 레이아웃
+       (WrCanvasScaler 등)을 아무리 고쳐도 브라우저 자체가 줌을 막고
+       있으면 사용자는 체감하지 못한다. `user-scalable=yes`로 바꿔
+       브라우저 네이티브 줌을 허용한다(Flutter 레이아웃 로직과는 완전히
+       독립적인 변경이라 회귀 위험 없음 — 레이아웃 코드 1줄도 바뀌지
+       않음). `viewport-fit=cover`는 노치/펀치홀 기기에서 안전 영역을
+       화면 전체로 확장해 SafeArea가 올바른 inset 값을 받게 한다(이미
+       앱 전역에서 SafeArea를 쓰고 있어 부작용 없음). -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
   <meta name="description" content="신통도령과 함께하는 오늘의 사주 · 타로 · 궁합. 나만을 위한 운세를 지금 만나보세요.">
 
   <!-- [웹 소셜로그인 활성화] google_sign_in_web(GIS SDK)이 초기화 시 이
