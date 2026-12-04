@@ -250,6 +250,116 @@ viewPadding=0(SafeArea no-op)이라 **레터박스 자체는 재현하지
 
 ---
 
+## 수정 — 위 두 섹션("`other_room_screen` 배경색", "좌/우 가장자리")의
+## `room-free.jpg` 수치는 **런타임에 도달하지 않는 죽은 경로**였다
+## (2026-12, 사용자 지적으로 코드 추적 후 확정)
+
+위 두 섹션에서 "free 테마"의 가장자리색으로 `room-free.jpg`(sacred
+경로, 예: 하단 `(162,100,76)`, bg2 대비 diff 144)를 사용했으나, 코드를
+끝까지 추적한 결과 **이 파일은 `other_room_screen`/`main_room_screen`
+어느 렌더링 경로에서도 실제로 선택되지 않는다.**
+
+근거 — `models.dart:227`:
+```dart
+bool get sacred => theme != WrTheme.free; // free면 항상 false
+```
+이 `sacred`를 `room_scene.dart:187`과 `wallpaper_manifest.dart:38`
+둘 다 다음과 같이 쓴다:
+```dart
+final roomImg = sacred ? cat.roomImage(r.theme) : RoomLayout.roomImg;
+```
+`theme == free`이면 `sacred`가 항상 `false`이므로, 삼항식은 **무조건
+`RoomLayout.roomImg`(`room-empty.jpg`) 분기로 간다** —
+`cat.roomImage(WrTheme.free)`(`rooms/room-free.jpg`를 가리킴)는 이
+삼항식의 `true` 분기에만 있는데 free일 땐 그 분기 자체가 선택될 수
+없는 구조다. 즉 **`theme=free`일 때 화면에 실제로 그려지는 파일은
+`room-empty.jpg`뿐이고, `room-free.jpg`는 이 두 렌더러에서 도달
+불가능한 코드 경로다.**
+
+`room-free.jpg`가 실제로 쓰이는 유일한 지점은 `WrCatalog.roomImage()`의
+다른 호출자인 `wish_room_intro_screen.dart:85-86`의 인트로 프리캐시
+루프뿐이다:
+```dart
+for (final t in WrTheme.values) {
+  precacheImage(AssetImage(WrCatalog.I.roomImage(t)), context);
+}
+```
+이건 **4개 테마 전부를 화면 전환 전에 미리 디코딩해두는 성능 최적화용
+프리캐시**일 뿐 — 실제로 그 이미지가 어떤 Scaffold 배경 위에
+보이는 화면은 없다(인트로 화면 자체는 다른 연출을 쓴다, 원본 jsx
+"앱/room-layout.js 13-14줄" 주석 참고). 또한 꾸미기 화면의 테마 선택
+그리드(`decor_screen.dart`)도 아이콘/라벨 기반이고 `room-free.jpg`
+썸네일을 쓰지 않음을 확인했다.
+
+**정정된 결론**: "free 테마"의 실측 기준은 `room-empty.jpg`
+(하단 `#220d0f`, diff 16) **하나뿐**이며, 두 섹션의 "free: diff
+144/183"(room-free.jpg 수치)는 **실제로 발생하지 않는 상황의
+숫자이므로 판정에서 제외한다.** 이 정정은 결론 자체를 바꾸지
+않는다 — god/buddha/shaman 3개 테마는 여전히 하단·좌우 전부 20을
+크게 초과하므로 "동적 배경색 필요"라는 기존 판단은 그대로 유효하다.
+
+---
+
+## 참고 — `BoxFit.cover` + `Alignment(0,-.2)` 크롭 후 실제 경계색
+## 재측정 (2026-12, 정적 이미지 가장자리 색과 구분)
+
+위 측정들은 전부 **원본 이미지 파일 자체**의 가장자리색이었다.
+`room_scene.dart:207`의 실제 렌더링 파라미터
+(`Image.asset(roomImg, width: 390, height: 844, fit: BoxFit.cover,
+alignment: Alignment(0, -.2))`)는 원본을 확대해 일부만 보여주므로
+"화면에 실제로 보이는" 경계색은 원본 가장자리와 다르다.
+
+캔버스 종횡비(390:844, `wrCanvasW`/`wrCanvasH` 고정값)는 기기 종류와
+무관하게 항상 동일하다(폰이든 폴드든 `WrCanvasScaler`가 같은 비율로
+스케일만 함) — 따라서 **이 크롭은 한 번만 시뮬레이션하면 모든
+기기에 적용된다.** `tools/cover_crop_edges.py`로 390×844 캔버스
+안에서 실제로 보이는 좌/우/하단 4px 평균색을 재계산했다(죽은 경로인
+`room-free.jpg`는 위 정정에 따라 참고용으로만 남긴다):
+
+| 파일 | L(크롭 후) | R(크롭 후) | B(크롭 후) | L-bg2 | R-bg2 | B-bg2 | L-R |
+|---|---|---|---|---|---|---|---|
+| room-empty.jpg (free, 실사용) | `(81,40,36)` | `(65,28,27)` | `(34,13,15)` | 63 | 47 | 16 | 16 |
+| room-god.jpg | `(117,72,50)` | `(107,69,51)` | `(63,38,42)` | 99 | 89 | 45 | 10 |
+| room-buddha.jpg | `(106,70,49)` | `(106,69,48)` | `(75,36,30)` | 88 | 88 | 57 | 1 |
+| room-shaman.jpg | `(130,85,73)` | `(122,74,57)` | `(104,58,46)` | 112 | 104 | 86 | 16 |
+| ~~room-free.jpg~~ | `(192,144,112)` | `(176,123,95)` | `(163,101,76)` | 174 | 158 | 145 | 21 | ← **죽은 경로, 참고용** |
+
+**크롭 전/후 비교 결과**: 수치는 달라졌지만(예: room-empty 하단
+diff 16→16 유지, 좌측 diff 50→63로 다소 증가) **판정 자체는
+바뀌지 않는다** — god/buddha/shaman은 크롭 후에도 전 방향 diff가
+40~112로 여전히 20을 크게 초과하고, L-R도 1~16으로 여전히 작다(좌우
+대칭, 동적 배경색 필요 판정 유지). free(`room-empty.jpg`)만 하단은
+근접(16)하지만 **좌/우는 크롭 후에도 47~63으로 여전히 괴리가
+있다** — 기존에 "free는 근접"이라 단정했던 것은 하단 기준으로만
+맞고, 좌우까지 포함하면 free도 완전히 안전하지는 않다는 점이
+크롭 재측정으로 새로 드러났다.
+
+**측정 스크립트**: `tools/cover_crop_edges.py`.
+
+---
+
+## 참고 — 상단 띠 유무 확정: `WrCanvasScaler`는 `topCenter` 정렬이므로
+## 상단 띠는 생기지 않는다 (2026-12)
+
+`wr_canvas.dart`의 `OverflowBox`/`Transform.scale` 둘 다
+`alignment: Alignment.topCenter`로 고정되어 있다(146-157행). 즉
+캔버스는 항상 **가용 영역의 맨 위에 붙어서** 스케일되고, 중앙
+정렬이 아니다. 따라서:
+
+- **세로가 긴 화면(일반 폰, 세로 레터박스)**: 캔버스가 위에 붙고
+  남는 여백은 전부 **하단에만** 생긴다 — 상단 띠는 생기지 않는다.
+- **가로가 넓은 화면(폴드 와이드 등, 좌우 레터박스)**: `topCenter`는
+  수평 방향으로는 가운데 정렬이므로(이름 그대로 top="세로 기준",
+  center="가로 기준") 좌우 여백은 **균등하게 양쪽에** 생긴다.
+
+즉 **색이 필요한 지점은 "하단"과 "좌우"뿐이며, 지적하신 "상단에도
+띠가 생길 수 있다"는 이 위젯 구조상 해당하지 않는다** — 세로 여백은
+항상 하단에만 몰리므로 테마별 색은 `side`/`bottom` 2개로 충분하고
+`top`은 불필요하다(사용자가 제안한 설계안의 우려와 달리 3색이 아닌
+2색이 맞다는 것을 코드로 확정).
+
+---
+
 ## 참고 — `main` 푸시의 sintong.kr 자동 배포 여부 조사 (2026-12)
 
 `OPERATIONS_POLICY.md` §7(2026-10-19 재점검 기준)에 이미 결론이
