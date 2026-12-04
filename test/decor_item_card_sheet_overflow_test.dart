@@ -134,17 +134,15 @@ void main() {
 
   group('DecorScreen 아이템 상세 시트(_itemCardSheet) — 화면 밖으로 밀려나지 않음', () {
     for (final (size, textScale) in conditions) {
+      // [skip 사유 — 이 Flutter/test_api 버전의 `skip`은 bool?만 받아
+      // 문자열 사유를 직접 못 넣는다. 테스트 설명 자체에 known-issue
+      // 번호·사유·등록일·재검토 희망일을 박아 테스트 리포트만 봐도
+      // 보이게 한다. 전체 내용은 docs/known_issues.md #2 참고.]
       testWidgets(
-        '${size.width.toInt()}x${size.height.toInt()}@$textScale',
-        // known-issue #2 (docs/known_issues.md) — scrollUntilVisible이
-        // find.byType(Scrollable).first로 스크롤 대상을 특정하는데,
-        // decor_screen엔 SingleChildScrollView가 둘 이상(미리보기 내부 +
-        // 바텀 패널) 있어 "첫 번째"가 프레임 사이 불안정하게 바뀌어 5개
-        // 뷰포트 전부 `StateError: Bad state: No element`로 실패한다.
-        // decor_screen 레이아웃 재작업(31c9d239) 이전부터 git stash
-        // 대조로 확인된 사전 결함, 이번 변경과 무관. (이 Flutter/test_api
-        // 버전의 `skip`은 bool?만 받아 문자열 사유를 직접 못 넣는다 —
-        // 사유는 여기 주석과 docs/known_issues.md에 남긴다.)
+        '${size.width.toInt()}x${size.height.toInt()}@$textScale'
+        ' [SKIP known-issue #2: find.byType(Scrollable).first 불안정'
+        ' (SingleChildScrollView 2개 이상), decor_screen 레이아웃과'
+        ' 무관 — 등록 2026-12-04, 재검토 희망 2027-01-04]',
         skip: true,
         (tester) async {
           await _pump(tester, size, textScale);

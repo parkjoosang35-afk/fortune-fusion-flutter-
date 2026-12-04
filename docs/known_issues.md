@@ -57,3 +57,31 @@
 | 날짜 | 변경 | 커밋 |
 |---|---|---|
 | (이번 세션) | #1, #2 최초 등록 + skip 처리 | (별도 커밋, 레이아웃 커밋과 분리) |
+
+---
+
+## 교훈 — Flexible 단독 vs Flexible+Expanded 형제 (2026-12-04)
+
+`decor_screen` 2차 재작업(커밋 `06f9a841`) 과정에서 발견. 대표님이
+처방한 건 **`Flexible` 자식 하나**(미리보기)이고 칩/CTA는 비-flex였다.
+그런데 실험한 건 `Flexible(flex:1)` + `Expanded(flex:1)` **형제**
+구조였다 — 이 둘은 다르다.
+
+- `Flexible` 하나만 있고 나머지가 non-flex면: non-flex 자식들의 **실제
+  렌더 높이**를 Column이 먼저 측정해서 빼고, 남는 공간을 `Flexible`
+  하나가 전부 가져간다(desired만큼 자라다가 남는 공간에서 멈춤).
+- `Flexible`과 `Expanded`가 **형제**로 같이 있으면(둘 다 기본
+  `flex:1`): 남는 공간을 **flex 비율로 동등 분배**한다. desired 크기와
+  무관하게 1:1로 나뉜다. (Flutter 공식 문서 — `Expanded`는 자식이 남는
+  공간을 강제로 다 채우게 하고, `Flexible`은 다 채우도록 강제하지
+  않는다. 어느 쪽도 "상대방 desired를 먼저 주고 남는 걸 가져간다"는
+  의미가 아니다 — flex 값 비율로 분배하는 건 동일하다.)
+
+실측(844px, 공간 충분): `Flexible(flex:1, maxHeight:400 desired) +
+Expanded(flex:1)` 형제 구조에서 미리보기가 400이 아니라 **255**로
+찌그러짐(1:1 분배 결과) — golden이 깨질 뻔한 원인.
+
+**다음에 비슷한 구조를 또 설계할 때**: "A를 desired까지 키우고 B가
+나머지"를 원하면 B(또는 A) 중 **하나만** flex 자식으로 만들고 나머지는
+non-flex(실제 크기를 Column이 직접 측정하게)로 둬야 한다. 두 개를
+모두 flex로 만드는 순간 desired는 무시되고 비율 분배로 바뀐다.
