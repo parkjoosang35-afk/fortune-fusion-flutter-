@@ -150,6 +150,43 @@ non-flex(실제 크기를 Column이 직접 측정하게)로 둬야 한다. 두 �
 
 ---
 
+## 참고 — `other_room_screen` 배경색(`WrC.bg2`)은 `free` 테마에만 근접,
+## `god`/`buddha`/`shaman`은 여전히 괴리 (2026-12, 커밋 9caf5301 사후 보강)
+
+`other_room_screen.dart`의 Scaffold `backgroundColor`를 `Colors.black`→
+`WrC.bg2(#12060e)`로 바꾼 근거는 "방 아트 가장자리 색과 맞춘다"였으나,
+실측 결과 **4개 방 테마(`wishroom_data.json THEMES`: free/god/buddha/
+shaman) 중 `free`(`room-empty.jpg`, 가장자리 평균 `#220d0f`, diff 16/7/1)
+에만 근접**하고 나머지는 여전히 크게 다르다:
+
+| 테마 | 가장자리 평균색 | `bg2` 대비 diff(R/G/B) |
+|---|---|---|
+| free | `#220d0f` | 16 / 7 / 1 (근접) |
+| god | `#3d252a` | 43 / 31 / 28 |
+| buddha | `#4b231f` | 57 / 29 / 17 |
+| shaman | `#683a2f` | 86 / 52 / 33 |
+
+`other_room_screen`은 **방문하는 남의 방의 테마**를 그대로 쓰므로, 방
+주인이 `god`/`buddha`/`shaman`을 선택했으면 레터박스(4:3 등 비율
+불일치 기기에서 SafeArea로 인해 생기는 캔버스 밖 여백)가 아트와 눈에
+띄게 다른 색으로 보일 수 있다. 단, `Colors.black`(diff 34/13/16~104/58/47)
+대비로는 4개 테마 전부에서 개선이다 — "완벽한 일치"가 아니라
+"더 나은 근사"로 커밋했다.
+
+**검증**: `test/other_room_screen_bg_theme_golden_test.dart`에 4개
+테마 전부 390×844 golden(4/4, 갱신 없이 재현성 확인됨)을 추가해
+Scaffold 배경색·레이아웃의 향후 회귀를 잡는다. 단 이 테스트는
+viewPadding=0(SafeArea no-op)이라 **레터박스 자체는 재현하지
+않는다** — 실기기 4:3 검증(사용자 지시 폴드8 와이드 펼침) 때 하단
+띠색 이음새를 육안으로 추가 확인 필요.
+
+**근본 해결(이번 범위 밖)**: `WrCatalog.I.themes`의 `deep`/`color`
+필드(테마별 지정색 이미 존재)를 읽어 Scaffold 배경을 방 테마에 따라
+동적으로 선택하도록 바꾸면 4개 테마 전부 정확히 맞출 수 있으나, 이는
+"한 줄 조정"을 넘는 변경이라 이번 커밋 범위에서 보류한다.
+
+---
+
 ## 참고 — `ResponsiveSpec` 인프라 4파일 미연결 (2026-12 추정)
 
 `responsive_spec.dart` / `responsive_scope.dart` / `content_column.dart` /
