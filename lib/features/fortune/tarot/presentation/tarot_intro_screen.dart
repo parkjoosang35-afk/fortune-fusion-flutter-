@@ -241,9 +241,7 @@ class _HeroTintPainter extends CustomPainter {
           _TL.gold.withValues(alpha: 0),
         ],
         stops: const [0.0, 0.7],
-      ).createShader(
-        Rect.fromCircle(center: goldCenter, radius: goldRadius),
-      );
+      ).createShader(Rect.fromCircle(center: goldCenter, radius: goldRadius));
     canvas.drawRect(Offset.zero & size, goldPaint);
 
     // 바이올렛 — 옷자락 하단 (50% 85%, 반경 50%x40%)
@@ -251,15 +249,16 @@ class _HeroTintPainter extends CustomPainter {
     final violetRadius = size.width * 0.5;
     final violetPaint = Paint()
       ..blendMode = BlendMode.screen
-      ..shader = RadialGradient(
-        colors: [
-          _TL.violet.withValues(alpha: 0.9 * 0.25),
-          _TL.violet.withValues(alpha: 0),
-        ],
-        stops: const [0.0, 0.7],
-      ).createShader(
-        Rect.fromCircle(center: violetCenter, radius: violetRadius),
-      );
+      ..shader =
+          RadialGradient(
+            colors: [
+              _TL.violet.withValues(alpha: 0.9 * 0.25),
+              _TL.violet.withValues(alpha: 0),
+            ],
+            stops: const [0.0, 0.7],
+          ).createShader(
+            Rect.fromCircle(center: violetCenter, radius: violetRadius),
+          );
     canvas.drawRect(Offset.zero & size, violetPaint);
   }
 
@@ -579,51 +578,60 @@ class _TopBrand extends StatelessWidget {
           opacity: t,
           child: Transform.translate(
             offset: Offset(0, _lerp(-10, 0, t)),
+            // [반응형 Phase1b 2차] 이 배지(Row, mainAxisSize.min)는 글자 확대
+            // 설정(textScaler)이 1.5~2.0일 때 자연 너비가 화면 폭(390)을
+            // 넘어서 RenderFlex overflow를 일으켰다. FittedBox(scaleDown)로
+            // 감싸 기준 배율(1.0)에서는 기존과 동일한 크기를 유지하되
+            // (N1 기준선 픽셀 보존), 확대 설정에서만 배지 전체를 균일하게
+            // 축소해 overflow를 방지한다(아이콘/텍스트 비율은 그대로 유지).
             child: Center(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: BackdropFilter(
-                  filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0B0616).withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: _TL.gold.withValues(alpha: 0.28),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: BackdropFilter(
+                    filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 9,
                       ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '占',
-                          style: GoogleFonts.nanumMyeongjo(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                            color: _TL.gold,
-                            shadows: [
-                              Shadow(
-                                color: _TL.gold.withValues(alpha: 0.7),
-                                blurRadius: 10,
-                              ),
-                            ],
-                          ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0B0616).withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: _TL.gold.withValues(alpha: 0.28),
                         ),
-                        const SizedBox(width: 10),
-                        Text(
-                          'ARCANA · NOCTURNE',
-                          style: GoogleFonts.ibmPlexMono(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 4.2,
-                            color: _TL.gold2,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '占',
+                            style: GoogleFonts.nanumMyeongjo(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                              color: _TL.gold,
+                              shadows: [
+                                Shadow(
+                                  color: _TL.gold.withValues(alpha: 0.7),
+                                  blurRadius: 10,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 10),
+                          Text(
+                            'ARCANA · NOCTURNE',
+                            style: GoogleFonts.ibmPlexMono(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 4.2,
+                              color: _TL.gold2,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
