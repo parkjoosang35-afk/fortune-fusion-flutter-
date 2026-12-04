@@ -103,6 +103,14 @@ void main() {
     (const Size(320, 568), 1.5),
     (const Size(320, 568), 2.0),
     (const Size(320, 568), 2.5),
+    // [사용자 지적 — contentHeight:800 vs 캔버스 실제 844 불일치 검증]
+    // WrCanvasScaler(contentHeight:800)는 "캔버스 844 전체가 화면에 들어옴"을
+    // 보장하지 않는다(의도적 트레이드업 — wr_canvas.dart 128-141번 줄 참고:
+    // 실제 콘텐츠만 보존하고 배율을 키워 필러박싱을 줄인다). 높이가 병목인
+    // 화면(900x1200, 320x568)에서 캔버스 바닥은 844×scale/800×scale≈5.5%
+    // 화면 밖으로 밀려난다 — 아래 '정성 버튼이 잘리지 않는다' 테스트가 그
+    // 영역에 실제 UI가 없음을 bottomDock 실측으로 직접 검증한다.
+    (const Size(900, 1200), 1.0),
   ];
 
   for (final (size, textScale) in conditions) {
@@ -143,6 +151,33 @@ void main() {
         await _pump(tester, size: size, textScale: textScale,
           roomJson: _roomJson(decayBadge: true, brightness: .3));
         {final ex = tester.takeException(); if (ex != null) debugDumpRenderTree(); expect(ex, isNull);}
+      },
+    );
+
+    // [사용자 지적 대응 — "캔버스 844 전체가 화면 안" 대신 "실제 UI가 화면
+    // 안"을 직접 검증] WrCanvasScaler(contentHeight:800)는 캔버스 추상
+    // 사각형(390×844) 전체가 화면에 들어온다는 보장을 하지 않는다(의도적
+    // 설계 — wr_canvas.dart 128-141번 줄). 따라서 "캔버스가 화면을 넘지
+    // 않는다"는 불변식은 이 설계와 맞지 않는다. 대신 사용자가 실제로 보고
+    // 조작하는 bottomDock(소원 한 줄 + 정성 버튼)이 화면 안에 완전히
+    // 들어오는지를 직접 실측한다 — 이게 "잘리지 않는다"의 진짜 의미다.
+    testWidgets(
+      'bottomDock(정성 버튼 포함)이 ${size.width.toInt()}x${size.height.toInt()}@$textScale 화면 안에 완전히 들어온다',
+      (tester) async {
+        await _pump(tester, size: size, textScale: textScale, roomJson: _roomJson());
+        expect(tester.takeException(), isNull);
+
+        final dockRect = tester.getRect(find.byKey(const ValueKey('bottomDock')));
+        expect(
+          dockRect.bottom,
+          lessThanOrEqualTo(size.height + 0.5),
+          reason: 'bottomDock 하단이 화면 밖으로 잘림: $dockRect vs 화면높이 ${size.height}',
+        );
+        expect(
+          dockRect.top,
+          greaterThanOrEqualTo(-0.5),
+          reason: 'bottomDock 상단이 화면 밖으로 잘림: $dockRect',
+        );
       },
     );
   }
