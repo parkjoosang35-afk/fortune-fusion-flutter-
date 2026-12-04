@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../navigation/guinji_page_route.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/responsive/app_text_scale_guard.dart';
+import '../../../core/responsive/responsive_spec.dart';
 import '../../../core/web_ads/web_ad_config.dart';
 import '../../../core/web_ads/widgets/web_ad_in_page.dart';
 import '../../../core/widgets/result_text_scale_overlay.dart';
@@ -977,8 +979,9 @@ class _GuinjiTypeGuideSection extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             final bigText =
-                MediaQuery.textScalerOf(context).scale(16) / 16 >= 1.3;
-            final wide = constraints.maxWidth >= 600;
+                MediaQuery.textScalerOf(context).scale(16) / 16 >=
+                AppTextScaleGuard.maxScale;
+            final wide = constraints.maxWidth >= ResponsiveSpec.compactMaxWidth;
             final SliverGridDelegate delegate = bigText
                 ? const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 1,

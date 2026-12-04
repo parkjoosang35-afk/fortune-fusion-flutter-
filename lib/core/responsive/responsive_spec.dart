@@ -44,10 +44,20 @@ class ResponsiveSpec {
   final Orientation orientation;
   final List<DisplayFeature> displayFeatures;
 
+  /// §3.1 compact/medium 경계값(600). `ResponsiveScope`가 아직 앱 루트에
+  /// 연결되지 않아(STEP4 "화면 적용 0" 범위 — `context.spec`을 쓰려면
+  /// `ResponsiveScope.of()`의 `dependOnInheritedWidgetOfExactType<
+  /// ResponsiveScope>()!`가 non-null을 보장해야 하는데 지금은 조상이
+  /// 없어 즉시 크래시한다) `ResponsiveSpec` 인스턴스 없이도 breakpoint
+  /// "값"만 단일 소스로 참조하고 싶은 화면 로컬 코드를 위해 정적
+  /// 상수로 노출한다. `ResponsiveScope`가 루트에 연결되면 이 상수
+  /// 대신 `context.spec.widthClass`로 전환할 것.
+  static const double compactMaxWidth = 600;
+
   /// §3.1 표 그대로: 0–599 compact / 600–839 medium / 840–1199 expanded /
   /// 1200–1599 large / 1600+ extraLarge.
   WidthClass get widthClass => switch (size.width) {
-    < 600 => WidthClass.compact,
+    < compactMaxWidth => WidthClass.compact,
     < 840 => WidthClass.medium,
     < 1200 => WidthClass.expanded,
     < 1600 => WidthClass.large,
@@ -97,8 +107,7 @@ class ResponsiveSpec {
   /// fold/hinge 타입의 displayFeature가 하나라도 있으면 폴더블로 판정.
   bool get isFolded => displayFeatures.any(
     (f) =>
-        f.type == DisplayFeatureType.fold ||
-        f.type == DisplayFeatureType.hinge,
+        f.type == DisplayFeatureType.fold || f.type == DisplayFeatureType.hinge,
   );
 
   /// §3.4 "하단 고정 CTA ... 스크롤 하단 패딩 = CTA 높이 + 24dp" —
