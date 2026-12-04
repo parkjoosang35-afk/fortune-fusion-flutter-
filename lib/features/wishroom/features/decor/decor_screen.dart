@@ -72,7 +72,8 @@ class _DecorScreenState extends State<DecorScreen> {
   void _onThemeTabTap(WishRoom room) {
     final unlocked = room.isFeatureUnlocked('theme');
     if (!unlocked) {
-      final unlockDay = (WrCatalog.I.raw['UNLOCK'] as Map)['theme'] as int? ?? 7;
+      final unlockDay =
+          (WrCatalog.I.raw['UNLOCK'] as Map)['theme'] as int? ?? 7;
       final dayN = room.dayN;
       final item = kGuide3['theme'];
       if (item != null) {
@@ -246,589 +247,733 @@ class _DecorScreenState extends State<DecorScreen> {
                       : zone);
             final camTop = -math.max(0.0, math.min(844.0 - 380.0, fy - 185.0));
 
-            return Column(
-              children: [
-                GestureDetector(
-                  onTap: () => setState(() => _previewCollapsed = false),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 280),
-                    curve: Curves.easeOutCubic,
-                    height: _previewCollapsed ? 76 : 400,
-                    // Container의 clipping은 decoration이 있어야 안전하다.
-                    // 투명 장식을 지정해 펼침/접힘 모두 같은 영역을 잘라낸다.
-                    decoration: const BoxDecoration(),
-                    clipBehavior: Clip.hardEdge,
-                    alignment: Alignment.topCenter,
-                    child: Stack(
-                      children: [
-                        SizedBox(
-                          height: 400,
-                          child: Stack(
-                            clipBehavior: Clip.hardEdge,
-                            children: [
-                              Positioned.fill(
-                                child: ClipRect(
-                                  // [반응형 화면 규격 통일 — 꾸미기 미리보기 예외]
-                                  // 이 400px 고정 뷰파인더는 `camTop`으로 특정
-                                  // 좌표를 당겨 "일부만 확대해 보여주는" 의도된
-                                  // 카메라 연출이라 전체 잘림 방지용 min-scale
-                                  // 규칙이 맞지 않는다(wr_canvas.dart 참고).
-                                  // 기존 동작(폭 기준 스케일)을 그대로 유지한다.
-                                  child: WrCanvasScaler(
-                                    legacyFitWidth: true,
-                                    child: AnimatedContainer(
-                                      duration: const Duration(
-                                        milliseconds: 1000,
-                                      ),
-                                      curve: const Cubic(.22, 1, .36, 1),
-                                      transform: Matrix4.translationValues(
-                                        0,
-                                        camTop,
-                                        0,
-                                      ),
-                                      child: RoomScene(
-                                        room: pvRoom,
-                                        items: p.items,
-                                        hideChar: true,
-                                        fx: _placed != null
-                                            ? [
-                                                _PlaceFx(
-                                                  key: ValueKey(_placed!.key),
-                                                  it: _placed!.it,
-                                                  at: _placed!.at,
-                                                  bought: _placed!.bought,
-                                                  moved: _placed!.moved,
-                                                ),
-                                                _EffectOn(
-                                                  key: ValueKey(
-                                                    'e${_placed!.key}',
-                                                  ),
-                                                  it: _placed!.it,
-                                                  room: _placed!.room,
-                                                ),
-                                              ]
-                                            : const [],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Positioned.fill(
-                                child: IgnorePointer(
-                                  child: Container(
-                                    decoration: const BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [
-                                          Color(0x33000000),
-                                          Colors.transparent,
-                                          Colors.transparent,
-                                          WrC.bg2,
-                                        ],
-                                        stops: [0, .3, .7, 1],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (_preview != null && _card == null)
-                                Positioned(
-                                  top: 104,
-                                  left: 0,
-                                  right: 0,
-                                  child: Center(
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 6,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: WrC.glass,
-                                        borderRadius: BorderRadius.circular(
-                                          999,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        '미리보기 · ${_preview!.name}',
-                                        style: WrF.body(
-                                          12,
-                                          w: FontWeight.w700,
-                                          color: WrC.blossom2,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              // 지금 켜진 기운
-                              // [반응형 화면 규격 통일] 기존엔 top:318 고정 +
-                              // 높이 제한 없는 Wrap이라, 동시에 켜진 기운이
-                              // 많거나(최대 6개) textScale이 커지면 아래로
-                              // 자라 400px 뷰파인더의 ClipRect 경계에 실제로
-                              // 잘렸다(카메라 연출과 무관한 UI 요소라 그
-                              // 예외 규칙이 적용되지 않음). bottom:8 로 남은
-                              // 영역을 명시적으로 제한하고, 그 안에서만
-                              // FittedBox(scaleDown)으로 전체를 축소해 항상
-                              // 보이게 한다. 평소(1~2개) 케이스는 공간에
-                              // 여유가 있어 scale=1로 기존 모습 그대로다.
-                              if (_fxList(room.effects).isNotEmpty)
-                                Positioned(
-                                  left: 12,
-                                  right: 12,
-                                  top: 318,
-                                  bottom: 8,
-                                  child: LayoutBuilder(
-                                    builder: (context, c) => FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.topCenter,
-                                      child: SizedBox(
-                                        width: c.maxWidth,
-                                        child: Wrap(
-                                          spacing: 4,
-                                          runSpacing: 4,
-                                          alignment: WrapAlignment.center,
-                                          children: _fxList(room.effects)
-                                              .map(
-                                                (t) => Container(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 8,
-                                                        vertical: 3,
-                                                      ),
-                                                  decoration: BoxDecoration(
-                                                    color: const Color(
-                                                      0xB3140810,
-                                                    ),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          999,
-                                                        ),
-                                                    border: Border.all(
-                                                      color: const Color(
-                                                        0x59FFDCA0,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  child: Text(
-                                                    t,
-                                                    style: const TextStyle(
-                                                      fontFamily: 'Pretendard',
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                      fontSize: 10.5,
-                                                      color: Color(0xFFFFE6B8),
-                                                    ),
-                                                  ),
-                                                ),
-                                              )
-                                              .toList(),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              SafeArea(
-                                bottom: false,
-                                child: SizedBox(
-                                  height: 44,
-                                  child: Stack(
-                                    children: [
-                                      // app2/fx2.jsx › TopBar() 제목은 left:104,right:104(화면폭 기준 중앙정렬)
-                                      // 고정값이다. [버그수정 — 전수감사] 기존엔 Expanded+Center라 NavPill+?버튼과
-                                      // PouchPill 사이 남은 공간 기준 중앙정렬이라 좌우 그룹 폭 차이만큼 어긋나 있었다.
-                                      const Positioned(
-                                        top: 0,
-                                        bottom: 0,
-                                        left: 104,
-                                        right: 104,
-                                        child: Center(
-                                          child: Text(
-                                            '내 소원방 꾸미기',
-                                            style: TextStyle(
-                                              fontFamily: 'Pretendard',
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 15,
-                                              color: Colors.white,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      ),
-                                      Positioned(
-                                        left: 14,
-                                        top: 0,
-                                        bottom: 0,
-                                        child: Row(
-                                          children: [
-                                            // app2/screens-b2.jsx › Decor() TopBar(left=? 안내서버튼) — nav 기본값
-                                            // true로 NavPill이 그 왼쪽에 함께 온다. [버그수정 — 전수감사] 기존엔
-                                            // NavPill이 전혀 없었다.
-                                            WrNavPill(
-                                              onBack: () =>
-                                                  wrBackOrAskExit(context),
-                                              onExitHome: () =>
-                                                  wrExitHome(context),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            GestureDetector(
-                                              onTap: _openGuide,
-                                              child: Container(
-                                                width: 32,
-                                                height: 32,
-                                                alignment: Alignment.center,
-                                                decoration: BoxDecoration(
-                                                  color: WrC.glass,
-                                                  shape: BoxShape.circle,
-                                                  border: Border.all(
-                                                    color: WrC.line,
-                                                  ),
-                                                ),
-                                                child: const Text(
-                                                  '?',
-                                                  style: TextStyle(
-                                                    fontFamily: 'NotoSerifKR',
-                                                    fontWeight: FontWeight.w900,
-                                                    fontSize: 13,
-                                                    color: Colors.white,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Positioned(
-                                        right: 14,
-                                        top: 0,
-                                        bottom: 0,
-                                        child: Center(
-                                          child:
-                                              // app2/screens-b2.jsx › Decor() right={<PouchPill ... onClick={app.openWallet}/>} [버그수정 — 전수감사]
-                                              // 기존엔 탭 핸들러가 전혀 없는 정적 Container였다.
-                                              GestureDetector(
-                                                onTap: () =>
-                                                    openWalletSheet(context),
-                                                child: Container(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 12,
-                                                        vertical: 6,
-                                                      ),
-                                                  decoration: BoxDecoration(
-                                                    color: WrC.glass,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          999,
-                                                        ),
-                                                  ),
-                                                  child: Row(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: [
-                                                      Image.asset(
-                                                        'assets/wishroom/items/pouch.png',
-                                                        width: 16,
-                                                        height: 16,
-                                                        errorBuilder:
-                                                            (
-                                                              _,
-                                                              __,
-                                                              ___,
-                                                            ) => const Text(
-                                                              '💰',
-                                                              style: TextStyle(
-                                                                fontSize: 14,
-                                                              ),
-                                                            ),
-                                                      ),
-                                                      const SizedBox(width: 5),
-                                                      Text(
-                                                        '${p.me?.pouch ?? 0}',
-                                                        style: const TextStyle(
-                                                          fontFamily:
-                                                              'NotoSerifKR',
-                                                          fontWeight:
-                                                              FontWeight.w900,
-                                                          fontSize: 13,
-                                                          color: Colors.white,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (_previewCollapsed)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            child: IgnorePointer(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 3,
-                                ),
-                                color: const Color(0x66000000),
-                                child: const Text(
-                                  '방 미리보기 · 탭하면 크게 보기',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontFamily: 'Pretendard',
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 10.5,
-                                    color: Color(0xFFFFE6B8),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0xFF3A1630), Color(0xFF1A0812)],
+            // [버그수정 2차 재작업 — 대표님 판정 "진단·처방 둘 다 옳았으나
+            // 상수 90/56이 가장 큰 잔여 위험"] 1차(forceCollapsed 이산
+            // 플래그)는 370→46px, 2차(exceptionAsString 전체 재확인 후 순수
+            // 함수 클램프)는 46→0px을 달성했다. 그런데 2차 코드가 쓴
+            // `ctaFixedHeight=90.0`/`chipsFixedHeight=56.0` 상수는 "CTA/칩의
+            // 실제 렌더 높이가 글자 배율에 따라 달라지면(2.0배에서 더
+            // 커지면) 상수와 실측이 어긋나 overflow가 되돌아올 수 있다"는
+            // 지적을 받았다 — 실측(390×420×1.0/1.3/1.5/2.0 4조합, 추가로
+            // 320/390/420×동일배율 12조합)으론 재현되지 않았지만(CTA/칩이
+            // 이미 SizedBox(height:고정) 안에 있어 텍스트가 배율로 커져도
+            // 그 상자 바깥으로 못 새어나가는 구조였음), 대표님이 "증상 유무와
+            // 무관하게 상수 산술 자체를 flex로 바꾸라"고 명시했다.
+            // → 제시된 `Flexible+Expanded(둘 다 flex:1)` 패턴을 먼저 격리
+            // 실험한 결과, Flutter Flex 알고리즘은 "desired 400을 우선 주고
+            // 남는 걸 이웃에게 준다"가 아니라 flex 비율로 동등 분배라
+            // 844px(공간 충분)에서도 미리보기가 400이 아닌 255로 찌그러져
+            // golden이 깨지는 걸 실측으로 확인했다(상수 없애려다 새 결함을
+            //만들 뻔함). 대신 CTA는 Column의 "비-flex 형제"로 그대로 두고
+            // (미리보기+패널) 전체를 "딱 하나의" Expanded로 묶었다 — Flutter
+            // 는 Column 레이아웃 1단계에서 비-flex 자식(CTA)의 실제 렌더
+            // 높이를 직접 측정해 Expanded에 정확한 나머지를 준다. 그 결과
+            // `ctaFixedHeight`/`chipsFixedHeight` 상수 2개가 완전히
+            // 사라졌다 — 90/56이 실제 CTA/칩 높이와 어긋날 가능성 자체가
+            // 구조적으로 없어졌다(격리 실험: 844→정확히 400 그대로, 50~420
+            // 전구간 overflow 0, 음수 없음 — docs §10 참고).
+            return LayoutBuilder(
+              builder: (context, outerC) {
+                return Column(
+                  children: [
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, innerC) {
+                          // innerC.maxHeight = outerC.maxHeight에서 CTA의
+                          // "실제" 렌더 높이를 Flutter가 이미 빼준 값이다
+                          // (상수 불필요 — 글자 배율이 커져 CTA가 길어지면
+                          // 이 값도 그만큼 자동으로 줄어든다). 패널(칩+그리드)
+                          // 은 Expanded+SingleChildScrollView 하나로 묶여
+                          // 있어 자신이 필요한 만큼만 쓰고 나머지를 그대로
+                          // 미리보기에 남긴다 — 미리보기는 그 나머지 안에서만
+                          // desired(400/76)를 향해 자란다(0까지 허용 — 400px
+                          // 뷰파인더 안쪽은 Clip.hardEdge라 어떤 높이로
+                          // 줄어도 overflow 없이 잘릴 뿐이다).
+                          final desiredPreviewH = _previewCollapsed
+                              ? 76.0
+                              : 400.0;
+                          final previewH = math.min(
+                            desiredPreviewH,
+                            math.max(0.0, innerC.maxHeight),
+                          );
+                          return _decorBody(
+                            previewH: previewH,
+                            room: room,
+                            pvRoom: pvRoom,
+                            p: p,
+                            camTop: camTop,
+                            cat: cat,
+                          );
+                        },
                       ),
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(26),
-                      ),
-                      border: Border(top: BorderSide(color: Color(0x40FFBED2))),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-                          child: SizedBox(
-                            height: 32,
-                            child: ListView(
-                              scrollDirection: Axis.horizontal,
-                              children: _orderedSlots().map((s) {
-                                final sel = _slot == s;
-                                final themeInfo = s == Slot.THEME
-                                    ? cat.themes
-                                          .where(
-                                            (t) => t['id'] == room.theme.name,
-                                          )
-                                          .toList()
-                                    : const [];
-                                final T = themeInfo.isNotEmpty
-                                    ? themeInfo.first
-                                    : null;
-                                // [대표님 판정 — "7일째 전엔 탭에 🔒 표시"]
-                                final themeLocked =
-                                    s == Slot.THEME && !room.isFeatureUnlocked('theme');
-                                final label = themeLocked ? '🔒 방 분위기' : _slotLabel(s, room);
-                                return Padding(
-                                  padding: const EdgeInsets.only(right: 6),
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      if (s == Slot.THEME) {
-                                        _onThemeTabTap(room);
-                                        return;
-                                      }
-                                      setState(() {
-                                        _slot = s;
-                                        _preview = null;
-                                      });
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 13,
-                                        vertical: 7,
-                                      ),
-                                      decoration: sel
-                                          ? WrDeco.chipOn
-                                          : (T != null
-                                                ? BoxDecoration(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          999,
-                                                        ),
-                                                    color: WrC.chipBg,
-                                                    border: Border.all(
-                                                      color: const Color(
-                                                        0x8CFFD68C,
-                                                      ),
-                                                    ),
-                                                    boxShadow: const [
-                                                      BoxShadow(
-                                                        color: Color(
-                                                          0x40FFC878,
-                                                        ),
-                                                        blurRadius: 12,
-                                                      ),
-                                                    ],
-                                                  )
-                                                : WrDeco.chip),
-                                      child: Opacity(
-                                        opacity: themeLocked ? .5 : 1,
-                                        child: Text(
-                                          themeLocked
-                                              ? label
-                                              : '${T != null ? '${T['glyph']} ' : ''}$label',
-                                          style: WrF.body(
-                                            12,
-                                            w: FontWeight.w700,
-                                            color: sel
-                                                ? Colors.white
-                                                : (T != null
-                                                      ? const Color(0xFFFFE0A8)
-                                                      : WrC.fg),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: NotificationListener<ScrollNotification>(
-                            onNotification: (n) {
-                              if (n.metrics.extentBefore > 0 &&
-                                  !_previewCollapsed) {
-                                setState(() => _previewCollapsed = true);
-                              } else if (n.metrics.extentBefore == 0 &&
-                                  _previewCollapsed) {
-                                setState(() => _previewCollapsed = false);
+                    _decorCta(),
+                  ],
+                ).let(
+                  (col) => Stack(
+                    children: [
+                      col,
+                      if (_card != null) _itemCardSheet(room, p, _card!),
+                      if (_moving != null)
+                        _PlaceModeView(
+                          it: _moving!,
+                          room: room,
+                          items: p.items,
+                          onDone: (patch) async {
+                            final it = _moving!;
+                            setState(() => _moving = null);
+                            if (patch != null) {
+                              final ok = await context
+                                  .read<WishRoomProvider>()
+                                  .setLayout(
+                                    room.id,
+                                    it.id,
+                                    x: patch.reset ? null : patch.x,
+                                    y: patch.reset ? null : patch.y,
+                                    s: patch.reset ? null : patch.s,
+                                    reset: patch.reset,
+                                  );
+                              if (ok && mounted) {
+                                final rm = context
+                                    .read<WishRoomProvider>()
+                                    .room!;
+                                _place(it, rm, moved: true);
                               }
-                              return false;
-                            },
-                            child: SingleChildScrollView(
-                              padding: const EdgeInsets.fromLTRB(
-                                14,
-                                0,
-                                14,
-                                110,
-                              ),
-                              child: _slot == Slot.THEME
-                                  ? (room.isFeatureUnlocked('theme')
-                                        ? Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              _themeSwitch(room),
-                                              const SizedBox(height: 10),
-                                              _itemGrid(
-                                                room,
-                                                p,
-                                                Slot.THEME,
-                                                themeOnly: true,
-                                              ),
-                                            ],
-                                          )
-                                        // [대표님 판정 — "7일째 전엔 … 안내도 띄우지
-                                        // 않습니다"] _slot 기본값이 THEME이라 아직
-                                        // 잠긴 채로 화면에 처음 진입했을 수 있다 —
-                                        // 이때도 잠긴 내용을 보여주지 않고 장식
-                                        // 슬롯으로 안내만 한다(빈 화면 방지).
-                                        : Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 24),
-                                            child: Center(
-                                              child: Text(
-                                                '🔒 방 분위기는 7일째에 열려요\n먼저 장식을 둘러보세요',
-                                                textAlign: TextAlign.center,
-                                                style: WrF.body(13, color: WrC.muted, height: 1.6),
-                                              ),
-                                            ),
-                                          ))
-                                  : _itemGrid(room, p, _slot),
-                            ),
-                          ),
+                            }
+                          },
                         ),
-                      ],
-                    ),
+                    ],
                   ),
-                ),
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 26),
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Color(0xFF1A0812)],
-                        stops: [0, .35],
-                      ),
-                    ),
-                    child: SizedBox(
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed: () =>
-                            context.read<WishRoomProvider>().requestTab(0),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: WrC.blossom,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        child: const Text(
-                          '적용하고 소원방 보기',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ).let(
-              (col) => Stack(
-                children: [
-                  col,
-                  if (_card != null) _itemCardSheet(room, p, _card!),
-                  if (_moving != null)
-                    _PlaceModeView(
-                      it: _moving!,
-                      room: room,
-                      items: p.items,
-                      onDone: (patch) async {
-                        final it = _moving!;
-                        setState(() => _moving = null);
-                        if (patch != null) {
-                          final ok = await context
-                              .read<WishRoomProvider>()
-                              .setLayout(
-                                room.id,
-                                it.id,
-                                x: patch.reset ? null : patch.x,
-                                y: patch.reset ? null : patch.y,
-                                s: patch.reset ? null : patch.s,
-                                reset: patch.reset,
-                              );
-                          if (ok && mounted) {
-                            final rm = context.read<WishRoomProvider>().room!;
-                            _place(it, rm, moved: true);
-                          }
-                        }
-                      },
-                    ),
-                ],
-              ),
+                );
+              },
             );
           },
+        ),
+      ),
+    );
+  }
+
+  /// [2차 재작업 — 상수 제거] 미리보기(Stack+AnimatedContainer)와 바텀
+  /// 패널(슬롯칩+그리드, Expanded+SingleChildScrollView)을 담는 Column.
+  /// 바깥에서 이미 "CTA를 제외한 실제 남는 높이"를 계산해 [previewH]로
+  /// 넘겨주므로 이 안에는 `ctaFixedHeight`/`chipsFixedHeight` 같은 상수가
+  /// 전혀 필요 없다.
+  Widget _decorBody({
+    required double previewH,
+    required WishRoom room,
+    required WishRoom pvRoom,
+    required WishRoomProvider p,
+    required double camTop,
+    required WrCatalog cat,
+  }) {
+    return Column(
+                  children: [
+                    GestureDetector(
+                      onTap: () => setState(() => _previewCollapsed = false),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeOutCubic,
+                        height: previewH,
+                        // Container의 clipping은 decoration이 있어야 안전하다.
+                        // 투명 장식을 지정해 펼침/접힘 모두 같은 영역을 잘라낸다.
+                        decoration: const BoxDecoration(),
+                        clipBehavior: Clip.hardEdge,
+                        alignment: Alignment.topCenter,
+                        child: Stack(
+                          children: [
+                            SizedBox(
+                              height: 400,
+                              child: Stack(
+                                clipBehavior: Clip.hardEdge,
+                                children: [
+                                  Positioned.fill(
+                                    child: ClipRect(
+                                      // [반응형 화면 규격 통일 — 꾸미기 미리보기 예외]
+                                      // 이 400px 고정 뷰파인더는 `camTop`으로 특정
+                                      // 좌표를 당겨 "일부만 확대해 보여주는" 의도된
+                                      // 카메라 연출이라 전체 잘림 방지용 min-scale
+                                      // 규칙이 맞지 않는다(wr_canvas.dart 참고).
+                                      // 기존 동작(폭 기준 스케일)을 그대로 유지한다.
+                                      child: WrCanvasScaler(
+                                        legacyFitWidth: true,
+                                        child: AnimatedContainer(
+                                          duration: const Duration(
+                                            milliseconds: 1000,
+                                          ),
+                                          curve: const Cubic(.22, 1, .36, 1),
+                                          transform: Matrix4.translationValues(
+                                            0,
+                                            camTop,
+                                            0,
+                                          ),
+                                          child: RoomScene(
+                                            room: pvRoom,
+                                            items: p.items,
+                                            hideChar: true,
+                                            fx: _placed != null
+                                                ? [
+                                                    _PlaceFx(
+                                                      key: ValueKey(
+                                                        _placed!.key,
+                                                      ),
+                                                      it: _placed!.it,
+                                                      at: _placed!.at,
+                                                      bought: _placed!.bought,
+                                                      moved: _placed!.moved,
+                                                    ),
+                                                    _EffectOn(
+                                                      key: ValueKey(
+                                                        'e${_placed!.key}',
+                                                      ),
+                                                      it: _placed!.it,
+                                                      room: _placed!.room,
+                                                    ),
+                                                  ]
+                                                : const [],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      child: Container(
+                                        decoration: const BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Color(0x33000000),
+                                              Colors.transparent,
+                                              Colors.transparent,
+                                              WrC.bg2,
+                                            ],
+                                            stops: [0, .3, .7, 1],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (_preview != null && _card == null)
+                                    Positioned(
+                                      top: 104,
+                                      left: 0,
+                                      right: 0,
+                                      child: Center(
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 6,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: WrC.glass,
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            '미리보기 · ${_preview!.name}',
+                                            style: WrF.body(
+                                              12,
+                                              w: FontWeight.w700,
+                                              color: WrC.blossom2,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  // 지금 켜진 기운
+                                  // [반응형 화면 규격 통일] 기존엔 top:318 고정 +
+                                  // 높이 제한 없는 Wrap이라, 동시에 켜진 기운이
+                                  // 많거나(최대 6개) textScale이 커지면 아래로
+                                  // 자라 400px 뷰파인더의 ClipRect 경계에 실제로
+                                  // 잘렸다(카메라 연출과 무관한 UI 요소라 그
+                                  // 예외 규칙이 적용되지 않음). bottom:8 로 남은
+                                  // 영역을 명시적으로 제한하고, 그 안에서만
+                                  // FittedBox(scaleDown)으로 전체를 축소해 항상
+                                  // 보이게 한다. 평소(1~2개) 케이스는 공간에
+                                  // 여유가 있어 scale=1로 기존 모습 그대로다.
+                                  if (_fxList(room.effects).isNotEmpty)
+                                    Positioned(
+                                      left: 12,
+                                      right: 12,
+                                      top: 318,
+                                      bottom: 8,
+                                      child: LayoutBuilder(
+                                        builder: (context, c) => FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.topCenter,
+                                          child: SizedBox(
+                                            width: c.maxWidth,
+                                            child: Wrap(
+                                              spacing: 4,
+                                              runSpacing: 4,
+                                              alignment: WrapAlignment.center,
+                                              children: _fxList(room.effects)
+                                                  .map(
+                                                    (t) => Container(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 8,
+                                                            vertical: 3,
+                                                          ),
+                                                      decoration: BoxDecoration(
+                                                        color: const Color(
+                                                          0xB3140810,
+                                                        ),
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              999,
+                                                            ),
+                                                        border: Border.all(
+                                                          color: const Color(
+                                                            0x59FFDCA0,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      child: Text(
+                                                        t,
+                                                        style: const TextStyle(
+                                                          fontFamily:
+                                                              'Pretendard',
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          fontSize: 10.5,
+                                                          color: Color(
+                                                            0xFFFFE6B8,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  )
+                                                  .toList(),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  SafeArea(
+                                    bottom: false,
+                                    child: SizedBox(
+                                      height: 44,
+                                      child: Stack(
+                                        children: [
+                                          // app2/fx2.jsx › TopBar() 제목은 left:104,right:104(화면폭 기준 중앙정렬)
+                                          // 고정값이다. [버그수정 — 전수감사] 기존엔 Expanded+Center라 NavPill+?버튼과
+                                          // PouchPill 사이 남은 공간 기준 중앙정렬이라 좌우 그룹 폭 차이만큼 어긋나 있었다.
+                                          const Positioned(
+                                            top: 0,
+                                            bottom: 0,
+                                            left: 104,
+                                            right: 104,
+                                            child: Center(
+                                              child: Text(
+                                                '내 소원방 꾸미기',
+                                                style: TextStyle(
+                                                  fontFamily: 'Pretendard',
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 15,
+                                                  color: Colors.white,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ),
+                                          Positioned(
+                                            left: 14,
+                                            top: 0,
+                                            bottom: 0,
+                                            child: Row(
+                                              children: [
+                                                // app2/screens-b2.jsx › Decor() TopBar(left=? 안내서버튼) — nav 기본값
+                                                // true로 NavPill이 그 왼쪽에 함께 온다. [버그수정 — 전수감사] 기존엔
+                                                // NavPill이 전혀 없었다.
+                                                WrNavPill(
+                                                  onBack: () =>
+                                                      wrBackOrAskExit(context),
+                                                  onExitHome: () =>
+                                                      wrExitHome(context),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                GestureDetector(
+                                                  onTap: _openGuide,
+                                                  child: Container(
+                                                    width: 32,
+                                                    height: 32,
+                                                    alignment: Alignment.center,
+                                                    decoration: BoxDecoration(
+                                                      color: WrC.glass,
+                                                      shape: BoxShape.circle,
+                                                      border: Border.all(
+                                                        color: WrC.line,
+                                                      ),
+                                                    ),
+                                                    child: const Text(
+                                                      '?',
+                                                      style: TextStyle(
+                                                        fontFamily:
+                                                            'NotoSerifKR',
+                                                        fontWeight:
+                                                            FontWeight.w900,
+                                                        fontSize: 13,
+                                                        color: Colors.white,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          Positioned(
+                                            right: 14,
+                                            top: 0,
+                                            bottom: 0,
+                                            child: Center(
+                                              child:
+                                                  // app2/screens-b2.jsx › Decor() right={<PouchPill ... onClick={app.openWallet}/>} [버그수정 — 전수감사]
+                                                  // 기존엔 탭 핸들러가 전혀 없는 정적 Container였다.
+                                                  GestureDetector(
+                                                    onTap: () =>
+                                                        openWalletSheet(
+                                                          context,
+                                                        ),
+                                                    child: Container(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 12,
+                                                            vertical: 6,
+                                                          ),
+                                                      decoration: BoxDecoration(
+                                                        color: WrC.glass,
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              999,
+                                                            ),
+                                                      ),
+                                                      child: Row(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          Image.asset(
+                                                            'assets/wishroom/items/pouch.png',
+                                                            width: 16,
+                                                            height: 16,
+                                                            errorBuilder:
+                                                                (
+                                                                  _,
+                                                                  __,
+                                                                  ___,
+                                                                ) => const Text(
+                                                                  '💰',
+                                                                  style:
+                                                                      TextStyle(
+                                                                        fontSize:
+                                                                            14,
+                                                                      ),
+                                                                ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 5,
+                                                          ),
+                                                          Text(
+                                                            '${p.me?.pouch ?? 0}',
+                                                            style: const TextStyle(
+                                                              fontFamily:
+                                                                  'NotoSerifKR',
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w900,
+                                                              fontSize: 13,
+                                                              color:
+                                                                  Colors.white,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (_previewCollapsed)
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                child: IgnorePointer(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 3,
+                                    ),
+                                    color: const Color(0x66000000),
+                                    child: const Text(
+                                      '방 미리보기 · 탭하면 크게 보기',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontFamily: 'Pretendard',
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 10.5,
+                                        color: Color(0xFFFFE6B8),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Container(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0xFF3A1630), Color(0xFF1A0812)],
+                          ),
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(26),
+                          ),
+                          border: Border(
+                            top: BorderSide(color: Color(0x40FFBED2)),
+                          ),
+                        ),
+                        // [재작업 — "딱 한 곳만 Expanded+SingleChildScrollView"]
+                        // 기존엔 이 안쪽 Column도 "슬롯칩(고정 32+패딩24=56px)
+                        // + Expanded(그리드)" 2형제 구도라, 바깥 Column이
+                        // 패널에 56px보다 작은 공간을 주면(예: 13px) 여기서
+                        // 또 RenderFlex overflow가 났다(실측: h=13.0 제약에서
+                        // 43px 초과, decor_screen.dart:652:32). 중첩된
+                        // Expanded를 없애고 슬롯칩까지 스크롤 콘텐츠 안으로
+                        // 합쳐 이 패널 전체가 "바깥 Expanded 하나 + 안쪽
+                        // SingleChildScrollView 하나"만 갖게 했다 — 고정
+                        // 자식이 전혀 없으니 패널에 아무리 작은 공간이 와도
+                        // overflow 없이 스크롤로 흡수된다.
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: (n) {
+                            if (n.metrics.extentBefore > 0 &&
+                                !_previewCollapsed) {
+                              setState(() => _previewCollapsed = true);
+                            } else if (n.metrics.extentBefore == 0 &&
+                                _previewCollapsed) {
+                              setState(() => _previewCollapsed = false);
+                            }
+                            return false;
+                          },
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(0, 0, 0, 110),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    14,
+                                    14,
+                                    14,
+                                    10,
+                                  ),
+                                  child: SizedBox(
+                                    height: 32,
+                                    child: ListView(
+                                      scrollDirection: Axis.horizontal,
+                                      children: _orderedSlots().map((s) {
+                                        final sel = _slot == s;
+                                        final themeInfo = s == Slot.THEME
+                                            ? cat.themes
+                                                  .where(
+                                                    (t) =>
+                                                        t['id'] ==
+                                                        room.theme.name,
+                                                  )
+                                                  .toList()
+                                            : const [];
+                                        final T = themeInfo.isNotEmpty
+                                            ? themeInfo.first
+                                            : null;
+                                        // [대표님 판정 — "7일째 전엔 탭에 🔒 표시"]
+                                        final themeLocked =
+                                            s == Slot.THEME &&
+                                            !room.isFeatureUnlocked('theme');
+                                        final label = themeLocked
+                                            ? '🔒 방 분위기'
+                                            : _slotLabel(s, room);
+                                        return Padding(
+                                          padding: const EdgeInsets.only(
+                                            right: 6,
+                                          ),
+                                          child: GestureDetector(
+                                            onTap: () {
+                                              if (s == Slot.THEME) {
+                                                _onThemeTabTap(room);
+                                                return;
+                                              }
+                                              setState(() {
+                                                _slot = s;
+                                                _preview = null;
+                                              });
+                                            },
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 13,
+                                                    vertical: 7,
+                                                  ),
+                                              decoration: sel
+                                                  ? WrDeco.chipOn
+                                                  : (T != null
+                                                        ? BoxDecoration(
+                                                            borderRadius:
+                                                                BorderRadius.circular(
+                                                                  999,
+                                                                ),
+                                                            color:
+                                                                WrC.chipBg,
+                                                            border:
+                                                                Border.all(
+                                                                  color: const Color(
+                                                                    0x8CFFD68C,
+                                                                  ),
+                                                                ),
+                                                            boxShadow: const [
+                                                              BoxShadow(
+                                                                color: Color(
+                                                                  0x40FFC878,
+                                                                ),
+                                                                blurRadius: 12,
+                                                              ),
+                                                            ],
+                                                          )
+                                                        : WrDeco.chip),
+                                              child: Opacity(
+                                                opacity: themeLocked ? .5 : 1,
+                                                child: Text(
+                                                  themeLocked
+                                                      ? label
+                                                      : '${T != null ? '${T['glyph']} ' : ''}$label',
+                                                  style: WrF.body(
+                                                    12,
+                                                    w: FontWeight.w700,
+                                                    color: sel
+                                                        ? Colors.white
+                                                        : (T != null
+                                                              ? const Color(
+                                                                  0xFFFFE0A8,
+                                                                )
+                                                              : WrC.fg),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    14,
+                                    0,
+                                    14,
+                                    0,
+                                  ),
+                                  child: _slot == Slot.THEME
+                                      ? (room.isFeatureUnlocked('theme')
+                                            ? Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  _themeSwitch(room),
+                                                  const SizedBox(height: 10),
+                                                  _itemGrid(
+                                                    room,
+                                                    p,
+                                                    Slot.THEME,
+                                                    themeOnly: true,
+                                                  ),
+                                                ],
+                                              )
+                                            // [대표님 판정 — "7일째 전엔 … 안내도 띄우지
+                                            // 않습니다"] _slot 기본값이 THEME이라 아직
+                                            // 잠긴 채로 화면에 처음 진입했을 수 있다 —
+                                            // 이때도 잠긴 내용을 보여주지 않고 장식
+                                            // 슬롯으로 안내만 한다(빈 화면 방지).
+                                            : Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      vertical: 24,
+                                                    ),
+                                                child: Center(
+                                                  child: Text(
+                                                    '🔒 방 분위기는 7일째에 열려요\n먼저 장식을 둘러보세요',
+                                                    textAlign:
+                                                        TextAlign.center,
+                                                    style: WrF.body(
+                                                      13,
+                                                      color: WrC.muted,
+                                                      height: 1.6,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ))
+                                      : _itemGrid(room, p, _slot),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+  }
+
+  /// [2차 재작업 — 상수 제거] 맨 아래 고정 CTA. 바깥 Column의 "비-flex
+  /// 형제"로 그대로 둔다 — Flutter가 이 위젯의 실제 렌더 높이를 직접
+  /// 측정해 위의 Expanded에 정확한 나머지를 주므로, 이 높이를 가리키는
+  /// `ctaFixedHeight` 같은 상수를 어딘가에 따로 적어둘 필요가 없다(텍스트
+  /// 배율이 바뀌어 이 위젯이 길어지면 Expanded가 주는 나머지도 자동으로
+  /// 그만큼 줄어든다).
+  Widget _decorCta() {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 26),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.transparent, Color(0xFF1A0812)],
+            stops: [0, .35],
+          ),
+        ),
+        child: SizedBox(
+          height: 50,
+          child: ElevatedButton(
+            onPressed: () => context.read<WishRoomProvider>().requestTab(0),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: WrC.blossom,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            child: const Text(
+              '적용하고 소원방 보기',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+              ),
+            ),
+          ),
         ),
       ),
     );

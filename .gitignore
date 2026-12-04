@@ -46,3 +46,4 @@ app.*.map.json
 build/
 .kotlin/
 dev.db
+test/failures/

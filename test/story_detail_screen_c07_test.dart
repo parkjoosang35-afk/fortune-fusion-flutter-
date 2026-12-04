@@ -1,6 +1,4 @@
 // ignore_for_file: no_leading_underscores_for_local_identifiers
-import 'dart:async';
-import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_app/core/util/original_result_capture.dart';
@@ -9,15 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_app/core/auth/auth_token_store.dart';
-import 'package:flutter_app/core/theme/text_scale_provider.dart';
-import 'package:flutter_app/features/auth/application/auth_provider.dart';
-import 'package:flutter_app/features/auth/data/auth_repository.dart';
-import 'package:flutter_app/features/saju_renewal/data/saju_renewal_api.dart';
-import 'package:flutter_app/features/saju_renewal/screens/story_detail_screen.dart';
-import 'package:flutter_app/features/saju_renewal/state/saju_renewal_provider.dart';
+
+import 'support/story_detail_harness.dart';
 
 /// C-07a/C-07c/C-07d(docs/08_QA_체크리스트.md) 실제 동작 검증.
 ///
@@ -49,159 +42,17 @@ void main() {
     await AuthTokenStore.clear();
   });
 
-  http.Response _topicsSelectResponse() {
-    final body = {
-      'success': true,
-      'data': {
-        'first_topic': {
-          'topic_id': 'MONEY_001',
-          'scene': 'money',
-          'title': '테스트 이야기 제목',
-          'is_timing': false,
-          'evidence_fact_keys': <String>[],
-        },
-        'candidates': <Map<String, dynamic>>[],
-        'key_facts': <String>['wood', 'fire'],
-        'fact_schema_version': 'v1',
-      },
-    };
-    return http.Response(
-      jsonEncode(body),
-      200,
-      headers: {'content-type': 'application/json; charset=utf-8'},
-    );
-  }
-
-  http.Response _interpretSummaryResponse() {
-    final body = {
-      'success': true,
-      'data': {
-        'topic_id': 'MONEY_001',
-        'title': '테스트 이야기 제목',
-        'summary': '테스트 요약 내용입니다. 이것은 마지막 문장입니다.',
-        'evidence': {'type': 'elements', 'text': '테스트 근거'},
-        'source': 'template',
-      },
-    };
-    return http.Response(
-      jsonEncode(body),
-      200,
-      headers: {'content-type': 'application/json; charset=utf-8'},
-    );
-  }
-
-  /// n=4(시기) 블록까지 전부 포함한 5블록 detail 응답.
-  http.Response _interpretDetailFullResponse() {
-    final body = {
-      'success': true,
-      'data': {
-        'topic_id': 'MONEY_001',
-        'title': '테스트 이야기 제목',
-        'blocks': [
-          {'n': 1, 'body': '핵심 블록 본문'},
-          {
-            'n': 2,
-            'body': '왜 블록 본문',
-            'evidence': {'type': 'elements', 'text': '근거 텍스트'},
-          },
-          {'n': 3, 'body': '생활 블록 본문'},
-          {
-            'n': 4,
-            'body': '시기 블록 본문',
-            'timing': {'luck_index': 2},
-          },
-          {'n': 5, 'body': '포인트 블록 본문'},
-        ],
-        'source': 'template',
-      },
-    };
-    return http.Response(
-      jsonEncode(body),
-      200,
-      headers: {'content-type': 'application/json; charset=utf-8'},
-    );
-  }
-
-  /// n=4(시기) 블록이 없는(Fact 못 찾음) 4블록 detail 응답 — C-07c용.
-  http.Response _interpretDetailNoTimingResponse() {
-    final body = {
-      'success': true,
-      'data': {
-        'topic_id': 'MONEY_001',
-        'title': '테스트 이야기 제목',
-        'blocks': [
-          {'n': 1, 'body': '핵심 블록 본문'},
-          {
-            'n': 2,
-            'body': '왜 블록 본문',
-            'evidence': {'type': 'elements', 'text': '근거 텍스트'},
-          },
-          {'n': 3, 'body': '생활 블록 본문'},
-          {'n': 5, 'body': '포인트 블록 본문'},
-        ],
-        'source': 'template',
-      },
-    };
-    return http.Response(
-      jsonEncode(body),
-      200,
-      headers: {'content-type': 'application/json; charset=utf-8'},
-    );
-  }
-
-  MockClient clientWith(http.Response Function() detailResponse) {
-    return MockClient((request) async {
-      if (request.url.path.contains('/topics/select')) {
-        return _topicsSelectResponse();
-      }
-      if (request.url.path.contains('/interpret')) {
-        final body = jsonDecode(request.body) as Map<String, dynamic>;
-        if (body['mode'] == 'detail') {
-          return detailResponse();
-        }
-        return _interpretSummaryResponse();
-      }
-      return http.Response('not found', 404);
-    });
-  }
-
-  // [2026-11-14 나머지 실패 조사] StoryDetailScreen이 "결과페이지 글씨
-  // 확대" 기능(커밋 e294710f, 이 테스트보다 나중에 추가됨)의
-  // ResultTextScaleOverlay(TextScaleProvider 필요)로 감싸져
-  // ProviderNotFoundException이 발생했다 — 레이아웃/로직 버그가 아니라
-  // 테스트 인프라가 신규 기능을 따라가지 못한 것이다.
-  Widget wrap() {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider(AuthRepository())),
-        ChangeNotifierProvider(
-          create: (_) => SajuRenewalProvider(SajuRenewalApi()),
-        ),
-        ChangeNotifierProvider<TextScaleProvider>(
-          create: (_) => TextScaleProvider(),
-        ),
-      ],
-      child: const MaterialApp(home: StoryDetailScreen()),
-    );
-  }
-
-  /// StoryDetailScreen에 도달하기까지 필요한 Provider 상태(currentTopic +
-  /// detailState=success)를 실제 HTTP 흐름(startCalculating →
-  /// onAccessGranted)으로 만든다.
+  // [Phase2 런북 STEP 3] wrap()/pumpToDetail()/response 헬퍼들을
+  // test/support/story_detail_harness.dart로 이동했다(로직 변경 없음,
+  // 새 모킹 금지 원칙 — 기존 요청/응답 포맷을 그대로 재사용한다).
+  final _interpretDetailFullResponse = storyDetailInterpretFullResponse;
+  final _interpretDetailNoTimingResponse = storyDetailInterpretNoTimingResponse;
   Future<void> pumpToDetail(
     WidgetTester tester,
     http.Response Function() detailResponse,
-  ) async {
-    await tester.pumpWidget(wrap());
-    final context = tester.element(find.byType(StoryDetailScreen));
-    final provider = context.read<SajuRenewalProvider>();
-    unawaited(provider.startCalculating());
-    await tester.pump(const Duration(milliseconds: 50));
-    await tester.pump();
-    await provider.onAccessGranted();
-    await tester.pump();
-    await tester.pump();
-  }
+  ) => pumpToStoryDetail(tester, detailResponse);
+  MockClient clientWith(http.Response Function() detailResponse) =>
+      storyDetailClientWith(detailResponse);
 
   testWidgets('C-07a: 블록 제목은 목차 칩(단어)과 다른 완전한 문장(C-07-1~5)으로 '
       '표시되고, 목차 칩은 단어만 표시된다', (tester) async {

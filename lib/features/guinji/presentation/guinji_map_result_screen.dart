@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../navigation/guinji_page_route.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/responsive/app_text_scale_guard.dart';
+import '../../../core/responsive/responsive_spec.dart';
 import '../../../core/web_ads/web_ad_config.dart';
 import '../../../core/web_ads/widgets/web_ad_in_page.dart';
 import '../../../core/widgets/result_text_scale_overlay.dart';
@@ -364,9 +366,9 @@ class _GuinjiMapResultScreenState extends State<GuinjiMapResultScreen> {
   void _handleTypeGuideCardTap(String key) {
     final matched = widget.people.where((p) => p.relation == key).toList();
     if (matched.length == 1) {
-      Navigator.of(
-        context,
-      ).push(guinjiPageRoute(GuinjiMapRelationDetailScreen(person: matched.first)));
+      Navigator.of(context).push(
+        guinjiPageRoute(GuinjiMapRelationDetailScreen(person: matched.first)),
+      );
       return;
     }
     showGuinjiTypeInfoSheet(
@@ -739,82 +741,88 @@ class _GuinjiInviteBox extends StatelessWidget {
       identifier: 'guinji_invite_box',
       button: true,
       child: GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: GmColors.onPrimary.withValues(alpha: 0.35)),
-          // [2026-귀인지도 수정요청 1-①] 카카오톡 연상 노랑 계열로 교체(기존
-          // 빨강 그라데이션 폐기). 배경이 밝아지므로 내부 텍스트/아이콘 색상도
-          // 어두운 톤(GmColors.onPrimary)으로 함께 조정한다.
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFFFE066), GmColors.primary, Color(0xFFE6B800)],
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: GmColors.onPrimary.withValues(alpha: 0.35),
+            ),
+            // [2026-귀인지도 수정요청 1-①] 카카오톡 연상 노랑 계열로 교체(기존
+            // 빨강 그라데이션 폐기). 배경이 밝아지므로 내부 텍스트/아이콘 색상도
+            // 어두운 톤(GmColors.onPrimary)으로 함께 조정한다.
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFFFE066), GmColors.primary, Color(0xFFE6B800)],
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: GmColors.primaryShadow,
+                blurRadius: 28,
+                offset: Offset(0, 8),
+              ),
+            ],
           ),
-          boxShadow: const [
-            BoxShadow(
-              color: GmColors.primaryShadow,
-              blurRadius: 28,
-              offset: Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Transform.rotate(
-              angle: -0.09,
-              child: Container(
-                width: 50,
-                height: 50,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: GmColors.onPrimary,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Text(
-                  '請',
-                  style: TextStyle(
-                    fontFamily: GmText.display,
-                    fontSize: 25,
-                    fontWeight: FontWeight.w900,
-                    color: GmColors.primary,
+          child: Row(
+            children: [
+              Transform.rotate(
+                angle: -0.09,
+                child: Container(
+                  width: 50,
+                  height: 50,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: GmColors.onPrimary,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Text(
+                    '請',
+                    style: TextStyle(
+                      fontFamily: GmText.display,
+                      fontSize: 25,
+                      fontWeight: FontWeight.w900,
+                      color: GmColors.primary,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 14),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '귀인 초대장 보내기',
-                    style: TextStyle(
-                      fontFamily: GmText.body,
-                      fontSize: 17.5,
-                      fontWeight: FontWeight.w700,
-                      color: GmColors.onPrimary,
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '귀인 초대장 보내기',
+                      style: TextStyle(
+                        fontFamily: GmText.body,
+                        fontSize: 17.5,
+                        fontWeight: FontWeight.w700,
+                        color: GmColors.onPrimary,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 5),
-                  Text(
-                    '카카오톡으로 보내면 지인이 직접 입력해요\n앱으로 참여하면 +20P',
-                    style: TextStyle(
-                      fontFamily: GmText.ui,
-                      fontSize: 12.5,
-                      height: 1.45,
-                      color: Color(0xCC191600),
+                    SizedBox(height: 5),
+                    Text(
+                      '카카오톡으로 보내면 지인이 직접 입력해요\n앱으로 참여하면 +20P',
+                      style: TextStyle(
+                        fontFamily: GmText.ui,
+                        fontSize: 12.5,
+                        height: 1.45,
+                        color: Color(0xCC191600),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const Icon(Icons.chevron_right, color: GmColors.onPrimary, size: 22),
-          ],
+              const Icon(
+                Icons.chevron_right,
+                color: GmColors.onPrimary,
+                size: 22,
+              ),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -832,71 +840,71 @@ class _GuinjiDirectAddBox extends StatelessWidget {
       identifier: 'guinji_direct_add_box',
       button: true,
       child: GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: GmColors.primary.withValues(alpha: 0.4)),
-          // [2026-귀인지도 수정요청 1-②] 바로 위 초대장 박스(노랑 계열)과
-          // 통일감을 주되, 구분되도록 연한 톤(엔핑 10%)만 쓴다(기존
-          // 어두운 보라색 GmColors.card 대체).
-          color: GmColors.primary.withValues(alpha: 0.10),
-        ),
-        child: Row(
-          children: [
-            Transform.rotate(
-              angle: -0.09,
-              child: Container(
-                width: 50,
-                height: 50,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: GmColors.gold),
-                ),
-                child: const Text(
-                  '記',
-                  style: TextStyle(
-                    fontFamily: GmText.display,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w900,
-                    color: GmColors.gold,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: GmColors.primary.withValues(alpha: 0.4)),
+            // [2026-귀인지도 수정요청 1-②] 바로 위 초대장 박스(노랑 계열)과
+            // 통일감을 주되, 구분되도록 연한 톤(엔핑 10%)만 쓴다(기존
+            // 어두운 보라색 GmColors.card 대체).
+            color: GmColors.primary.withValues(alpha: 0.10),
+          ),
+          child: Row(
+            children: [
+              Transform.rotate(
+                angle: -0.09,
+                child: Container(
+                  width: 50,
+                  height: 50,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: GmColors.gold),
+                  ),
+                  child: const Text(
+                    '記',
+                    style: TextStyle(
+                      fontFamily: GmText.display,
+                      fontSize: 23,
+                      fontWeight: FontWeight.w900,
+                      color: GmColors.gold,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 14),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '생년월일을 알아요 · 직접 추가',
-                    style: TextStyle(
-                      fontFamily: GmText.body,
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w700,
-                      color: GmColors.fg,
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '생년월일을 알아요 · 직접 추가',
+                      style: TextStyle(
+                        fontFamily: GmText.body,
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w700,
+                        color: GmColors.fg,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 5),
-                  Text(
-                    '가족·연인처럼 생일을 아는 사람은 바로 볼 수 있어요',
-                    style: TextStyle(
-                      fontFamily: GmText.ui,
-                      fontSize: 12.5,
-                      height: 1.45,
-                      color: GmColors.muted,
+                    SizedBox(height: 5),
+                    Text(
+                      '가족·연인처럼 생일을 아는 사람은 바로 볼 수 있어요',
+                      style: TextStyle(
+                        fontFamily: GmText.ui,
+                        fontSize: 12.5,
+                        height: 1.45,
+                        color: GmColors.muted,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const Icon(Icons.chevron_right, color: GmColors.muted, size: 22),
-          ],
+              const Icon(Icons.chevron_right, color: GmColors.muted, size: 22),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -941,30 +949,73 @@ class _GuinjiTypeGuideSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          // [2026-귀인지도 수정요청 3 — 재수정] 직전 턴에 1.5→1.62로
-          // 올렸더니, 카드 폭 대비 높이가 너무 낮아져 설명 2줄(ellipsis)
-          // 마지막 줄과 바로 아래 "N명 · 자세히 ›" 카운터 줄이 겹쳐
-          // 보이는 새 버그가 생겼다(위젯 테스트로 재현 — 폭 320px에서는
-          // 실제 RenderFlex 오버플로 예외까지 발생). 사용자가 원한 것은
-          // "카드 내용이 더 빡빡해지는 것"이 아니라 "그리드 아래 빈
-          // 공간을 줄이는 것"이었으므로, 카드 높이는 내용이 안전하게
-          // 들어가는 1.4로 되돌리고(1.5보다 약간 낮춰 안전마진 확보),
-          // 빈 공간 자체는 아래 "최근 들어온 인연" 섹션 쪽에서 해결한다.
-          childAspectRatio: 1.4,
-          children: [
-            for (final t in guinjiTypeOrder)
-              _TypeGuideCard(
-                spec: guinjiTypeOf(t),
-                count: counts[t] ?? 0,
-                onTap: () => onTapType(t),
-              ),
-          ],
+        // [2026-12 overflow 수정 — Row 10px/Column 24px, 390x844@2.0]
+        // `creator:` 체인으로 확정: Row(라벨)와 Column(카드 전체)
+        // overflow는 같은 `_TypeGuideCard` 안에서 인과로 연결돼 있다 —
+        // 라벨이 가로로 부족해 줄바꿈을 시도 → Row 실측 높이가 늘어남 →
+        // Column이 그만큼 더 필요해짐. `GridView`는 delegate를 뭘 쓰든
+        // (`SliverGridDelegateWithMaxCrossAxisExtent`의 `mainAxisExtent:
+        // null`도 포함 — 이건 "높이 무제한"이 아니라 "childAspectRatio를
+        // 쓰겠다"는 뜻이라 높이가 여전히 고정된다. 공식 API 재확인함)
+        // 항목 높이를 레이아웃 시점에 비율로 확정하므로, `Expanded`를
+        // 카드 안에 넣어도 카드 자체가 안 커져 overflow가 안 풀린다.
+        // → 해법은 "비율 고정을 없애는" 게 아니라 "글자가 커지거나
+        // 화면이 넓어지면 **열 수**를 바꿔 카드 폭(=비율 기준폭)을
+        // 안전한 범위로 유지"하는 것. `childAspectRatio: 1.4`는 그대로
+        // 둔다(1열일 때 카드폭 350 → 높이 250, 필요 133.8이라 여유
+        // 116px — 비율을 없앨 이유가 없다).
+        //
+        // 분기 기준(2개 축):
+        //  - `bigText`(유효 배율 ≥1.3): 라벨 4자가 2열 가용폭(~113)에
+        //    못 들어가 줄바꿈하는 임계가 1.3 부근이라 1열로 전환.
+        //  - `wide`(폭 ≥600, 폴드 펼침 등): `crossAxisCount:2` 고정이면
+        //    "화면이 넓다고 버튼을 두 배로 키우지 말라" 원칙을 어기고
+        //    카드가 900px 폭에서 426×304로 부푼다 — `maxCrossAxisExtent`
+        //    로 카드 폭 상한(180, 2열 기준폭과 동일)을 둬 폰과 같은
+        //    크기를 유지한다.
+        // 390×844@1.0(현행 기준)은 `bigText=false, wide=false`라 기존
+        // `SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2)`
+        // 경로를 그대로 타므로 golden diff 0 유지.
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final bigText =
+                MediaQuery.textScalerOf(context).scale(16) / 16 >=
+                AppTextScaleGuard.maxScale;
+            final wide = constraints.maxWidth >= ResponsiveSpec.compactMaxWidth;
+            final SliverGridDelegate delegate = bigText
+                ? const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 1,
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                    childAspectRatio: 1.4,
+                  )
+                : wide
+                ? const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 180,
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                    childAspectRatio: 1.4,
+                  )
+                : const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                    childAspectRatio: 1.4,
+                  );
+            return GridView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: delegate,
+              children: [
+                for (final t in guinjiTypeOrder)
+                  _TypeGuideCard(
+                    spec: guinjiTypeOf(t),
+                    count: counts[t] ?? 0,
+                    onTap: () => onTapType(t),
+                  ),
+              ],
+            );
+          },
         ),
       ],
     );
@@ -1024,13 +1075,21 @@ class _TypeGuideCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  spec.label,
-                  style: const TextStyle(
-                    fontFamily: GmText.body,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: GmColors.fg,
+                // [2026-12 overflow 수정] `maxLines:1`+`ellipsis`는 쓰지
+                // 않는다 — 라벨이 "천생귀…"로 잘리는 정보 손실이고,
+                // 이번 프로젝트 가독성 유지 원칙에 어긋난다. 1열로
+                // 전환되는 배율(≥1.3)에서는 가용폭이 충분(222 vs 필요
+                // 120)해 애초에 줄바꿈이 필요 없으므로, `Flexible`만
+                // 감싸 "폭이 부족하면 줄바꿈, 넘치지 않음"만 보장한다.
+                Flexible(
+                  child: Text(
+                    spec.label,
+                    style: const TextStyle(
+                      fontFamily: GmText.body,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: GmColors.fg,
+                    ),
                   ),
                 ),
               ],

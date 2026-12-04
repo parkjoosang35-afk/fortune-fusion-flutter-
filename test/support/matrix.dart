@@ -21,6 +21,8 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureType, DisplayFeatureState;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
 
 /// 매트릭스 1케이스를 표현한다.
 ///
@@ -101,12 +103,20 @@ final hingeCase = MatrixCase(
 /// 위해 MediaQuery를 MaterialApp **바깥**에 둔다(MaterialApp(home:) 안쪽에
 /// MediaQuery를 두면 일부 화면에서 Scaffold가 자체 MediaQuery를 다시
 /// 읽어 padding이 무시되는 사례가 있었다).
+///
+/// [Phase2 런북 STEP 1] `providers`를 추가했다 — `guinji_map_result_screen`
+/// 4케이스 전부 실패가 실제로는 Provider 누락(테스트 하네스 결함)이었음이
+/// `test/responsive/_diag_map_result_test.dart`의 진단으로 확정됐다
+/// (Provider 없이: `ProviderNotFoundException<GuinjiProvider>`, Provider
+/// 넣은 뒤: 예외 없음). 화면이 Provider를 요구하면 이 파라미터로 주입한다
+/// — 기본값 `const []`이므로 기존 호출부는 전혀 영향받지 않는다.
 Future<List<FlutterErrorDetails>> pumpScreen(
   WidgetTester tester,
   Widget Function() build,
   MatrixCase c, {
   Duration settle = const Duration(milliseconds: 400),
   ThemeData? theme,
+  List<SingleChildWidget> providers = const [],
 }) async {
   final errors = <FlutterErrorDetails>[];
   final original = FlutterError.onError;
@@ -115,6 +125,15 @@ Future<List<FlutterErrorDetails>> pumpScreen(
   tester.view.physicalSize = c.size * c.devicePixelRatio;
   tester.view.devicePixelRatio = c.devicePixelRatio;
   addTearDown(tester.view.reset);
+
+  Widget app = MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: theme,
+    home: build(),
+  );
+  if (providers.isNotEmpty) {
+    app = MultiProvider(providers: providers, child: app);
+  }
 
   await tester.pumpWidget(
     MediaQuery(
@@ -126,11 +145,7 @@ Future<List<FlutterErrorDetails>> pumpScreen(
         padding: c.safeArea,
         displayFeatures: c.displayFeatures,
       ),
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: theme,
-        home: build(),
-      ),
+      child: app,
     ),
   );
   await tester.pump(settle);

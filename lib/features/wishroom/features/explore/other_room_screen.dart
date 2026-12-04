@@ -144,7 +144,12 @@ class _OtherRoomScreenState extends State<OtherRoomScreen> {
   @override
   Widget build(BuildContext context) {
     return Theme(data: wrThemeData(), child: Scaffold(
-      backgroundColor: Colors.black,
+      // [배경 가장자리 색 일치 — bottomDock 수정과 함께] 배경 레이어에 SafeArea를
+      // 추가해 레터박스(캔버스 밖 여백)가 생길 수 있는데, 그 여백은 이 색으로
+      // 채워진다. 순수 검정(#000000)은 방 아트 가장자리(실측 평균 #220d0f,
+      // 짙은 적갈/보랏빛)와 눈에 띄게 달라 이음새가 보인다. 다른 모든
+      // wishroom 화면이 쓰는 WrC.bg2(#12060e, 방 아트와 근접)로 통일한다.
+      backgroundColor: WrC.bg2,
       body: Consumer<WishRoomProvider>(builder: (context, p, __) {
         final room = p.viewedRoom;
         if (room == null || room.id != widget.roomId) {
@@ -163,10 +168,14 @@ class _OtherRoomScreenState extends State<OtherRoomScreen> {
             // [버그수정 — 전수감사] app2/screens-b2.jsx › OtherRoom(): `<Room ... entering
             // charGlow={fx.length>0}>` — 타인의 방 입장 시 카메라인(cam-in 2.2s) 연출과
             // 응원/선물 FX 재생 중 캐릭터 후광(charGlow)이 있었는데 둘 다 빠져 있었다.
-            Positioned.fill(child: WrCanvasScaler(child: RoomScene(
+            // [bottomDock 배율 불일치 수정 — 사용자 지시, main_room_screen과 동일 패턴]
+            // 아래 오버레이 레이어는 이미 SafeArea로 감싸져 있는데 이 배경 레이어는
+            // 없어 서로 다른 제약(따라서 다른 fit 배율)을 받았다 — 배경에도 같은
+            // SafeArea를 적용해 두 레이어가 같은 배율을 공유하게 한다.
+            Positioned.fill(child: SafeArea(child: WrCanvasScaler(child: RoomScene(
               room: room, items: p.items, entering: true, charGlow: _fx.isNotEmpty,
               fx: _fx.map((e) => e.widget).toList(),
-            ))),
+            )))),
             if (!_peek) SafeArea(child: WrCanvasScaler(child: Stack(children: [
               // TopBar — app2/screens-b2.jsx › OtherRoom() TopBar(title=...) nav 기본값
               // true로 NavPill(뒤로가기+귀인지도 홈)이 온다. [버그수정 — 전수감사] 기존엔

@@ -42,6 +42,16 @@ double wrCanvasScaleFor(Size size) => size.height < _wrHeightFloor
 
 const double _wrHeightFloor = 540.0;
 
+/// [STEP5 신규] WrCanvasScaler의 기본(legacyFitWidth가 아닌) 모드 선택.
+/// - [fit]: 폭/높이 중 더 작은 배율(표준 BoxFit.contain과 동일) — 캔버스
+///   전체가 항상 화면 안에 들어오고, 디자인 비율과 다른 화면에서는 여백이
+///   생긴다. 완료/배경화면/초대장 등 "내용 전체를 보여줘야 하는" 화면의
+///   기본값.
+/// - [cover]: 기존 main_room_screen 전용 동작(폭 기준, 세로가
+///   `_wrHeightFloor` 미만일 때만 세로 보정) — 방 배경이 여백 없이 화면을
+///   꽉 채워야 하는 연출에만 쓴다.
+enum WrCanvasFit { fit, cover }
+
 /// 390×844 Stack을 화면 크기에 맞춰 스케일해 보여준다. 폭/높이 중 더 작은
 /// 배율을 적용해(= `BoxFit.contain`과 동일한 원리) 캔버스가 잘리지 않고
 /// 항상 전체가 화면 안에 보이도록 한다(디자인 비율과 다른 화면에서는 대신
@@ -64,9 +74,16 @@ class WrCanvasScaler extends StatelessWidget {
     required this.child,
     this.legacyFitWidth = false,
     this.contentHeight,
+    this.mode = WrCanvasFit.fit,
   });
   final Widget child;
   final bool legacyFitWidth;
+
+  /// [STEP5 신규] `legacyFitWidth`가 false일 때만 적용되는 배율 방식.
+  /// 기본값 [WrCanvasFit.fit] — 캔버스 전체가 항상 보이도록 폭/높이 중
+  /// 작은 배율을 쓴다(390×844 기준에서는 기존과 동일). main_room_screen만
+  /// [WrCanvasFit.cover]를 명시해 기존 "폭 꽉 채우기" 동작을 유지한다.
+  final WrCanvasFit mode;
 
   /// [필러박싱 버그 근본 수정 — 좁은 뷰포트 대응] 기본값(null)이면 기존과
   /// 동일하게 디자인 전체 높이(844)를 기준으로 min-scale을 계산한다.
@@ -106,26 +123,26 @@ class WrCanvasScaler extends StatelessWidget {
             ),
           );
         }
-        // [필러박싱 긴급 수정 — 대표님 리포트 "소원방 양쪽 검은 여백, 폭 끝까지
-        // 꽉 차야 함" / 원본 스샷(478w) 실측 좌우 각 ~47px(약 20%) 암전] 기존
-        // "폭/높이 중 더 작은 배율"(BoxFit.contain 방식)은 세로 가용 공간이
-        // contentHeight(800)에 못 미치는 모든 화면에서 무조건 좌우 여백을
-        // 만든다 — 그런데 모바일 브라우저(특히 카카오톡 등 인앱 브라우저,
-        // 주소창이 접히지 않는 환경)는 실제 화면 높이보다 훨씬 작은
-        // window.innerHeight를 보고하는 경우가 흔해, 거의 모든 실사용
-        // 환경에서 이 여백이 발생하는 회귀였다. 대표님 지시대로 "폭을 항상
-        // 꽉 채우는 것"을 최우선으로 삼아 기본값을 폭 기준 배율로 바꾼다.
-        // 세로가 부족하면 캔버스 맨 아래(원래 UI가 없는 배경 여백부터)가
-        // 화면 밖으로 밀려날 뿐이다 — contentHeight(800)는 정성 버튼
-        // 하단(786)에서 이미 14px 버퍼를 두고 있었으므로 일반적인 모바일
-        // 뷰포트에서는 폭 기준으로 키워도 버튼이 가려지지 않는다. 분할화면
-        // 등 극단적으로 짧은 뷰포트(maxHeight<540)에서만 예전 방식(세로
-        // 보정 min-scale)으로 되돌려 핵심 버튼이 화면 밖으로 완전히
-        // 사라지는 사고만 막는다.
+        // [STEP5 — 4:3류 폴드/태블릿 하단 잘림 수정] 기존 "폭 기준, 세로
+        // 540 미만일 때만 min 보정" 방식(WrCanvasFit.cover)은 main_room의
+        // 방 연출(배경이 화면을 항상 꽉 채워야 하는 cover 성격)에는 맞지만,
+        // 다른 화면(완료·배경화면·초대장 등 일반 콘텐츠 화면)에서는 화면비가
+        // 디자인(390:844)보다 훨씬 짧은 기기(4:3 펼친 폴더블 등)에서 폭
+        // 기준으로 키운 캔버스 높이가 가용 높이를 넘어 하단 UI가 잘렸다
+        // (실측: 900×1200에서 하단 버튼이 화면 밖으로 밀림). `mode` 기본값을
+        // `WrCanvasFit.fit`(폭/높이 중 작은 배율 — 표준 BoxFit.contain과
+        // 동일)으로 바꿔 모든 화면비에서 캔버스 전체가 항상 보이게 하고,
+        // main_room_screen.dart만 명시적으로 `mode: WrCanvasFit.cover`를
+        // 지정해 기존 동작(여백 없이 화면을 꽉 채우되 세로가 아주 짧을
+        // 때만 보정)을 그대로 유지한다 — 390×844 기준(디자인 비율과 동일)
+        // 에서는 fit과 cover 둘 다 scale=1.0으로 같은 결과를 내므로 기존
+        // 10개 화면의 골든 이미지는 바뀌지 않는다.
         final effectiveH = contentHeight ?? wrCanvasH;
-        final scale = c.maxHeight < _wrHeightFloor
-            ? math.min(c.maxWidth / wrCanvasW, c.maxHeight / effectiveH)
-            : c.maxWidth / wrCanvasW;
+        final fitW = c.maxWidth / wrCanvasW;
+        final fitH = c.maxHeight / effectiveH;
+        final scale = mode == WrCanvasFit.cover
+            ? (c.maxHeight < _wrHeightFloor ? math.min(fitW, fitH) : fitW)
+            : math.min(fitW, fitH);
         return ClipRect(
           child: OverflowBox(
             alignment: Alignment.topCenter,
