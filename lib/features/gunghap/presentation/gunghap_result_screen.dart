@@ -175,7 +175,9 @@ class _GunghapResultScreenState extends State<GunghapResultScreen> {
     final guestName = result['guestName'] as String? ?? '상대방';
     final subName =
         result['subName'] as String? ??
-        (result['majorId'] != null ? ghMajorById(result['majorId'] as String).shortName : '궁합');
+        (result['majorId'] != null
+            ? ghMajorById(result['majorId'] as String).shortName
+            : '궁합');
 
     final gate = ResultGateController(
       provider: provider,
@@ -196,7 +198,13 @@ class _GunghapResultScreenState extends State<GunghapResultScreen> {
     );
 
     if (!gate.start()) return;
-    await showGHGateSheet(context, gate, me: ownerName, partner: guestName, sub: subName);
+    await showGHGateSheet(
+      context,
+      gate,
+      me: ownerName,
+      partner: guestName,
+      sub: subName,
+    );
     if (!mounted) return;
 
     // [재화 단일화 원칙] 서버 원장을 다시 조회해 앱 전역 잔액 표시를
@@ -267,9 +275,9 @@ class _GunghapResultScreenState extends State<GunghapResultScreen> {
     // 노드를 강조해서 여는 기능은 S01(궁합지도 홈) 쪽에 아직 구현돼 있지
     // 않으므로(이번 턴 범위 밖), 우선 S01로 이동만 시킨다 — 신규 화면/
     // API 없이 기존 홈 진입 동선만 재사용한다.
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const GunghapHomeScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const GunghapHomeScreen()));
   }
 
   @override
@@ -281,7 +289,8 @@ class _GunghapResultScreenState extends State<GunghapResultScreen> {
     final unlockCost = (result?['unlockCost'] as num?)?.toInt() ?? 100;
     final majorId = result?['majorId'] as String?;
     final subName = result?['subName'] as String?;
-    final titleText = subName ?? (majorId != null ? ghMajorById(majorId).name : '궁합');
+    final titleText =
+        subName ?? (majorId != null ? ghMajorById(majorId).name : '궁합');
 
     return ResultTextScaleOverlay(
       child: GHScreen(
@@ -514,11 +523,12 @@ class _ResultBody extends StatelessWidget {
     // 필드가 없으므로(00_DEV_MAPPING §7에 신규 필드 요구 없음), 이미
     // 내려오는 실제 데이터(분야 축약명 · 점수 밴드 라벨 · 선택 분야의
     // 등급)만으로 구성한다 — 가짜 데이터를 지어내지 않는다.
-    final majorCategoryGrade = categories
-        .firstWhere(
-          (c) => c['categoryId'] == majorId,
-          orElse: () => const {},
-        )['grade'] as String?;
+    final majorCategoryGrade =
+        categories.firstWhere(
+              (c) => c['categoryId'] == majorId,
+              orElse: () => const {},
+            )['grade']
+            as String?;
     final summaryKeywords = <String>[
       major.short,
       if (band != null) band.label,
@@ -543,10 +553,7 @@ class _ResultBody extends StatelessWidget {
               child: SizedBox(
                 height: 280,
                 width: double.infinity,
-                child: _KenBurnsHero(
-                  assetPath: heroArt,
-                  alignY: heroAlign,
-                ),
+                child: _KenBurnsHero(assetPath: heroArt, alignY: heroAlign),
               ),
             ),
             Positioned(
@@ -570,17 +577,29 @@ class _ResultBody extends StatelessWidget {
             alignment: WrapAlignment.center,
             spacing: 8,
             children: [
-              GHChip(label: unlocked ? '✦ 프리미엄 해금' : '○ 무료 결과', active: unlocked),
+              GHChip(
+                label: unlocked ? '✦ 프리미엄 해금' : '○ 무료 결과',
+                active: unlocked,
+              ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: GHColors.accent.withValues(alpha: .08),
                   borderRadius: BorderRadius.circular(GHRadius.chip),
-                  border: Border.all(color: GHColors.accent.withValues(alpha: .5)),
+                  border: Border.all(
+                    color: GHColors.accent.withValues(alpha: .5),
+                  ),
                 ),
                 child: Text(
                   '${major.hanja} · ${major.name}',
-                  style: GHText.ui(size: 12, weight: FontWeight.w600, color: GHColors.accent),
+                  style: GHText.ui(
+                    size: 12,
+                    weight: FontWeight.w600,
+                    color: GHColors.accent,
+                  ),
                 ),
               ),
             ],
@@ -787,20 +806,31 @@ class _DashedMapButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14),
         child: Row(
           children: [
-            const Text('✦', style: TextStyle(fontSize: 13, color: GHColors.violetText)),
+            const Text(
+              '✦',
+              style: TextStyle(fontSize: 13, color: GHColors.violetText),
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 '$partnerName님의 별이 궁합지도에 놓였어요',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GHText.ui(size: 12.5, weight: FontWeight.w600, color: GHColors.fg),
+                style: GHText.ui(
+                  size: 12.5,
+                  weight: FontWeight.w600,
+                  color: GHColors.fg,
+                ),
               ),
             ),
             const SizedBox(width: 8),
             Text(
               '지도에서 보기 ›',
-              style: GHText.ui(size: 12, weight: FontWeight.w700, color: GHColors.violetText),
+              style: GHText.ui(
+                size: 12,
+                weight: FontWeight.w700,
+                color: GHColors.violetText,
+              ),
             ),
           ],
         ),
@@ -863,7 +893,13 @@ class _GlowSummaryCard extends StatelessWidget {
       color: GHColors.card,
       borderRadius: BorderRadius.circular(GHRadius.card),
       border: Border.all(color: GHColors.line, width: GHBorder.width),
-      boxShadow: [BoxShadow(color: GHColors.glowShadow, blurRadius: 22, offset: const Offset(0, 8))],
+      boxShadow: [
+        BoxShadow(
+          color: GHColors.glowShadow,
+          blurRadius: 22,
+          offset: const Offset(0, 8),
+        ),
+      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -892,14 +928,24 @@ class _GlowSummaryCard extends StatelessWidget {
             children: [
               for (final k in keywords)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(GHRadius.chip),
-                    border: Border.all(color: GHColors.accent, width: GHBorder.width),
+                    border: Border.all(
+                      color: GHColors.accent,
+                      width: GHBorder.width,
+                    ),
                   ),
                   child: Text(
                     k,
-                    style: GHText.ui(size: 12, weight: FontWeight.w700, color: GHColors.accent),
+                    style: GHText.ui(
+                      size: 12,
+                      weight: FontWeight.w700,
+                      color: GHColors.accent,
+                    ),
                   ),
                 ),
             ],
@@ -949,28 +995,45 @@ class _ReportLockSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // ── 1. 모드전환칩 + 헤드라인 ──
+        // [반응형 Phase1b 2차] 두 칩(Row, mainAxisSize.min)이 글자확대
+        // 1.5~2.0에서 화면 폭(350dp 패딩 영역)을 넘어 RenderFlex
+        // overflow(12px/108px)를 일으켰다. FittedBox(scaleDown)로 감싸
+        // 확대 설정에서만 전체를 균일 축소한다(기준 배율 1.0에서는 기존과
+        // 동일한 크기 — N1 기준선 픽셀 보존).
         Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const GHChip(label: '○ 무료 결과', active: false),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
-                child: Text('→', style: TextStyle(color: GHColors.gray, fontSize: 13)),
-              ),
-              const GHChip(label: '✦ 상세 보고서', active: true),
-            ],
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const GHChip(label: '○ 무료 결과', active: false),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    '→',
+                    style: TextStyle(color: GHColors.gray, fontSize: 13),
+                  ),
+                ),
+                const GHChip(label: '✦ 상세 보고서', active: true),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 14),
         Text(
           '두 사람의 별의 지도를\n더 깊이 펼쳐 볼까요',
           textAlign: TextAlign.center,
-          style: GHText.title(size: 22, color: GHColors.fg).copyWith(height: 1.38),
+          style: GHText.title(
+            size: 22,
+            color: GHColors.fg,
+          ).copyWith(height: 1.38),
         ),
         const SizedBox(height: 20),
         // ── 2. 미리보기 잠금 카드(r22, 1.5px line, 블러+자물쇠) ──
-        _LockedPreviewCard(sectionTitle: sections.first.title, previewText: previewText),
+        _LockedPreviewCard(
+          sectionTitle: sections.first.title,
+          previewText: previewText,
+        ),
         const SizedBox(height: 20),
         // ── 3. WHAT YOU GET(I~VI 전체 목록, I 우측 "미리보기") ──
         GHMono('WHAT YOU GET', color: GHColors.accent),
@@ -1007,7 +1070,10 @@ class _ReportLockSection extends StatelessWidget {
 /// [S18 항목 2] 「I 핵심 요약」 소제목 + 본문 2줄 노출 + 아래쪽 블러
 /// (sigma 5, 55% 흰 그라데이션 덮개) + 중앙 자물쇠 원(52) + 안내 문구.
 class _LockedPreviewCard extends StatelessWidget {
-  const _LockedPreviewCard({required this.sectionTitle, required this.previewText});
+  const _LockedPreviewCard({
+    required this.sectionTitle,
+    required this.previewText,
+  });
   final String sectionTitle;
   final String? previewText;
 
@@ -1029,7 +1095,14 @@ class _LockedPreviewCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Text('I', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: GHColors.accent)),
+                    const Text(
+                      'I',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: GHColors.accent,
+                      ),
+                    ),
                     const SizedBox(width: 6),
                     Text(sectionTitle, style: GHText.cardTitle(size: 15)),
                   ],
@@ -1085,14 +1158,24 @@ class _LockedPreviewCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: GHGradients.primary,
-                      boxShadow: [BoxShadow(color: GHColors.glowShadow, blurRadius: 16)],
+                      boxShadow: [
+                        BoxShadow(color: GHColors.glowShadow, blurRadius: 16),
+                      ],
                     ),
-                    child: const Icon(Icons.lock_rounded, color: Colors.white, size: 22),
+                    child: const Icon(
+                      Icons.lock_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     '이어지는 내용은 상세 보고서에서',
-                    style: GHText.ui(size: 12, weight: FontWeight.w600, color: GHColors.gray),
+                    style: GHText.ui(
+                      size: 12,
+                      weight: FontWeight.w600,
+                      color: GHColors.gray,
+                    ),
                   ),
                   const SizedBox(height: 14),
                 ],
@@ -1133,17 +1216,31 @@ class _WhatYouGetRow extends StatelessWidget {
                 Flexible(
                   child: Text(
                     section.title,
-                    style: GHText.ui(size: 14.5, weight: FontWeight.w700, color: GHColors.fg),
+                    style: GHText.ui(
+                      size: 14.5,
+                      weight: FontWeight.w700,
+                      color: GHColors.fg,
+                    ),
                   ),
                 ),
                 if (isPreview) ...[
                   const SizedBox(width: 6),
-                  Text('미리보기', style: GHText.ui(size: 11, weight: FontWeight.w700, color: GHColors.mint)),
+                  Text(
+                    '미리보기',
+                    style: GHText.ui(
+                      size: 11,
+                      weight: FontWeight.w700,
+                      color: GHColors.mint,
+                    ),
+                  ),
                 ],
               ],
             ),
             const SizedBox(height: 2),
-            Text(section.desc, style: GHText.ui(size: 12, color: GHColors.gray)),
+            Text(
+              section.desc,
+              style: GHText.ui(size: 12, color: GHColors.gray),
+            ),
           ],
         ),
       ),
@@ -1180,25 +1277,42 @@ class _CompactPricePanel extends StatelessWidget {
               color: GHColors.fieldBg,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Text('❖', style: TextStyle(color: GHColors.violet, fontSize: 16)),
+            child: const Text(
+              '❖',
+              style: TextStyle(color: GHColors.violet, fontSize: 16),
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('상세 보고서 1회 열람', style: GHText.ui(size: 13, weight: FontWeight.w700, color: GHColors.fg)),
+                Text(
+                  '상세 보고서 1회 열람',
+                  style: GHText.ui(
+                    size: 13,
+                    weight: FontWeight.w700,
+                    color: GHColors.fg,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   '보유 복주머니 $balance개',
-                  style: GHText.ui(size: 11.5, color: short ? GHColors.rose : GHColors.gray),
+                  style: GHText.ui(
+                    size: 11.5,
+                    color: short ? GHColors.rose : GHColors.gray,
+                  ),
                 ),
               ],
             ),
           ),
           Text(
             '복주머니 $unlockCost개',
-            style: GHText.ui(size: 14, weight: FontWeight.w800, color: GHColors.accent),
+            style: GHText.ui(
+              size: 14,
+              weight: FontWeight.w800,
+              color: GHColors.accent,
+            ),
           ),
         ],
       ),
@@ -1698,7 +1812,11 @@ class _ReportCover extends StatelessWidget {
         Center(
           child: Text(
             '$ownerName ✦ $guestName',
-            style: GHText.ui(size: 15, weight: FontWeight.w700, color: GHColors.fg),
+            style: GHText.ui(
+              size: 15,
+              weight: FontWeight.w700,
+              color: GHColors.fg,
+            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -1733,12 +1851,18 @@ class _ReportCover extends StatelessWidget {
               children: [
                 Text(
                   '이 보고서가 답하는 질문',
-                  style: GHText.ui(size: 12.5, weight: FontWeight.w700, color: GHColors.fg),
+                  style: GHText.ui(
+                    size: 12.5,
+                    weight: FontWeight.w700,
+                    color: GHColors.fg,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 for (var i = 0; i < axes.length; i++)
                   Padding(
-                    padding: EdgeInsets.only(bottom: i == axes.length - 1 ? 0 : 6),
+                    padding: EdgeInsets.only(
+                      bottom: i == axes.length - 1 ? 0 : 6,
+                    ),
                     child: Text(
                       '${i + 1}. ${axes[i]}',
                       style: GHText.ui(size: 12.5, color: GHColors.gray),
@@ -1776,14 +1900,21 @@ class _ReportChapter extends StatelessWidget {
         children: [
           Text(
             no,
-            style: GHText.hanja(size: 15, color: GHColors.accent.withValues(alpha: .7)),
+            style: GHText.hanja(
+              size: 15,
+              color: GHColors.accent.withValues(alpha: .7),
+            ),
           ),
           const SizedBox(width: 8),
           Expanded(child: Text(title, style: GHText.reportSection())),
         ],
       ),
       const SizedBox(height: 4),
-      const Divider(color: GHColors.lineSoft, thickness: GHBorder.width, height: 17),
+      const Divider(
+        color: GHColors.lineSoft,
+        thickness: GHBorder.width,
+        height: 17,
+      ),
       const SizedBox(height: 10),
       child,
     ],
@@ -1806,7 +1937,11 @@ class _FactTag extends StatelessWidget {
 
 /// [S22 I장] 3축 바로가기 1열(II~IV로 스크롤).
 class _AxisShortcut extends StatelessWidget {
-  const _AxisShortcut({required this.no, required this.title, required this.onTap});
+  const _AxisShortcut({
+    required this.no,
+    required this.title,
+    required this.onTap,
+  });
   final String no;
   final String title;
   final VoidCallback onTap;
@@ -1829,7 +1964,11 @@ class _AxisShortcut extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: GHText.ui(size: 11, weight: FontWeight.w600, color: GHColors.fg),
+            style: GHText.ui(
+              size: 11,
+              weight: FontWeight.w600,
+              color: GHColors.fg,
+            ),
           ),
         ],
       ),
@@ -1868,13 +2007,23 @@ class _AdviceBox extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: GHText.ui(size: 12.5, weight: FontWeight.w700, color: color),
+                style: GHText.ui(
+                  size: 12.5,
+                  weight: FontWeight.w700,
+                  color: color,
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 8),
-        Text(body, style: GHText.body(size: 13, color: GHColors.fg).copyWith(height: 1.55)),
+        Text(
+          body,
+          style: GHText.body(
+            size: 13,
+            color: GHColors.fg,
+          ).copyWith(height: 1.55),
+        ),
       ],
     ),
   );

@@ -6,6 +6,8 @@
 // (GHMotion.scoreCount=1400ms easeOutCubic, GHMotion.scoreDelay=350ms
 // 지연). size≥90이면 "big" 모드(중앙 숫자 크게 표시).
 // ═══════════════════════════════════════════════════════════════
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../theme/gh_tokens.dart';
 import '../theme/gh_typography.dart';
@@ -30,18 +32,27 @@ class GHScoreRing extends StatefulWidget {
   State<GHScoreRing> createState() => _GHScoreRingState();
 }
 
-class _GHScoreRingState extends State<GHScoreRing> with SingleTickerProviderStateMixin {
+class _GHScoreRingState extends State<GHScoreRing>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: GHMotion.scoreCount,
   );
-  late final Animation<double> _a = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+  late final Animation<double> _a = CurvedAnimation(
+    parent: _c,
+    curve: Curves.easeOutCubic,
+  );
+  Timer? _delayTimer;
 
   @override
   void initState() {
     super.initState();
     if (widget.animate) {
-      Future.delayed(GHMotion.scoreDelay, () {
+      // [테스트 하네스 안정화] Future.delayed는 위젯이 dispose된 뒤에도
+      // 취소할 방법이 없어 "Timer is still pending" 테스트 오류를 유발할
+      // 수 있다. Timer로 교체해 dispose 시 명시적으로 cancel한다
+      // (애니메이션 지연 동작 자체는 동일, 디자인/타이밍 변경 없음).
+      _delayTimer = Timer(GHMotion.scoreDelay, () {
         if (mounted) _c.forward();
       });
     } else {
@@ -51,6 +62,7 @@ class _GHScoreRingState extends State<GHScoreRing> with SingleTickerProviderStat
 
   @override
   void dispose() {
+    _delayTimer?.cancel();
     _c.dispose();
     super.dispose();
   }
@@ -71,7 +83,11 @@ class _GHScoreRingState extends State<GHScoreRing> with SingleTickerProviderStat
             children: [
               CustomPaint(
                 size: Size.square(widget.size),
-                painter: _RingPainter(progress: (shown.clamp(0, 100)) / 100, band: band, stroke: big ? 10 : 7),
+                painter: _RingPainter(
+                  progress: (shown.clamp(0, 100)) / 100,
+                  band: band,
+                  stroke: big ? 10 : 7,
+                ),
               ),
               Column(
                 mainAxisSize: MainAxisSize.min,
@@ -102,7 +118,11 @@ class _GHScoreRingState extends State<GHScoreRing> with SingleTickerProviderStat
 }
 
 class _RingPainter extends CustomPainter {
-  _RingPainter({required this.progress, required this.band, required this.stroke});
+  _RingPainter({
+    required this.progress,
+    required this.band,
+    required this.stroke,
+  });
   final double progress;
   final GHBand band;
   final double stroke;

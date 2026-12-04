@@ -35,32 +35,53 @@ class GHScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // [반응형 수정 — N4 스크롤 우선] 키보드가 올라와 가용 높이가 극단적으로
+    // 줄어들면(appBar+footer+bottomNav 고정 높이 합이 가용 공간을 초과) 기존
+    // Expanded 구조가 RenderFlex overflow를 일으킨다. 키보드가 없는 평상시는
+    // 기존 구조를 1px도 바꾸지 않아 N1(기준선 보존)을 지키고, 키보드가 열린
+    // 경우에만 appBar/footer/bottomNav까지 포함해 전체를 하나의
+    // SingleChildScrollView로 감싸 스크롤 가능하게 전환한다(N4).
+    final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
+    final contentPadding = padded
+        ? const EdgeInsets.fromLTRB(20, 4, 20, 28)
+        : EdgeInsets.zero;
+
+    final Widget column = keyboardOpen
+        ? SingleChildScrollView(
+            controller: controller,
+            child: Column(
+              children: [
+                if (appBar != null) appBar!,
+                Padding(padding: contentPadding, child: child),
+                if (footer != null)
+                  _Footer(hasNav: bottomNav != null, child: footer!),
+                if (bottomNav != null) bottomNav!,
+              ],
+            ),
+          )
+        : Column(
+            children: [
+              if (appBar != null) appBar!,
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: controller,
+                  padding: contentPadding,
+                  child: child,
+                ),
+              ),
+              if (footer != null)
+                _Footer(hasNav: bottomNav != null, child: footer!),
+              if (bottomNav != null) bottomNav!,
+            ],
+          );
+
     final body = Scaffold(
       backgroundColor: GHColors.bg2,
       resizeToAvoidBottomInset: true,
       body: Stack(
         children: [
           const Positioned.fill(child: GHBackdrop()),
-          SafeArea(
-            bottom: bottomNav == null && footer == null,
-            child: Column(
-              children: [
-                if (appBar != null) appBar!,
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: controller,
-                    padding: padded
-                        ? const EdgeInsets.fromLTRB(20, 4, 20, 28)
-                        : EdgeInsets.zero,
-                    child: child,
-                  ),
-                ),
-                if (footer != null)
-                  _Footer(hasNav: bottomNav != null, child: footer!),
-                if (bottomNav != null) bottomNav!,
-              ],
-            ),
-          ),
+          SafeArea(bottom: bottomNav == null && footer == null, child: column),
         ],
       ),
     );
@@ -224,9 +245,7 @@ class GHBackdrop extends StatelessWidget {
         height: 320,
         child: IgnorePointer(
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: GHGradients.backdropPink,
-            ),
+            decoration: BoxDecoration(gradient: GHGradients.backdropPink),
           ),
         ),
       ),
@@ -237,9 +256,7 @@ class GHBackdrop extends StatelessWidget {
         height: 320,
         child: IgnorePointer(
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: GHGradients.backdropLavender,
-            ),
+            decoration: BoxDecoration(gradient: GHGradients.backdropLavender),
           ),
         ),
       ),
@@ -256,10 +273,8 @@ class GHMono extends StatelessWidget {
   final String text;
   final Color? color;
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: GHText.mono(color: color ?? GHColors.gray),
-  );
+  Widget build(BuildContext context) =>
+      Text(text, style: GHText.mono(color: color ?? GHColors.gray));
 }
 
 class GHChip extends StatelessWidget {
@@ -386,7 +401,12 @@ class GHUrlBar extends StatelessWidget {
 }
 
 class GHSectionHead extends StatelessWidget {
-  const GHSectionHead({super.key, this.mono, required this.title, this.trailing});
+  const GHSectionHead({
+    super.key,
+    this.mono,
+    required this.title,
+    this.trailing,
+  });
   final String? mono;
   final String title;
   final Widget? trailing;
@@ -444,12 +464,7 @@ class GHSteps extends StatelessWidget {
                         ? GHColors.gold
                         : GHColors.gray.withValues(alpha: .18),
                     boxShadow: i == step - 1
-                        ? [
-                            BoxShadow(
-                              color: GHColors.glowShadow,
-                              blurRadius: 8,
-                            ),
-                          ]
+                        ? [BoxShadow(color: GHColors.glowShadow, blurRadius: 8)]
                         : null,
                   ),
                 ),
