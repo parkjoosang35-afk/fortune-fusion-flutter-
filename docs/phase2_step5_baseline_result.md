@@ -409,3 +409,121 @@ SafeArea+Column 이전)이 이뤄지면 other_room도 함께 해결될 가능성
    별도 티켓, 미착수
 6. AdaptivePage 파일럿 — 미착수
 롤백은 `git revert <sha>` 한 줄로 가능하다.
+
+## 9. decor_screen 재작업 — "접기 트릭"에서 "Expanded+Scroll" 구조로 전환
+
+**배경**: 1차 수정(§8-5의 3번, `f278e9ed`)은 `LayoutBuilder`로 가용
+높이를 재서 `forceCollapsed`라는 이산(on/off) 플래그로 미리보기를
+강제로 76px로 접는 방식이었다. 390×420+viewInsets(bottom:300) 조건에서
+370px→46px로 줄었으나 완전히 없애지 못했고, 대표님이 "46px이 남은 건
+접기 트릭 한계의 증거, Column 구조 자체의 문제"로 재판정했다. 이산
+플래그는 임계 높이에서 값이 한 번에 뛰어 "접혔다 안 접혔다" 진동할
+위험도 있어 "상태 변경"으로 재분류됐다.
+
+### 9-1. 46px의 정체 확정 — `exceptionAsString()` 전체 재캡처
+
+추정("line 271 Column")으로 남겨뒀던 이전 커밋 메시지를 폐기하고,
+`_diag_step2_overflow_test.dart`가 출력하는 `e.toString()` 전체를 다시
+읽어 원인을 확정했다. **두 곳**에서 같은 패턴의 overflow가 났다:
+
+| 위치 | 원문 | 제약/실측 |
+|---|---|---|
+| 바깥 Column | `decor_screen.dart:271:24` | `BoxConstraints(h<=120.0)`, `size.h=120.0`, **46px 초과** |
+| 안쪽 Column(패널) | `decor_screen.dart:652:32` | `h=13.0` 제약에서 **43px 초과**(별도 스윕 테스트로 추가 확인) |
+
+메커니즘: 바깥 Column은 "미리보기(고정 76/400px) + Expanded(패널) +
+CTA(`Align`, 고정 약 90px)" 3형제 구도였다. `forceCollapsed`가 미리보기를
+76px로 줄여도 `76(미리보기) + 90(CTA) = 166`이 가용 120px(kb 조건:
+420-300)을 넘어 46px이 그대로 남았다 — **패널의 내부 콘텐츠(그리드·칩)
+문제가 아니라, 바깥 Column의 "고정 크기 두 형제의 합"이 가용 높이를
+구조적으로 초과한 것**이었다. 안쪽 Column도 "슬롯칩(고정 56px) +
+Expanded(그리드)" 구도라 패널에 56px보다 작은 공간이 오면 같은 패턴의
+overflow가 별도로 났다(패널 13px일 때 43px 초과, 390×166 근방에서
+재현).
+
+### 9-2. 재작업 — 이산 플래그 제거, 연속 함수 클램프 + 패널 완전 흡수
+
+대표님 처방(Column 자식 중 "딱 한 곳만" `Expanded`+`SingleChildScrollView`,
+CTA는 스크롤 밖 고정)을 두 Column 모두에 적용했다:
+
+- **바깥 Column**: `forceCollapsed`(이산 on/off) 삭제. 대신 매 프레임
+  `LayoutBuilder` 제약만으로 미리보기 높이를 순수 함수로 클램프한다 —
+  `previewH = min(desired(400 또는 76), maxHeight - ctaFixed(90) -
+  chipsFixed(56))`. 저장된 상태가 전혀 없으므로 "접혔다 안 접혔다"
+  진동 자체가 구조적으로 불가능하고, 844처럼 충분한 화면에서는 클램프
+  상한이 desired보다 항상 커 기존 동작과 100% 동일하다.
+- **안쪽 Column(패널)**: 슬롯칩 줄을 더 이상 `Expanded` 형제로 두지
+  않고, 그리드와 함께 **하나의 `SingleChildScrollView` 콘텐츠 안으로
+  합쳤다**. 패널 전체가 "바깥 `Expanded` 하나 + 안쪽
+  `SingleChildScrollView` 하나"만 갖게 되어, 패널에 아무리 작은 공간이
+  와도(심지어 13px) 고정 자식이 없어 overflow 없이 스크롤로 흡수된다.
+  자동 접힘 트리거(`NotificationListener<ScrollNotification>`,
+  `extentBefore>0`→접힘/`==0`→펼침)는 로직 변경 없이 위치만 이동했다.
+  CTA(`Align`, "적용하고 소원방 보기")는 그대로 스크롤 밖 고정 유지.
+
+### 9-3. 검증 결과
+
+**① overflow — 완전 제거 확인**
+
+| 조건 | 수정 전 | 수정 후 |
+|---|---|---|
+| 390×420 + viewInsets(bottom:300) [kb] | 46px | **0px** |
+| 390×420, viewInsets=0 [주 테스트, 키보드 없음] | (미측정) | **0px** |
+| 높이 스윕 150~420(viewInsets=0) 9포인트 | 220→3px, 180→43px, 150→16px(수정 전 간헐 재현) | **전 구간 0px** |
+
+**② "진짜 출시 기준" 390×420(viewInsets=0, 키보드 없음) 분리 측정**
+
+이 화면에 `TextField`/`TextFormField`가 없고 호출부(`shop_screen.dart`,
+`wallet_sheet.dart`, `main_room_screen.dart`)에도 텍스트 입력 경로가
+없음을 재확인했다 — 즉 `viewInsets(bottom:300)` 자체가 이 화면에서는
+실재하지 않는 방어 조건이고, `390×420(viewInsets=0)`이 폴드 반접힘·
+분할화면·가로모드로 실재하는 "진짜 출시 기준"이다. 두 조건 모두 수정
+후 0px로 분리 확인했다(위 표). kb 조건은 회귀 방어용으로 그대로 남겨
+뒀다(`_diag_step2_overflow_test.dart` 수정 없음, 재실행만).
+
+**③ 자동 접힘 3항목 검증**
+
+| 항목 | 방법 | 결과 |
+|---|---|---|
+| 임계값 진동 없음 | h=415/425/435 반복 측정 | 3개 모두 overflow 0(순수 함수라 애초에 저장 상태가 없어 왕복 자체가 불가능) |
+| 복원 | 390×420→390×844 재빌드 | 미리보기 제약이 400.0px로 정확히 복원(고착 없음) |
+| 390×844 무영향 | golden 12/12 | diff 0 유지(아래 표) |
+| 수동 펼침 가능 | `GestureDetector.onTap` null 여부 확인(390×420 포함) | 모든 화면 크기에서 **항상 non-null**(이전 `forceCollapsed ? null : ...` 분기 완전 제거 — 사용자가 되돌릴 방법이 항상 존재) |
+
+**③ 3항목(overflow px / 마지막 콘텐츠 도달 / CTA 반응) — 390×420(kb 없음) 기준**
+
+| 항목 | 결과 |
+|---|---|
+| overflow px | **0px** |
+| 마지막 콘텐츠 도달 | 그리드 영역 끝까지 drag → `pixels=28.0 == maxScrollExtent=28.0`(바닥 도달 확인) |
+| CTA 실제 반응 | "적용하고 소원방 보기" 탭 → `WishRoomProvider.requestTab(0)` 1회 호출 확인, 탭 시점 rect `bottom=379.5`(화면 420 이내, 가려짐 없음) |
+
+동일 3항목을 kb 조건(가용 120px, 극단적으로 짧은 회귀 방어 케이스)에서도
+병행 확인: overflow 0px, CTA rect `bottom=79.5`(가용 120 이내), 탭 시
+`requestTab(0)` 1회 호출 — 정상.
+
+**golden/analyze**
+
+- `flutter analyze lib/features/wishroom/features/decor/decor_screen.dart`
+  → 2 issues, 둘 다 이번 변경 이전부터 있던 기존 이슈(`use_build_context_synchronously`,
+  `unused_element _grayscale30`) — 신규 이슈 없음.
+- `flutter test test/phase2_step5_baseline_golden_test.dart` → **12/12
+  All tests passed**, 390×844@1.0 기준 diff 0 유지.
+- 기존 decor 관련 regression 테스트 5종(`decor_clip_regression_test.dart`,
+  `decor_fx_badge_clip_test.dart`, `decor_item_card_sheet_overflow_test.dart`,
+  `decor_item_grid_overflow_test.dart`, `decor_place_mode_crash_test.dart`)
+  재실행 — `decor_clip_regression_test.dart`와
+  `decor_item_card_sheet_overflow_test.dart`(5개 뷰포트)는 **이번 변경
+  이전(`f278e9ed`)부터 이미 실패하던 기존 결함**임을 `git stash`로 대조
+  확인했다(이번 변경이 만든 regression 아님, 범위 밖). 나머지 3종은
+  전부 통과.
+
+### 9-4. 남은 과제 — wish_light_screen(별도 커밋, 다음 세션)
+
+`wish_light_screen.dart:147:28`의 100px overflow는 이번 커밋에서
+**전혀 손대지 않았다**(사용자 지시: decor와 섞지 말 것). `Stack(fit:
+StackFit.expand)` 안 `Column(mainAxisSize: max, mainAxisAlignment: end)`가
+부모 높이를 무조건 다 쓰려는 선언이라 스크롤이 없으면 초과분이 갈 곳이
+없는 구조다 — `Positioned.fill(child: Column([Expanded(child:
+SingleChildScrollView(_overlayContent())), _cta()]))` 패턴으로 별도
+커밋 재작업이 다음 세션 과제다.

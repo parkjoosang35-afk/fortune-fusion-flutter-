@@ -247,33 +247,49 @@ class _DecorScreenState extends State<DecorScreen> {
                       : zone);
             final camTop = -math.max(0.0, math.min(844.0 - 380.0, fy - 185.0));
 
-            // [버그수정 — 390×420+viewInsets(짧은 가용 높이) 방어] 기존엔
-            // 미리보기(400/76px 고정) + 하단 패널(Expanded)을 Column에 그대로
-            // 쌓았다. 가용 높이가 400px보다 작아지면(키보드가 열리는 실사용
-            // 경로는 이 화면에 없지만, 분할화면·반접힘 폴더블 등 "뷰포트
-            // 자체가 짧은" 상황은 실재한다) 하단 패널이 음수 높이를 요구해
-            // RenderFlex overflow가 났다 — 캔버스(WrCanvasScaler) 내부가
-            // 아니라 이 바깥 Column 구조의 문제였다. 글자·버튼 크기를 줄이는
-            // 대신, 이미 있는 "미리보기 접힘"(_previewCollapsed, 76px) 상태를
-            // 가용 높이가 부족할 때는 자동으로 강제 적용해 하단 패널이 항상
-            // 최소 공간을 확보하도록 한다 — 접힘 자체는 기존에 사용자가
-            // 수동으로도 쓰던 정상 상태라 새 UI를 추가하지 않는다.
+            // [버그수정 재작업 — 대표님 판정 "46px이 남은 건 접기 트릭 한계의
+            // 증거, Column 구조 문제"] 1차 수정(LayoutBuilder+forceCollapsed
+            // 이산 플래그)은 390×420+viewInsets(bottom:300) 조건에서
+            // 370px→46px로 줄었을 뿐 완전히 없애지 못했다. 원인을
+            // exceptionAsString() 전체로 재확인한 결과, 46px은 하단 패널
+            // Expanded 내부(그리드·칩) 콘텐츠 문제가 아니라, 바깥 Column의
+            // "고정 크기 두 형제"(미리보기 76/400px + 맨 아래 CTA 90px
+            // `Align`)의 합이 가용 높이를 넘을 때 Column 레이아웃 1차
+            // 단계에서 그대로 발생했다(RenderFlex 제약 h<=120.0에서
+            // size.h=120.0, 46px 초과 — forceCollapsed가 미리보기를 76px로
+            // 줄여도 76+90(CTA)=166이 120을 넘어 46이 그대로 남은 것).
+            // 안쪽 Column(슬롯칩 56px + Expanded 그리드)에서도 같은 패턴의
+            // overflow가 별도로 확인됐다(바깥 Expanded 패널이 13px로
+            // 줄어들면 칩 56px가 43px 초과).
+            // → 이산 플래그(강제 접힘 on/off)는 임계 높이에서 값이 한 번에
+            // 뛰어 "접혔다 안 접혔다" 진동할 위험이 있어 대표님이 "상태
+            // 변경"으로 재분류했다. 대신 상태를 전혀 쓰지 않는 연속 함수로
+            // 바꿨다 — 매 프레임 LayoutBuilder 제약만으로 미리보기 높이를
+            // "칩(56)+CTA(90)를 제외하고 남는 공간" 이내로 수학적으로
+            // 클램프한다. 플래그가 없으니 진동 자체가 발생할 수 없고(저장된
+            // 상태가 없어 "고착"도 없음), 844 같은 충분한 화면에서는 클램프
+            // 상한이 항상 desired(400/76)보다 커 기존 동작과 100% 동일하다.
             return LayoutBuilder(
               builder: (context, outerC) {
-                // 하단 패널(슬롯칩 32+패딩24 + 그리드 최소 콘텐츠용 180)이
-                // 전혀 보이지 않을 정도로 가용 높이가 짧을 때만 강제 접는다 —
-                // 평소(세로가 충분한 기기)에는 전혀 영향 없음.
-                const minBottomPanel = 236.0;
-                final forceCollapsed = outerC.maxHeight - 400 < minBottomPanel;
-                final previewH = (forceCollapsed || _previewCollapsed)
-                    ? 76.0
-                    : 400.0;
+                // 맨 아래 CTA(Align, padding 14+26+버튼 50=90)와 하단 패널
+                // 안쪽 슬롯칩 줄(padding 14+10+ListView 32=56)은 항상 보여야
+                // 하는 고정 UI다 — 그리드(Expanded+SingleChildScrollView)만
+                // "딱 한 곳" 유연 영역으로 두고, 미리보기는 그 둘을 제외한
+                // 나머지 공간을 넘지 않도록 연속적으로 줄어든다(0까지 허용 —
+                // 400px 뷰파인더 안쪽은 이미 Clip.hardEdge라 어떤 높이로
+                // 줄어도 overflow 없이 잘릴 뿐이다).
+                const ctaFixedHeight = 90.0;
+                const chipsFixedHeight = 56.0;
+                final maxPreviewH = math.max(
+                  0.0,
+                  outerC.maxHeight - ctaFixedHeight - chipsFixedHeight,
+                );
+                final desiredPreviewH = _previewCollapsed ? 76.0 : 400.0;
+                final previewH = math.min(desiredPreviewH, maxPreviewH);
                 return Column(
                   children: [
                     GestureDetector(
-                      onTap: forceCollapsed
-                          ? null
-                          : () => setState(() => _previewCollapsed = false),
+                      onTap: () => setState(() => _previewCollapsed = false),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 280),
                         curve: Curves.easeOutCubic,
@@ -649,126 +665,144 @@ class _DecorScreenState extends State<DecorScreen> {
                             top: BorderSide(color: Color(0x40FFBED2)),
                           ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                14,
-                                14,
-                                14,
-                                10,
-                              ),
-                              child: SizedBox(
-                                height: 32,
-                                child: ListView(
-                                  scrollDirection: Axis.horizontal,
-                                  children: _orderedSlots().map((s) {
-                                    final sel = _slot == s;
-                                    final themeInfo = s == Slot.THEME
-                                        ? cat.themes
-                                              .where(
-                                                (t) =>
-                                                    t['id'] == room.theme.name,
-                                              )
-                                              .toList()
-                                        : const [];
-                                    final T = themeInfo.isNotEmpty
-                                        ? themeInfo.first
-                                        : null;
-                                    // [대표님 판정 — "7일째 전엔 탭에 🔒 표시"]
-                                    final themeLocked =
-                                        s == Slot.THEME &&
-                                        !room.isFeatureUnlocked('theme');
-                                    final label = themeLocked
-                                        ? '🔒 방 분위기'
-                                        : _slotLabel(s, room);
-                                    return Padding(
-                                      padding: const EdgeInsets.only(right: 6),
-                                      child: GestureDetector(
-                                        onTap: () {
-                                          if (s == Slot.THEME) {
-                                            _onThemeTabTap(room);
-                                            return;
-                                          }
-                                          setState(() {
-                                            _slot = s;
-                                            _preview = null;
-                                          });
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 13,
-                                            vertical: 7,
+                        // [재작업 — "딱 한 곳만 Expanded+SingleChildScrollView"]
+                        // 기존엔 이 안쪽 Column도 "슬롯칩(고정 32+패딩24=56px)
+                        // + Expanded(그리드)" 2형제 구도라, 바깥 Column이
+                        // 패널에 56px보다 작은 공간을 주면(예: 13px) 여기서
+                        // 또 RenderFlex overflow가 났다(실측: h=13.0 제약에서
+                        // 43px 초과, decor_screen.dart:652:32). 중첩된
+                        // Expanded를 없애고 슬롯칩까지 스크롤 콘텐츠 안으로
+                        // 합쳐 이 패널 전체가 "바깥 Expanded 하나 + 안쪽
+                        // SingleChildScrollView 하나"만 갖게 했다 — 고정
+                        // 자식이 전혀 없으니 패널에 아무리 작은 공간이 와도
+                        // overflow 없이 스크롤로 흡수된다.
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: (n) {
+                            if (n.metrics.extentBefore > 0 &&
+                                !_previewCollapsed) {
+                              setState(() => _previewCollapsed = true);
+                            } else if (n.metrics.extentBefore == 0 &&
+                                _previewCollapsed) {
+                              setState(() => _previewCollapsed = false);
+                            }
+                            return false;
+                          },
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(0, 0, 0, 110),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    14,
+                                    14,
+                                    14,
+                                    10,
+                                  ),
+                                  child: SizedBox(
+                                    height: 32,
+                                    child: ListView(
+                                      scrollDirection: Axis.horizontal,
+                                      children: _orderedSlots().map((s) {
+                                        final sel = _slot == s;
+                                        final themeInfo = s == Slot.THEME
+                                            ? cat.themes
+                                                  .where(
+                                                    (t) =>
+                                                        t['id'] ==
+                                                        room.theme.name,
+                                                  )
+                                                  .toList()
+                                            : const [];
+                                        final T = themeInfo.isNotEmpty
+                                            ? themeInfo.first
+                                            : null;
+                                        // [대표님 판정 — "7일째 전엔 탭에 🔒 표시"]
+                                        final themeLocked =
+                                            s == Slot.THEME &&
+                                            !room.isFeatureUnlocked('theme');
+                                        final label = themeLocked
+                                            ? '🔒 방 분위기'
+                                            : _slotLabel(s, room);
+                                        return Padding(
+                                          padding: const EdgeInsets.only(
+                                            right: 6,
                                           ),
-                                          decoration: sel
-                                              ? WrDeco.chipOn
-                                              : (T != null
-                                                    ? BoxDecoration(
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              999,
-                                                            ),
-                                                        color: WrC.chipBg,
-                                                        border: Border.all(
-                                                          color: const Color(
-                                                            0x8CFFD68C,
-                                                          ),
-                                                        ),
-                                                        boxShadow: const [
-                                                          BoxShadow(
-                                                            color: Color(
-                                                              0x40FFC878,
-                                                            ),
-                                                            blurRadius: 12,
-                                                          ),
-                                                        ],
-                                                      )
-                                                    : WrDeco.chip),
-                                          child: Opacity(
-                                            opacity: themeLocked ? .5 : 1,
-                                            child: Text(
-                                              themeLocked
-                                                  ? label
-                                                  : '${T != null ? '${T['glyph']} ' : ''}$label',
-                                              style: WrF.body(
-                                                12,
-                                                w: FontWeight.w700,
-                                                color: sel
-                                                    ? Colors.white
-                                                    : (T != null
-                                                          ? const Color(
-                                                              0xFFFFE0A8,
-                                                            )
-                                                          : WrC.fg),
+                                          child: GestureDetector(
+                                            onTap: () {
+                                              if (s == Slot.THEME) {
+                                                _onThemeTabTap(room);
+                                                return;
+                                              }
+                                              setState(() {
+                                                _slot = s;
+                                                _preview = null;
+                                              });
+                                            },
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 13,
+                                                    vertical: 7,
+                                                  ),
+                                              decoration: sel
+                                                  ? WrDeco.chipOn
+                                                  : (T != null
+                                                        ? BoxDecoration(
+                                                            borderRadius:
+                                                                BorderRadius.circular(
+                                                                  999,
+                                                                ),
+                                                            color:
+                                                                WrC.chipBg,
+                                                            border:
+                                                                Border.all(
+                                                                  color: const Color(
+                                                                    0x8CFFD68C,
+                                                                  ),
+                                                                ),
+                                                            boxShadow: const [
+                                                              BoxShadow(
+                                                                color: Color(
+                                                                  0x40FFC878,
+                                                                ),
+                                                                blurRadius: 12,
+                                                              ),
+                                                            ],
+                                                          )
+                                                        : WrDeco.chip),
+                                              child: Opacity(
+                                                opacity: themeLocked ? .5 : 1,
+                                                child: Text(
+                                                  themeLocked
+                                                      ? label
+                                                      : '${T != null ? '${T['glyph']} ' : ''}$label',
+                                                  style: WrF.body(
+                                                    12,
+                                                    w: FontWeight.w700,
+                                                    color: sel
+                                                        ? Colors.white
+                                                        : (T != null
+                                                              ? const Color(
+                                                                  0xFFFFE0A8,
+                                                                )
+                                                              : WrC.fg),
+                                                  ),
+                                                ),
                                               ),
                                             ),
                                           ),
-                                        ),
-                                      ),
-                                    );
-                                  }).toList(),
+                                        );
+                                      }).toList(),
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-                            Expanded(
-                              child: NotificationListener<ScrollNotification>(
-                                onNotification: (n) {
-                                  if (n.metrics.extentBefore > 0 &&
-                                      !_previewCollapsed) {
-                                    setState(() => _previewCollapsed = true);
-                                  } else if (n.metrics.extentBefore == 0 &&
-                                      _previewCollapsed) {
-                                    setState(() => _previewCollapsed = false);
-                                  }
-                                  return false;
-                                },
-                                child: SingleChildScrollView(
+                                Padding(
                                   padding: const EdgeInsets.fromLTRB(
                                     14,
                                     0,
                                     14,
-                                    110,
+                                    0,
                                   ),
                                   child: _slot == Slot.THEME
                                       ? (room.isFeatureUnlocked('theme')
@@ -799,7 +833,8 @@ class _DecorScreenState extends State<DecorScreen> {
                                                 child: Center(
                                                   child: Text(
                                                     '🔒 방 분위기는 7일째에 열려요\n먼저 장식을 둘러보세요',
-                                                    textAlign: TextAlign.center,
+                                                    textAlign:
+                                                        TextAlign.center,
                                                     style: WrF.body(
                                                       13,
                                                       color: WrC.muted,
@@ -810,9 +845,9 @@ class _DecorScreenState extends State<DecorScreen> {
                                               ))
                                       : _itemGrid(room, p, _slot),
                                 ),
-                              ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
