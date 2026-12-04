@@ -777,44 +777,55 @@ class _MainRoomScreenState extends State<MainRoomScreen>
               children: [
                 Positioned.fill(
                   key: const ValueKey('roomScene'),
-                  child: WrCanvasScaler(
-                    // [필러박싱 버그 수정 — 사용자 리포트 "내 소원방 화면 좌우 비대칭"]
-                    // 웰컴 화면과 동일 원인: 844 전체 기준으로 배율을 잡으면 실기기
-                    // 뷰포트(제스처바 제외 실측)가 844보다 짧아 좌우에 불필요한
-                    // 여백이 생긴다. 이 화면의 실제 콘텐츠 최하단은 정성 버튼
-                    // (top:690, 최대 지름 96 → 786)까지이고, 다른 오버레이(투어21
-                    // 완료 카드 등)의 하단 여유까지 고려해 14px 버퍼를 더한
-                    // contentHeight:800으로 배율을 끌어올린다 —
-                    // 8곳의 WrCanvasScaler(룸·FX·오버레이·투어·레벨업 등)가 전부 같은
-                    // 좌표계를 공유하므로 반드시 동일한 값을 함께 적용해야 한다.
-                    contentHeight: 800,
-                    child: GestureDetector(
-                      onTap: _peek ? () => setState(() => _peek = false) : null,
-                      child: RoomScene(
-                        room: _withBrightness(room, effBrightness),
-                        items: p.items,
-                        pray: _devotion.busy || holding,
-                        boost: boost,
-                        shake: _devotion.shaking,
-                        // [v5 S2 — 대표 지시 "1일째 방에 수호자(하린)와 말풍선이 보임,
-                        // 기획에서는 1일째엔 수호자가 없고 2일째 열릴 때 처음 나타나야
-                        // 함"] app3/home.jsx `showG = v.open('guardian')` /
-                        // `hideChar={!showG || ...}` 1:1 — guardian 탭이 아직 안 열렸으면
-                        // (dayN<2 또는 기도 0번) 캐릭터 자체를 방에 그리지 않는다.
-                        hideChar: !room.isFeatureUnlocked('guardian'),
-                        // §14.4 "움직임 재생·정지" — 웹에서만 사용자가 로컬로 정지할 수
-                        // 있다. 앱 빌드에서는 _webPaused가 항상 false로 고정되어 기존
-                        // 동작(정성·흔들림 등 실시간 연출)에 영향이 없다.
-                        frozen: kIsWeb && _webPaused,
-                        // [Stage 3-B — 대표 판정 "3. 방에서 수호자를 누르면 옷장 대신
-                        // 자세히 시트가 열리도록 바꿉니다"] 3-A까지는 자세히 화면이
-                        // 없어 임시로 옷장을 열었으나, 이제 guardian_detail_sheet.dart의
-                        // 정식 「수호자 자세히」 시트로 연결한다.
-                        // '◉ 방만 보기'(_peek) 중이거나 수호자가 아직 숨겨진 상태
-                        // (hideChar)에서는 탭할 대상이 없으므로 콜백을 주지 않는다.
-                        onTapGuardian: (_peek || !room.isFeatureUnlocked('guardian'))
-                            ? null
-                            : () => showGuardianDetailSheet(context, room.char),
+                  // [bottomDock 배율 불일치 수정 — 사용자 지시] 아래 'mainOverlay'
+                  // 레이어(도크 포함)는 이미 SafeArea로 감싸져 있었는데, 이 배경
+                  // 레이어는 SafeArea가 없어 서로 다른 maxHeight 제약을 받았다
+                  // (예: 900×1200/inset48 → 배경 fit=1.5, 오버레이 fit=1.44).
+                  // WrCanvasScaler의 fit 배율은 LayoutBuilder가 받는 제약에서
+                  // 계산되므로, 배경에도 동일한 SafeArea를 적용해 두 레이어가
+                  // 같은 제약(따라서 같은 배율)을 공유하게 한다. 13개의 다른
+                  // 조건부 오버레이(fxOverlay/tour/levelUp 등)는 이번 범위가
+                  // 아니다 — 바깥 Stack 전체를 통합하는 리팩터링은 하지 않는다.
+                  child: SafeArea(
+                    child: WrCanvasScaler(
+                      // [필러박싱 버그 수정 — 사용자 리포트 "내 소원방 화면 좌우 비대칭"]
+                      // 웰컴 화면과 동일 원인: 844 전체 기준으로 배율을 잡으면 실기기
+                      // 뷰포트(제스처바 제외 실측)가 844보다 짧아 좌우에 불필요한
+                      // 여백이 생긴다. 이 화면의 실제 콘텐츠 최하단은 정성 버튼
+                      // (top:690, 최대 지름 96 → 786)까지이고, 다른 오버레이(투어21
+                      // 완료 카드 등)의 하단 여유까지 고려해 14px 버퍼를 더한
+                      // contentHeight:800으로 배율을 끌어올린다 —
+                      // 8곳의 WrCanvasScaler(룸·FX·오버레이·투어·레벨업 등)가 전부 같은
+                      // 좌표계를 공유하므로 반드시 동일한 값을 함께 적용해야 한다.
+                      contentHeight: 800,
+                      child: GestureDetector(
+                        onTap: _peek ? () => setState(() => _peek = false) : null,
+                        child: RoomScene(
+                          room: _withBrightness(room, effBrightness),
+                          items: p.items,
+                          pray: _devotion.busy || holding,
+                          boost: boost,
+                          shake: _devotion.shaking,
+                          // [v5 S2 — 대표 지시 "1일째 방에 수호자(하린)와 말풍선이 보임,
+                          // 기획에서는 1일째엔 수호자가 없고 2일째 열릴 때 처음 나타나야
+                          // 함"] app3/home.jsx `showG = v.open('guardian')` /
+                          // `hideChar={!showG || ...}` 1:1 — guardian 탭이 아직 안 열렸으면
+                          // (dayN<2 또는 기도 0번) 캐릭터 자체를 방에 그리지 않는다.
+                          hideChar: !room.isFeatureUnlocked('guardian'),
+                          // §14.4 "움직임 재생·정지" — 웹에서만 사용자가 로컬로 정지할 수
+                          // 있다. 앱 빌드에서는 _webPaused가 항상 false로 고정되어 기존
+                          // 동작(정성·흔들림 등 실시간 연출)에 영향이 없다.
+                          frozen: kIsWeb && _webPaused,
+                          // [Stage 3-B — 대표 판정 "3. 방에서 수호자를 누르면 옷장 대신
+                          // 자세히 시트가 열리도록 바꿉니다"] 3-A까지는 자세히 화면이
+                          // 없어 임시로 옷장을 열었으나, 이제 guardian_detail_sheet.dart의
+                          // 정식 「수호자 자세히」 시트로 연결한다.
+                          // '◉ 방만 보기'(_peek) 중이거나 수호자가 아직 숨겨진 상태
+                          // (hideChar)에서는 탭할 대상이 없으므로 콜백을 주지 않는다.
+                          onTapGuardian: (_peek || !room.isFeatureUnlocked('guardian'))
+                              ? null
+                              : () => showGuardianDetailSheet(context, room.char),
+                        ),
                       ),
                     ),
                   ),

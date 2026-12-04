@@ -120,3 +120,14 @@ non-flex(실제 크기를 Column이 직접 측정하게)로 둬야 한다. 두 �
    낮은 별도 명명 상수로 분리할지 재논의(지금은 "같은 값이라 상수
    재사용"이 맞는 선택이었지만, 상한이 크게 올라가면 더 이상 같은
    의미가 아닐 수 있음)
+
+---
+
+## 참고 — `ResponsiveSpec` 인프라 4파일 미연결 (2026-12 추정)
+
+`responsive_spec.dart` / `responsive_scope.dart` / `content_column.dart` /
+`adaptive_page.dart` 4파일은 작성돼 있으나 앱 루트 어디에서도
+`ResponsiveProvider`/`ResponsiveScope`로 연결되지 않아 `context.spec`을
+쓸 수 있는 곳이 없다 — 미연결, Phase 4(내비 전환 + `AdaptiveScaffold`
+도입)에서 루트 연결 예정, 그 전까지는 `ResponsiveSpec.compactMaxWidth`
+같은 정적 상수만 직접 참조해 사용한다.
