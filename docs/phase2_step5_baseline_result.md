@@ -294,4 +294,118 @@ scale 계산)만으로는 해결되지 않는 게 예상된 결과다 — **"범
 **커밋 범위 준수**: `wr_canvas.dart` + `main_room_screen.dart` 2파일만
 수정, `decor_screen.dart`는 건드리지 않음, golden PNG 재생성 없음
 (update-goldens 미사용), `WrFx.debugDisabled` 같은 테스트 seam 미생성.
+
+## 8. STEP5 후속 — main_room의 `mode: WrCanvasFit.cover` 제거, 전 화면 `fit` 통일 (완료)
+
+§7에서 main_room_screen.dart에만 `mode: WrCanvasFit.cover`를 유지하기로
+했던 판정을 뒤집는다. 900×1200(4:3) 실측 결과, cover 모드는 폭 기준
+스케일(2.308)을 그대로 써 `bottomDock`(design top:690)이 1767px까지
+밀려나 **주 사용 기기가 아니어도 핵심 조작 버튼(정성 버튼)이 화면 밖으로
+완전히 사라지는** 상태였다 — §7이 "의도된 동작"으로 분류하고 비교
+대상에서 제외했던 바로 그 사례가, 재검토 결과 404(기능 접근 불가) 수준의
+결함으로 재분류됐다.
+
+**변경 내용**: `main_room_screen.dart`의 `contentHeight: 800,` 뒤에 있던
+`mode: WrCanvasFit.cover,` 12곳을 전부 제거 — `WrCanvasScaler.mode`
+기본값(`fit`)을 그대로 쓰도록 되돌렸다. `wr_canvas.dart`(enum 자체)는
+변경하지 않음(추후 blur 백드롭 등 다른 용도로 유지 예정).
+
+**390×844 불변성 재확인**: `flutter test
+test/phase2_step5_baseline_golden_test.dart` → `12/12 All tests passed`,
+golden 10장 diff 0, rect 2장 ±0px. 디자인 캔버스 자체가 390×844라
+fit==cover(scale=1.0)이므로 이 뷰포트에서는 무변화가 기대된 결과다.
+
+### 8-1. 중요 정정 — "캔버스 디자인 높이는 844가 아니라 800"
+
+STEP5 착수 전 `bottomDock.bottom` 수치를 `effectiveH=844`(디자인 전체
+높이) 가정으로 어림잡아 "≈1089"로 예측했으나, 실측값은 **1179.0**이었다.
+원인은 `main_room_screen.dart`의 모든 `WrCanvasScaler` 호출이
+`contentHeight: 800`을 명시적으로 넘긴다는 점을 그 예측 공식이
+반영하지 못했기 때문이다 — `effectiveH=800`이면 `fitH=1200/800=1.5`,
+`scale=min(2.308,1.5)=1.5`(844 가정 시의 1.422보다 큼). 역산하면
+`690(design top)×1.5=1035.0`(실측 dockRect.top과 정확히 일치),
+`+144(96×1.5, 버튼 평소 높이)=1179.0`(실측 dockRect.bottom과 정확히
+일치) — **844가 아니라 800을 썼다는 전제 차이가 90px 오차의 전부였다.**
+
+**문서 전반에 대한 교훈**: 이 지시서 체계가 지금까지 "390×844 고정
+캔버스"로 통칭해 온 것은 **뷰포트 기준선(390×844)**과 **main_room류
+화면의 캔버스 design height(390×800)**를 혼동한 표현이다. 앞으로 두
+수치를 분리해 표기해야 좌표 계산 오차를 막을 수 있다. (단, 이 둘의
+불일치가 `wr_canvas.dart` 로직 자체의 버그는 아니다 — `contentHeight`
+파라미터는 의도된 설계이고, 844가 아닌 800을 쓰는 것도 §STEP5 §7의
+주석(필러박싱 버그 수정 커밋)에 명시된 의도된 값이다. 문제는 그 사실이
+검증 전 예측 단계에서 누락된 것뿐이었다.)
+
+### 8-2. `bottomDock.bottom=1179`는 "들어왔다"가 아니라 "간신히 걸쳤다" — 별도 결함으로 재분류
+
+화면 높이 1200 대비 여유는 21px뿐이다. 안드로이드 제스처 내비게이션
+바(일반적으로 24~48px, 기기별 상이)가 하단을 덮으면 이 여유를 완전히
+또는 부분적으로 잠식하고, `SafeArea`가 적용되는 실제 런타임에서는
+`bottomDock`이 안전 영역만큼 위로 밀려 재계산되므로 테스트 환경의
+1179 수치가 실제 기기 수치와 다를 수 있다 — **"1200 이내"를 합격
+기준으로 쓰기에는 불충분**하다는 것이 이번 세션에서 확정된 판단이다.
+
+이 결함은 `other_room_screen.dart`에도 **동일하게 적용될 것으로
+추정**된다(동일한 `WrCanvasScaler(contentHeight:800, mode: fit 기본값)`
+구조이므로 동일 계산식이 적용됨) — 단, 개별 실측은 수행하지 않았다
+(아래 "범위 밖" 참고).
+
+**근본 원인**: `WrCanvasScaler`의 scale 계산 로직이 아니라, `bottomDock`이
+캔버스 내부 `Positioned(top: 690)`로 배치돼 있어 스케일이 줄어들수록
+화면 하단 여유가 선형으로 줄어드는 구조 자체에 있다. 권장 수정 방향(이번
+커밋 범위 밖, 별도 티켓)은 `bottomDock`을 캔버스 내부 `Positioned`가
+아니라 캔버스 **밖**의 `SafeArea` + `Column` 하단 고정으로 옮기는 것 —
+그러면 스케일 값과 무관하게 항상 안전 영역 안에 위치한다.
+
+### 8-3. 탭 기능 검증 — hit-path 역추적 대신 3항목 검사로 교체, 완료
+
+이전 시도(`HitTestResult`로 실제 hit path를 조회해 onTapDown을 가진
+`GestureDetector`의 RenderObject와 `identical` 비교)는 `Transform.scale`
+내부의 RenderObject 트리 재구성과 여러 겹의
+`RenderSemanticsGestureHandler`로 인해 결론이 나지 않는 디버깅 미로였다
+— 이 경로는 폐기하고, 구현에 결합되지 않는 3항목 검사로 대체했다
+(900×1200, 정성 버튼 "두 손 모아" 대상):
+
+| 검사 | 방법 | 결과 |
+|---|---|---|
+| ① 명중 여부 | `tester.tap(finder, warnIfMissed: true)` | **PASS** — hit-test 경고 0건 |
+| ② 히트 가능 여부 | `find.text('두 손 모아').hitTestable()` | **PASS** — `findsOneWidget` |
+| ③ 기능 동작(1차) | `tester.longPress(finder)` + `pump(3s)` → `find.text('머금는 중')` | **FAIL** — count=0 |
+| ③ 기능 동작(보강) | `tester.startGesture(center)`(up 미호출) + `pump(3s)` → `find.text('머금는 중')` | **PASS** — count=1 |
+
+**③ 1차 실패의 원인을 규명했다 — 코드 버그가 아니라 `tester.longPress()`
+API 자체의 특성이다.** `longPress()`는 내부적으로 `down → pump(약
+500ms 길이의 long-press 제스처 타임아웃) → up()`을 자동 수행한다. 즉
+3초 hold가 차기 전에 테스트 API가 자동으로 "손을 뗀" 것이고,
+`_onHoldUp()`이 이를 받아 hold를 취소시킨 것은 설계된 동작(3초 미만
+hold 취소)과 정확히 일치한다. `up()`을 호출하지 않고 누른 상태를
+유지한 보강 테스트에서는 "머금는 중"이 정상적으로 노출됐다.
+
+**결론**: ②(히트 가능 여부)가 PASS했으므로, "투명 오버레이가 버튼을
+가리고 있어 사용자가 못 누른다"는 가설은 **기각**된다 — 정성 버튼은
+900×1200에서도 정상적으로 탭 가능하고 hold 로직도 정상 작동한다.
+이전 턴의 `identical()` 불일치 결과는 디버깅 방법론의 함정이었을 뿐,
+실제 기능 결함의 증거가 아니었다(정정).
+
+### 8-4. `other_room_screen` 개별 검증 — 생략(사용자 판단 반영)
+
+`other_room_screen.dart`은 `main_room_screen.dart`와 동일한
+`WrCanvasScaler(contentHeight: 800)` + `mode` 기본값(`fit`) 구조이므로,
+8-2에서 산출한 `bottomDock.bottom=1179` 결론(여유 21px 부족)이 수학적으로
+동일하게 적용될 것으로 추정된다 — 별도 위젯 테스트로 재확인하지 않고
+**"동일 계산 적용, 개별 미검증"**으로 기록한다. 8-2의 수정(캔버스 밖
+SafeArea+Column 이전)이 이뤄지면 other_room도 함께 해결될 가능성이 높다.
+
+### 8-5. 범위 밖 — 다음 작업 우선순위(사용자 지시)
+
+1. `main_room_screen.dart` cover 제거 커밋/push — **완료**(`bf9526a1`)
+2. 탭 검사 3항목 — **완료**(위 8-3 표, 기능 결함 없음 확인)
+3. `decor_screen.dart` 370px / `wish_light_screen.dart` 100px 외부
+   Column overflow 수정 — 미착수(§7 제출물3에서 "변화 없음, 범위 밖"으로
+   이미 확인된 기존 결함)
+4. `guinji_map_result_screen` @2.0 Row/Column overflow(접근성, 글자
+   200% 상시 조건) — 미착수, 3번보다 우선순위 높음(사용자 지시)
+5. `bottomDock`을 캔버스 밖 SafeArea+Column 하단 고정으로 이전(8-2 해결) —
+   별도 티켓, 미착수
+6. AdaptivePage 파일럿 — 미착수
 롤백은 `git revert <sha>` 한 줄로 가능하다.
