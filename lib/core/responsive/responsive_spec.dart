@@ -72,7 +72,17 @@ class ResponsiveSpec {
   };
 
   /// 키보드·힌지로 세로가 짧아진 상태 = 무조건 스크롤 우선(§3.1).
-  bool get isShort => heightClass == HeightClass.compact;
+  ///
+  /// [Phase1-지시서 §C-4 보정사항] `heightClass == HeightClass.compact`
+  /// 판정만으로는 "세로가 짧아짐"을 다 잡지 못한다 — 가용 높이([size])는
+  /// 이미 [ResponsiveProvider]에서 `viewInsets.bottom`(키보드)만큼 deflate된
+  /// 값이라 키보드가 올라오면 보통 `heightClass`가 compact로 자연히
+  /// 떨어지지만, 태블릿/폴드처럼 원래 세로가 넉넉해 키보드가 떠도 여전히
+  /// medium 이상으로 남는 기기가 있다. 그런 경우에도 "키보드가 떠 있다"는
+  /// 사실 자체로 스크롤 우선 모드에 들어가야 하므로 `viewInsets.bottom > 0`을
+  /// OR 조건으로 명시적으로 추가한다.
+  bool get isShort =>
+      heightClass == HeightClass.compact || viewInsets.bottom > 0;
 
   /// compact가 아니면(= medium 이상) "넓다"로 취급.
   bool get isWide => widthClass != WidthClass.compact;

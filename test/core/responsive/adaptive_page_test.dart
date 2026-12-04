@@ -31,59 +31,50 @@ ResponsiveSpec _spec({
 );
 
 void main() {
-  testWidgets(
-    '§4.4 규칙: isShort=false & textScale=1.0 이면 스크롤하지 않는다',
-    (tester) async {
-      await tester.pumpWidget(
-        _withSpec(
-          _spec(size: const Size(390, 844)),
-          const AdaptivePage(child: Text('본문')),
-        ),
-      );
-      await tester.pump();
-      expect(find.byType(SingleChildScrollView), findsNothing);
-      expect(find.text('본문'), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    '§4.4 규칙: isShort(HeightClass.compact)이면 자동 스크롤',
-    (tester) async {
-      await tester.pumpWidget(
-        _withSpec(
-          _spec(size: const Size(390, 420)), // heightClass.compact
-          const AdaptivePage(child: Text('본문')),
-        ),
-      );
-      await tester.pump();
-      expect(find.byType(SingleChildScrollView), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    '§4.4 규칙: textScale > 1.0이면 자동 스크롤 (STEP6에서 '
-    'guinji_map_result_screen 390x844@2.0 overflow를 해결하는 메커니즘)',
-    (tester) async {
-      await tester.pumpWidget(
-        _withSpec(
-          _spec(size: const Size(390, 844), textScale: 2.0),
-          const AdaptivePage(child: Text('본문')),
-        ),
-      );
-      await tester.pump();
-      expect(find.byType(SingleChildScrollView), findsOneWidget);
-    },
-  );
-
-  testWidgets('ContentColumn: 640dp 콘텐츠 최대 폭 + gutter 적용', (
+  testWidgets('§4.4 규칙: isShort=false & textScale=1.0 이면 스크롤하지 않는다', (
     tester,
   ) async {
     await tester.pumpWidget(
       _withSpec(
+        _spec(size: const Size(390, 844)),
+        const AdaptivePage(child: Text('본문')),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(SingleChildScrollView), findsNothing);
+    expect(find.text('본문'), findsOneWidget);
+  });
+
+  testWidgets('§4.4 규칙: isShort(HeightClass.compact)이면 자동 스크롤', (tester) async {
+    await tester.pumpWidget(
+      _withSpec(
+        _spec(size: const Size(390, 420)), // heightClass.compact
+        const AdaptivePage(child: Text('본문')),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
+  });
+
+  testWidgets('§4.4 규칙: textScale > 1.0이면 자동 스크롤 (STEP6에서 '
+      'guinji_map_result_screen 390x844@2.0 overflow를 해결하는 메커니즘)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _withSpec(
+        _spec(size: const Size(390, 844), textScale: 2.0),
+        const AdaptivePage(child: Text('본문')),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
+  });
+
+  testWidgets('ContentColumn: 640dp 콘텐츠 최대 폭 + gutter 적용', (tester) async {
+    await tester.pumpWidget(
+      _withSpec(
         _spec(size: const Size(1200, 800)), // widthClass.large, gutter=32
-        AdaptivePage(
-          child: Container(key: const Key('body'), height: 100),
-        ),
+        AdaptivePage(child: Container(key: const Key('body'), height: 100)),
       ),
     );
     await tester.pump();

@@ -29,7 +29,9 @@ class ContentColumn extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: spec.gutter).add(padding),
       child: Center(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxWidth ?? spec.contentMaxWidth),
+          constraints: BoxConstraints(
+            maxWidth: maxWidth ?? spec.contentMaxWidth,
+          ),
           child: child,
         ),
       ),
