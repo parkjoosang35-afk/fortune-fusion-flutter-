@@ -236,3 +236,62 @@ update-goldens 없이)도 `00:09 +12: All tests passed!`로 12/12 전부
 5. 실기기에서 확인하지 않은 항목은 "실기기 미검증"으로 표기.
 6. `WrFx.debugDisabled` 같은 테스트 전용 seam은 **만들지 않는다**
    (사용자 명시적 지시) — rect 검증으로 충분하다.
+
+## 7. STEP5 실제 코드 변경 및 검증 결과 (완료)
+
+사용자 승인 범위표대로 **2파일만** 수정했다(`decor_screen.dart:277`은
+`legacyFitWidth: true`가 이미 적용돼 있어 수정하지 않음 — grep으로 확인).
+
+| 파일 | 변경 |
+|---|---|
+| `lib/features/wishroom/core/wr_canvas.dart` | `WrCanvasFit` enum(`fit`/`cover`) 신규, `WrCanvasScaler.mode` 파라미터 추가(기본값 `fit`). 기본 분기 scale 계산을 `mode==cover`일 때만 기존 동작(폭 기준+세로 540px 미만 보정) 유지, 그 외(`fit`, 새 기본값)엔 `math.min(fitW, fitH)`(BoxFit.contain과 동일) 적용 |
+| `lib/features/wishroom/features/room/main_room_screen.dart` | `contentHeight: 800,`이 있는 12곳 전부에 `mode: WrCanvasFit.cover,` 추가 — 방 연출(배경 꽉 채우기)은 기존 동작 그대로 유지 |
+
+**제출물 1 — golden 10장 + rect 2장 diff 결과**: `flutter test
+test/phase2_step5_baseline_golden_test.dart`(update-goldens 없이) 재실행
+→ `00:15 +12: All tests passed!` — **diff 픽셀 수 0**(10장 golden 바이트
+단위 동일, complete_screen/link_invite_screen rect 2장 ±0px). 390×844
+기준에서는 디자인 캔버스 자체가 390×844라 `fitW==fitH==1.0`이 되어 `fit`과
+`cover` 두 모드가 수학적으로 동일한 결과(scale=1.0)를 내므로, 이 결과는
+"우연히 통과"가 아니라 기대된 불변성이다.
+
+**제출물 2 — 900×1200(4:3) 전후 하단 잘림 유무**: 임시 진단 테스트(커밋
+대상 아님, 검증 후 삭제)로 STEP5 적용 전(`git stash`)/후를 비교했다.
+`mode` 기본값이 적용되는 대표 사례로 `wish_room_intro_screen`의
+`_WelcomeScreen`(WrCanvasScaler 안쪽 Positioned 버튼 2개)을 썼다 —
+`main_room_screen`은 `mode: WrCanvasFit.cover`를 명시해 기존 "폭 꽉
+채우기"를 의도적으로 유지하므로 900×1200에서도 여전히 넘치는 게 정상이라
+비교 대상에서 제외했다(bottomDock bottom=1767.7 > 1200, 의도된 동작).
+
+| 화면 | 버튼 | STEP5 전 bottom | STEP5 후 bottom | 화면 높이 1200 이내? |
+|---|---|---|---|---|
+| wish_room_intro_screen | ✿ 첫 소원 담기 | 1533.5 | 1071.8 | 전: ❌ → 후: ✅ |
+| wish_room_intro_screen | 다른 소원방 둘러보기 | 1678.8 | 1173.4 | 전: ❌ → 후: ✅ |
+| complete_screen(참고) | 成 소원방 봉인하기 | 1097.5 | 1097.5 | 전/후 동일 — WrCanvasScaler 밖(Positioned.fill+SafeArea) 버튼이라 scale 변경과 무관, 원래도 잘리지 않았음 |
+
+**결론**: STEP5 전에는 `_WelcomeScreen`의 버튼 2개가 900×1200에서 화면
+밖으로 밀려났으나(하단 잘림), STEP5 후에는 둘 다 화면 안에 완전히 들어옴
+— "900×1200에서 하단 잘림 소멸"을 확인했다. FlutterError 캡처 결과도
+전/후 모두 0건(RenderFlex overflow 아닌 "콘텐츠가 화면 밖으로 밀려나는"
+종류의 잘림이라 애초에 예외가 발생하는 유형이 아님 — rect 비교가 올바른
+판정 방법이었다).
+
+**제출물 3 — decor 370px / wish_light 100px 재측정값**:
+`test/responsive/_diag_step2_overflow_test.dart` 재실행 결과 **변화
+없음** 확인:
+```
+A RenderFlex overflowed by 370 pixels on the bottom.
+Column:file:///home/user/flutter_app/lib/features/wishroom/features/decor/decor_screen.dart:249:20
+
+A RenderFlex overflowed by 100 pixels on the bottom.
+Column:file:///home/user/flutter_app/lib/features/wishroom/features/compose/wish_light_screen.dart:147:28
+```
+`docs/phase2_step5_wrcanvas_audit.md`에서 이미 확정한 대로 이 두
+overflow는 WrCanvasScaler **외부**의 Column에서 발생하므로, STEP5(내부
+scale 계산)만으로는 해결되지 않는 게 예상된 결과다 — **"범위 밖
+확인"**으로 기록한다(별도 결함, 이번 커밋의 대상 아님).
+
+**커밋 범위 준수**: `wr_canvas.dart` + `main_room_screen.dart` 2파일만
+수정, `decor_screen.dart`는 건드리지 않음, golden PNG 재생성 없음
+(update-goldens 미사용), `WrFx.debugDisabled` 같은 테스트 seam 미생성.
+롤백은 `git revert <sha>` 한 줄로 가능하다.
