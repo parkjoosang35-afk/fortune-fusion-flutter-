@@ -120,37 +120,73 @@ void main() {
   }
 
   // ── 1. palm_result_screen ──
-  runMatrix('palm_result_screen', () => const PalmResultScreen(), providers: () => [
-    ChangeNotifierProvider<PalmProvider>.value(value: buildPalmProvider()),
-    ChangeNotifierProvider<GuinjiSoundService>(create: (_) => GuinjiSoundService()),
-  ]);
+  runMatrix(
+    'palm_result_screen',
+    () => const PalmResultScreen(),
+    providers: () => [
+      ChangeNotifierProvider<PalmProvider>.value(value: buildPalmProvider()),
+      ChangeNotifierProvider<GuinjiSoundService>(
+        create: (_) => GuinjiSoundService(),
+      ),
+    ],
+  );
 
   // ── 2. face_result_screen ──
-  runMatrix('face_result_screen', () => const FaceResultScreen(), providers: () => [
-    ChangeNotifierProvider<FaceProvider>.value(value: buildFaceProvider()),
-    ChangeNotifierProvider<GuinjiSoundService>(create: (_) => GuinjiSoundService()),
-  ]);
+  runMatrix(
+    'face_result_screen',
+    () => const FaceResultScreen(),
+    providers: () => [
+      ChangeNotifierProvider<FaceProvider>.value(value: buildFaceProvider()),
+      ChangeNotifierProvider<GuinjiSoundService>(
+        create: (_) => GuinjiSoundService(),
+      ),
+    ],
+  );
 
   // ── 3. face_history_screen ──
-  runMatrix('face_history_screen', () => const FaceHistoryScreen(), providers: () => [
-    ChangeNotifierProvider<FaceProvider>.value(value: buildFaceProvider(withResult: false)),
-  ]);
+  runMatrix(
+    'face_history_screen',
+    () => const FaceHistoryScreen(),
+    providers: () => [
+      ChangeNotifierProvider<FaceProvider>.value(
+        value: buildFaceProvider(withResult: false),
+      ),
+    ],
+  );
 
   // ── 4. palm_analyzing_screen ──
-  runMatrix('palm_analyzing_screen', () => const PalmAnalyzingScreen(), providers: () => [
-    ChangeNotifierProvider<PalmProvider>.value(value: buildPalmProvider(withResult: false)),
-  ]);
+  runMatrix(
+    'palm_analyzing_screen',
+    () => const PalmAnalyzingScreen(),
+    providers: () => [
+      ChangeNotifierProvider<PalmProvider>.value(
+        value: buildPalmProvider(withResult: false),
+      ),
+    ],
+  );
 
   // ── 5. tarot_intro_screen (Provider 불필요) ──
   runMatrix('tarot_intro_screen', () => const TarotIntroScreen());
 
   // ── 6. tarot_loading_screen ──
-  runMatrix('tarot_loading_screen', () => const TarotLoadingScreen(), providers: () => [
-    ChangeNotifierProvider<TarotProvider>.value(value: buildTarotProvider()),
-    ChangeNotifierProvider<TarotSessionController>.value(
-      value: buildTarotSessionController(),
-    ),
-  ]);
+  // settle을 4500ms로 늘린다: 화면 내부의 `Future.delayed(_minRitualDuration
+  // =4400ms, ...)`가 참조를 보관하지 않아 dispose에서 취소할 수 없고
+  // (lib/ 코드 자체는 "최소 노출 시간 보장"을 위한 정상 설계이며 이 테스트
+  // 때문에 변경하지 않는다), settle이 그보다 짧으면 테스트 종료 시점에
+  // 해당 타이머가 여전히 pending 상태로 남아
+  // `AutomatedTestWidgetsFlutterBinding._verifyInvariants`의
+  // `!timersPending` 단언에 걸린다. 4500ms로 충분히 플러시한다.
+  runMatrix(
+    'tarot_loading_screen',
+    () => const TarotLoadingScreen(),
+    providers: () => [
+      ChangeNotifierProvider<TarotProvider>.value(value: buildTarotProvider()),
+      ChangeNotifierProvider<TarotSessionController>.value(
+        value: buildTarotSessionController(),
+      ),
+    ],
+    settle: const Duration(milliseconds: 4500),
+  );
 
   // ── 7. gunghap_result_screen ──
   runMatrix(
@@ -158,7 +194,9 @@ void main() {
     () => const GunghapResultScreen(resultId: 'gr_77'),
     providers: () => [
       ...commonFortuneProviders(),
-      ChangeNotifierProvider<GunghapProvider>.value(value: buildGunghapProvider()),
+      ChangeNotifierProvider<GunghapProvider>.value(
+        value: buildGunghapProvider(),
+      ),
     ],
     settle: const Duration(milliseconds: 500),
   );
@@ -167,10 +205,8 @@ void main() {
   //     감싸져 호출되므로, 측정도 동일한 래핑 조건을 재현한다) ──
   runMatrix(
     'tour21_screen',
-    () => WrCanvasScaler(
-      contentHeight: 800,
-      child: Tour21Screen(onEnd: (_) {}),
-    ),
+    () =>
+        WrCanvasScaler(contentHeight: 800, child: Tour21Screen(onEnd: (_) {})),
     providers: () => [
       ChangeNotifierProvider<WishRoomProvider>(
         create: (_) => WishRoomProvider(_UnusedWrRepository()),
@@ -198,8 +234,10 @@ void main() {
       print('\n[${entry.key}]');
       for (final c in entry.value) {
         // ignore: avoid_print
-        print('  ${c.caseName}: ${c.result.mark}'
-            '${c.detail != null ? ' — ${c.detail!.split('\n').first}' : ''}');
+        print(
+          '  ${c.caseName}: ${c.result.mark}'
+          '${c.detail != null ? ' — ${c.detail!.split('\n').first}' : ''}',
+        );
       }
     }
     final fails = cells.where((c) => c.result != MatrixResult.pass).toList();
