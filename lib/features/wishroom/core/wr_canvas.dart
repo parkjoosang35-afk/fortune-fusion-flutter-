@@ -28,6 +28,46 @@ import 'package:flutter/material.dart';
 
 const double wrCanvasW = 390, wrCanvasH = 844;
 
+/// [레터박스 띠 전용 배경 — ClipPath 구조적 보장] `WrCanvasScaler`가 실제로
+/// 캔버스를 그리는 화면 좌표 사각형(topCenter 정렬, scale 적용 후 크기)을
+/// 계산한다. `WrCanvasScaler.build()`의 `scale`/정렬 공식과 **반드시 동일**해야
+/// 캔버스 경계와 띠 배경의 클리핑 경계가 1px도 어긋나지 않는다 — 두 곳에서
+/// 따로 계산하지 않고 이 함수 하나를 공유한다.
+///
+/// [배경 레이어가 "캔버스 뒤에 숨어도 안 보이지 않는" 문제 — 실측 확정]
+/// 처음엔 배경을 캔버스 "뒤"에 깔면(Stack 순서상) 캔버스가 불투명하게 덮어
+/// 안 보일 거라 가정했으나, 390×844(레터박스가 전혀 없어야 하는 기준
+/// 비율)에서도 golden diff 93.6%(308,241px, 평균 ±5~8/255)가 발생했다.
+/// 타이밍 문제(entering 카메라인 애니메이션)를 배제하기 위해 2500ms 뒤
+/// (애니메이션 완전히 끝난 시점)에도 같은 diff가 재현됨을 확인했다 — 애니메이션
+/// 중간 상태가 아니라 RoomScene 내부의 다수 반투명 레이어(광원 glow,
+/// _AmbientPainter, 밝기 디밍 오버레이 등)가 Skia 컴포지팅 과정에서 그 "뒤"의
+/// 내용에 따라 미세하게(서브픽셀 수준 그 이상) 다른 결과를 만들어내기
+/// 때문으로 보인다(정확한 Skia 내부 메커니즘까지는 확정하지 못했다). 즉
+/// "캔버스 뒤에 깔면 안 보인다"는 가정 자체가 이 특정 RoomScene 구조에서는
+/// 성립하지 않는다.
+///
+/// 원인이 무엇이든 구조적으로 "캔버스 내부 0% 변경"을 보장하려면 캔버스
+/// "뒤"에 전체를 깔지 말고, **캔버스 영역을 evenOdd ClipPath로 완전히
+/// 도려낸 뒤 그 바깥(띠 영역)에만** 배경을 그려야 한다 — 그러면 캔버스 안쪽
+/// 픽셀은 배경 레이어 자체가 그려지지 않으므로(클립으로 완전히 제외) 원인이
+/// 무엇이든 diff가 구조적으로 0이 된다.
+Rect wrCanvasScreenRect(
+  Size size, {
+  double? contentHeight,
+  WrCanvasFit mode = WrCanvasFit.fit,
+}) {
+  final effectiveH = contentHeight ?? wrCanvasH;
+  final fitW = size.width / wrCanvasW;
+  final fitH = size.height / effectiveH;
+  final scale = mode == WrCanvasFit.cover
+      ? (size.height < _wrHeightFloor ? math.min(fitW, fitH) : fitW)
+      : math.min(fitW, fitH);
+  final w = wrCanvasW * scale;
+  final h = wrCanvasH * scale;
+  return Rect.fromLTWH((size.width - w) / 2, 0, w, h);
+}
+
 /// 주어진 가용 영역(size)에 390×844 캔버스를 잘림 없이 맞추기 위한 배율.
 /// [WrCanvasScaler]와 동일한 좌표계를 쓰는 다른 위젯(예: 꾸미기 화면의 드래그
 /// 배치 좌표, 격자 배경 간격 계산)도 반드시 이 함수로 배율을 구해야

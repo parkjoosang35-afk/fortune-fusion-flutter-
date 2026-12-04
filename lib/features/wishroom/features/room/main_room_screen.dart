@@ -437,8 +437,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
         // 1:1 — Flutter에는 toured/realFirst 대응 필드가 없으므로(서버 스키마 부재),
         // GuidePrefs.I.tour21Done(로컬 1회성 플래그, 원본 realFirst와 동등 역할)으로
         // 대체한다. prayedN==1이면서 아직 Tour21을 본 적 없을 때만 생애 첫 기도로 간주.
-        _firstTimeAfterPray =
-            res.room.prayedN == 1 && !GuidePrefs.I.tour21Done;
+        _firstTimeAfterPray = res.room.prayedN == 1 && !GuidePrefs.I.tour21Done;
         if (res.leveledUp) {
           _showLevelUp(res.room.level);
         } else {
@@ -776,69 +775,76 @@ class _MainRoomScreenState extends State<MainRoomScreen>
 
             return Stack(
               children: [
-                // [레터박스 배경 채움 레이어 — 사용자 지시] 화면비가 디자인
+                // [레터박스 띠 전용 배경 — 사용자 지시 v2] 화면비가 디자인
                 // 비율(390:844)과 다르면 아래 WrCanvasScaler 캔버스 밖에
                 // Scaffold 배경색(WrC.bg2)이 그대로 드러나는 여백(레터박스)이
                 // 생긴다(세로로 긴 화면은 하단, 가로로 넓은 폴드 등은 좌우).
-                // 테마별 아트 가장자리 색이 bg2와 16~158 차이가 나 그 경계가
-                // 또렷하게 보였다(docs/known_issues.md 실측) — 테마당 고정색을
-                // 쓰는 대신, 같은 방 아트를 저해상도로 확대해 어둡게 깐 배경을
-                // 전경 캔버스 "뒤"에 둬 레터박스가 아트와 자연스럽게 이어져
-                // 보이게 한다. RoomVisual.imageFor()로 전경(RoomScene)과 반드시
-                // 같은 이미지 소스를 쓴다.
-                RoomBackdrop(imageAsset: RoomVisual.imageFor(room)),
+                // [v1 폐기] 처음엔 배경을 캔버스 "뒤"에 통째로 깔았으나, 390×844
+                // (레터박스가 전혀 없어야 하는 기준 비율)에서도 golden diff
+                // 93.6%가 재현돼(room_visual.dart 상단 주석 참고) 폐기했다.
+                // RoomBackdrop이 내부적으로 ClipPath(evenOdd)로 캔버스 rect를
+                // 통째로 도려내고 그 바깥(띠)에만 그리므로, 아래 SafeArea +
+                // WrCanvasScaler(contentHeight:800)와 **반드시 같은 제약·같은
+                // contentHeight**를 공유해야 캔버스 경계가 일치한다 — 그래서
+                // SafeArea 안쪽, WrCanvasScaler 바로 앞으로 옮겼다(이전엔
+                // SafeArea 밖에 있어 서로 다른 제약을 받았다).
                 Positioned.fill(
                   key: const ValueKey('roomScene'),
-                  // [bottomDock 배율 불일치 수정 — 사용자 지시] 아래 'mainOverlay'
-                  // 레이어(도크 포함)는 이미 SafeArea로 감싸져 있었는데, 이 배경
-                  // 레이어는 SafeArea가 없어 서로 다른 maxHeight 제약을 받았다
-                  // (예: 900×1200/inset48 → 배경 fit=1.5, 오버레이 fit=1.44).
-                  // WrCanvasScaler의 fit 배율은 LayoutBuilder가 받는 제약에서
-                  // 계산되므로, 배경에도 동일한 SafeArea를 적용해 두 레이어가
-                  // 같은 제약(따라서 같은 배율)을 공유하게 한다. 13개의 다른
-                  // 조건부 오버레이(fxOverlay/tour/levelUp 등)는 이번 범위가
-                  // 아니다 — 바깥 Stack 전체를 통합하는 리팩터링은 하지 않는다.
                   child: SafeArea(
-                    child: WrCanvasScaler(
-                      // [필러박싱 버그 수정 — 사용자 리포트 "내 소원방 화면 좌우 비대칭"]
-                      // 웰컴 화면과 동일 원인: 844 전체 기준으로 배율을 잡으면 실기기
-                      // 뷰포트(제스처바 제외 실측)가 844보다 짧아 좌우에 불필요한
-                      // 여백이 생긴다. 이 화면의 실제 콘텐츠 최하단은 정성 버튼
-                      // (top:690, 최대 지름 96 → 786)까지이고, 다른 오버레이(투어21
-                      // 완료 카드 등)의 하단 여유까지 고려해 14px 버퍼를 더한
-                      // contentHeight:800으로 배율을 끌어올린다 —
-                      // 8곳의 WrCanvasScaler(룸·FX·오버레이·투어·레벨업 등)가 전부 같은
-                      // 좌표계를 공유하므로 반드시 동일한 값을 함께 적용해야 한다.
-                      contentHeight: 800,
-                      child: GestureDetector(
-                        onTap: _peek ? () => setState(() => _peek = false) : null,
-                        child: RoomScene(
-                          room: _withBrightness(room, effBrightness),
-                          items: p.items,
-                          pray: _devotion.busy || holding,
-                          boost: boost,
-                          shake: _devotion.shaking,
-                          // [v5 S2 — 대표 지시 "1일째 방에 수호자(하린)와 말풍선이 보임,
-                          // 기획에서는 1일째엔 수호자가 없고 2일째 열릴 때 처음 나타나야
-                          // 함"] app3/home.jsx `showG = v.open('guardian')` /
-                          // `hideChar={!showG || ...}` 1:1 — guardian 탭이 아직 안 열렸으면
-                          // (dayN<2 또는 기도 0번) 캐릭터 자체를 방에 그리지 않는다.
-                          hideChar: !room.isFeatureUnlocked('guardian'),
-                          // §14.4 "움직임 재생·정지" — 웹에서만 사용자가 로컬로 정지할 수
-                          // 있다. 앱 빌드에서는 _webPaused가 항상 false로 고정되어 기존
-                          // 동작(정성·흔들림 등 실시간 연출)에 영향이 없다.
-                          frozen: kIsWeb && _webPaused,
-                          // [Stage 3-B — 대표 판정 "3. 방에서 수호자를 누르면 옷장 대신
-                          // 자세히 시트가 열리도록 바꿉니다"] 3-A까지는 자세히 화면이
-                          // 없어 임시로 옷장을 열었으나, 이제 guardian_detail_sheet.dart의
-                          // 정식 「수호자 자세히」 시트로 연결한다.
-                          // '◉ 방만 보기'(_peek) 중이거나 수호자가 아직 숨겨진 상태
-                          // (hideChar)에서는 탭할 대상이 없으므로 콜백을 주지 않는다.
-                          onTapGuardian: (_peek || !room.isFeatureUnlocked('guardian'))
-                              ? null
-                              : () => showGuardianDetailSheet(context, room.char),
+                    child: Stack(
+                      children: [
+                        RoomBackdrop(
+                          imageAsset: RoomVisual.imageFor(room),
+                          contentHeight: 800,
                         ),
-                      ),
+                        WrCanvasScaler(
+                          // [필러박싱 버그 수정 — 사용자 리포트 "내 소원방 화면 좌우 비대칭"]
+                          // 웰컴 화면과 동일 원인: 844 전체 기준으로 배율을 잡으면 실기기
+                          // 뷰포트(제스처바 제외 실측)가 844보다 짧아 좌우에 불필요한
+                          // 여백이 생긴다. 이 화면의 실제 콘텐츠 최하단은 정성 버튼
+                          // (top:690, 최대 지름 96 → 786)까지이고, 다른 오버레이(투어21
+                          // 완료 카드 등)의 하단 여유까지 고려해 14px 버퍼를 더한
+                          // contentHeight:800으로 배율을 끌어올린다 —
+                          // 8곳의 WrCanvasScaler(룸·FX·오버레이·투어·레벨업 등)가 전부 같은
+                          // 좌표계를 공유하므로 반드시 동일한 값을 함께 적용해야 한다.
+                          contentHeight: 800,
+                          child: GestureDetector(
+                            onTap: _peek
+                                ? () => setState(() => _peek = false)
+                                : null,
+                            child: RoomScene(
+                              room: _withBrightness(room, effBrightness),
+                              items: p.items,
+                              pray: _devotion.busy || holding,
+                              boost: boost,
+                              shake: _devotion.shaking,
+                              // [v5 S2 — 대표 지시 "1일째 방에 수호자(하린)와 말풍선이 보임,
+                              // 기획에서는 1일째엔 수호자가 없고 2일째 열릴 때 처음 나타나야
+                              // 함"] app3/home.jsx `showG = v.open('guardian')` /
+                              // `hideChar={!showG || ...}` 1:1 — guardian 탭이 아직 안 열렸으면
+                              // (dayN<2 또는 기도 0번) 캐릭터 자체를 방에 그리지 않는다.
+                              hideChar: !room.isFeatureUnlocked('guardian'),
+                              // §14.4 "움직임 재생·정지" — 웹에서만 사용자가 로컬로 정지할 수
+                              // 있다. 앱 빌드에서는 _webPaused가 항상 false로 고정되어 기존
+                              // 동작(정성·흔들림 등 실시간 연출)에 영향이 없다.
+                              frozen: kIsWeb && _webPaused,
+                              // [Stage 3-B — 대표 판정 "3. 방에서 수호자를 누르면 옷장 대신
+                              // 자세히 시트가 열리도록 바꿉니다"] 3-A까지는 자세히 화면이
+                              // 없어 임시로 옷장을 열었으나, 이제 guardian_detail_sheet.dart의
+                              // 정식 「수호자 자세히」 시트로 연결한다.
+                              // '◉ 방만 보기'(_peek) 중이거나 수호자가 아직 숨겨진 상태
+                              // (hideChar)에서는 탭할 대상이 없으므로 콜백을 주지 않는다.
+                              onTapGuardian:
+                                  (_peek || !room.isFeatureUnlocked('guardian'))
+                                  ? null
+                                  : () => showGuardianDetailSheet(
+                                      context,
+                                      room.char,
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -1095,33 +1101,41 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                                 icon: ritual['icon'] as String? ?? '✿',
                                 verb: wrVerb(room.theme.name, ritual),
                                 done: _devoteDone,
-                onClose: () => setState(() {
-                  if (kDebugMode) {
-                    debugPrint(
-                      '[WR_STATE] _QuoteCard.onClose (user tapped 마음에 담기/닫기) → before: _quoteText=$_quoteText _devoteDone=$_devoteDone',
-                    );
-                  }
-                  _quoteText = null;
-                  _devoteDone = null;
-                  // [J6 Tour21] app3/home.jsx DoneCard.onClose 1:1 훅 포인트.
-                  if (_firstTimeAfterPray) {
-                    _firstTimeAfterPray = false;
-                    _tour21 = true;
-                  } else {
-                    // [A12 신규] app3/shell.jsx `afterPray(first)`의 !first 분기
-                    // `if (c.prayedToday && !(c.log[c.day]||{}).tmrShown)` 1:1
-                    // (치환: c.log[c.day].tmrShown → GuidePrefs.I.tomorrowCardShown,
-                    // dayN 키) — 생애 첫 기도가 아닌 매일 기도 직후, 오늘 아직
-                    // 이 카드를 안 봤으면 1번 보여준다.
-                    final r = context.read<WishRoomProvider>().room;
-                    if (r != null &&
-                        r.devotionsToday >= 1 &&
-                        !GuidePrefs.I.tomorrowCardShown(r.id, r.dayN)) {
-                      GuidePrefs.I.markTomorrowCardShown(r.id, r.dayN);
-                      _tmr = true;
-                    }
-                  }
-                }),
+                                onClose: () => setState(() {
+                                  if (kDebugMode) {
+                                    debugPrint(
+                                      '[WR_STATE] _QuoteCard.onClose (user tapped 마음에 담기/닫기) → before: _quoteText=$_quoteText _devoteDone=$_devoteDone',
+                                    );
+                                  }
+                                  _quoteText = null;
+                                  _devoteDone = null;
+                                  // [J6 Tour21] app3/home.jsx DoneCard.onClose 1:1 훅 포인트.
+                                  if (_firstTimeAfterPray) {
+                                    _firstTimeAfterPray = false;
+                                    _tour21 = true;
+                                  } else {
+                                    // [A12 신규] app3/shell.jsx `afterPray(first)`의 !first 분기
+                                    // `if (c.prayedToday && !(c.log[c.day]||{}).tmrShown)` 1:1
+                                    // (치환: c.log[c.day].tmrShown → GuidePrefs.I.tomorrowCardShown,
+                                    // dayN 키) — 생애 첫 기도가 아닌 매일 기도 직후, 오늘 아직
+                                    // 이 카드를 안 봤으면 1번 보여준다.
+                                    final r = context
+                                        .read<WishRoomProvider>()
+                                        .room;
+                                    if (r != null &&
+                                        r.devotionsToday >= 1 &&
+                                        !GuidePrefs.I.tomorrowCardShown(
+                                          r.id,
+                                          r.dayN,
+                                        )) {
+                                      GuidePrefs.I.markTomorrowCardShown(
+                                        r.id,
+                                        r.dayN,
+                                      );
+                                      _tmr = true;
+                                    }
+                                  }
+                                }),
                               ),
                             ),
                         ],
@@ -1197,7 +1211,12 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                           // 없는 조용한 호출).
                           final r = context.read<WishRoomProvider>().room;
                           if (r != null && r.goal == null) {
-                            unawaited(context.read<WishRoomProvider>().editWish(r.id, mode: 'goal', goalDays: 21).catchError((_) => false));
+                            unawaited(
+                              context
+                                  .read<WishRoomProvider>()
+                                  .editWish(r.id, mode: 'goal', goalDays: 21)
+                                  .catchError((_) => false),
+                            );
                           }
                           showTour21EndToast(context);
                         },
@@ -1324,7 +1343,12 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                       contentHeight: 800,
                       child: MorningCard(
                         room: room,
-                        guardianName: p.characters.where((c) => c.id == room.char).firstOrNull?.name ?? '수호자',
+                        guardianName:
+                            p.characters
+                                .where((c) => c.id == room.char)
+                                .firstOrNull
+                                ?.name ??
+                            '수호자',
                         onClose: () => setState(() => _morning = false),
                       ),
                     ),
@@ -2771,8 +2795,10 @@ class _QuoteCardState extends State<_QuoteCard>
                                 Image.asset(
                                   'assets/wishroom/items/pouch.png',
                                   width: 16,
-                                  errorBuilder: (_, __, ___) =>
-                                      const Text('🧧', style: TextStyle(fontSize: 13)),
+                                  errorBuilder: (_, __, ___) => const Text(
+                                    '🧧',
+                                    style: TextStyle(fontSize: 13),
+                                  ),
                                 ),
                                 const SizedBox(width: 3),
                                 Text(
@@ -3419,7 +3445,12 @@ class _CareSheetState extends State<_CareSheet> {
         children: [
           Text(
             '이 소원을 마무리할까요',
-            style: WrF.body(14, w: FontWeight.w700, height: 1.6, color: Colors.white),
+            style: WrF.body(
+              14,
+              w: FontWeight.w700,
+              height: 1.6,
+              color: Colors.white,
+            ),
           ),
           const SizedBox(height: 10),
           Row(
@@ -3482,7 +3513,9 @@ class _CareSheetState extends State<_CareSheet> {
                   isDense: true,
                   border: InputBorder.none,
                   counterText: '',
-                  hintText: isRelease ? '예) 지금은 다른 마음을 담고 싶어요' : '예) 엄마가 건강하게 퇴원하셨어요',
+                  hintText: isRelease
+                      ? '예) 지금은 다른 마음을 담고 싶어요'
+                      : '예) 엄마가 건강하게 퇴원하셨어요',
                   hintStyle: TextStyle(
                     fontFamily: 'Pretendard',
                     fontSize: 14,
@@ -3557,7 +3590,9 @@ class _CareSheetState extends State<_CareSheet> {
                             ? (_releaseAsk ? '放 네, 내려놓을게요' : '마음을 내려놓을게요')
                             : '네, 이루어졌어요',
                         style: TextStyle(
-                          color: isRelease ? Colors.white : const Color(0xFF4A2A10),
+                          color: isRelease
+                              ? Colors.white
+                              : const Color(0xFF4A2A10),
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
                         ),
@@ -3604,7 +3639,10 @@ class _CareSheetState extends State<_CareSheet> {
                 width: 40,
                 height: 40,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: sealColor, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  color: sealColor,
+                  shape: BoxShape.circle,
+                ),
                 child: Text(
                   seal,
                   style: const TextStyle(
@@ -3621,7 +3659,11 @@ class _CareSheetState extends State<_CareSheet> {
                 style: WrF.body(13.5, w: FontWeight.w700, color: Colors.white),
               ),
               const SizedBox(height: 2),
-              Text(sub, style: WrF.body(11, color: WrC.muted), textAlign: TextAlign.center),
+              Text(
+                sub,
+                style: WrF.body(11, color: WrC.muted),
+                textAlign: TextAlign.center,
+              ),
             ],
           ),
         ),
@@ -3672,7 +3714,11 @@ class _CareSheetState extends State<_CareSheet> {
           showGuide3LockSheet(
             context,
             item: item,
-            lock: Guide3Lock(day: unlockDay, left: math.max(1, unlockDay - dayN), dayN: dayN),
+            lock: Guide3Lock(
+              day: unlockDay,
+              left: math.max(1, unlockDay - dayN),
+              dayN: dayN,
+            ),
           );
           return;
         }
@@ -3855,9 +3901,9 @@ class _CareSheetState extends State<_CareSheet> {
       case '옷 갈아입기':
         return () {
           Navigator.of(context).pop();
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const WardrobeScreen()),
-          );
+          Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const WardrobeScreen()));
         };
       case '방 꾸미기':
       case '방 분위기':
@@ -4600,7 +4646,10 @@ class _ShareSheetState extends State<_ShareSheet> {
               ? const SizedBox(
                   width: 14,
                   height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
               : Text(
                   label,
