@@ -100,9 +100,7 @@ class _PalmAnalyzingScreenState extends State<PalmAnalyzingScreen>
       // selectFromHistory)는 이 analyzing 화면을 거치지 않으므로 영향 없다.
       Future.delayed(const Duration(milliseconds: 450), () {
         if (!mounted) return;
-        Navigator.of(
-          context,
-        ).pushReplacementNamed('/ai-fortune/palm/reading');
+        Navigator.of(context).pushReplacementNamed('/ai-fortune/palm/reading');
       });
     }
   }
@@ -124,120 +122,135 @@ class _PalmAnalyzingScreenState extends State<PalmAnalyzingScreen>
         children: [
           const Positioned.fill(child: GuinjiScreenBg()),
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedBuilder(
-                    animation: _scanController,
-                    builder: (context, _) {
-                      final t = _scanController.value;
-                      final lineIndex = _currentLineIndex(t);
-                      return _PalmScanCard(
-                        imageBytes: imageBytes,
-                        scanProgress: t,
-                        lines: _lines,
-                        activeLineIndex: lineIndex,
-                        pulseValue: _pulseController.value,
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 18),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // [반응형 Phase1b 2차] 320x420/키보드 올라온 상태처럼 세로
+                // 공간이 극히 좁을 때 고정 Column(mainAxisAlignment.center)이
+                // RenderFlex overflow를 일으켰다(N4 스크롤 우선 원칙). 기준선
+                // 390x844 등 공간이 충분한 케이스에서는 ConstrainedBox의
+                // minHeight가 그대로 중앙 정렬을 재현하므로 디자인/배치는
+                // 변하지 않는다(N1 기준선 픽셀 보존).
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AnimatedBuilder(
+                          animation: _scanController,
+                          builder: (context, _) {
+                            final t = _scanController.value;
+                            final lineIndex = _currentLineIndex(t);
+                            return _PalmScanCard(
+                              imageBytes: imageBytes,
+                              scanProgress: t,
+                              lines: _lines,
+                              activeLineIndex: lineIndex,
+                              pulseValue: _pulseController.value,
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 18),
 
-                  // 방통선녀 (읽는 중)
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      const GuinjiFairyAvatar(
-                        size: 60,
-                        borderWidth: 2,
-                        glowIntensity: 0.8,
-                      ),
-                      Positioned(
-                        top: -4,
-                        left: -6,
-                        child: Transform.rotate(
-                          angle: -0.14,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
+                        // 방통선녀 (읽는 중)
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            const GuinjiFairyAvatar(
+                              size: 60,
+                              borderWidth: 2,
+                              glowIntensity: 0.8,
                             ),
-                            decoration: BoxDecoration(
-                              color: GuinjiColors.accent,
-                              borderRadius: BorderRadius.circular(3),
-                            ),
-                            child: Text(
-                              '方通',
-                              style: GuinjiType.monoSm.copyWith(
-                                color: const Color(0xFFFAF3E0),
-                                fontSize: 8,
-                                letterSpacing: 1.6,
+                            Positioned(
+                              top: -4,
+                              left: -6,
+                              child: Transform.rotate(
+                                angle: -0.14,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: GuinjiColors.accent,
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                  child: Text(
+                                    '方通',
+                                    style: GuinjiType.monoSm.copyWith(
+                                      color: const Color(0xFFFAF3E0),
+                                      fontSize: 8,
+                                      letterSpacing: 1.6,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+
+                        Text(
+                          '手紋 · READING',
+                          style: GuinjiType.monoSm.copyWith(
+                            color: GuinjiColors.accent,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-
-                  Text(
-                    '手紋 · READING',
-                    style: GuinjiType.monoSm.copyWith(
-                      color: GuinjiColors.accent,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '손금을 / 읽고 있어요',
-                    style: GuinjiType.displayLg.copyWith(fontSize: 22),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  AnimatedBuilder(
-                    animation: _scanController,
-                    builder: (context, _) {
-                      final lineIndex = _currentLineIndex(
-                        _scanController.value,
-                      );
-                      return AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 300),
-                        switchInCurve: Curves.easeInOutCubic,
-                        switchOutCurve: Curves.easeInOutCubic,
-                        transitionBuilder: (child, animation) =>
-                            FadeTransition(
-                              opacity: animation,
-                              child: SlideTransition(
-                                position: Tween<Offset>(
-                                  begin: const Offset(0, 0.15),
-                                  end: Offset.zero,
-                                ).animate(animation),
-                                child: child,
-                              ),
-                            ),
-                        child: Text(
-                          '${_lines[lineIndex].label}을 분석하고 있어요...',
-                          key: ValueKey(lineIndex),
-                          style: GuinjiType.bodySmall.copyWith(
-                            color: GuinjiColors.muted,
-                            fontSize: 13,
-                          ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '손금을 / 읽고 있어요',
+                          style: GuinjiType.displayLg.copyWith(fontSize: 22),
                           textAlign: TextAlign.center,
                         ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 22),
+                        const SizedBox(height: 8),
+                        AnimatedBuilder(
+                          animation: _scanController,
+                          builder: (context, _) {
+                            final lineIndex = _currentLineIndex(
+                              _scanController.value,
+                            );
+                            return AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              switchInCurve: Curves.easeInOutCubic,
+                              switchOutCurve: Curves.easeInOutCubic,
+                              transitionBuilder: (child, animation) =>
+                                  FadeTransition(
+                                    opacity: animation,
+                                    child: SlideTransition(
+                                      position: Tween<Offset>(
+                                        begin: const Offset(0, 0.15),
+                                        end: Offset.zero,
+                                      ).animate(animation),
+                                      child: child,
+                                    ),
+                                  ),
+                              child: Text(
+                                '${_lines[lineIndex].label}을 분석하고 있어요...',
+                                key: ValueKey(lineIndex),
+                                style: GuinjiType.bodySmall.copyWith(
+                                  color: GuinjiColors.muted,
+                                  fontSize: 13,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 22),
 
-                  _LineStepIndicator(
-                    lines: _lines,
-                    controller: _scanController,
-                    currentIndexBuilder: _currentLineIndex,
+                        _LineStepIndicator(
+                          lines: _lines,
+                          controller: _scanController,
+                          currentIndexBuilder: _currentLineIndex,
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ],
@@ -322,9 +335,7 @@ class _PalmScanCard extends StatelessWidget {
             child: Container(
               decoration: BoxDecoration(
                 border: Border.all(
-                  color: GuinjiColors.glow.withValues(
-                    alpha: glowOpacity + 0.4,
-                  ),
+                  color: GuinjiColors.glow.withValues(alpha: glowOpacity + 0.4),
                   width: 2,
                 ),
                 boxShadow: [
