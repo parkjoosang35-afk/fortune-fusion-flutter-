@@ -7,6 +7,7 @@ import 'dart:convert';
 import '../../data/models.dart';
 import '../../data/wr_catalog.dart';
 import '../room/room_layout.dart';
+import '../room/room_visual.dart';
 
 class WpNativeLayer {
   final String asset;
@@ -35,7 +36,8 @@ String buildNativeManifestJson(WishRoom room, List<WrItem> items) {
   final cat = WrCatalog.I;
   final lv = room.level;
   final sacred = room.sacred;
-  final roomAsset = sacred ? cat.roomImage(room.theme) : RoomLayout.roomImg;
+  // [중복 제거 — RoomVisual 단일화] room_scene.dart와 동일한 소스로 교체.
+  final roomAsset = RoomVisual.imageFor(room);
 
   WrItem? itemOf(String? id) {
     if (id == null) return null;

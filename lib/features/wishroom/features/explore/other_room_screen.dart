@@ -12,6 +12,7 @@ import '../../core/theme/wr_theme.dart';
 import '../../core/wr_canvas.dart';
 import '../../core/fx/wr_fx.dart';
 import '../room/room_scene.dart';
+import '../room/room_visual.dart';
 import '../../core/wr_nav_pill.dart';
 import '../../core/wr_toast.dart';
 
@@ -165,6 +166,12 @@ class _OtherRoomScreenState extends State<OtherRoomScreen> {
         return GestureDetector(
           onTap: _peek ? () => setState(() => _peek = false) : null,
           child: Stack(children: [
+            // [레터박스 배경 채움 레이어 — 사용자 지시, main_room_screen과 동일 패턴]
+            // 방문하는 남의 방 테마(free/god/buddha/shaman)를 그대로 쓰므로 여기도
+            // 레터박스가 생기면 테마별 아트와 Scaffold 배경색(bg2) 사이 이음새가
+            // 보인다 — RoomVisual.imageFor()로 전경(RoomScene)과 같은 이미지를
+            // 저해상도로 확대·어둡게 깔아 캔버스 밖까지 자연스럽게 이어 보이게 한다.
+            RoomBackdrop(imageAsset: RoomVisual.imageFor(room)),
             // [버그수정 — 전수감사] app2/screens-b2.jsx › OtherRoom(): `<Room ... entering
             // charGlow={fx.length>0}>` — 타인의 방 입장 시 카메라인(cam-in 2.2s) 연출과
             // 응원/선물 FX 재생 중 캐릭터 후광(charGlow)이 있었는데 둘 다 빠져 있었다.

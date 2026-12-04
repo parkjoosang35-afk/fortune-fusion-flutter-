@@ -23,6 +23,7 @@ import '../../../fortune/shared/presentation/attached_readings_panel.dart';
 import '../../core/fx/wr_fx.dart';
 import '../../core/fx/wr_level_up.dart';
 import 'room_scene.dart';
+import 'room_visual.dart';
 import 'room_layout.dart';
 import 'devotion_controller.dart';
 import '../complete/complete_screen.dart';
@@ -775,6 +776,17 @@ class _MainRoomScreenState extends State<MainRoomScreen>
 
             return Stack(
               children: [
+                // [레터박스 배경 채움 레이어 — 사용자 지시] 화면비가 디자인
+                // 비율(390:844)과 다르면 아래 WrCanvasScaler 캔버스 밖에
+                // Scaffold 배경색(WrC.bg2)이 그대로 드러나는 여백(레터박스)이
+                // 생긴다(세로로 긴 화면은 하단, 가로로 넓은 폴드 등은 좌우).
+                // 테마별 아트 가장자리 색이 bg2와 16~158 차이가 나 그 경계가
+                // 또렷하게 보였다(docs/known_issues.md 실측) — 테마당 고정색을
+                // 쓰는 대신, 같은 방 아트를 저해상도로 확대해 어둡게 깐 배경을
+                // 전경 캔버스 "뒤"에 둬 레터박스가 아트와 자연스럽게 이어져
+                // 보이게 한다. RoomVisual.imageFor()로 전경(RoomScene)과 반드시
+                // 같은 이미지 소스를 쓴다.
+                RoomBackdrop(imageAsset: RoomVisual.imageFor(room)),
                 Positioned.fill(
                   key: const ValueKey('roomScene'),
                   // [bottomDock 배율 불일치 수정 — 사용자 지시] 아래 'mainOverlay'

@@ -31,6 +31,7 @@ import '../../data/wr_catalog.dart';
 import '../../core/fx/wr_fx.dart';
 import '../../core/motion/wr_motion.dart';
 import 'room_layout.dart';
+import 'room_visual.dart';
 
 class RoomScene extends StatefulWidget {
   final WishRoom room;
@@ -184,7 +185,11 @@ class _RoomSceneState extends State<RoomScene> with TickerProviderStateMixin, Wi
     final sacred = r.sacred;
     final bright = widget.brightnessOverride ?? r.brightness;
     final light = math.min(1.6, bright + (lv >= 9 ? .3 : 0) + (widget.boost >= 2 ? .32 : widget.boost >= 1 ? .15 : 0));
-    final roomImg = sacred ? cat.roomImage(r.theme) : RoomLayout.roomImg;
+    // [중복 제거 — RoomVisual 단일화] 기존 `sacred ? cat.roomImage(r.theme) :
+    // RoomLayout.roomImg` 삼항식을 wallpaper_manifest.dart와 공유하는
+    // RoomVisual.imageFor()로 교체 — 두 렌더러가 항상 같은 이미지를 그리도록
+    // 보장한다(docs/known_issues.md "room-free.jpg 죽은 경로" 참고).
+    final roomImg = RoomVisual.imageFor(r);
     final candle = _item(r.equip.candle);
     final glowC = _hex((candle?.raw('glow') as String?) ?? '#ffd98a');
     final decos = placeDecos(r.equip, widget.items, r.layout);
