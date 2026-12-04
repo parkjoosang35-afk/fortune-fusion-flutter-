@@ -685,3 +685,96 @@ ph3(암전+문구+CTA) 영역은 `Stack(fit:StackFit.expand)` 안
 
 이후 로드맵: 3) `bottomDock` SafeArea 이전, 4) 실기기 3종(폴드 4:3 /
 삼성 인터넷 핀치 / `main`·`other_room` 하단 인셋) 검증.
+
+## 13. `guinji_map_result_screen` — `_TypeGuideCard` Row10px/Column24px 해결
+
+### 13-1. 조사 결과 — Row/Column 인과 연결 확정
+
+`_diag_step1_mapresult_textscale_test.dart` 재실행으로 overflow 원문의
+`creator:` 체인을 전체 캡처:
+
+```
+creator: Column ← Padding ← DecoratedBox ← Container ← Listener ←
+  _GestureSemantics ← RawGestureDetector ← GestureDetector ←
+  _TypeGuideCard ← ...
+```
+
+Row(라인~1006)와 Column(라인~1003) 둘 다 **같은 `_TypeGuideCard` 내부** —
+라벨이 가로로 부족해 줄바꿈을 시도 → Row 실측 높이 증가 → Column이
+그만큼 더 필요해지는 **인과 연결** 확정.
+
+### 13-2. `childAspectRatio` 원인 확정 + 기술 함정 회피
+
+`GridView.count(crossAxisCount:2, childAspectRatio:1.4)`가 카드 높이를
+비율로 고정하는 게 근본 원인. 실측(390×844):
+
+| 값 | 수치 |
+|---|---|
+| 카드 폭 | 171px |
+| 고정 카드 높이(÷1.4) | 122.1px |
+| 패딩 제외 가용 높이 | 96.1px |
+| 배율 2.0 필요 높이(추정) | ~133.8px |
+| 라벨 가용폭 | 113px |
+| 라벨(4자) intrinsicW@2.0 | 120px(→ 로그의 10px overflow와 근사) |
+
+**함정 회피**: `SliverGridDelegateWithMaxCrossAxisExtent`의
+`mainAxisExtent: null`은 "높이 무제한"이 아니라 "`childAspectRatio`를
+쓰겠다"는 뜻으로, 높이가 여전히 고정된다(공식 API 문서 재확인). 즉
+**그리드는 delegate를 뭘 쓰든 항목 높이가 레이아웃 시점에 비율로
+확정**되므로, 카드 안에 `Expanded`를 넣는 방식으로는 원리적으로 안
+풀린다.
+
+### 13-3. 채택한 해법 — 폭/배율 기반 열 수 분기(비율 유지)
+
+`childAspectRatio: 1.4`는 그대로 두고, `LayoutBuilder` + 2개 조건으로
+delegate를 분기:
+
+```dart
+final bigText = MediaQuery.textScalerOf(context).scale(16) / 16 >= 1.3;
+final wide = constraints.maxWidth >= 600;
+// bigText → crossAxisCount:1
+// wide    → SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:180)
+// 기본    → crossAxisCount:2 (기존과 동일 경로)
+```
+
+`_TypeGuideCard` 라벨 Row에는 `maxLines:1`+`ellipsis` 대신 **`Flexible`만**
+추가(잘림으로 인한 정보 손실 금지 — 1열 전환 시 가용폭이 충분해 줄바꿈
+자체가 불필요해짐).
+
+**부수 효과**: `crossAxisCount:2` 고정이 폭 ≥600(폴드 펼침 등)에서 카드를
+426×304로 부풀리던 문제(이번 프로젝트의 "화면이 넓다고 버튼을 두 배로
+키우지 말라" 원칙 위반)도 `maxCrossAxisExtent:180`로 같이 해결됨.
+
+### 13-4. 검증 결과 — 지시된 7개 전부
+
+| # | 조건 | 결과 |
+|---|---|---|
+| 1 | 390×844@1.0 golden | **diff 0** (12/12, 기존 기준 경로 미변경) |
+| 2 | 390×844@2.0 | Row 10→**0**, Column 24→**0** |
+| 3 | 390×844@1.3 | 1열 전환 경계, overflow 0 |
+| 4 | 320×568@1.0 | 2열 유지(미변경 경로), overflow 0, 실측 카드 136×97.1 |
+| 5 | 900×1200@1.0 | 카드 폭 426 방지(`maxCrossAxisExtent:180` 적용), overflow 0 |
+| 6 | 900×1200@2.0 | 1열, overflow 0 |
+| 7 | 390×844@2.0 라벨 | 6종 전문 `find.text()` 일치 — 잘림 없음 확인 |
+
+`test/guinji_type_guide_grid_overflow_test.dart`(2~7번 항목) 6/6 통과.
+`flutter analyze` 신규 이슈 0건(기존 `WrGuardianOutfitLauncher` 미정의
+에러는 `git stash` 대조로 이번 변경과 무관한 사전 결함임을 재확인).
+
+단일 커밋(`13b3ecca`)으로 `refactor/responsive-p1`에 push 완료.
+
+## 14. 남은 과제 — 위젯 테스트로 증명 가능한 결함은 0
+
+`guinji_map_result_screen`까지 해결되어, **위젯 테스트로 재현 가능한
+레이아웃 결함은 이 시점 기준 0건**이다. 남은 항목:
+
+1. `bottomDock` SafeArea 이전(21px 여유) — 이번 커밋과 분리해서 별도로
+   다룰 것.
+2. 실기기 3종 검증(폴드 4:3 잘림 / 삼성 인터넷 핀치 / `main`·
+   `other_room` 하단 인셋) — 위젯 테스트로 증명 불가, 반드시 실기기
+   확인 필요.
+
+`main` 병합 판단 시점: `refactor/responsive-p1`의 `lib/` 변경 커밋은
+전부 golden 12/12 통과 + 롤백 단위 분리됨. 폴드 실기기 확인이 병합
+후에만 가능하다면, 지금 병합해서 실기기에서 확인하는 편이 더 빠를 수
+있음(테스트로는 폴드의 4:3 잘림을 증명할 수 없으므로).
