@@ -596,3 +596,92 @@ mock 미초기화)와 `decor_item_card_sheet_overflow_test.dart`(5개 뷰포트,
 `skip`은 `bool?`만 받아 문자열 사유를 못 넣어 주석+별도 문서로 남김).
 나머지 3종(`decor_fx_badge_clip_test.dart`, `decor_item_grid_overflow_test.dart`,
 `decor_place_mode_crash_test.dart`)은 전부 통과.
+
+### 10-5. 교훈 보강 — `Flexible` 단독 vs `Flexible`+`Expanded` 형제
+
+10-2에서 실험한 구조는 대표님이 실제로 처방한 "`Flexible` 자식 하나 +
+나머지 non-flex"가 아니라 "`Flexible`+`Expanded` **형제**"였다 —
+남는 공간을 flex 비율(1:1)로 동등 분배하는 서로 다른 구조다. 가설
+기각(10-1)은 정당하지만 이 실험 차이는 짚고 넘어가야 할 부분이었다.
+`docs/known_issues.md`에 교훈 섹션으로 별도 기록(커밋 `2094c7af`).
+
+### 10-6. `overflow 0` ≠ "글자가 다 보인다" — CTA 라벨 잘림 검사 추가
+
+`SizedBox(height:50)` 안의 `Text`는 배율이 커져도 `RenderFlex overflow`
+예외 없이 `RenderParagraph`가 조용히 clip한다. 즉 10-3의 overflow 0건은
+"레이아웃이 안 터진다"의 증거일 뿐 "CTA 글자가 다 보인다"의 증거가
+아니다.
+
+`test/decor_cta_label_textscale_test.dart`(커밋 `09ab41e3`)를 추가해
+`TextPainter`로 텍스트의 내재적(제약 없는) 높이를 직접 계산, CTA 고정
+박스 높이(50)와 비교했다. 배율 1.0/1.3/1.5/2.0/2.5 전 구간에서
+intrinsicH(15/20/23/30/38) ≤ boxH(50) — **5/5 통과**. `WrSize.btnFont`
+기준 CTA 폰트는 이 배율 범위에서 잘림 없음을 확인.
+
+## 11. wish_light_screen 100px overflow 해결(9-4 과제 완료)
+
+9-4에서 남겨둔 `wish_light_screen.dart:147:28`의 100px overflow를
+decor_screen 2차 재작업(10-2)과 같은 패턴으로 별도 커밋(`b8b1d5a7`)
+해결했다.
+
+### 11-1. 구조 — decor와 같은 교훈, 단 스크롤 추가
+
+ph3(암전+문구+CTA) 영역은 `Stack(fit:StackFit.expand)` 안
+`Column(mainAxisSize:max, mainAxisAlignment:end)`가 부모 높이를 무조건
+다 쓰려는데 스크롤이 없어 초과분이 갈 곳이 없던 구조였다.
+`mainAxisSize:max→min`으로만 바꾸는 방식은 쓰지 않았다(대표님 경고 —
+세로 정렬이 위로 붙어 390×844 diff가 남는다). 대신 Column을
+
+```
+[Expanded(LayoutBuilder + SingleChildScrollView(
+   ConstrainedBox(minHeight:가용높이) + Column(mainAxisAlignment:end, 텍스트2개)
+ )), SizedBox(height:22), CTA(non-flex 고정)]
+```
+
+로 재작업 — 공간이 충분하면(844 등) 기존처럼 콘텐츠가 CTA 바로 위에
+붙고, 부족하면(420 등) overflow 대신 스크롤된다. 이 ph3 영역엔 내부
+`ListView`/`GridView`가 없어(텍스트 2개+CTA뿐) 중첩 스크롤(제스처 충돌)
+함정 자체가 해당하지 않는다.
+
+### 11-2. 검증 결과
+
+`test/wish_light_overflow_regression_test.dart`(390×420 × 배율
+1.0/2.0, `viewInsets=0`, kb조건(`_diag_step2_overflow_test.dart`)과
+분리) — decor와 같은 3항목 + CTA 라벨 잘림 검사 1항목, 총 2조합×4항목
+**8/8 통과**:
+
+| 항목 | 배율1.0 | 배율2.0 |
+|---|---|---|
+| 1) overflow px | 0 | 0 |
+| 2) CTA까지 도달 가능(rect가 화면 안) | ✅ | ✅ |
+| 3) CTA 탭 → onGo 1회 호출 | ✅ | ✅ |
+| 4) CTA 라벨 잘림(intrinsicH ≤ `WrSize.btnH`=54) | 16.0 ≤ 54 | 32.0 ≤ 54 |
+
+- **kb조건 재측정**(`_diag_step2_overflow_test.dart`, 390×420+viewInsets
+  bottom:300): `[wish_light_screen @390x420+kb] errors captured: 0` —
+  **기존 100px → 0px** 확인.
+- **golden**: `phase2_step5_baseline_golden_test.dart` 12/12 All tests
+  passed 유지(diff 0). `wish_light_screen` 단독 pending timer 우회
+  (`SizedBox.shrink()` + 1s pump)도 레이아웃 변경 후 그대로 유효함을
+  재확인.
+- **flutter analyze**: 0 issues(wish_light_screen.dart,
+  wish_light_overflow_regression_test.dart 모두).
+
+### 11-3. 커밋 분리
+
+사용자 지시대로 3개 커밋으로 분리:
+1. `2094c7af` — known_issues.md 교훈 + skip description(사유/날짜) 수정
+2. `09ab41e3` — decor CTA 라벨 잘림 검사 테스트(10-6)
+3. `b8b1d5a7` — wish_light_screen.dart 코드 수정 + 전용 회귀 테스트(단일 커밋)
+
+`refactor/responsive-p1` 브랜치에 push 완료.
+
+## 12. 다음 세션 과제 — `guinji_map_result_screen` @2.0 (Row 10 / Column 24)
+
+로드맵 2순위. **착수 전 조사만** 먼저 한다(코드 수정 금지) — `Row`
+자식 목록과 각 자식의 고정 폭 여부를 표로 정리해야 `Expanded`+`Flexible`
+또는 `Wrap` 중 무엇으로 풀지 판단 가능하다. `Row`는 `Column`과 달리
+스크롤로 넘침을 흡수할 수 없어 난이도가 가장 높다.
+
+이후 로드맵: 3) `bottomDock` SafeArea 이전, 4) 실기기 3종(폴드 4:3 /
+삼성 인터넷 핀치 / `main`·`other_room` 하단 인셋) 검증.
