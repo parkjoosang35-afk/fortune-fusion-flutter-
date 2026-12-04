@@ -527,3 +527,72 @@ StackFit.expand)` 안 `Column(mainAxisSize: max, mainAxisAlignment: end)`가
 없는 구조다 — `Positioned.fill(child: Column([Expanded(child:
 SingleChildScrollView(_overlayContent())), _cta()]))` 패턴으로 별도
 커밋 재작업이 다음 세션 과제다.
+
+## 10. decor_screen 2차 재작업 — 상수(90/56) 제거, Flexible 구조 전환
+
+**대표님 판정**: "진단과 처방 둘 다 옳았다"며 9장 작업을 승인하되, 상수
+`ctaFixedHeight=90.0`/`chipsFixedHeight=56.0`이 글자 배율에 따라 실제
+CTA/칩 렌더 높이와 어긋날 수 있는 "가장 큰 잔여 위험"으로 지적, 검증
+결과와 무관하게 `Flexible+ConstrainedBox(maxHeight:)` 구조로 전환하라고
+명시.
+
+### 10-1. 상수 가설 1차 검증(수정 전 코드 기준) — 가설 기각
+
+`390×420(및 320/390/420)×배율1.0/1.3/1.5/2.0` 전체 12조합을 **수정 전**
+코드(상수 90/56 포함, `test/responsive/_diag_step7_textscale_test.dart`)로
+측정한 결과 **전 구간 overflow 0건**. CTA/칩 내부가 이미
+`SizedBox(height:고정)`으로 감싸여 있어 텍스트 배율이 커져도 상자
+바깥으로 새어나가지 못하는 구조였기 때문으로 추정된다. 가설은 이 테스트
+범위 내에서 입증되지 않았다 — 정직하게 보고한다.
+
+### 10-2. 제시된 Flexible+Expanded 패턴 격리 실험 — 새 결함 발견, 대안 채택
+
+대표님이 제시한 그대로(`Flexible(flex:1)` + `Expanded(flex:1)`를
+형제로 두는 구조)를 격리 실험한 결과, Flutter Flex 알고리즘은 "desired
+를 우선 주고 남는 걸 이웃에게 준다"가 아니라 **flex 비율로 동등
+분배**한다. 실측(844px, 공간 충분): 미리보기가 400이 아닌 **255**로
+찌그러져 golden이 깨지는 것을 확인했다(상수를 없애려다 새 결함을 만들
+뻔함).
+
+**채택한 대안**: CTA를 바깥 `Column`의 **비-flex 형제**로 그대로 두고,
+(미리보기+패널) 전체를 **딱 하나의 Expanded**로 묶었다. Flutter는
+Column 레이아웃 1단계에서 비-flex 자식(CTA)의 **실제 렌더 높이**를
+직접 측정해 Expanded에 정확한 나머지를 주므로, `ctaFixedHeight`/
+`chipsFixedHeight` 상수 2개가 **완전히 제거**됐다 — 90/56이 실제 높이와
+어긋날 가능성 자체가 구조적으로 없어졌다. 격리 실험: 844→정확히 400
+그대로(golden 불변), 50~420 전구간 overflow 0, 음수 없음.
+
+코드 변경: `lib/features/wishroom/features/decor/decor_screen.dart`의
+바깥 `LayoutBuilder` 블록을 `Column([Expanded(LayoutBuilder(...)),
+_decorCta()])`로 재구성, 본문을 `_decorBody()`로, CTA를 `_decorCta()`로
+메서드 추출.
+
+### 10-3. 재측정 결과
+
+- **배율 12조합**(320/390/420×1.0/1.3/1.5/2.0): 전 구간 overflow 0건
+  (수정 전과 동일 — 상수 제거가 기존 안전성을 깨지 않았음을 확인).
+- **kb조건**(390×420+viewInsets bottom:300): overflow 0건 유지.
+- **극단 저높이 스캔**(10~420px, `math.max(0.0, innerC.maxHeight)`로
+  음수 방지): h<90에서 RenderFlex 경고 발생(h=50→40px 등) — 단, `git
+  stash` 대조로 **수정 전 코드(31c9d239)에서도 동일 수치로 이미
+  발생하던 기존 한계**임을 확인(CTA 자체가 90px를 요구하는데 화면
+  전체가 그보다 작은, 실기기에서 불가능한 극단치). 이번 리팩터링이
+  새로 만든 결함이 아니다. `math.max(0.0, ...)` 가드는 이미 적용되어
+  있어 `SizedBox` 음수 assertion 크래시는 발생하지 않는다(경고만, 크래시
+  없음).
+- **golden**: `flutter test test/phase2_step5_baseline_golden_test.dart`
+  → 12/12 All tests passed, 390×844@1.0 diff 0 유지.
+- **flutter analyze**: 신규 이슈 0건(기존 2건만 — `use_build_context_synchronously`,
+  `unused_element _grayscale30`).
+
+### 10-4. 기존 실패 테스트 2종 — skip 처리(별도 커밋)
+
+`decor_clip_regression_test.dart`(golden diff 7.46% + SharedPreferences
+mock 미초기화)와 `decor_item_card_sheet_overflow_test.dart`(5개 뷰포트,
+`find.byType(Scrollable).first` 불안정으로 `StateError`)는 `git stash`
+대조로 이번 레이아웃 변경 이전부터 있던 사전 결함임을 재확인, 레이아웃
+커밋과 분리된 별도 커밋으로 `skip: true` 처리하고 사유를
+`docs/known_issues.md` #1, #2에 기록했다(이 Flutter/test_api 버전의
+`skip`은 `bool?`만 받아 문자열 사유를 못 넣어 주석+별도 문서로 남김).
+나머지 3종(`decor_fx_badge_clip_test.dart`, `decor_item_grid_overflow_test.dart`,
+`decor_place_mode_crash_test.dart`)은 전부 통과.

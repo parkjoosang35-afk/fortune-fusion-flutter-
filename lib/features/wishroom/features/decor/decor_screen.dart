@@ -247,46 +247,126 @@ class _DecorScreenState extends State<DecorScreen> {
                       : zone);
             final camTop = -math.max(0.0, math.min(844.0 - 380.0, fy - 185.0));
 
-            // [버그수정 재작업 — 대표님 판정 "46px이 남은 건 접기 트릭 한계의
-            // 증거, Column 구조 문제"] 1차 수정(LayoutBuilder+forceCollapsed
-            // 이산 플래그)은 390×420+viewInsets(bottom:300) 조건에서
-            // 370px→46px로 줄었을 뿐 완전히 없애지 못했다. 원인을
-            // exceptionAsString() 전체로 재확인한 결과, 46px은 하단 패널
-            // Expanded 내부(그리드·칩) 콘텐츠 문제가 아니라, 바깥 Column의
-            // "고정 크기 두 형제"(미리보기 76/400px + 맨 아래 CTA 90px
-            // `Align`)의 합이 가용 높이를 넘을 때 Column 레이아웃 1차
-            // 단계에서 그대로 발생했다(RenderFlex 제약 h<=120.0에서
-            // size.h=120.0, 46px 초과 — forceCollapsed가 미리보기를 76px로
-            // 줄여도 76+90(CTA)=166이 120을 넘어 46이 그대로 남은 것).
-            // 안쪽 Column(슬롯칩 56px + Expanded 그리드)에서도 같은 패턴의
-            // overflow가 별도로 확인됐다(바깥 Expanded 패널이 13px로
-            // 줄어들면 칩 56px가 43px 초과).
-            // → 이산 플래그(강제 접힘 on/off)는 임계 높이에서 값이 한 번에
-            // 뛰어 "접혔다 안 접혔다" 진동할 위험이 있어 대표님이 "상태
-            // 변경"으로 재분류했다. 대신 상태를 전혀 쓰지 않는 연속 함수로
-            // 바꿨다 — 매 프레임 LayoutBuilder 제약만으로 미리보기 높이를
-            // "칩(56)+CTA(90)를 제외하고 남는 공간" 이내로 수학적으로
-            // 클램프한다. 플래그가 없으니 진동 자체가 발생할 수 없고(저장된
-            // 상태가 없어 "고착"도 없음), 844 같은 충분한 화면에서는 클램프
-            // 상한이 항상 desired(400/76)보다 커 기존 동작과 100% 동일하다.
+            // [버그수정 2차 재작업 — 대표님 판정 "진단·처방 둘 다 옳았으나
+            // 상수 90/56이 가장 큰 잔여 위험"] 1차(forceCollapsed 이산
+            // 플래그)는 370→46px, 2차(exceptionAsString 전체 재확인 후 순수
+            // 함수 클램프)는 46→0px을 달성했다. 그런데 2차 코드가 쓴
+            // `ctaFixedHeight=90.0`/`chipsFixedHeight=56.0` 상수는 "CTA/칩의
+            // 실제 렌더 높이가 글자 배율에 따라 달라지면(2.0배에서 더
+            // 커지면) 상수와 실측이 어긋나 overflow가 되돌아올 수 있다"는
+            // 지적을 받았다 — 실측(390×420×1.0/1.3/1.5/2.0 4조합, 추가로
+            // 320/390/420×동일배율 12조합)으론 재현되지 않았지만(CTA/칩이
+            // 이미 SizedBox(height:고정) 안에 있어 텍스트가 배율로 커져도
+            // 그 상자 바깥으로 못 새어나가는 구조였음), 대표님이 "증상 유무와
+            // 무관하게 상수 산술 자체를 flex로 바꾸라"고 명시했다.
+            // → 제시된 `Flexible+Expanded(둘 다 flex:1)` 패턴을 먼저 격리
+            // 실험한 결과, Flutter Flex 알고리즘은 "desired 400을 우선 주고
+            // 남는 걸 이웃에게 준다"가 아니라 flex 비율로 동등 분배라
+            // 844px(공간 충분)에서도 미리보기가 400이 아닌 255로 찌그러져
+            // golden이 깨지는 걸 실측으로 확인했다(상수 없애려다 새 결함을
+            //만들 뻔함). 대신 CTA는 Column의 "비-flex 형제"로 그대로 두고
+            // (미리보기+패널) 전체를 "딱 하나의" Expanded로 묶었다 — Flutter
+            // 는 Column 레이아웃 1단계에서 비-flex 자식(CTA)의 실제 렌더
+            // 높이를 직접 측정해 Expanded에 정확한 나머지를 준다. 그 결과
+            // `ctaFixedHeight`/`chipsFixedHeight` 상수 2개가 완전히
+            // 사라졌다 — 90/56이 실제 CTA/칩 높이와 어긋날 가능성 자체가
+            // 구조적으로 없어졌다(격리 실험: 844→정확히 400 그대로, 50~420
+            // 전구간 overflow 0, 음수 없음 — docs §10 참고).
             return LayoutBuilder(
               builder: (context, outerC) {
-                // 맨 아래 CTA(Align, padding 14+26+버튼 50=90)와 하단 패널
-                // 안쪽 슬롯칩 줄(padding 14+10+ListView 32=56)은 항상 보여야
-                // 하는 고정 UI다 — 그리드(Expanded+SingleChildScrollView)만
-                // "딱 한 곳" 유연 영역으로 두고, 미리보기는 그 둘을 제외한
-                // 나머지 공간을 넘지 않도록 연속적으로 줄어든다(0까지 허용 —
-                // 400px 뷰파인더 안쪽은 이미 Clip.hardEdge라 어떤 높이로
-                // 줄어도 overflow 없이 잘릴 뿐이다).
-                const ctaFixedHeight = 90.0;
-                const chipsFixedHeight = 56.0;
-                final maxPreviewH = math.max(
-                  0.0,
-                  outerC.maxHeight - ctaFixedHeight - chipsFixedHeight,
-                );
-                final desiredPreviewH = _previewCollapsed ? 76.0 : 400.0;
-                final previewH = math.min(desiredPreviewH, maxPreviewH);
                 return Column(
+                  children: [
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, innerC) {
+                          // innerC.maxHeight = outerC.maxHeight에서 CTA의
+                          // "실제" 렌더 높이를 Flutter가 이미 빼준 값이다
+                          // (상수 불필요 — 글자 배율이 커져 CTA가 길어지면
+                          // 이 값도 그만큼 자동으로 줄어든다). 패널(칩+그리드)
+                          // 은 Expanded+SingleChildScrollView 하나로 묶여
+                          // 있어 자신이 필요한 만큼만 쓰고 나머지를 그대로
+                          // 미리보기에 남긴다 — 미리보기는 그 나머지 안에서만
+                          // desired(400/76)를 향해 자란다(0까지 허용 — 400px
+                          // 뷰파인더 안쪽은 Clip.hardEdge라 어떤 높이로
+                          // 줄어도 overflow 없이 잘릴 뿐이다).
+                          final desiredPreviewH = _previewCollapsed
+                              ? 76.0
+                              : 400.0;
+                          final previewH = math.min(
+                            desiredPreviewH,
+                            math.max(0.0, innerC.maxHeight),
+                          );
+                          return _decorBody(
+                            previewH: previewH,
+                            room: room,
+                            pvRoom: pvRoom,
+                            p: p,
+                            camTop: camTop,
+                            cat: cat,
+                          );
+                        },
+                      ),
+                    ),
+                    _decorCta(),
+                  ],
+                ).let(
+                  (col) => Stack(
+                    children: [
+                      col,
+                      if (_card != null) _itemCardSheet(room, p, _card!),
+                      if (_moving != null)
+                        _PlaceModeView(
+                          it: _moving!,
+                          room: room,
+                          items: p.items,
+                          onDone: (patch) async {
+                            final it = _moving!;
+                            setState(() => _moving = null);
+                            if (patch != null) {
+                              final ok = await context
+                                  .read<WishRoomProvider>()
+                                  .setLayout(
+                                    room.id,
+                                    it.id,
+                                    x: patch.reset ? null : patch.x,
+                                    y: patch.reset ? null : patch.y,
+                                    s: patch.reset ? null : patch.s,
+                                    reset: patch.reset,
+                                  );
+                              if (ok && mounted) {
+                                final rm = context
+                                    .read<WishRoomProvider>()
+                                    .room!;
+                                _place(it, rm, moved: true);
+                              }
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  /// [2차 재작업 — 상수 제거] 미리보기(Stack+AnimatedContainer)와 바텀
+  /// 패널(슬롯칩+그리드, Expanded+SingleChildScrollView)을 담는 Column.
+  /// 바깥에서 이미 "CTA를 제외한 실제 남는 높이"를 계산해 [previewH]로
+  /// 넘겨주므로 이 안에는 `ctaFixedHeight`/`chipsFixedHeight` 같은 상수가
+  /// 전혀 필요 없다.
+  Widget _decorBody({
+    required double previewH,
+    required WishRoom room,
+    required WishRoom pvRoom,
+    required WishRoomProvider p,
+    required double camTop,
+    required WrCatalog cat,
+  }) {
+    return Column(
                   children: [
                     GestureDetector(
                       onTap: () => setState(() => _previewCollapsed = false),
@@ -851,82 +931,49 @@ class _DecorScreenState extends State<DecorScreen> {
                         ),
                       ),
                     ),
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 26),
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.transparent, Color(0xFF1A0812)],
-                            stops: [0, .35],
-                          ),
-                        ),
-                        child: SizedBox(
-                          height: 50,
-                          child: ElevatedButton(
-                            onPressed: () =>
-                                context.read<WishRoomProvider>().requestTab(0),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: WrC.blossom,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                            child: const Text(
-                              '적용하고 소원방 보기',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 15,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
                   ],
-                ).let(
-                  (col) => Stack(
-                    children: [
-                      col,
-                      if (_card != null) _itemCardSheet(room, p, _card!),
-                      if (_moving != null)
-                        _PlaceModeView(
-                          it: _moving!,
-                          room: room,
-                          items: p.items,
-                          onDone: (patch) async {
-                            final it = _moving!;
-                            setState(() => _moving = null);
-                            if (patch != null) {
-                              final ok = await context
-                                  .read<WishRoomProvider>()
-                                  .setLayout(
-                                    room.id,
-                                    it.id,
-                                    x: patch.reset ? null : patch.x,
-                                    y: patch.reset ? null : patch.y,
-                                    s: patch.reset ? null : patch.s,
-                                    reset: patch.reset,
-                                  );
-                              if (ok && mounted) {
-                                final rm = context
-                                    .read<WishRoomProvider>()
-                                    .room!;
-                                _place(it, rm, moved: true);
-                              }
-                            }
-                          },
-                        ),
-                    ],
-                  ),
                 );
-              },
-            );
-          },
+  }
+
+  /// [2차 재작업 — 상수 제거] 맨 아래 고정 CTA. 바깥 Column의 "비-flex
+  /// 형제"로 그대로 둔다 — Flutter가 이 위젯의 실제 렌더 높이를 직접
+  /// 측정해 위의 Expanded에 정확한 나머지를 주므로, 이 높이를 가리키는
+  /// `ctaFixedHeight` 같은 상수를 어딘가에 따로 적어둘 필요가 없다(텍스트
+  /// 배율이 바뀌어 이 위젯이 길어지면 Expanded가 주는 나머지도 자동으로
+  /// 그만큼 줄어든다).
+  Widget _decorCta() {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 26),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.transparent, Color(0xFF1A0812)],
+            stops: [0, .35],
+          ),
+        ),
+        child: SizedBox(
+          height: 50,
+          child: ElevatedButton(
+            onPressed: () => context.read<WishRoomProvider>().requestTab(0),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: WrC.blossom,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            child: const Text(
+              '적용하고 소원방 보기',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+              ),
+            ),
+          ),
         ),
       ),
     );
