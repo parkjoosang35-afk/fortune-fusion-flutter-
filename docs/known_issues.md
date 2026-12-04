@@ -195,3 +195,97 @@ viewPadding=0(SafeArea no-op)이라 **레터박스 자체는 재현하지
 쓸 수 있는 곳이 없다 — 미연결, Phase 4(내비 전환 + `AdaptiveScaffold`
 도입)에서 루트 연결 예정, 그 전까지는 `ResponsiveSpec.compactMaxWidth`
 같은 정적 상수만 직접 참조해 사용한다.
+
+---
+
+## 참고 — 방 아트 좌/우 가장자리 색 실측 (2026-12, 4:3 폴드 레터박스 대비)
+
+`WrCanvasScaler`의 `fit = min(w/390, h/(contentHeight ?? 844))` 공식상,
+화면 종횡비가 390:800보다 **가로로 넓은 경우**(폴드 와이드 펼침 등
+4:3류) 레터박스(캔버스 밖 Scaffold 배경이 드러나는 여백)는 **좌우**에
+생긴다. 기존에 측정한 `#220d0f` 등은 전부 **하단** 가장자리 색이었고
+좌우는 측정되지 않았었다 — `tools/sample_edges.py`로 5개 방 아트
+(`room-empty.jpg` + sacred 4종)의 좌(L)/우(R)/하단(B) 가장자리 4px
+평균색과 `WrC.bg2(#12060e)` 대비 diff, 좌우 대칭성(L-R)을 측정했다:
+
+| 파일 | L | R | B | L-bg2 | R-bg2 | B-bg2 | L-R |
+|---|---|---|---|---|---|---|---|
+| room-empty.jpg (free, 비sacred) | `(68,33,38)` | `(74,36,40)` | `(34,13,16)` | 50 | 56 | 16 | 6 |
+| room-buddha.jpg | `(97,60,51)` | `(96,61,50)` | `(75,35,31)` | 79 | 78 | 57 | 1 |
+| room-free.jpg (sacred free) | `(201,156,130)` | `(182,130,105)` | `(162,100,76)` | 183 | 164 | 144 | 26 |
+| room-god.jpg | `(106,63,47)` | `(96,56,42)` | `(61,37,42)` | 88 | 78 | 43 | 10 |
+| room-shaman.jpg | `(117,73,66)` | `(108,61,56)` | `(103,57,46)` | 99 | 90 | 85 | 12 |
+
+**판정**(기존 판정표 기준 — 20 이하 안전 / L-R 작고 L-bg2 큼 → 동적
+배경색 필요 / L-R 큼 → 테마별 비대칭 처리 필요):
+
+- **전 항목 L-bg2·R-bg2가 20을 크게 초과**(50~183) — 폴드 4:3에서
+  좌우 레터박스가 방 아트 가장자리와 뚜렷이 다른 색(bg2)으로 보일
+  것으로 예상된다. 하단에서 이미 확인된 괴리(특히 god/buddha/shaman,
+  `room-free.jpg`)가 좌우에도 **동일한 크기로** 존재한다 — 즉 이것은
+  새로운 문제가 아니라 "하단에서 이미 확정된 동일 근본 원인
+  (Scaffold 배경색이 테마별 아트 색과 안 맞음)이 좌우에도 그대로
+  나타난다"는 확인이다.
+- **L-R(좌우 대칭성)은 대체로 작음**(1~12, `room-free.jpg`만 26)
+  — 아트 자체는 좌우로 거의 대칭이라 "좌우가 서로 다른 색으로
+  보여 어색함"보다는 "좌우 띠 색이 아트와 안 맞아 이음새가 보임"
+  쪽에 더 가깝다. 즉 판정표상 **"L-R 작고 L-bg2 큼" 조합 → 동적
+  배경색 필요** 케이스에 해당하며, 위 "`other_room_screen` 배경색"
+  항목에서 이미 제안된 근본 해결(`WrCatalog.I.themes`의 `deep`
+  필드를 읽어 테마별 동적 Scaffold 배경색 적용)이 좌우 문제도
+  함께 해결한다 — **별도 티켓이 필요한 것이 아니라 동일 티켓의
+  스코프를 "하단"에서 "좌우+하단"으로 넓히면 된다.**
+- 단, `room-free.jpg`만 L-R=26으로 다른 파일보다 다소 높다(다른
+  항목은 1~12) — 아트 자체가 완전 대칭은 아님을 시사하나, 20
+  언저리로 "비대칭 처리가 반드시 필요한" 수준은 아니라고 판단한다.
+  실기기(폴드8 와이드 펼침)에서 좌/우 띠를 육안으로 비교해 이
+  판단을 재확인할 필요가 있다.
+- 이 측정은 **정적 이미지 파일 자체**의 가장자리색이며, 실제
+  런타임에서 `BoxFit.cover` + `alignment: Alignment(0, -.2)`가
+  적용된 후의 크롭·정렬 결과와는 다를 수 있다 — 실기기 확인을
+  대체하지 않는다.
+
+**측정 스크립트**: `tools/sample_edges.py` (레포에 보관, 재측정 시
+`python3 tools/sample_edges.py <경로>`).
+
+---
+
+## 참고 — `main` 푸시의 sintong.kr 자동 배포 여부 조사 (2026-12)
+
+`OPERATIONS_POLICY.md` §7(2026-10-19 재점검 기준)에 이미 결론이
+기록되어 있었음을 확인했다. 이번 세션에서 추가로 직접 재확인한
+내용과 함께 정리:
+
+- **GitHub Actions**: `flutter_app` 저장소에 `build-release-apk.yml`
+  1개만 존재하며, 트리거가 `workflow_dispatch`(수동 실행 전용)뿐이다
+  — `push:` 트리거 없음, 주석에도 "코드 push 시 자동 실행되지 않음"
+  명시. **push로 이 워크플로우가 자동 실행되지 않음을 직접 확인.**
+- **GitHub Webhooks**: `gh api repos/.../hooks` 호출이 이번에도
+  `403 Resource not accessible by integration`으로 막혀 **API로는
+  미확인**(세분화 토큰에 `repository_hooks:read` 권한 없음) —
+  `OPERATIONS_POLICY.md`에 이미 동일하게 기록된 제약과 일치한다.
+  **"webhook 없음"으로 단정하지 않으며**, 저장소 Settings → Webhooks
+  화면을 대표가 직접 확인해야 완전히 결론 내릴 수 있다.
+- **cron / systemd timer (샌드박스)**: `crontab` 명령 자체가 설치돼
+  있지 않고(`command not found`), `/etc/cron.d`에는 시스템 기본
+  작업(`e2scrub_all`, `sysstat`)만 존재, `systemctl list-timers`도
+  apt/logrotate 등 OS 기본 타이머뿐 — 샌드박스 레벨 자동배포 트리거
+  없음. **운영 서버(sintong.kr) 자체의 cron은 이 샌드박스에서 접근
+  불가하므로 여전히 미확인.**
+- **배포 스크립트 자체**: `/home/user/deploy_flutter_web_to_prod.sh`
+  전체(162줄)를 읽었다 — 로컬 `flutter build web --base-href=/app/`
+  → base href 검증 → 파일 권한 정규화 → `tar`+`scp`로 운영 서버
+  전송 → SSH 원격 스크립트로 백업·교체·권한 재정규화 → curl 스모크
+  테스트, 전 과정이 **사람이 터미널에서 직접 실행해야 하는 단일
+  셸 스크립트**이며 git push나 다른 자동화에 의해 호출되는 지점이
+  없다(`git push` 명령 자체가 스크립트 안에 없음 — 로컬 git 커밋
+  해시를 버전 메타데이터로 읽어 기록할 뿐).
+
+**결론(이번 세션 재확인)**: 기존 `OPERATIONS_POLICY.md` 부록의 결론과
+동일 — **"`git push origin main`" 자체는 sintong.kr 운영 배포를
+트리거하지 않는다.** 배포는 반드시 `deploy_flutter_web_to_prod.sh`를
+사람이 직접 실행해야 발생한다. 단, **GitHub Webhooks 설정과 운영
+서버(sintong.kr) 자체의 cron/systemd는 API/샌드박스 권한 제약으로
+여전히 "미확인"** 상태이며, 완전한 결론을 위해서는 대표가 GitHub
+저장소 Settings → Webhooks와 운영 서버 SSH 접속 후 `crontab -l`을
+직접 확인해야 한다.
