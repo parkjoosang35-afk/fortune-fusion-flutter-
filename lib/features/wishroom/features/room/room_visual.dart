@@ -11,6 +11,7 @@
 // `WrCatalog.I.roomImage(WrTheme.free)`(assets/wishroom/rooms/room-free.jpg)는
 // 어떤 조건에서도 선택되지 않는다 — 이 파일의 유일한 실사용 경로는
 // `RoomLayout.roomImg`(room-empty.jpg)뿐이다(docs/known_issues.md 참고).
+import 'dart:ui' show ImageFilter, TileMode;
 import 'package:flutter/material.dart';
 import '../../core/wr_canvas.dart';
 import '../../data/models.dart';
@@ -56,6 +57,19 @@ class RoomVisual {
 /// 된다. 캔버스 rect는 `wrCanvasScreenRect()`로 계산하며, `WrCanvasScaler`가
 /// 쓰는 것과 **반드시 동일한 LayoutBuilder 제약**(SafeArea 안쪽 등)에서
 /// 호출해야 경계가 1px도 어긋나지 않는다.
+///
+/// [v3: 배율 불일치 이음새 — 블러로 완화, 사용자 지시] 띠 배경은
+/// `BoxFit.cover`로 화면 전체를 기준으로 덮는 반면, 캔버스는 `fit` 모드로
+/// (대개 더 작은) 자체 배율을 쓴다 — 예: 900×1200(contentHeight:800)에서
+/// 캔버스 배율은 1.5인데 배경 cover 배율은 900/390≈2.31로, 둘이 다른 크롭
+/// 영역을 보여준다. 캔버스가 evenOdd로 완전히 도려내져 있어 두 레이어가
+/// "맞닿는" 자리는 없지만(픽셀을 공유하지 않음), 같은 아트의 다른 배율
+/// 크롭이 바로 옆에 붙어 있으면 육안상 이어지지 않는 것처럼 보일 수 있다.
+/// `ImageFiltered(blur sigma 28)`로 띠 배경을 흐릿하게 만들면 특정 배율에
+/// 종속된 디테일(경계선·윤곽)이 사라져, 캔버스 경계와의 배율 차이가
+/// 시각적으로 두드러지지 않는다. `cacheWidth: 96`으로 디코드 해상도 자체를
+/// 낮춰 저비용으로 "자연스럽게 뭉개진" 느낌을 더한다. `TileMode.decal`은
+/// 블러가 이미지 경계 밖으로 번질 때 검은 테두리 대신 투명 처리한다.
 class RoomBackdrop extends StatelessWidget {
   const RoomBackdrop({
     super.key,
@@ -84,26 +98,49 @@ class RoomBackdrop extends StatelessWidget {
             contentHeight: contentHeight,
             mode: mode,
           );
-          return ClipPath(
-            clipper: _OutsideCanvasClipper(canvasRect),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.asset(
-                  imageAsset,
-                  fit: BoxFit.cover,
-                  cacheWidth: 64,
-                  filterQuality: FilterQuality.low,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                ),
-                const ColoredBox(color: Color(0x73000000)),
-              ],
-            ),
-          );
+            return ClipPath(
+              clipper: _OutsideCanvasClipper(canvasRect),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ImageFiltered(
+                    imageFilter: ImageFilter.blur(
+                      sigmaX: 28,
+                      sigmaY: 28,
+                      tileMode: TileMode.decal,
+                    ),
+                    child: Image.asset(
+                      imageAsset,
+                      fit: BoxFit.cover,
+                      cacheWidth: 96,
+                      filterQuality: FilterQuality.low,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+                  ),
+                  const ColoredBox(color: Color(0x73000000)),
+                ],
+              ),
+            );
         },
       ),
     );
   }
+}
+
+/// [기하 단위 테스트 지원 — 사용자 지시] `_OutsideCanvasClipper.getClip()`과
+/// 완전히 동일한 Path 생성 로직을 공개 top-level 함수로 추출했다. 위젯
+/// 렌더링(`toImage()`)에 의존하지 않고 `Path.contains(Offset)`으로 "이 점이
+/// 띠 영역인가/캔버스 내부인가"를 결정적으로(샌드박스 환경과 무관하게) 검증할
+/// 수 있다 — test/wr_canvas_bands_path_test.dart 참고.
+///
+/// evenOdd 규칙: 전체 사각형(outer)과 canvasRect(inner)가 겹치는 영역(=캔버스
+/// 내부)은 "두 번 덮인" 것으로 취급되어 구멍(제외)이 되고, 겹치지 않는 영역
+/// (=띠)만 "한 번 덮인"것으로 남아 포함된다.
+Path wrBandsPath(Size size, Rect canvasRect) {
+  return Path()
+    ..fillType = PathFillType.evenOdd
+    ..addRect(Rect.fromLTWH(0, 0, size.width, size.height))
+    ..addRect(canvasRect);
 }
 
 /// 전체 영역에서 [canvasRect]만 구멍을 뚫는(evenOdd) 클리퍼. 캔버스 내부는
@@ -114,12 +151,7 @@ class _OutsideCanvasClipper extends CustomClipper<Path> {
   final Rect canvasRect;
 
   @override
-  Path getClip(Size size) {
-    return Path()
-      ..fillType = PathFillType.evenOdd
-      ..addRect(Rect.fromLTWH(0, 0, size.width, size.height))
-      ..addRect(canvasRect);
-  }
+  Path getClip(Size size) => wrBandsPath(size, canvasRect);
 
   @override
   bool shouldReclip(covariant _OutsideCanvasClipper oldClipper) =>
