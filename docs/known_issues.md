@@ -85,3 +85,38 @@ Expanded(flex:1)` 형제 구조에서 미리보기가 400이 아니라 **255**�
 나머지"를 원하면 B(또는 A) 중 **하나만** flex 자식으로 만들고 나머지는
 non-flex(실제 크기를 Column이 직접 측정하게)로 둬야 한다. 두 개를
 모두 flex로 만드는 순간 desired는 무시되고 비율 분배로 바뀐다.
+
+---
+
+## 교훈/경고 — `guinji_map_result_screen` `bigText` 임계값이 현재
+`AppTextScaleGuard.maxScale`(1.3)과 정확히 일치함 (2026-12 추정)
+
+`_GuinjiTypeGuideSection`의 그리드 열수 분기(`bigText`/`wide`, 커밋
+`13b3ecca` + 매직넘버 교체 커밋)에서 `bigText` 판정 기준으로
+`AppTextScaleGuard.maxScale`(현재 1.3)을 그대로 재사용했다. 이는
+"단일 소스" 원칙에는 맞지만, **`app_text_scale_guard.dart`가 시스템
+텍스트 배율을 0.9~1.3으로 clamp하고 있어서, 지금 앱에서
+`MediaQuery.textScalerOf(context)`가 실제로 반환할 수 있는 최댓값도
+1.3이다.**
+
+즉 `_GuinjiTypeGuideSection`의 1열 전환(`bigText == true`)은 **항상
+상한값 1.3에서만 발동**하는 경계 상태다. 1.29에서는 여전히 2열이고,
+그 경우 실측 여유는 약 9px(검증 3번, `test/guinji_type_guide_grid_overflow_test.dart`
+`390x844@1.3`)로 통과는 하지만 임계값에 바짝 붙어 있다.
+
+**영향받는 전제가 깨지는 시점**: 로드맵 Phase 6 등에서
+`AppTextScaleGuard.maxScale`이 1.6이나 2.0으로 승격되면, 지금
+`bigText` 분기는 1.3에서 이미 조용히 고정 발동한 채로 남아 있으므로
+**1.3~1.6(or 2.0) 구간에서 2열 유지 가정이 재검증되지 않은 채
+방치된다**. 이 구간은 지금 테스트 스위트(검증 2/3/6/7번)가 전혀
+커버하지 않는다.
+
+**다음에 `AppTextScaleGuard.maxScale`을 올릴 때 반드시 할 일**:
+1. `test/guinji_type_guide_grid_overflow_test.dart`에 새 상한값
+   근처(예: 변경 후 상한 - 0.01, 변경 후 상한) 케이스를 추가
+2. `_GuinjiTypeGuideSection` 그리드의 2열 유지 구간(옛 상한 ~ 새 상한
+   사이)에서 라벨 4자 + 카운트가 여전히 overflow 0인지 재측정
+3. 필요하면 `bigText` 임계값 자체를 `AppTextScaleGuard.maxScale`보다
+   낮은 별도 명명 상수로 분리할지 재논의(지금은 "같은 값이라 상수
+   재사용"이 맞는 선택이었지만, 상한이 크게 올라가면 더 이상 같은
+   의미가 아닐 수 있음)
