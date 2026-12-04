@@ -788,7 +788,6 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                     // 8곳의 WrCanvasScaler(룸·FX·오버레이·투어·레벨업 등)가 전부 같은
                     // 좌표계를 공유하므로 반드시 동일한 값을 함께 적용해야 한다.
                     contentHeight: 800,
-                    mode: WrCanvasFit.cover,
                     child: GestureDetector(
                       onTap: _peek ? () => setState(() => _peek = false) : null,
                       child: RoomScene(
@@ -832,7 +831,6 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                     child: IgnorePointer(
                       child: WrCanvasScaler(
                         contentHeight: 800,
-                        mode: WrCanvasFit.cover,
                         child: SizedBox(
                           width: 390,
                           height: 844,
@@ -851,7 +849,6 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                     key: const ValueKey('mainOverlay'),
                     child: WrCanvasScaler(
                       contentHeight: 800,
-                      mode: WrCanvasFit.cover,
                       child: Stack(
                         children: [
                           // TopBar — app2/fx2.jsx › TopBar({nav=true, right}) 1:1: 좌측 NavPill(뒤로가기+
@@ -1135,7 +1132,6 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                     child: SafeArea(
                       child: WrCanvasScaler(
                         contentHeight: 800,
-                        mode: WrCanvasFit.cover,
                         child: Stack(
                           children: [
                             WrUnsealChip(onOpen: () => _openCapsule(room)),
@@ -1150,7 +1146,6 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                     key: const ValueKey('tour'),
                     child: WrCanvasScaler(
                       contentHeight: 800,
-                      mode: WrCanvasFit.cover,
                       child: WrTour(
                         onDone: () {
                           setState(() => _tour = false);
@@ -1167,7 +1162,6 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                     key: const ValueKey('tour21'),
                     child: WrCanvasScaler(
                       contentHeight: 800,
-                      mode: WrCanvasFit.cover,
                       child: Tour21Screen(
                         onEnd: (remind) {
                           setState(() => _tour21 = false);
@@ -1193,7 +1187,6 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                   Positioned.fill(
                     child: WrCanvasScaler(
                       contentHeight: 800,
-                      mode: WrCanvasFit.cover,
                       child: WrLevelUp(
                         level: _levelUp!,
                         wallpaperNotice: _levelUpWpNotice,
@@ -1225,7 +1218,6 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                     key: const ValueKey('unlockCard'),
                     child: WrCanvasScaler(
                       contentHeight: 800,
-                      mode: WrCanvasFit.cover,
                       child: UnlockCard(
                         roomId: room.id,
                         unlockKey: room.pendingUnlock!,
@@ -1253,7 +1245,6 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                     key: const ValueKey('entrustBackCard'),
                     child: WrCanvasScaler(
                       contentHeight: 800,
-                      mode: WrCanvasFit.cover,
                       child: EntrustBackCard(
                         roomId: room.id,
                         entrust: room.entrustDone!,
@@ -1280,7 +1271,6 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                     key: const ValueKey('dispatchBackCard'),
                     child: WrCanvasScaler(
                       contentHeight: 800,
-                      mode: WrCanvasFit.cover,
                       child: DispatchBackCard(dispatch: p.me!.dispatchDone!),
                     ),
                   ),
@@ -1293,7 +1283,6 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                     key: const ValueKey('tomorrowCard'),
                     child: WrCanvasScaler(
                       contentHeight: 800,
-                      mode: WrCanvasFit.cover,
                       child: TomorrowCard(
                         dayN: room.dayN,
                         onClose: () => setState(() => _tmr = false),
@@ -1310,7 +1299,6 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                     key: const ValueKey('morningCard'),
                     child: WrCanvasScaler(
                       contentHeight: 800,
-                      mode: WrCanvasFit.cover,
                       child: MorningCard(
                         room: room,
                         guardianName: p.characters.where((c) => c.id == room.char).firstOrNull?.name ?? '수호자',
