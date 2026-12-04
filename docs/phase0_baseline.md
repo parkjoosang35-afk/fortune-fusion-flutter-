@@ -225,3 +225,130 @@ kMatrix와 조건이 다르므로(자체 조건 셋 사용) 위 §2 표를 대�
 3. 실행 로그를 `docs/phase0_test_*.log`로 저장하고(§B-1 샤딩 지시 준수),
    마지막 `+N -M` 줄을 모아 §2 표를 채운다.
 4. 표가 채워지면 이 섹션(§5)을 "완료"로 갱신하고 1c로 진행한다.
+
+---
+
+## 6. Phase 2 완료 + Phase1b 2차(미착수 9화면) 결과 (2026-12 갱신)
+
+> §1~§5는 1a/1b 1차 작업(24화면 사전 조사) 시점 기록을 그대로 보존한다.
+> 이 섹션은 이후 진행된 **Phase 2(실제 반응형 코드 수정)** 와
+> **Phase1b 2차(§1에서 다루지 않았던 wishroom 외 9개 화면)** 의 완료
+> 결과를 추가 기록한다.
+
+### 6-1. Phase 2 — wishroom 13개 화면 반응형 적용 완료
+
+별도 브랜치 `refactor/responsive-p1`에서 작업해 merge commit
+`3ece938c`("merge: responsive UI 통합 개선 (Phase 1~2)")로 `main`에
+병합 완료. `lib/core/responsive/`(`AdaptivePage`/`ContentColumn`/
+`ResponsiveScope`/`ResponsiveSpec`) 공용 반응형 인프라를 신설하고,
+decor_screen · wish_light_screen · guinji_map_result_screen ·
+main_room_screen · wr_canvas.dart 등 wishroom/guinji 13개 화면에 적용.
+해당 커밋 이후 이 13개 화면은 **검증된 완료 상태로 간주하고 본 세션에서
+재작업하지 않는다**(개발자 원칙: 검증된 코드 유지, 중복 작업 금지).
+
+### 6-2. Phase1b 2차 — 미착수 9화면 실측 + 수정 완료
+
+§1-4의 24화면 목록에 포함되지 않았던(또는 Phase 2 범위 밖이었던) 9개
+화면을 대상으로, §2와 동일한 `kMatrix`(15케이스) 기준 측정을 신규
+수행했다(`test/phase1b_second_wave_test.dart`, 공용 하네스
+`test/support/fortune_fixtures.dart` 신설). 원칙은 §2와 동일하게
+**측정 먼저, 실패 확정 후에만 lib/ 수정** — 측정 단계에서는 lib/ 코드를
+전혀 건드리지 않았다.
+
+대상 9화면(guinji_ui_kit.dart, gunghap_coming_soon_screen.dart는 dead
+code로 제외 확정):
+
+1. `palm_result_screen.dart`
+2. `face_result_screen.dart`
+3. `face_history_screen.dart`
+4. `palm_analyzing_screen.dart`
+5. `tarot_intro_screen.dart`
+6. `tarot_loading_screen.dart`
+7. `gunghap_result_screen.dart`
+8. `tour21_screen.dart`
+9. `wallet_minimal_screen.dart`
+
+**1차 실측 결과(수정 전)** — 9화면×15케이스=135건 중 8건 overflow 실패:
+
+| 화면 | 실패 케이스 | 원인 |
+|---|---|---|
+| palm_analyzing_screen | 320x420(123px), 390x420+keyboard(423px) | `SafeArea > Padding > Column(mainAxisAlignment.center)` 고정 레이아웃이 저신장 환경에서 overflow |
+| tarot_intro_screen | 390x844@1.5(7.1px), 390x844@2.0(100px) | `_TopBrand` 상단 배지 `Row(mainAxisSize.min)`가 글자확대에서 overflow |
+| tarot_loading_screen | 390x420+keyboard(27px) | palm_analyzing과 동일한 고정 Column 중앙정렬 구조 |
+| gunghap_result_screen | 390x420+keyboard(27px), 390x844@1.5(12px), 390x844@2.0(108px) | 키보드: 공용 래퍼 `GHScreen`(gh_screen.dart) Column 구조. 글자확대: `_ReportLockSection`의 칩 `Row(mainAxisSize.min)` |
+| palm_result_screen / face_result_screen / face_history_screen / tour21_screen / wallet_minimal_screen | 0건 | 전 케이스 통과 — 수정 불필요, 공식 종결 처리 |
+
+**수정 내역 (lib/ 변경, 각 화면별 개별 커밋)**:
+
+- **palm_analyzing_screen.dart**: `SafeArea` 하위를
+  `LayoutBuilder` + `SingleChildScrollView` +
+  `ConstrainedBox(minHeight: constraints.maxHeight)`로 감싸 충분한
+  높이에서는 기존과 동일한 중앙 정렬(N1 보존), 부족한 높이에서는 스크롤
+  가능(N4)하도록 변경.
+- **tarot_intro_screen.dart**: 상단 배지를
+  `FittedBox(fit: BoxFit.scaleDown)`로 감싸 기준 배율(1.0)은 원본 크기
+  유지, 확대 시에만 균일 축소.
+- **tarot_loading_screen.dart**: palm_analyzing_screen과 동일한
+  `LayoutBuilder`+`ScrollView`+`ConstrainedBox` 패턴 적용.
+- **gunghap_result_screen.dart**: `_ReportLockSection`의 칩
+  `Row(mainAxisSize.min)`를 `FittedBox(scaleDown)`로 감쌈(글자확대 2건
+  해결).
+- **gh_screen.dart**(gunghap 공용 `GHScreen` Scaffold 래퍼): 키보드가
+  열렸을 때만(`MediaQuery.viewInsets.bottom > 0`)
+  appBar+footer+bottomNav를 포함한 전체를 `SingleChildScrollView`로
+  감싸는 구조로 전환. 키보드가 없는 평상시는 기존 `Expanded` 구조를
+  1px도 바꾸지 않아 N1을 지키고, 키보드 환경에서만 N4(스크롤 우선)를
+  적용 — 이 위젯은 다른 gunghap 화면과 공유되므로 조건부 전환으로
+  부작용을 최소화했다.
+- **gh_score_ring.dart**: 점수 카운트업 지연에 쓰던 `Future.delayed`를
+  취소 가능한 `Timer`로 교체하고 `dispose()`에서 명시적으로 `cancel()`.
+  이는 overflow 버그 수정이 아니라, 테스트 하네스에서 위젯 dispose 후에도
+  타이머가 남아 발생하던 "Timer is still pending" 어서션 오류를 해소하기
+  위한 조치(애니메이션 지연 동작·디자인은 동일, 기능 변경 없음).
+
+**최종 재측정 결과**: 9화면×15케이스 = **135/135 전부 통과**
+(`flutter test test/phase1b_second_wave_test.dart` → `+135, All tests
+passed!`).
+
+**관련 커밋**:
+- `86134f61` — palm_analyzing_screen 수정
+- `9d5b3048` — tarot_intro_screen 수정
+- `93ce656a` — tarot_loading_screen 수정 + 테스트 settle 보강
+- `827989c4` — gunghap_result_screen + gh_screen + gh_score_ring 수정
+
+### 6-3. 전체 회귀 확인 (Phase1b 2차 수정분의 부작용 점검)
+
+수정한 3개 lib 파일(`gunghap_result_screen.dart`, `gh_screen.dart`,
+`gh_score_ring.dart`)이 다른 화면에 영향을 주지 않는지 확인하기 위해,
+저장소 전체 테스트(173개 파일)를 4개 샤드로 나누어 전수 실행했다.
+
+- `flutter analyze`(전체 프로젝트): 124 issues — 전부 본 세션 이전부터
+  존재하던 warning/info 및 `test/guardian_outfit_launcher_test.dart`의
+  pre-existing 2건 error(본 세션에서 변경하지 않은 파일). 본 세션에서
+  수정한 3개 파일 자체는 `flutter analyze <3파일>` 기준 **0 issues**.
+- 4개 샤드 전체에서 발견된 실패(13+3+2+20=38건)는 **전부 변경 전
+  (`git stash` 상태)에서도 동일하게 재현되는 pre-existing 실패**임을
+  하나하나 대조 확인했다(`character_shop_screen_overflow_test.dart`,
+  `compose_screen_dialogs_overflow_test.dart`,
+  `explore_golden_preview_test.dart`, `guardian_outfit_launcher_test.dart`,
+  `guinji_map_screens_smoke_test.dart`, `outfit_actual_preview_test.dart`,
+  `outfits20_test.dart`, `vault_archive_card_overflow_test.dart`,
+  `vault_pouch_tab_overflow_test.dart`,
+  `vault_replay_overlay_overflow_test.dart`,
+  `wallet_sheet_overflow_test.dart` 등 — 모두 본 세션 변경 파일과
+  무관). 즉 본 세션 변경으로 인한 신규 회귀는 **0건**.
+- gunghap 관련 기존 테스트(`gunghap_result_blank_screen_test.dart`,
+  `phase1_high_recheck_320x568_test.dart`)도 변경 후 전부 통과 확인.
+
+### 6-4. TodoWrite 10개 작업 — 전체 완료
+
+1. ✅ 9개 미착수 화면 생성자/Provider 의존성 전수 조사
+2. ✅ 공용 Fake Provider/Repository 하네스 작성
+3. ✅ 9화면×15케이스 실측 → 실패 매트릭스 확정(8건 실패 확정)
+4. ✅ palm_result_screen / face_result_screen — 0건 실패, 공식 종결
+5. ✅ face_history_screen / palm_analyzing_screen 반응형 적용
+6. ✅ tarot_intro_screen / tarot_loading_screen 반응형 적용
+7. ✅ gunghap_result_screen 반응형 적용(+ gh_screen/gh_score_ring 포함)
+8. ✅ tour21_screen / wallet_minimal_screen — 0건 실패, 공식 종결
+9. ✅ 전체 회귀 테스트 샤딩 실행 + flutter analyze 확인(신규 회귀 0건)
+10. ✅ 본 섹션(§6) 작성으로 docs/phase0_baseline.md 갱신 완료
