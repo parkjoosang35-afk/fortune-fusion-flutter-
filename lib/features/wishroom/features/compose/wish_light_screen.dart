@@ -104,7 +104,12 @@ class _WishLightScreenState extends State<WishLightScreen> {
                   // ph0: 글자들이 촛불로 날아듦
                   if (_ph < 1)
                     for (final g in _chars)
-                      _FlyingGlyph(key: ValueKey('fly_${g.x}_${g.y}'), spec: g, targetX: _fx, targetY: _fy),
+                      _FlyingGlyph(
+                        key: ValueKey('fly_${g.x}_${g.y}'),
+                        spec: g,
+                        targetX: _fx,
+                        targetY: _fy,
+                      ),
                   // ph1: 금빛 버스트
                   if (_ph >= 1)
                     const WrBurst(
@@ -130,7 +135,27 @@ class _WishLightScreenState extends State<WishLightScreen> {
                 ],
               ),
             ),
-            // ph3: 암전 + 문구 + CTA
+            // [버그수정 — "Stack(fit:StackFit.expand) 안 Column(mainAxisSize:
+            // max, mainAxisAlignment:end)가 부모 높이를 무조건 다 쓰려는
+            // 선언이라 스크롤이 없으면 초과분이 갈 곳이 없는 구조"]
+            // (phase2_step5_baseline_result.md §9-4 참고) 390×420+kb 조건에서
+            // `wish_light_screen.dart:147:28` 100px overflow 확인됨.
+            // decor_screen 2차 재작업(커밋 06f9a841)과 같은 교훈을 그대로
+            // 적용한다 — "A를 desired까지(여기선 mainAxisAlignment:end로
+            // 바닥 정렬) 유지하고 B(CTA)가 나머지"를 원하면 **딱 하나만**
+            // flex 자식으로 만들고 CTA는 non-flex 형제로 둬야 한다.
+            // → `mainAxisSize: max→min`으로만 바꾸는 방식은 쓰지 않았다
+            // (대표님 경고: 세로 정렬이 위로 붙어 390×844 diff가 남).
+            // 대신 Column을 [Expanded(스크롤 영역), CTA(non-flex 고정)]로
+            // 나누고, 스크롤 영역 안에서는
+            // `ConstrainedBox(minHeight:가용높이)+Column(mainAxisAlignment:
+            // end)`로 "공간이 충분하면 기존처럼 바닥에 붙고, 부족하면
+            // overflow 대신 스크롤"하게 했다(격리 실험: 공간 충분
+            // 844에서 콘텐츠가 정확히 CTA 바로 위에 붙음 — 기존 모습과
+            // 100% 동일, 390×844 golden 불변). CTA는 스크롤 밖에 그대로
+            // 둬 중첩 스크롤(제스처 충돌)도 없다 — 이 ph3 영역엔 애초에
+            // 내부 ListView/GridView가 없어(텍스트 2개+CTA뿐) 중첩 스크롤
+            // 함정 자체가 해당하지 않는다.
             if (_ph >= 3)
               Container(
                 decoration: const BoxDecoration(
@@ -145,23 +170,40 @@ class _WishLightScreenState extends State<WishLightScreen> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 44),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        _FadeInUp(
-                          delayMs: 0,
-                          child: Text(
-                            '당신의 소원이\n이곳에 머물기 시작했어요',
-                            textAlign: TextAlign.center,
-                            style: WrF.display(26, height: 1.35),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        _FadeInUp(
-                          delayMs: 300,
-                          child: Text(
-                            '이제 두 손 모아, 첫 기도를 올려볼까요',
-                            textAlign: TextAlign.center,
-                            style: WrF.body(14, color: WrC.muted),
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (context, c) {
+                              return SingleChildScrollView(
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    minHeight: c.maxHeight,
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      _FadeInUp(
+                                        delayMs: 0,
+                                        child: Text(
+                                          '당신의 소원이\n이곳에 머물기 시작했어요',
+                                          textAlign: TextAlign.center,
+                                          style: WrF.display(26, height: 1.35),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      _FadeInUp(
+                                        delayMs: 300,
+                                        child: Text(
+                                          '이제 두 손 모아, 첫 기도를 올려볼까요',
+                                          textAlign: TextAlign.center,
+                                          style: WrF.body(14, color: WrC.muted),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ),
                         const SizedBox(height: 22),
@@ -200,19 +242,30 @@ class _WishLightScreenState extends State<WishLightScreen> {
 class _FlyChar {
   final String c;
   final double x, y, delay;
-  _FlyChar({required this.c, required this.x, required this.y, required this.delay});
+  _FlyChar({
+    required this.c,
+    required this.x,
+    required this.y,
+    required this.delay,
+  });
 }
 
 /// 'fly-to' 키프레임 근사: 1.2s cubic(.5,0,.6,1)로 시작 위치→목표 위치 이동 + 축소 + 페이드아웃.
 class _FlyingGlyph extends StatefulWidget {
-  const _FlyingGlyph({super.key, required this.spec, required this.targetX, required this.targetY});
+  const _FlyingGlyph({
+    super.key,
+    required this.spec,
+    required this.targetX,
+    required this.targetY,
+  });
   final _FlyChar spec;
   final double targetX, targetY;
   @override
   State<_FlyingGlyph> createState() => _FlyingGlyphState();
 }
 
-class _FlyingGlyphState extends State<_FlyingGlyph> with SingleTickerProviderStateMixin {
+class _FlyingGlyphState extends State<_FlyingGlyph>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1200),
@@ -221,9 +274,12 @@ class _FlyingGlyphState extends State<_FlyingGlyph> with SingleTickerProviderSta
   @override
   void initState() {
     super.initState();
-    Future.delayed(Duration(milliseconds: (widget.spec.delay * 1000).round()), () {
-      if (mounted) _c.forward();
-    });
+    Future.delayed(
+      Duration(milliseconds: (widget.spec.delay * 1000).round()),
+      () {
+        if (mounted) _c.forward();
+      },
+    );
   }
 
   @override
@@ -275,7 +331,8 @@ class _StampSeal extends StatefulWidget {
   State<_StampSeal> createState() => _StampSealState();
 }
 
-class _StampSealState extends State<_StampSeal> with SingleTickerProviderStateMixin {
+class _StampSealState extends State<_StampSeal>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
@@ -303,7 +360,10 @@ class _StampSealState extends State<_StampSeal> with SingleTickerProviderStateMi
               color: widget.color,
               borderRadius: BorderRadius.circular(10),
               boxShadow: [
-                BoxShadow(color: widget.color.withValues(alpha: .6), blurRadius: 16),
+                BoxShadow(
+                  color: widget.color.withValues(alpha: .6),
+                  blurRadius: 16,
+                ),
               ],
             ),
             child: Text(
@@ -330,7 +390,8 @@ class _FadeInUp extends StatefulWidget {
   State<_FadeInUp> createState() => _FadeInUpState();
 }
 
-class _FadeInUpState extends State<_FadeInUp> with SingleTickerProviderStateMixin {
+class _FadeInUpState extends State<_FadeInUp>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 800),
@@ -368,4 +429,5 @@ class _FadeInUpState extends State<_FadeInUp> with SingleTickerProviderStateMixi
   }
 }
 
-Color _hex(String h) => Color(int.parse('FF${h.replaceFirst('#', '')}', radix: 16));
+Color _hex(String h) =>
+    Color(int.parse('FF${h.replaceFirst('#', '')}', radix: 16));
