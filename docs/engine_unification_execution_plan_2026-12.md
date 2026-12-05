@@ -10,16 +10,16 @@
 
 ---
 
-## 0. 한 줄 결론 (정정)
+## 0. 한 줄 결론 (v2 정정 + 0단계 검증 완료로 갱신)
 
-**가능하지만, v1에서 생각했던 것보다 작업 범위가 크고 성격이 다르다.**
+**가능하다. 그리고 0단계 선행 검증 결과, 당초 우려했던 것보다 작업 난이도는 오히려 낮다.**
 
 귀인지도/궁합지도는 "69종 리포트를 보여주는 콘텐츠 기능"이 아니라 "두 사람의 사주를 각각 계산한 뒤 그 관계(상성)를 판별하는 기능"이다. 이 기능은 두 개의 레이어로 나뉜다:
 
-- **레이어 A(사주 계산)** — 생년월일시로 4주(년월일시 간지)+오행+신살을 뽑는 부분. 여기에 엔진이 3개 있고, 이 중 Python만 정책이 다르다.
-- **레이어 C(관계 판정/해석)** — 레이어 A의 결과 두 사람 것을 받아 "이 두 사람은 어떤 관계 유형인가/궁합 등급이 어떤가"를 판정하는 부분(희신·용신 기반 점수 산식 등). 이 레이어는 **사주 계산이 아니므로 Python 통일의 직접 대상이 아닐 수 있다** — 레이어 A의 입력만 Python으로 바뀌면 레이어 C 로직 자체는 그대로 쓸 수 있는 구조로 보인다(단, 입력 포맷 호환성은 별도 검증 필요).
+- **레이어 A(사주 계산)** — 생년월일시로 4주(년월일시 간지)+오행+신살을 뽑는 부분. 여기에 엔진이 3개 있고, 이 중 Python만 정책이 다르다. **Python 통일의 대상은 바로 이 레이어뿐이다.**
+- **레이어 C(관계 판정/해석)** — 레이어 A의 결과 두 사람 것을 받아 "이 두 사람은 어떤 관계 유형인가/궁합 등급이 어떤가"를 판정하는 부분. **§4-0 검증 결과, 실제 운영 중인 로직(귀인지도 V2·궁합지도 8분야 판정)이 필요로 하는 입력은 "4주 8글자"뿐이며, 이는 Python facts에도 그대로 들어 있다. 따라서 레이어 C 코드는 단 한 줄도 바꿀 필요가 없다** — 레이어 A의 출력 포맷(`GuinjiSajuInput`)만 "어디서 계산됐는지"가 Dart/TS에서 Python으로 바뀔 뿐이다.
 
-또한 귀인지도/궁합지도에는 **"B안 비대칭 신뢰 모델"**이라는 설계 원칙이 전체에 깔려 있다: 로그인한 "본인"의 사주는 클라이언트(Dart)가 계산한 값을 서버가 그대로 신뢰하고, "상대방"(지인/게스트)의 사주만 서버(TS)가 재계산한다. Python으로 완전히 통일하려면 **이 B안 모델을 유지할지 깰지**를 먼저 결정해야 하며, 이 결정에 따라 작업 범위가 크게 달라진다(§3, §4 참고).
+또한 귀인지도/궁합지도에는 **"B안 비대칭 신뢰 모델"**이라는 설계 원칙이 전체에 깔려 있다: 로그인한 "본인"의 사주는 클라이언트(Dart)가 계산한 값을 서버가 그대로 신뢰하고, "상대방"(지인/게스트)의 사주만 서버(TS)가 재계산한다. Python으로 완전히 통일하려면 **이 B안 모델을 유지할지 깰지**를 먼저 결정해야 하며, 이 결정에 따라 작업 범위가 달라진다(§3, §4 참고) — 다만 레이어 C가 영향받지 않는다는 것이 확인됐으므로, 어느 경로를 택하든 **"사주 계산이 일어나는 지점(5~7곳)에서 Dart/TS 로직을 Python 호출로 바꿔치기"하는 비교적 국소적인 작업**으로 범위가 좁혀졌다.
 
 ---
 
@@ -126,17 +126,36 @@ Python으로 "사주 계산"을 통일하려면 두 가지 경로가 있다:
 
 ## 4. 실행 계획 — 단계별 (v2 재설계)
 
-### 0단계(선행 검증, 필수): Python facts ↔ 귀인지도/궁합지도 입력 포맷 호환성 확인
-- Python `/saju/v3/facts`의 출력 필드가 귀인지도의 `GuinjiSajuInput` 계약(`dayStemHanja`/`stems`/`branches`/`fiveElementsCount`/`sinsalIds`)으로 변환 가능한지 확인.
-  - 신살: Python이 몇 종을 반환하는지, 한자 ID 체계가 `天乙貴人` 같은 포맷과 일치하는지.
-  - 레이어 C(궁합지도 `gunghap-category-rules.ts` 등)가 "희신"/"용신" 값을 참조한다면, Python `calculate_saju()`의 `yongshin`/`eokbu`/`gyeokguk`/`tonggwan` 출력과 매핑 가능한지.
-- 이 검증 없이 코드를 먼저 작성하면 "연결은 됐는데 레이어 C가 필요한 값을 못 받는" 상황이 생길 수 있다 — **반드시 선행**.
+### 0단계(선행 검증, 완료 — 2026-12): Python facts ↔ 귀인지도/궁합지도 입력 포맷 호환성 확인
 
-### 1단계: admin_web에 "귀인지도/궁합지도 전용 사주 계산 중계 API" 신설
-- 목적: 귀인지도/궁합지도가 "본인/상대방 사주(레이어 A)"를 구할 때 Dart `ManseryeokCoreEngine`/TS `saju-manseryeok-engine.ts` 대신 Python을 거치도록 새 경로 제공.
-- 예: `POST /api/public/guinji/saju-facts` (생년월일시+성별+양/음력 입력 → Python `/saju/v3/facts` 호출 → `GuinjiSajuInput`/`PersonInput` 포맷으로 변환해 반환).
+**결론: 호환성 매우 높음. 당초 우려(희신/용신/신살까지 다 맞춰야 할 것 같다)보다 훨씬 간단하다.**
+
+실제 코드를 끝까지 추적한 결과, 다음 사실이 확인됐다:
+
+1. **귀인지도 레거시 판정 로직(V1, `guinji-relation-judger.ts`의 `judgeGuinjiRelation()`)은 이미 죽은 코드다.** admin_web 전수 검색 결과, 모든 라우트(`maps/route.ts`, `maps/[mapId]/members/route.ts`, `members/direct/route.ts`, `g/[token]/join·preview·profile/route.ts`, `gunghap/invites·direct·g/[token]/join/route.ts`)는 이 파일에서 **타입(`GuinjiSajuInput`)과 검증 함수(`isValidGuinjiSajuInput`)만** import할 뿐, 실제 관계 판정은 전부 **V2(`guinji-v2/judge.ts`의 `judgeGuinjiRelationV2()`)**를 호출한다. 즉 희신/용신 기반 PRD §5.3 점수 산식(V1)은 현재 **실사용되지 않는다** — "레이어 C가 희신/용신을 꼭 필요로 한다"는 §2-3·§4-0 초안의 우려는 **V1 기준이었고, 실제 운영 중인 V2에는 해당하지 않는다.**
+
+2. **실사용 중인 V2(`guinji-v2/`)가 필요로 하는 사주 입력은 매우 단순하다.** `guinji-v2/adapter.ts`의 `guinjiSajuInputToV2()`는 `GuinjiSajuInput`을 받아 V2의 `PersonInput`(`{name, pillars: {year, month, day, hour}}`, 각 기둥은 "갑자" 같은 한글 2글자 문자열)으로 변환하는데, 이때 **`fiveElementsCount`와 `sinsalIds`는 명시적으로 버려진다**(어댑터 자체 주석: "V2 엔진이 사용하지 않는다 — pillars에서 직접 오행을 재계산한다", 20개 골든 벡터 회귀 테스트로 결과 불변 확인됨). 즉 V2가 실제로 필요로 하는 것은 **"4주(년월일시)의 천간+지지, 8글자뿐"**이다.
+
+3. **궁합지도(Gunghap)의 레이어 C(`gunghap-relation-fact.ts`→`gunghap-category-rules.ts`→`gunghap-narrative.ts`)도 전부 `guinji-v2/saju.ts`의 `PersonInput`/`NormalizedPerson`(동일한 "4주 8글자") 위에서만 동작한다.** 전수 검색 결과 이 3개 파일 어디에도 `yongsin`/`heesin`/`sinsal` 필드를 쓰는 코드가 없다(`gunghap-interpret-service.ts`의 주석도 "gunghap-relation-fact.ts에 sinsal 필드 자체가 없음"이라고 명시). 오행 카운트·십성·지지관계(합충형파해)는 전부 `guinji-v2/constants.ts`·`saju.ts`가 "4주 8글자"만으로 그때그때 재계산한다.
+
+4. **Python `/saju/v3/facts`(`calculate_saju()`)는 이 "4주 8글자"를 당연히 갖고 있다** — `pillars.{year,month,day,hour}.{gan,zhi}` 필드(천간/지지 한자 1글자씩)가 정확히 이 형태다. 한자→한글 변환표(`GAN_KR`/`ZHI_KR`)도 Python과 TS(`guinji-v2/constants.ts`의 `STEMS`/`BRANCHES`) 양쪽이 동일한 10간·12지 체계(갑을병정무기경신임계 / 자축인묘진사오미신유술해)를 쓰므로 변환에 모호함이 없다.
+
+5. **(보너스) `fiveElementsCount`/`sinsalIds`도 스키마 검증(`isValidGuinjiSajuInput`)·DB 저장을 위해 어차피 채워야 하는데, 이것도 Python facts에 전부 있다.** Python 응답의 `five_elements_count`(키: 목/화/토/금/수, TS와 동일한 한글 키)와 `sinsal`(예: `"天乙貴人(천을귀인)"`)을 그대로 쓰면 된다 — `sinsal`은 괄호 앞부분만 잘라내면(`split('(')[0]`, 이미 Dart `sinsal_engine.dart`가 쓰는 변환과 동일) `sinsalIds` 포맷(`天乙貴人`)과 정확히 일치한다. 따라서 **`GuinjiSajuInput` 전체 필드(5개)를 Python facts만으로 빠짐없이 채울 수 있다** — V2가 실제로 쓰든 안 쓰든 스키마 계약을 100% 만족시킬 수 있다는 뜻이다.
+
+6. **gender(성별)는 사주 계산 결과가 아니라 별도 입력값**이다(궁합지도 해석 프롬프트가 참조하는 성별은 사용자가 입력 폼에서 보낸 값이지, 계산 엔진 출력이 아님) — Python `calculate_saju()`도 gender를 입력 파라미터로만 받으므로 기존 흐름과 차이가 없다.
+
+**결론: 0단계 검증 통과. Python facts → `GuinjiSajuInput` 변환 어댑터 하나만 만들면(admin_web TS 함수, Python 계산 자체는 무수정) 귀인지도·궁합지도 양쪽 모두 레이어 A를 Python으로 교체할 수 있다. 레이어 C(V2 관계판정/궁합 8분야 판정) 코드는 단 한 줄도 바꿀 필요가 없다 — 입력이 여전히 `GuinjiSajuInput`/`PersonInput` 포맷으로 들어오기만 하면 되기 때문이다.** (참고: V1 `guinji-relation-judger.ts`는 죽은 코드이지만 삭제 여부는 이번 통일 작업 범위가 아니므로 §7 레거시 정리 단계로 미룬다.)
+
+### 1단계: admin_web에 "Python facts → GuinjiSajuInput 변환 함수" 신설 (0단계 검증 결과 반영)
+- 목적: 귀인지도/궁합지도가 "본인/상대방 사주(레이어 A)"를 구할 때 Dart `ManseryeokCoreEngine`/TS `saju-manseryeok-engine.ts`의 자체 계산 대신 Python `calculate_saju()` 결과를 가져다 쓰도록 변환 함수 제공.
+- 신설 함수(예): `src/lib/saju-manseryeok-engine.ts`에 `calculateSajuViaPython(opts): Promise<GuinjiSajuInput>` 추가(기존 `calculateSaju()`와 나란히 두거나 교체) — 내부에서 `getSajuFacts()`(Python `/saju/v3/facts` 호출, 캐시 포함)를 호출한 뒤 다음 매핑으로 `GuinjiSajuInput`을 조립한다:
+  - `dayStemHanja` ← `facts.pillars.day.gan`
+  - `stems.{year,month,day,hour}` ← `facts.pillars.{y,m,d,h}.gan`
+  - `branches.{year,month,day,hour}` ← `facts.pillars.{y,m,d,h}.zhi`
+  - `fiveElementsCount` ← `facts.five_elements_count`(키 체계 동일, 변환 불필요)
+  - `sinsalIds` ← `facts.sinsal.map(s => s.split('(')[0])`(괄호 앞 한자만 추출 — Dart `sinsal_engine.dart`와 동일한 변환)
 - 기존 `src/lib/saju-renewal/saju-engine-client.ts`의 `computeBirthKey()` / `getSajuFacts()`(캐시 포함) / `correctHourForEngineTrueSolarBias()` 함수를 그대로 import해서 재사용.
-- **기존 saju-renewal 경로, Python 엔진 파일, 레이어 C(관계 판정) 파일은 건드리지 않는다.**
+- **기존 saju-renewal 경로, Python 엔진 파일, 레이어 C(관계 판정: `guinji-v2/*`, `gunghap-*`) 파일은 건드리지 않는다** — 0단계 검증으로 이 파일들은 `GuinjiSajuInput` 포맷만 그대로 받으면 되는 것이 확인됐으므로 무변경.
 
 ### 2단계: 서버측 "상대방" 계산 경로(B안의 TS 쪽) 교체
 - `calculateSaju()`(`saju-manseryeok-engine.ts`) 호출처 5곳(§2-3 목록)을 1단계에서 만든 Python 중계 함수 호출로 교체.
@@ -171,10 +190,10 @@ Python으로 "사주 계산"을 통일하려면 두 가지 경로가 있다:
 
 ## 5. 다음 승인이 필요한 지점
 
-- **[최우선, 신규]** §3-2의 B안 유지(경로 ①, 기본안) vs B안 폐기(경로 ②) — 작업 착수 전 확정 필요.
-- §4-0단계(Python facts ↔ 귀인지도/궁합지도 입력 포맷 호환성 검증)는 설계 변경 없는 "조사" 단계이므로 별도 승인 없이 바로 진행 가능.
-- 1단계(admin_web 중계 API 신설) 착수 여부 — 0단계 검증 결과를 보고한 뒤 착수.
-- 3단계(클라이언트 "본인" 계산 교체)는 Dart 코드 변경 범위가 크므로, 2단계가 끝난 뒤 별도로 다시 보고하고 승인받는다.
+- ~~§4-0단계(Python facts ↔ 귀인지도/궁합지도 입력 포맷 호환성 검증)~~ — **완료(2026-12). 호환성 확인됨, 레이어 C 무변경 가능.**
+- **[최우선, 미결]** §3-2의 B안 유지(경로 ①, 기본안) vs B안 폐기(경로 ②) — 작업 착수 전 확정 필요.
+- 1단계(admin_web 중계 API 신설) 착수 여부 — 0단계 검증이 끝났으므로 B안 유지 여부만 확정되면 바로 착수 가능.
+- 3단계(클라이언트 "본인" 계산 교체)는 Dart 코드 변경 범위가 있으므로, 2단계가 끝난 뒤 별도로 다시 보고하고 승인받는다.
 - 4단계 정밀 대조에서 상당한 규모의 차이가 추가로 발견될 경우, 전환 범위나 순서를 재조정할 수 있음 — 그 시점에 다시 보고.
 
 ---
@@ -184,11 +203,11 @@ Python으로 "사주 계산"을 통일하려면 두 가지 경로가 있다:
 | 항목 | 상태 |
 |---|---|
 | 엔진이 2개라 사주가 다르게 나오는 문제 | **실측으로 확인됨** — 단, 정확히는 **엔진 3개**(Dart/TS/Python) 중 **Dart·TS는 이미 100% 일치**, Python만 정책이 다름 |
-| 하나로 통일 가능 여부 | 가능 — Python 엔진에 필요한 계산 기능 대부분 이미 존재. 단 레이어 구분(A: 계산 / C: 관계판정) 및 B안 신뢰모델 때문에 단순 API 추가보다 범위가 넓음 |
+| 하나로 통일 가능 여부 | **가능, 또한 0단계 검증 완료로 난이도가 당초 예상보다 낮음 확인됨** — 레이어 C(관계판정/궁합판정)는 "4주 8글자"만 있으면 되므로 Python facts로 전부 채울 수 있고, 레이어 C 코드는 무변경 |
 | 오늘의 운세 / 정통사주 리뉴얼 | 이미 Python 기준 — 작업 대상 아님 |
 | 귀인지도/궁합지도의 정체 | **69종 콘텐츠 기능이 아니라 "관계/상성 판별" 기능** — 69종 UI는 2026-10-05 이미 삭제됨 |
-| 남은 전환 대상 | 귀인지도·궁합지도의 **레이어 A(사주 계산)만** — 레이어 C(관계 판정 로직)는 입력만 바뀌면 로직 변경 불요할 가능성 |
+| 남은 전환 대상 | 귀인지도·궁합지도의 **레이어 A(사주 계산)만** — 레이어 C(관계 판정 로직, 귀인지도 V2·궁합 8분야 판정)는 **검증 완료: 코드 변경 전혀 불필요** |
 | 핵심 설계 쟁점(신규) | B안 비대칭 신뢰 모델(본인=클라이언트 신뢰/상대방=서버 재계산)을 유지할지(경로①, 기본안) 깰지(경로②) — **사장님 결정 필요** |
 | standing rule 충돌 여부 | Python 파일 수정 없음 — 연결만 추가하는 구조로 충돌 회피 |
-| 남은 작업 | 0단계 포맷 호환성 검증 → (승인) 1단계 중계 API 신설 → 2단계 서버측(상대방) 교체 → 정밀 대조 → (별도 승인) 3단계 클라이언트측(본인) 교체 → (선택)오프라인 보관함 → 레거시 정리 |
+| 남은 작업 | ~~0단계 포맷 호환성 검증~~(완료) → (승인 대기) 1단계 중계 API 신설 → 2단계 서버측(상대방) 교체 → 정밀 대조 → (별도 승인) 3단계 클라이언트측(본인) 교체 → (선택)오프라인 보관함 → 레거시 정리 |
 | 과거 실패 교훈 | Flutter→Python 직접 연결 금지, 반드시 admin_web 경유 |
