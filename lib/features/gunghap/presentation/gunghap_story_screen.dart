@@ -444,7 +444,7 @@ class _StoryRow extends StatelessWidget {
                               ),
                             ),
                             child: Text(
-                              'DIRECT',
+                              '직접입력',
                               style: GHText.mono(size: 8.5, color: GHColors.violetText),
                             ),
                           ),

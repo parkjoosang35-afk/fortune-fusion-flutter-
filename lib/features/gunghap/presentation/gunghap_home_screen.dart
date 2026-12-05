@@ -781,7 +781,7 @@ class _HistoryRow extends StatelessWidget {
                   border: Border.all(color: GHColors.violet.withValues(alpha: .4)),
                 ),
                 child: Text(
-                  'DIRECT',
+                  '직접입력',
                   style: GHText.mono(size: 8.5, color: GHColors.violetText),
                 ),
               )

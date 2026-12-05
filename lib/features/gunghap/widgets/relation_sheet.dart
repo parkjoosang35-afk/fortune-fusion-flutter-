@@ -390,7 +390,7 @@ class _RelationSheetState extends State<_RelationSheet> {
                             ),
                           ),
                           if (i == 0 && p.history.length > 1) _mini('지도 반영', GHColors.accent),
-                          if (p.history[i].paid) _mini('REPORT', GHColors.mint),
+                          if (p.history[i].paid) _mini('상세', GHColors.mint),
                           const Spacer(),
                           Text(
                             '${p.history[i].score}',

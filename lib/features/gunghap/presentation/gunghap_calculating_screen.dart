@@ -149,7 +149,7 @@ class _GunghapCalculatingScreenState extends State<GunghapCalculatingScreen> {
             const _ProgressDots(),
             const SizedBox(height: 20),
             Text(
-              'READING · 0${_step + 1} / 03',
+              '${_step + 1} / 3',
               style: GHText.mono(color: GHColors.gold),
             ),
             const SizedBox(height: 10),
