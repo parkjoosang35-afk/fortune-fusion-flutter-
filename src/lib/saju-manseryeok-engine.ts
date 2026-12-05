@@ -46,6 +46,9 @@
 // 정책(sect=2, 야자시도 당일)과 정확히 일치함을 코드 실행으로 확인했다
 // (`manseryeok_policy.dart` 정책 문서와 패키지 실제 동작 일치 재검증).
 import { Lunar, Solar } from "lunar-javascript";
+import type { GuinjiSajuInput } from "./guinji-relation-judger";
+import { getSajuFacts } from "./saju-renewal/saju-engine-client";
+import type { SajuBirthInput } from "./saju-renewal/saju-engine-client";
 
 const GAN_KR: Record<string, string> = {
   甲: "갑", 乙: "을", 丙: "병", 丁: "정", 戊: "무",
@@ -568,5 +571,129 @@ export function guinjiSajuInputFromManseryeok(result: SajuManseryeokResult) {
     },
     fiveElementsCount: result.fiveElementsCount,
     sinsalIds: result.sinsal.map((s) => s.id),
+  };
+}
+
+// ════════════════════════════════════════════════════════════════
+// [엔진 통일 작업 — 2026-12, docs/engine_unification_execution_plan_2026-12.md
+// §4 1단계] "Python facts → GuinjiSajuInput 변환" 신설.
+//
+// [배경] 이 파일 상단(calculateSaju)은 lunar-javascript(TS)로 만세력을
+// 독자 계산한다. 반면 "신통방통 사주 엔진"(Python, saju_calculator.py)은
+// 야자시 정책(익일 전환) + 진태양시 보정이 적용된 별도 계산 결과를 낸다.
+// 정통사주 리뉴얼/오늘의운세는 이미 Python 엔진(getSajuFacts())을 쓰고
+// 있으므로, 귀인지도/궁합지도의 "상대방"(B안: 지인·게스트) 계산도 같은
+// Python 엔진으로 일원화하면 세 메뉴의 사주 원국이 전부 일치하게 된다.
+//
+// [0단계 검증 결과 — 왜 이 변환이 안전한가] admin_web 전체 API 라우트를
+// 전수검색한 결과, 귀인지도 V1(judgeGuinjiRelation(), 희신/용신 기반)은
+// 어디서도 실제 호출되지 않는 죽은 코드이며, 실사용 중인 V2
+// (judgeGuinjiRelationV2())는 guinji-v2/adapter.ts에서 fiveElementsCount/
+// sinsalIds를 아예 버리고 "4주 8글자"만으로 오행/십성/합충을 전부
+// 재계산한다(20개 골든벡터 회귀 테스트로 결과 불변 검증됨). 궁합지도
+// 레이어도 동일하게 guinji-v2/saju.ts의 "4주 8글자" 포맷 위에서만
+// 동작하며 sinsal/yongsin을 전혀 참조하지 않는다. 따라서 Python
+// facts의 pillars.{y,m,d,h}.{gan,zhi} + five_elements_count만으로
+// GuinjiSajuInput 계약을 충분히(그리고 fiveElementsCount/sinsalIds까지
+// 보너스로) 채울 수 있다 — 레이어 C(V1/V2/궁합) 코드는 한 글자도 바꾸지
+// 않는다.
+//
+// [B안 유지 — 경로①] 로그인한 "본인"의 사주는 여전히 Flutter
+// ManseryeokCoreEngine 계산값을 서버가 신뢰한다(바뀌지 않음). 이 함수는
+// 오직 서버가 재계산하는 "상대방"(지인/게스트) 경로의 계산 출처만
+// lunar-javascript(TS) → Python 엔진으로 바꾸기 위한 것이다. 기존
+// calculateSaju()/guinjiSajuInputFromManseryeok()는 그대로 남겨두고(2단계
+// 전환 전까지 호출부가 계속 쓸 수 있도록), 이 함수는 나란히 추가한다.
+// ════════════════════════════════════════════════════════════════
+
+/** calculateSajuViaPython() 입력 — 기존 호출부(calculateSaju 5곳)가 쓰던
+ * 필드 이름(hour/minute/gender/isLunar/timeUnknown/isLeapMonth)을 그대로
+ * 받아, 내부에서 SajuBirthInput(saju-engine-client.ts)으로 변환한다 —
+ * 2단계에서 호출부를 바꿀 때 인자 형태를 거의 그대로 재사용할 수 있게
+ * 하기 위함이다. */
+export interface CalculateSajuViaPythonOptions {
+  year: number;
+  month: number;
+  day: number;
+  /** 시(0~23). 미입력(timeUnknown=true) 시 12로 간주(기존 calculateSaju와 동일). */
+  hour?: number;
+  minute?: number;
+  gender?: "male" | "female";
+  isLunar?: boolean;
+  timeUnknown?: boolean;
+  isLeapMonth?: boolean;
+  /** 야자시 정책 — saju_calculator.py 기본값과 동일하게 "traditional"(익일 전환).
+   * [정통사주 엔진 정책 절대 변경 금지] 이 값을 바꾸는 것은 호출부의 선택일 뿐,
+   * saju_calculator.py 내부 정책 자체는 건드리지 않는다. */
+  zihourPolicy?: "traditional" | "legacy";
+  /** getSajuFacts()의 캐시 귀속/베이스URL 등 — 정통사주 리뉴얼과 동일하게 전달 가능. */
+  userId?: number | null;
+  baseUrl?: string;
+}
+
+/**
+ * Python "신통방통 사주 엔진"(saju_calculator.py, getSajuFacts() 경유)으로
+ * 계산한 뒤 `GuinjiSajuInput`(guinji-relation-judger.ts 계약)으로 변환한다.
+ *
+ * 필드 매핑(문서 §4 1단계 명세와 동일):
+ *   - dayStemHanja  ← facts.pillars.day.gan
+ *   - stems.*       ← facts.pillars.{year,month,day,hour}.gan
+ *   - branches.*    ← facts.pillars.{year,month,day,hour}.zhi
+ *   - fiveElementsCount ← facts.five_elements_count (키 체계 동일, 변환 불필요)
+ *   - sinsalIds     ← facts.sinsal.map(s => s.split('(')[0]) (괄호 앞 한자만 추출,
+ *                      예: "天乙貴人(천을귀인)" → "天乙貴人")
+ *
+ * [timeUnknown 처리] 기존 calculateSaju()와 동일하게, timeUnknown=true면
+ * hour를 12(정오)로 간주한다 — saju-engine-client.ts의 SajuBirthInput도
+ * hour 생략 시 기본값 12이므로 동일한 근사 원칙을 유지한다.
+ *
+ * [엔진 비수정 원칙] saju_calculator.py/saju_facts.py는 이 함수에서도
+ * 전혀 호출/수정하지 않는다 — 기존 getSajuFacts()(HTTP 경유, 캐시 포함)만
+ * 재사용한다.
+ */
+export async function calculateSajuViaPython(
+  opts: CalculateSajuViaPythonOptions
+): Promise<GuinjiSajuInput> {
+  const {
+    year, month, day,
+    hour: hourIn,
+    minute = 0,
+    gender = "male",
+    isLunar = false,
+    timeUnknown = false,
+    isLeapMonth = false,
+    zihourPolicy = "traditional",
+    userId,
+    baseUrl,
+  } = opts;
+  const hour = timeUnknown ? 12 : (hourIn ?? 12);
+
+  const birthInput: SajuBirthInput = {
+    year, month, day,
+    hour, minute,
+    gender,
+    isLunar,
+    isLeapMonth,
+    zihourPolicy,
+  };
+
+  const { facts } = await getSajuFacts(birthInput, { userId, baseUrl });
+
+  const pillars = facts.pillars;
+  const yGan = pillars?.year?.gan ?? "";
+  const mGan = pillars?.month?.gan ?? "";
+  const dGan = pillars?.day?.gan ?? "";
+  const hGan = pillars?.hour?.gan ?? "";
+  const yZhi = pillars?.year?.zhi ?? "";
+  const mZhi = pillars?.month?.zhi ?? "";
+  const dZhi = pillars?.day?.zhi ?? "";
+  const hZhi = pillars?.hour?.zhi ?? "";
+
+  return {
+    dayStemHanja: dGan,
+    stems: { year: yGan, month: mGan, day: dGan, hour: hGan },
+    branches: { year: yZhi, month: mZhi, day: dZhi, hour: hZhi },
+    fiveElementsCount: facts.five_elements_count ?? { 목: 0, 화: 0, 토: 0, 금: 0, 수: 0 },
+    sinsalIds: (facts.sinsal ?? []).map((s) => s.split("(")[0]),
   };
 }
