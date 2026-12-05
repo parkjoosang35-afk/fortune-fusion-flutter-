@@ -47,4 +47,57 @@ class TwelveStagesEngine {
       hour: label(eightChar.getTimeDiShi()),
     );
   }
+
+  /// [사주엔진 통일 — 3단계] "4주 간지(Pillar 4개)만" 입력받아 동일한
+  /// 결과를 내는 순수함수 오버로드. Python saju_engine이 공급하는 4주
+  /// 간지에는 `lunar` 패키지의 [EightChar] 인스턴스가 없으므로(진태양시
+  /// 보정이 반영된 간지 문자열만 옴), [EightChar.getDiShi]가 실제로
+  /// 사용하는 두 입력값 — "일간 한자 1글자"와 "지지 index"만 추출해
+  /// 동일한 계산(`EightChar.dart` 109~119행, `CHANG_SHENG_OFFSET` 기반
+  /// 순행/역행 오프셋)을 그대로 재현한다. 알고리즘 자체는 한 글자도
+  /// 바꾸지 않았다 — 입력 공급 경로만 EightChar 인스턴스에서 Pillar
+  /// 문자열로 바뀐 것뿐이다.
+  static TwelveStagesProfile analyzeFromPillars({
+    required Pillar yearPillar,
+    required Pillar monthPillar,
+    required Pillar dayPillar,
+    required Pillar hourPillar,
+  }) {
+    final dayStemHanja = dayPillar.stemHanja;
+    String label(String hanja) => _changShengToKr[hanja] ?? hanja;
+
+    return TwelveStagesProfile(
+      year: label(_diShi(dayStemHanja, yearPillar.branchHanja)),
+      month: label(_diShi(dayStemHanja, monthPillar.branchHanja)),
+      day: label(_diShi(dayStemHanja, dayPillar.branchHanja)),
+      hour: label(_diShi(dayStemHanja, hourPillar.branchHanja)),
+    );
+  }
+
+  /// [EightChar.getDiShi] 재현. `LunarUtil.GAN`/`LunarUtil.ZHI`는 인덱스
+  /// 0이 빈 문자열인 1-베이스 배열이므로(`GAN[0]==''`, `GAN[1]=='甲'`),
+  /// 0-베이스 간지 인덱스로 환산하려면 `indexOf(hanja) - 1`을 쓴다(원본
+  /// `EightChar.getDayGanIndex()`/`_lunar.getYearZhiIndexExact()` 등이
+  /// 반환하는 값과 동일한 기준).
+  static String _diShi(String dayStemHanja, String branchHanja) {
+    final offset = EightChar.CHANG_SHENG_OFFSET[dayStemHanja];
+    if (offset == null) {
+      throw ArgumentError('알 수 없는 일간 한자: $dayStemHanja');
+    }
+    final zhiIndex = LunarUtil.ZHI.indexOf(branchHanja) - 1;
+    final dayGanIndex = LunarUtil.GAN.indexOf(dayStemHanja) - 1;
+    if (zhiIndex < 0 || dayGanIndex < 0) {
+      throw ArgumentError(
+        '알 수 없는 지지/천간 한자: branch=$branchHanja, stem=$dayStemHanja',
+      );
+    }
+    int index = offset + (dayGanIndex % 2 == 0 ? zhiIndex : -zhiIndex);
+    if (index >= 12) {
+      index -= 12;
+    }
+    if (index < 0) {
+      index += 12;
+    }
+    return EightChar.CHANG_SHENG[index];
+  }
 }
