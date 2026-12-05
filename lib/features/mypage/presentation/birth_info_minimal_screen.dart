@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../core/utils/lunar_calendar_util.dart';
 import '../../../core/widgets/birthday_picker/birthday_picker_modal.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../saju_renewal/data/saju_visual_adapter.dart';
 import 'theme/mypage_minimal_theme.dart';
 import 'theme/mypage_toast.dart';
@@ -126,7 +127,10 @@ class _BirthInfoMinimalScreenState extends State<BirthInfoMinimalScreen> {
       _originalIsLunar = user.isLunar;
       _originalIsLeapMonth = _isLeapMonth;
     }
-    _recomputePreview();
+    // [사주엔진 통일 — 3단계, Task 12d] initState()는 async로 선언할 수
+    // 없으므로 결과 도착 후 setState로 반영한다(아래 _recomputePreview()
+    // 내부에서 mounted 체크 후 반영).
+    unawaited(_recomputePreview());
   }
 
   @override
@@ -251,13 +255,18 @@ class _BirthInfoMinimalScreenState extends State<BirthInfoMinimalScreen> {
     // README "값이 바뀔 때마다 미리보기를 갱신 (300ms 디바운스)".
     _previewDebounce = Timer(const Duration(milliseconds: 300), () {
       if (!mounted) return;
-      setState(_recomputePreview);
+      unawaited(_recomputePreview());
     });
   }
 
-  void _recomputePreview() {
+  /// [사주엔진 통일 — 3단계, Task 12d] 기존에는 이 메서드가 동기였으나
+  /// (로컬 PHASE1~4 직접 계산), 이제는 Python saju_engine을 경유하므로
+  /// 비동기로 전환한다 — 호출부(initState/디바운스 콜백)가 직접
+  /// setState를 호출하지 않고 이 메서드 내부에서 mounted 체크 후
+  /// 반영한다(화면이 이미 닫혔을 수 있음).
+  Future<void> _recomputePreview() async {
     if (_year == null || _month == null || _day == null) {
-      _preview = null;
+      if (mounted) setState(() => _preview = null);
       return;
     }
     final timeUnknown = _timeUnknown || _selectedZhi == null;
@@ -269,14 +278,23 @@ class _BirthInfoMinimalScreenState extends State<BirthInfoMinimalScreen> {
       timeUnknown ? 0 : hour,
       0,
     );
-    _preview = SajuVisualAdapter.build(
-      kst: dt,
-      gender: _gender,
-      isLunar: _isLunar,
-      isLeapMonth: _isLunar ? _isLeapMonth : false,
-      timeUnknown: timeUnknown,
-      referenceDate: DateTime.now(),
-    );
+    SajuVisualProfile? computed;
+    try {
+      computed = await SajuVisualAdapter.buildViaPythonEngine(
+        gateway: const DefaultJeontongPythonEngineGateway(),
+        kst: dt,
+        gender: _gender,
+        isLunar: _isLunar,
+        isLeapMonth: _isLunar ? _isLeapMonth : false,
+        timeUnknown: timeUnknown,
+        referenceDate: DateTime.now(),
+      );
+    } catch (e) {
+      debugPrint('[BirthInfoMinimalScreen] [_recomputePreview] 실패 -> $e');
+      computed = null;
+    }
+    if (!mounted) return;
+    setState(() => _preview = computed);
   }
 
   /// README "다이얼로그 공통 (D1–D3)" 시각 스펙과 동일한 확인 다이얼로그.
