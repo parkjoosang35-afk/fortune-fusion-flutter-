@@ -67,3 +67,4 @@ prisma/dev.db*backup*
 
 # [귀인지도 Google Play Billing 실연동 — 2026-11-26] 서비스 계정 키(절대 커밋 금지)
 /secrets/
+*.log
