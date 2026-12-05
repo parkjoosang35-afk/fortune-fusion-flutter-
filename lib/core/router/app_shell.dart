@@ -16,7 +16,7 @@ import '../../features/home/presentation/guinji_home_v2/guinji_home_v2_screen.da
 // ShrineV3EntryScreen로 교체한다 — app.dart에 이미 ShrineV3Provider가
 // 전역 등록되어 있다(아래 shrine_v3 모듈 신규 생성 예정, 아직 파일 없음).
 import '../../features/shrine_v3/application/shrine_v3_provider.dart';
-import '../../features/shrine_v3/presentation/screens/shrine_v3_entry_screen.dart';
+import '../../features/shrine_v3/presentation/screens/shrine_v3_main_screen.dart';
 import '../../features/auth/application/auth_provider.dart';
 // [행운상자 - 복주머니 탭 신규 기능] 사용자 요청("복주머니 탭 자리에
 // 첨부한 행운상자 기능을 넣어달라, 하단바 라벨은 그대로 복주머니")에 따라
@@ -148,9 +148,15 @@ class _AppShellState extends State<AppShell> {
     final currentUserId = context.read<AuthProvider>().currentUser?.id;
     debugPrint('[AppShell] 신당 진입 (userId=$currentUserId)');
     if (!mounted) return;
+    // [사용자 요청 — 2026-12 인트로/입장연출 삭제] 01 입장 화면
+    // (ShrineV3EntryScreen, 첨부 이미지+"신당으로 들어가기" 버튼)과 02
+    // 입장 연출(ShrineV3GateScreen, 문 열리는 애니메이션)을 건너뛰고
+    // "신당부적" 탭을 누르면 곧바로 03 메인 화면으로 진입시킨다. 두
+    // 화면 파일 자체는 프로젝트 관례상 삭제하지 않고 라우팅만 우회한다
+    // (app_router.dart '/shrine' named route도 동일하게 변경).
     Navigator.of(
       context,
-    ).push(MaterialPageRoute(builder: (_) => const ShrineV3EntryScreen()));
+    ).push(MaterialPageRoute(builder: (_) => const ShrineV3MainScreen()));
   }
 
   // [운세보기 섹션 삭제] FortuneHubScreen 탭 콘텐츠를 _tabs에서 제거.

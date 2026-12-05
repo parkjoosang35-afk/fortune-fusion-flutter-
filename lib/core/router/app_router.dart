@@ -4,7 +4,7 @@ import 'app_shell.dart';
 // ShrineV3EntryScreen을 push한다(app_shell.dart `_openShrine` 참고).
 // '/shrine' named route는 외부 딥링크/직접 URL 진입을 위한 보조
 // 경로로 유지한다.
-import '../../features/shrine_v3/presentation/screens/shrine_v3_entry_screen.dart';
+import '../../features/shrine_v3/presentation/screens/shrine_v3_main_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/intro/presentation/intro_pager_screen.dart';
 import '../../features/policy/presentation/policy_notice_screen.dart';
@@ -248,8 +248,14 @@ class AppRouter {
         return _pageNamed('/splash', const SplashScreen());
       // [신당(THE SHRINE) v3] 정식 진입점은 AppShell 1번 탭이지만, 외부
       // 딥링크/직접 URL 접근을 위해 '/shrine' named route도 함께 유지한다.
+      // [사용자 요청 — 2026-12 인트로/입장연출 삭제] 01 입장 화면
+      // (ShrineV3EntryScreen, "신당으로 들어가기" 버튼)과 02 입장 연출
+      // (ShrineV3GateScreen, 문 열리는 애니메이션)을 건너뛰고 03 메인
+      // 화면으로 바로 진입한다. 두 화면 파일 자체는 프로젝트 관례상
+      // 삭제하지 않고 라우팅만 우회한다(app_shell.dart `_openShrine`과
+      // 동일한 변경).
       case '/shrine':
-        return _pageNamed('/shrine', const ShrineV3EntryScreen());
+        return _pageNamed('/shrine', const ShrineV3MainScreen());
       // [인트로 전면 개편] 4단계 인트로(카드1/카드2/CTA) 페이저. 스플래시 이후
       // introSeen=false인 첫 실행 사용자에게만 노출된다.
       //
