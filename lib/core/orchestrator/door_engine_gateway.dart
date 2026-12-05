@@ -10,6 +10,7 @@ import '../../features/fortune/palm/domain/palm_model.dart';
 import '../../features/fortune/tarot/data/tarot_repository.dart';
 import '../../features/fortune/tarot/domain/tarot_model.dart';
 import '../../features/home/domain/jeontong_eighty_report_builder.dart';
+import '../../features/home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../features/home/domain/manseryeok/saju_profile.dart';
 import '../../features/home/domain/saju_engine.dart' show SajuResult;
 import '../../features/home/domain/user_profile_to_jeontong_adapter.dart';
@@ -85,15 +86,24 @@ class DefaultDoorEngineGateway implements DoorEngineGateway {
     required FaceRepository faceRepository,
     required PalmRepository palmRepository,
     required CompatibilityRepository compatibilityRepository,
+    JeontongPythonEngineGateway? jeontongGateway,
   }) : _tarotRepository = tarotRepository,
        _faceRepository = faceRepository,
        _palmRepository = palmRepository,
-       _compatibilityRepository = compatibilityRepository;
+       _compatibilityRepository = compatibilityRepository,
+       _jeontongGateway =
+           jeontongGateway ?? const DefaultJeontongPythonEngineGateway();
 
   final TarotRepository _tarotRepository;
   final FaceRepository _faceRepository;
   final PalmRepository _palmRepository;
   final CompatibilityRepository _compatibilityRepository;
+
+  /// [사주엔진 통일 — 3단계, Task 8] 사주 계산을 Python saju_engine
+  /// 경유로 통일하기 위한 게이트웨이. 생성자 주입 기본값은 실제 HTTP
+  /// 구현체([DefaultJeontongPythonEngineGateway])이며, 테스트에서는 Fake를
+  /// 주입할 수 있다([DoorEngineGateway] 인터페이스 분리 원칙과 동일 선상).
+  final JeontongPythonEngineGateway _jeontongGateway;
 
   @override
   Future<SajuProfile?> getSajuProfile(UserModel? user) async {
@@ -116,13 +126,20 @@ class DefaultDoorEngineGateway implements DoorEngineGateway {
     try {
       final kst = jeontongInput.birthDateTimeUtc.add(const Duration(hours: 9));
       final sajuGender = jeontongInput.gender == 'F' ? 'female' : 'male';
-      final built = JeontongReportBuilder.buildProfileAndSajuResultViaPhase1to4(
-        kst: kst,
-        gender: sajuGender,
-        isLunar: jeontongInput.isLunar,
-        isLeapMonth: jeontongInput.effectiveIsLeapMonth,
-        referenceDate: DateTime.now(),
-      );
+      // [사주엔진 통일 — 3단계, Task 8] 기존 로컬 PHASE1~4 직접 계산 대신
+      // Python saju_engine(admin_web `engine/pillars` 경유)을 유일한
+      // 계산처로 사용한다. [jeontongInput]이 이미 생년월일시/성별/음력
+      // 여부를 모두 갖고 있으므로 모드B(직접 입력)로 호출한다 — 서버가
+      // 로그인 프로필을 다시 조회할 필요가 없다(불필요한 DB 재조회 방지).
+      final built =
+          await JeontongReportBuilder.buildProfileAndSajuResultViaPythonEngine(
+            gateway: _jeontongGateway,
+            kst: kst,
+            gender: sajuGender,
+            isLunar: jeontongInput.isLunar,
+            isLeapMonth: jeontongInput.effectiveIsLeapMonth,
+            referenceDate: DateTime.now(),
+          );
       return (profile: built.profile, result: built.saju);
     } catch (e) {
       debugPrint(

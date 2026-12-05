@@ -19,8 +19,23 @@
 //   4) [결정론성 재확인] 같은 입력을 여러 번 호출해도 항상 같은 결과가
 //      나오는지(PHASE1~4 엔진 자체의 성질이 이번 리팩터링으로 깨지지
 //      않았는지) 재확인한다.
+//
+// [사주엔진 통일 — 3단계, Task 8 회귀수정] getSajuProfileAndResult()가
+// 로컬 PHASE1~4 직접 계산 대신 Python saju_engine(admin_web `engine/pillars`
+// 경유, [JeontongPythonEngineGateway])을 유일한 계산처로 쓰도록 바뀌었다.
+// 순수 `test()`(바인딩 미초기화) 환경에서는 실제 HTTP 호출이 불가능하므로
+// (`Binding has not yet been initialized`), 아래 personA/personB 두
+// 케이스는 admin_web 서버가 실제로 반환한 값을 그대로 고정한
+// [_FixedJeontongPythonEngineGateway] Fake를 주입해 네트워크 없이
+// 검증한다 — PHASE1~4 계산 로직 자체는 건드리지 않는다(Fake는 "이미
+// 검증된 실제 서버 응답값"을 재생할 뿐). "동일성 검증"의 의미도 이제는
+// "레거시 메서드 경로와 신규 결합 메서드 경로가 동일한 Fake 게이트웨이
+// 입력에 대해 완전히 같은 결과를 조립하는지"로 유지된다 — 두 경로 모두
+// 내부적으로 getSajuProfileAndResult()를 거치므로 여전히 유효한 회귀
+// 검증이다.
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:flutter_app/core/api/api_result.dart';
 import 'package:flutter_app/core/orchestrator/door_engine_gateway.dart';
 import 'package:flutter_app/core/orchestrator/fortune_orchestrator.dart';
 import 'package:flutter_app/features/auth/domain/user_model.dart';
@@ -32,7 +47,12 @@ import 'package:flutter_app/features/fortune/palm/data/palm_repository.dart';
 import 'package:flutter_app/features/fortune/palm/domain/palm_model.dart';
 import 'package:flutter_app/features/fortune/tarot/data/tarot_repository.dart';
 import 'package:flutter_app/features/fortune/tarot/domain/tarot_model.dart';
+import 'package:flutter_app/features/home/domain/manseryeok/jeontong_python_engine_gateway.dart';
+import 'package:flutter_app/features/home/domain/manseryeok/luck_pillar_factory.dart'
+    show buildLuckPillar;
 import 'package:flutter_app/features/home/domain/manseryeok/manseryeok_policy.dart';
+import 'package:flutter_app/features/home/domain/manseryeok/python_luck_pillar_mapper.dart'
+    show RawPythonLuckPillar;
 import 'package:flutter_app/features/home/domain/manseryeok/saju_profile.dart';
 import 'package:flutter_app/features/home/domain/saju_engine.dart';
 
@@ -68,6 +88,81 @@ UserModel _sajuCapableUserB() => const UserModel(
 UserModel _incompleteUser() =>
     const UserModel(id: 'user_incomplete', nickname: '미완성유저');
 
+/// [_sajuCapableUser]의 실제 admin_web `engine/pillars` 응답을 그대로
+/// 고정한 값(2026-엔진연결 작업 중 curl로 직접 확인, 재계산 아님).
+JeontongPythonPillars _personAPythonPillars() => JeontongPythonPillars(
+  yearPillar: buildLuckPillar('庚', '午'),
+  monthPillar: buildLuckPillar('己', '卯'),
+  dayPillar: buildLuckPillar('己', '卯'),
+  hourPillar: buildLuckPillar('戊', '辰'),
+  dayStemHanja: '己',
+  gender: 'male',
+  rawLuckPillars: const [
+    RawPythonLuckPillar(startAge: 1, startYear: 1990, ganZhi: ''),
+    RawPythonLuckPillar(startAge: 8, startYear: 1997, ganZhi: '庚辰'),
+    RawPythonLuckPillar(startAge: 18, startYear: 2007, ganZhi: '辛巳'),
+    RawPythonLuckPillar(startAge: 28, startYear: 2017, ganZhi: '壬午'),
+    RawPythonLuckPillar(startAge: 38, startYear: 2027, ganZhi: '癸未'),
+    RawPythonLuckPillar(startAge: 48, startYear: 2037, ganZhi: '甲申'),
+    RawPythonLuckPillar(startAge: 58, startYear: 2047, ganZhi: '乙酉'),
+    RawPythonLuckPillar(startAge: 68, startYear: 2057, ganZhi: '丙戌'),
+    RawPythonLuckPillar(startAge: 78, startYear: 2067, ganZhi: '丁亥'),
+  ],
+);
+
+/// [_sajuCapableUserB]의 실제 admin_web `engine/pillars` 응답을 그대로
+/// 고정한 값(위와 동일 근거).
+JeontongPythonPillars _personBPythonPillars() => JeontongPythonPillars(
+  yearPillar: buildLuckPillar('乙', '亥'),
+  monthPillar: buildLuckPillar('丙', '戌'),
+  dayPillar: buildLuckPillar('丁', '酉'),
+  hourPillar: buildLuckPillar('辛', '亥'),
+  dayStemHanja: '丁',
+  gender: 'female',
+  rawLuckPillars: const [
+    RawPythonLuckPillar(startAge: 1, startYear: 1995, ganZhi: ''),
+    RawPythonLuckPillar(startAge: 3, startYear: 1997, ganZhi: '丁亥'),
+    RawPythonLuckPillar(startAge: 13, startYear: 2007, ganZhi: '戊子'),
+    RawPythonLuckPillar(startAge: 23, startYear: 2017, ganZhi: '己丑'),
+    RawPythonLuckPillar(startAge: 33, startYear: 2027, ganZhi: '庚寅'),
+    RawPythonLuckPillar(startAge: 43, startYear: 2037, ganZhi: '辛卯'),
+    RawPythonLuckPillar(startAge: 53, startYear: 2047, ganZhi: '壬辰'),
+    RawPythonLuckPillar(startAge: 63, startYear: 2057, ganZhi: '癸巳'),
+    RawPythonLuckPillar(startAge: 73, startYear: 2067, ganZhi: '甲午'),
+  ],
+);
+
+/// [네트워크 없는 Fake] [_sajuCapableUser]/[_sajuCapableUserB]의 생년월일에
+/// 대해 실제 admin_web 응답을 고정 재생한다. 그 외 입력은 테스트 설계
+/// 범위를 벗어난 것이므로 명시적으로 실패시킨다(조용한 폴백 금지 원칙).
+class _FixedJeontongPythonEngineGateway implements JeontongPythonEngineGateway {
+  const _FixedJeontongPythonEngineGateway();
+
+  @override
+  Future<ApiResult<JeontongPythonPillars>> fetchFromProfile() async {
+    return ApiResult.fail('[_FixedJeontongPythonEngineGateway] fetchFromProfile 미지원(테스트에서 사용 안 함)');
+  }
+
+  @override
+  Future<ApiResult<JeontongPythonPillars>> fetchFromInput({
+    required String birthDate,
+    String? birthTime,
+    required String gender,
+    bool isLunar = false,
+    bool isLeapMonth = false,
+  }) async {
+    if (birthDate == '1990-03-15') {
+      return ApiResult.ok(_personAPythonPillars());
+    }
+    if (birthDate == '1995-11-02') {
+      return ApiResult.ok(_personBPythonPillars());
+    }
+    return ApiResult.fail(
+      '[_FixedJeontongPythonEngineGateway] 지원하지 않는 테스트 생년월일: $birthDate',
+    );
+  }
+}
+
 void main() {
   group('[중복계산 개선 §1] DefaultDoorEngineGateway 동일성 검증', () {
     test(
@@ -80,12 +175,14 @@ void main() {
           faceRepository: FaceRepository(),
           palmRepository: PalmRepository(),
           compatibilityRepository: CompatibilityRepository(),
+          jeontongGateway: const _FixedJeontongPythonEngineGateway(),
         );
         final gatewayNew = DefaultDoorEngineGateway(
           tarotRepository: TarotRepository(),
           faceRepository: FaceRepository(),
           palmRepository: PalmRepository(),
           compatibilityRepository: CompatibilityRepository(),
+          jeontongGateway: const _FixedJeontongPythonEngineGateway(),
         );
 
         final user = _sajuCapableUser();
@@ -117,12 +214,14 @@ void main() {
           faceRepository: FaceRepository(),
           palmRepository: PalmRepository(),
           compatibilityRepository: CompatibilityRepository(),
+          jeontongGateway: const _FixedJeontongPythonEngineGateway(),
         );
         final gatewayNew = DefaultDoorEngineGateway(
           tarotRepository: TarotRepository(),
           faceRepository: FaceRepository(),
           palmRepository: PalmRepository(),
           compatibilityRepository: CompatibilityRepository(),
+          jeontongGateway: const _FixedJeontongPythonEngineGateway(),
         );
 
         final user = _sajuCapableUserB();
@@ -181,6 +280,7 @@ void main() {
           faceRepository: FaceRepository(),
           palmRepository: PalmRepository(),
           compatibilityRepository: CompatibilityRepository(),
+          jeontongGateway: const _FixedJeontongPythonEngineGateway(),
         );
         final user = _sajuCapableUser();
 

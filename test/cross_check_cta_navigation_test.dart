@@ -102,6 +102,98 @@ http.Response _authMeResponse() => http.Response(
 
 http.Response _notFound() => http.Response('not found', 404);
 
+/// [사주엔진 통일 — 3단계, Task 8 회귀수정] [DefaultDoorEngineGateway]가
+/// `getSajuProfileAndResult()` 내부에서 호출하는
+/// `POST /api/public/saju-renewal/engine/pillars` 응답을 서빙하기 위한
+/// 고정 Mock. [_sajuCapableUserJson]의 생년월일시(1990-03-15 08:30 male,
+/// 양력)로 실제 admin_web 서버(`127.0.0.1:3100`)에 curl로 호출해 확인한
+/// 진짜 응답을 그대로 고정값으로 옮긴 것 — 이 테스트는 사주 엔진 자체를
+/// 검증하는 게 아니라 "교차검증 CTA가 실제로 판정까지 도달하는지"만
+/// 검증하므로, 실제 서버가 돌려준 값을 재사용해 Mock과 실서버 응답의
+/// 괴리를 없앤다.
+http.Response _enginePillarsResponse() => http.Response(
+  jsonEncode({
+    'success': true,
+    'data': {
+      'pillars': {
+        'year': {'gan': '庚', 'zhi': '午', 'kr': '경오', 'element': '금-화'},
+        'month': {'gan': '己', 'zhi': '卯', 'kr': '기묘', 'element': '토-목'},
+        'day': {'gan': '己', 'zhi': '卯', 'kr': '기묘', 'element': '토-목'},
+        'hour': {'gan': '戊', 'zhi': '辰', 'kr': '무진', 'element': '토-토'},
+      },
+      'day_master': {
+        'gan': '己',
+        'kr': '기',
+        'element': '토',
+        'yin_yang': '음',
+        'image': '밭 흙',
+      },
+      'luck_pillars': [
+        {'start_age': 1, 'start_year': 1990, 'gan_zhi': '', 'gan_zhi_kr': ''},
+        {
+          'start_age': 8,
+          'start_year': 1997,
+          'gan_zhi': '庚辰',
+          'gan_zhi_kr': '경진',
+        },
+        {
+          'start_age': 18,
+          'start_year': 2007,
+          'gan_zhi': '辛巳',
+          'gan_zhi_kr': '신사',
+        },
+        {
+          'start_age': 28,
+          'start_year': 2017,
+          'gan_zhi': '壬午',
+          'gan_zhi_kr': '임오',
+        },
+        {
+          'start_age': 38,
+          'start_year': 2027,
+          'gan_zhi': '癸未',
+          'gan_zhi_kr': '계미',
+        },
+        {
+          'start_age': 48,
+          'start_year': 2037,
+          'gan_zhi': '甲申',
+          'gan_zhi_kr': '갑신',
+        },
+        {
+          'start_age': 58,
+          'start_year': 2047,
+          'gan_zhi': '乙酉',
+          'gan_zhi_kr': '을유',
+        },
+        {
+          'start_age': 68,
+          'start_year': 2057,
+          'gan_zhi': '丙戌',
+          'gan_zhi_kr': '병술',
+        },
+        {
+          'start_age': 78,
+          'start_year': 2067,
+          'gan_zhi': '丁亥',
+          'gan_zhi_kr': '정해',
+        },
+      ],
+      'gender': 'male',
+      'policy': {
+        'zihour': 'traditional',
+        'current_year': 2026,
+        'true_solar': true,
+        'longitude': 126.98,
+        'dayun_method': 'lunar_compat',
+        'true_solar_warnings': ['경도 보정 -32분 적용 (경도 126.98°)'],
+      },
+    },
+  }),
+  200,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);
+
 /// 각 door의 history 엔드포인트를 서빙하는 공용 MockClient. [extra]로
 /// 호출부가 필요한 door만 선택적으로 채울 수 있다 - 채우지 않은 door는
 /// 404(->Repository가 빈 로컬 _history로 폴백, 즉 "아직 이용 안 함"과
@@ -119,6 +211,9 @@ MockClient _buildMockClient({
     final path = request.url.path;
     if (withAuthMe && path.contains('/auth/me')) {
       return _authMeResponse();
+    }
+    if (path.contains('/saju-renewal/engine/pillars')) {
+      return _enginePillarsResponse();
     }
     if (path.contains('/fortune/face/history')) {
       return faceHistory?.call() ?? _notFound();
