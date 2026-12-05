@@ -332,6 +332,29 @@ class _GuinjiMapResultScreenState extends State<GuinjiMapResultScreen> {
     );
   }
 
+  // [뒤로가기 버그 수정 — 궁합지도와 동일 패턴] 바깥 인장(유형) 필터
+  // (_filter)는 라우트 전환이 아니라 이 화면 내부 로컬 setState 상태일
+  // 뿐이라 PopScope가 전혀 없었다 → 필터가 걸린 상태에서 시스템/하드웨어
+  // 뒤로가기를 누르면 필터 해제가 아니라 화면 자체가 그대로 pop되어
+  // 메인으로 나가버리는 버그였다. 필터가 걸려 있으면 뒤로가기를 가로채
+  // 필터만 해제(pop 취소)하고, 필터가 없으면 정상적으로 화면을 pop한다.
+  Future<bool> _onWillPop() async {
+    if (_filter != null) {
+      setState(() => _filter = null);
+      return false;
+    }
+    return true;
+  }
+
+  // AppBar의 ← 버튼도 시스템 뒤로가기와 동일한 규칙을 따르도록 통일한다.
+  void _handleBackTap() {
+    if (_filter != null) {
+      setState(() => _filter = null);
+      return;
+    }
+    Navigator.of(context).maybePop();
+  }
+
   /// [SPEC §5-5 인터랙션 표] 바깥 인장(유형)을 탭하면: 인원이 있으면 기존
   /// 필터 토글(강조), 인원이 0명이면 H4-b 유형 안내 시트를 띄운다.
   /// 이전까지는 인원 0인 유형도 필터 토글만 수행해 의미가 없었다.
@@ -383,22 +406,33 @@ class _GuinjiMapResultScreenState extends State<GuinjiMapResultScreen> {
   Widget build(BuildContext context) {
     final total = widget.people.length;
 
-    return Stack(
-      children: [
-        _buildScaffold(total),
-        // [05-4 지인 도착 애니메이션] 지도(M)를 보고 있을 때 새 멤버가
-        // 감지되면 화면 전체 위에 겹쳐 재생한다(핸드오프 "지도를 보고
-        // 있을 때 재생" — 지도 자체는 가리지 않고 그 위에 효과만 더함).
-        if (_pendingArrivals.isNotEmpty)
-          Positioned.fill(
-            child: GuinjiArrivalOverlay(
-              arrivals: _pendingArrivals,
-              onOpenRelation: _openArrivalRelation,
-              onClose: _dismissArrivalOverlay,
-              onAutoOpenNode: _autoOpenNodeSheetFromArrival,
+    // [뒤로가기 버그 수정] 유형 필터가 걸려 있으면 시스템/하드웨어
+    // 뒤로가기를 가로채 필터만 해제한다(_onWillPop 참고).
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        if (await _onWillPop() && context.mounted) {
+          Navigator.of(context).pop();
+        }
+      },
+      child: Stack(
+        children: [
+          _buildScaffold(total),
+          // [05-4 지인 도착 애니메이션] 지도(M)를 보고 있을 때 새 멤버가
+          // 감지되면 화면 전체 위에 겹쳐 재생한다(핸드오프 "지도를 보고
+          // 있을 때 재생" — 지도 자체는 가리지 않고 그 위에 효과만 더함).
+          if (_pendingArrivals.isNotEmpty)
+            Positioned.fill(
+              child: GuinjiArrivalOverlay(
+                arrivals: _pendingArrivals,
+                onOpenRelation: _openArrivalRelation,
+                onClose: _dismissArrivalOverlay,
+                onAutoOpenNode: _autoOpenNodeSheetFromArrival,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -416,7 +450,7 @@ class _GuinjiMapResultScreenState extends State<GuinjiMapResultScreen> {
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: GmColors.fg, size: 20),
-            onPressed: () => Navigator.of(context).maybePop(),
+            onPressed: _handleBackTap,
           ),
           title: const Text(
             '귀인지도',
