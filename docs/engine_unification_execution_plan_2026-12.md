@@ -158,9 +158,23 @@ Python으로 "사주 계산"을 통일하려면 두 가지 경로가 있다:
 - **기존 saju-renewal 경로, Python 엔진 파일, 레이어 C(관계 판정: `guinji-v2/*`, `gunghap-*`) 파일은 건드리지 않았다** — 0단계 검증으로 이 파일들은 `GuinjiSajuInput` 포맷만 그대로 받으면 되는 것이 확인됐으므로 무변경.
 - **검증 완료(2026-12)**: `npx tsc --noEmit`(프로젝트 전체) 에러 0건. 샌드박스에 Python 엔진(uvicorn)을 임시로 띄워 `calculateSajuViaPython()`을 실제 실행해 4가지 케이스를 확인했다 — ①정상 케이스(1990-05-15 14:30 양력 남) 결과가 Python `calculate_saju()` 직접 실행 결과와 완전히 일치, `isValidGuinjiSajuInput()` true. ②`timeUnknown=true`(시간 미상) 정상 동작. ③12지신 정각 선택(자시 23:00, 진태양시 보정 교정 경로) — 반환된 시지가 정확히 "子"로 교정 로직이 올바르게 작동함을 확인. ④음력 입력 정상 동작. 테스트용 임시 스크립트·uvicorn 프로세스는 검증 후 정리 완료.
 
-### 2단계: 서버측 "상대방" 계산 경로(B안의 TS 쪽) 교체
-- `calculateSaju()`(`saju-manseryeok-engine.ts`) 호출처 5곳(§2-3 목록)을 1단계에서 만든 Python 중계 함수 호출로 교체.
-- 레이어 C(관계 판정) 호출부는 그대로 두고, 입력값만 "TS 계산 결과"에서 "Python 계산 결과(어댑터 변환 후)"로 바뀌는지 확인.
+### 2단계: 서버측 "상대방" 계산 경로(B안의 TS 쪽) 교체 — **완료** (admin_web 로컬 커밋 `06467991` + `3a802737`, 브랜치 `fix/security-audit-20261019`)
+- `calculateSaju()`(`saju-manseryeok-engine.ts`) 호출처 5곳을 전부 `calculateSajuViaPython()` 호출로 교체 완료:
+  1. `guinji/maps/[mapId]/members/direct/route.ts`
+  2. `guinji/g/[token]/join/route.ts`
+  3. `guinji/g/[token]/preview/route.ts`
+  4. `gunghap/g/[token]/join/route.ts`
+  5. `gunghap/direct/route.ts`
+- **반환 타입 확장**: 교체 작업 중 4개 호출처가 `GuinjiSajuInput` 외에 `dayMaster.{kr,element}`/`timeUnknown`도 응답 JSON에 노출하고 있음을 발견 → `calculateSajuViaPython()` 반환 타입을 `SajuViaPythonResult`(`{guinjiSajuInput, dayMaster:{kr,element}, timeUnknown}`)로 확장. `dayMaster`는 Python facts의 `day_master.{kr,element}`에서 가져옴(fallback: `GAN_KR[dGan]`), `timeUnknown`은 입력값 그대로 전달.
+- **트랜잭션 재구성**: `members/direct/route.ts`는 유일하게 전체 로직(조회+계산+판정+DB쓰기)을 하나의 `prisma.$transaction()` 안에 두고 있어, Python HTTP 호출(최대 15초)이 Prisma 기본 트랜잭션 타임아웃(약 5초)을 초과할 위험 식별 → 계산을 트랜잭션 밖으로 이동(다른 4개 라우트가 이미 쓰던 패턴과 동일하게 통일), DB 쓰기(idempotent 중복체크+생성)만 트랜잭션 안에 유지.
+- 레이어 C(관계 판정) 호출부는 전혀 수정하지 않음(4주 8글자 입력 포맷 불변, 0단계 검증대로).
+- **검증 완료(2026-12)**: `NODE_OPTIONS="--max-old-space-size=4096" npx tsc --noEmit` 전체 통과(에러 0건). 샌드박스에 Python 엔진(uvicorn)+admin_web dev 서버를 띄워 QA 테스트 계정으로 5개 엔드포인트 전부 curl 엔드투엔드 테스트 성공:
+  - `members/direct`: 오행분포 `{목:0,화:2,토:2,금:3,수:1}`(1990-05-15 14:30) Python 직접 실행과 일치, V2 판정(`SANG_GEUK`/70점) 정상.
+  - `preview`: `dayMasterKr:"계"`/`dayMasterElement:"수"`(1995-08-20 09:00 여) 정상.
+  - `guinji join`: `dayMasterKr:"무"`/`dayMasterElement:"토"`(1998-03-12 10:20 여) 정상.
+  - `gunghap join`: member 필드 dayMaster가 Python 계산값과 일치, 8개 분야 등급 정상 산출.
+  - `gunghap direct`: 상대(1992-07-07 05:15 여) day_master `갑/목`, 오행 `{목:2,화:3,토:0,금:2,수:1}`을 Python 엔진에 직접 질의해 응답값과 완전히 일치함을 재확인.
+- admin_web 로컬 커밋만 완료(push/배포는 standing rule에 따라 수행하지 않음).
 
 ### 3단계: 클라이언트측 "본인" 계산 경로(B안의 Dart 쪽) 교체
 - Flutter `JeontongReportBuilder.buildProfileAndSajuResultViaPhase1to4()` 호출부(`guinji_provider.dart`, `gunghap_provider.dart`)를 1단계 API 호출로 교체할지, 아니면 이 단계는 리스크가 더 크므로 추후 별도 검토할지 결정.
@@ -194,8 +208,8 @@ Python으로 "사주 계산"을 통일하려면 두 가지 경로가 있다:
 - ~~§4-0단계(Python facts ↔ 귀인지도/궁합지도 입력 포맷 호환성 검증)~~ — **완료(2026-12). 호환성 확인됨, 레이어 C 무변경 가능.**
 - ~~§3-2의 B안 유지(경로 ①, 기본안) vs B안 폐기(경로 ②)~~ — **경로① 확정(2026-12, "진행" 지시).** B안 비대칭 신뢰 모델은 그대로 유지하고, "상대방" 계산의 값 출처만 TS 자체계산 → Python으로 교체한다.
 - ~~1단계(admin_web 중계 함수 신설)~~ — **완료(2026-12).** `calculateSajuViaPython()` 신설·검증·admin_web 로컬 커밋(`05376230`) 완료. 다음은 2단계(호출처 5곳 교체) 승인 대기.
-- **[다음 승인 필요]** 2단계 착수 여부 — `calculateSaju()` 호출처 5곳을 `calculateSajuViaPython()`으로 교체(비동기 전환 포함, 트랜잭션/에러 처리 재검토 필요). 교체 후 레이어 C 입력 포맷 불변 확인까지 포함.
-- 3단계(클라이언트 "본인" 계산 교체)는 Dart 코드 변경 범위가 있으므로, 2단계가 끝난 뒤 별도로 다시 보고하고 승인받는다.
+- ~~2단계(서버측 상대방 계산 5곳 교체)~~ — **완료(2026-12).** 5개 엔드포인트 전부 코드 교체·타입체크·엔드투엔드 테스트 성공, admin_web 로컬 커밋(`06467991`+`3a802737`) 완료.
+- **[다음 승인 필요]** 3단계(클라이언트 "본인" 계산 교체) 착수 여부 — Dart 코드 변경 범위가 있으므로 별도로 다시 보고하고 승인받는다.
 - 4단계 정밀 대조에서 상당한 규모의 차이가 추가로 발견될 경우, 전환 범위나 순서를 재조정할 수 있음 — 그 시점에 다시 보고.
 
 ---
@@ -211,5 +225,5 @@ Python으로 "사주 계산"을 통일하려면 두 가지 경로가 있다:
 | 남은 전환 대상 | 귀인지도·궁합지도의 **레이어 A(사주 계산)만** — 레이어 C(관계 판정 로직, 귀인지도 V2·궁합 8분야 판정)는 **검증 완료: 코드 변경 전혀 불필요** |
 | 핵심 설계 쟁점(신규) | B안 비대칭 신뢰 모델(본인=클라이언트 신뢰/상대방=서버 재계산) 유지 여부 — **경로①(유지) 확정됨(2026-12)** |
 | standing rule 충돌 여부 | Python 파일 수정 없음 — 연결만 추가하는 구조로 충돌 회피 |
-| 남은 작업 | ~~0단계 포맷 호환성 검증~~(완료) → ~~1단계 중계 함수 신설~~(완료, admin_web 커밋 `05376230`) → (승인 대기) 2단계 서버측(상대방) 교체 → 정밀 대조 → (별도 승인) 3단계 클라이언트측(본인) 교체 → (선택)오프라인 보관함 → 레거시 정리 |
+| 남은 작업 | ~~0단계 포맷 호환성 검증~~(완료) → ~~1단계 중계 함수 신설~~(완료, admin_web 커밋 `05376230`) → ~~2단계 서버측(상대방) 교체~~(완료, admin_web 커밋 `06467991`+`3a802737`) → (승인 대기) 3단계 클라이언트측(본인) 교체 → 정밀 대조 → (선택)오프라인 보관함 → 레거시 정리 |
 | 과거 실패 교훈 | Flutter→Python 직접 연결 금지, 반드시 admin_web 경유 |
