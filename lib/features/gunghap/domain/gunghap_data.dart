@@ -230,12 +230,73 @@ String ghArtSub(String majorId, String sub) {
   return i < 0 ? ghArtSquare(majorId) : '${ghArtBase}sub/$majorId-${i + 1}.jpg';
 }
 
-/// BoxFit.cover + Alignment(0, y). 기본 0.5 (세로 75%)
-const ghArtAlignY = {'intimacy-1': -0.1, 'family-7': 0.24, 'friend-1': 0.36, 'love-7': 0.28};
+/// BoxFit.cover + Alignment(0, y), y = focus% / 50 − 1.
+/// [v4 — `00_CHANGES_v4.md` §5-4] 새 이미지 62장(§5)에 맞춘 8분야×7
+/// 위치 크롭 표 전체를 반영(기존 4개 예외값 대체). 분야별 길이가 7보다
+/// 짧은 곳(intimacy 6 · wealth 6)은 그만큼의 키만 존재한다.
+const ghArtAlignY = {
+  'love-1': -0.20,
+  'love-2': -0.24,
+  'love-3': -0.24,
+  'love-4': -0.20,
+  'love-5': -0.10,
+  'love-6': -0.24,
+  'love-7': -0.20,
+  'marriage-1': -0.20,
+  'marriage-2': -0.24,
+  'marriage-3': 0.10,
+  'marriage-4': 0.10,
+  'marriage-5': -0.20,
+  'marriage-6': 0.00,
+  'marriage-7': -0.16,
+  'intimacy-1': -0.30,
+  'intimacy-2': -0.16,
+  'intimacy-3': -0.30,
+  'intimacy-4': -0.10,
+  'intimacy-5': 0.20,
+  'intimacy-6': 0.04,
+  'persona-1': -0.10,
+  'persona-2': -0.04,
+  'persona-3': -0.20,
+  'persona-4': -0.10,
+  'persona-5': -0.10,
+  'persona-6': 0.00,
+  'persona-7': -0.10,
+  'wealth-1': -0.10,
+  'wealth-2': -0.16,
+  'wealth-3': 0.00,
+  'wealth-4': 0.10,
+  'wealth-5': 0.00,
+  'wealth-6': -0.04,
+  'business-1': -0.10,
+  'business-2': -0.10,
+  'business-3': -0.10,
+  'business-4': -0.10,
+  'business-5': 0.20,
+  'business-6': -0.16,
+  'business-7': -0.04,
+  'friend-1': 0.00,
+  'friend-2': 0.04,
+  'friend-3': 0.10,
+  'friend-4': -0.20,
+  'friend-5': -0.10,
+  'friend-6': -0.04,
+  'friend-7': 0.10,
+  'family-1': 0.10,
+  'family-2': 0.00,
+  'family-3': 0.00,
+  'family-4': 0.00,
+  'family-5': 0.00,
+  'family-6': -0.10,
+  'family-7': 0.10,
+};
 
 double ghArtAlign(String majorId, String sub) {
   final i = (ghSubs[majorId] ?? const []).indexWhere((s) => s.name == sub);
-  return ghArtAlignY['$majorId-${i + 1}'] ?? 0.5;
+  // [v4 §5-4] 표에 없는 신규 세부는 45%(-0.10), sq 대체 이미지 쪽은
+  // 40%(-0.20)를 기본값으로 쓴다.
+  if (i < 0) return -0.20;
+  return ghArtAlignY['$majorId-${i + 1}'] ?? -0.10;
 }
 
 /// 12 지지 시간 (KST, 30분 보정) — (한자, 한글, 시간대)

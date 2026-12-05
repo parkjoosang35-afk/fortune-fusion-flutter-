@@ -72,13 +72,13 @@ class CatIconPainter extends CustomPainter {
     canvas.scale(size.width / 40);
     final st = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.7
+      ..strokeWidth = 2.1
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..color = c1;
     Paint stA(double a) => Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.7
+      ..strokeWidth = 2.1
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..color = c1.withValues(alpha: a);

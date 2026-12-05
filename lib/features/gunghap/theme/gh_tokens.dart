@@ -1,8 +1,8 @@
 // ═══════════════════════════════════════════════════════════════
 // FILE: gh_tokens.dart
 // [궁합지도 전면 리디자인 v4] design_handoff_gunghap_map_v4
-// `00_DEV_MAPPING.md` §2(디자인 토큰) + `flutter_starter/lib/gunghap/
-// theme/gh_tokens.dart`(v3 참고 구현, 2026-11-15 최종) 완전 포팅.
+// `00_CHANGES_v4.md` §1(네이비 테마)이 v3 명세(`00_DEV_MAPPING.md`)
+// 보다 우선 — 앱 공통 네이비(#192749 → #0F182F → #0D162C)로 전환.
 //
 // [네이밍 전략] v4 참고 코드가 쓰는 새 이름(accent/fg/muted/line/card/
 // onAccent/violetText/GHElement/GHCategory/GHBand/GHBorder 등)을
@@ -15,18 +15,20 @@
 import 'package:flutter/material.dart';
 
 abstract final class GHColors {
-  // ── 베이스 ──
-  static const bg2 = Color(0xFFFAF8FC); // 화면 베이스
-  static const bg1 = Color(0xFFFFFFFF); // 상단 / 카드
-  static const card = Color(0xFFFFFFFF);
-  static const fieldBg = Color(0xFFF3EDF8); // 세그먼트 · 보조 박스
-  static const track = Color(0xFFEEE7F4); // 점수 원/막대 트랙
+  // ── 베이스(v4 네이비) ──
+  static const bg2 = Color(0xFF0F182F); // 화면 베이스(하단)
+  static const bg1 = Color(0xFF192749); // 화면 베이스(상단) / 그라데이션 시작
+  static const bg3 = Color(0xFF0D162C); // 화면 베이스(최하단) · 하단바
+  static const card = Color(0xFF18233F);
+  static const fieldBg = Color(0xFF1E2B4D); // 세그먼트 · 보조 박스 · 아이콘 박스
+  static const track = Color(0xFF26335A); // 점수 원/막대 트랙
+  static const navBg = Color(0xFF0D162C); // 하단바 배경
 
-  // ── 텍스트(§2 정본 명칭) ──
-  static const fg = Color(0xFF1E1730); // 본문
-  static const muted = Color(0xFF453D5C); // 보조 글씨
+  // ── 텍스트(§2 정본 명칭, v4) ──
+  static const fg = Color(0xFFF3EBDD); // 본문(아이보리)
+  static const muted = Color(0xFFC9D0DE); // 보조 글씨(밝은 회청, 대비 4.5:1↑)
 
-  // ── 강조(§2 정본 명칭) ──
+  // ── 강조(§2 정본 명칭 — 그대로 유지) ──
   static const accent = Color(0xFFE0668A); // 강조 · 선택 · 탭 활성 · 링크
   static const accentLight = Color(0xFFEC8AA6); // 보조 강조 · 하단바 점
   static const accentDeep = Color(0xFFB76BD0); // 그라데이션 끝
@@ -35,12 +37,12 @@ abstract final class GHColors {
   static const mint = Color(0xFF3FA884); // 긍정 · 강점 · 완료
   static const rose = Color(0xFFE05A6E); // 경고 · 살펴볼 부분 · 오류
   static const meInk = Color(0xFFFF5C93); // 인연지도 「나」 전용
-  static const introText = Color(0xFFC2416E); // 「궁합지도」 버튼 글씨
+  static const introText = Color(0xFFF3EBDD); // 「궁합지도」 버튼 글씨(네이비 배경 위 아이보리)
 
-  // ── 선 ──
-  static const line = Color(0x8CE0668A); // rgba(224,102,138,.55) — 강조 테두리
-  static const lineSoft = Color(0x4D2A2140); // rgba(42,33,64,.30) — 기본 테두리
-  static const navTop = Color(0x38E0668A); // 22% — 하단바 상단 보더
+  // ── 선(v4) ──
+  static const line = Color(0xB3EC8AA6); // rgba(236,138,166,.70) — 강조 테두리
+  static const lineSoft = Color(0x4DC9D0DE); // rgba(201,208,222,.30) — 기본 테두리
+  static const navTop = Color(0x24AEB7C8); // 14% — 하단바 상단 보더
 
   // ── 기타 ──
   static const glowShadow = Color(0x47E0668A); // 28%
@@ -59,10 +61,10 @@ abstract final class GHColors {
   static const violetTextLight = Color(0xFFE6DAFF); // violet 버튼 글씨(구 버전 전용)
   static const ivory = fg;
   static const gray = muted;
-  static const divider = Color(0xFFE6DDEB);
+  static const divider = lineSoft;
   static const ink = onAccent;
   static const dim = scrim;
-  static const introBorder = Color(0x73E0668A);
+  static const introBorder = line;
 }
 
 /// 오행(일간) 색 — [GHColors.relGenerate] 등 관계색은 여기서 참조.
@@ -135,11 +137,19 @@ abstract final class GHGradients {
     stops: [0, .5, 1],
   );
 
-  /// 180° #F4F0F8 → #FFFFFF — 바텀시트 배경
+  /// 180° #192749 → #0F182F → #0D162C — 화면 전체 배경(v4 네이비)
+  static const screen = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFF192749), Color(0xFF0F182F), Color(0xFF0D162C)],
+    stops: [0, .55, 1],
+  );
+
+  /// 180° #1A2646 → #18233F — 바텀시트 배경(v4 네이비)
   static const sheet = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFFF4F0F8), Color(0xFFFFFFFF)],
+    colors: [Color(0xFF1A2646), Color(0xFF18233F)],
   );
 
   /// 135° #E0668A → #B76BD0 — 텍스트 전용(ShaderMask), 결과 세부명
@@ -149,14 +159,14 @@ abstract final class GHGradients {
     colors: [Color(0xFFE0668A), Color(0xFFB76BD0)],
   );
 
-  /// 145° #FFF0F5 → #F3ECFF — S01 「궁합지도」 버튼 배경
+  /// 145° #23315A → #1A2646 · 테두리 핑크 55% — S01 「궁합지도」 버튼 배경(v4 네이비)
   static const intro = LinearGradient(
     begin: Alignment(-0.8, -1),
     end: Alignment(0.8, 1),
-    colors: [Color(0xFFFFF0F5), Color(0xFFF3ECFF)],
+    colors: [Color(0xFF23315A), Color(0xFF1A2646)],
   );
 
-  /// 화면 상단 320px 배경 워시 — radial 핑크/라벤더.
+  /// 화면 상단 배경 워시 — radial 핑크 10%·보라 12%(v4).
   static const backdropPink = RadialGradient(
     center: Alignment(-0.4, -0.6),
     radius: 1.0,
@@ -165,7 +175,7 @@ abstract final class GHGradients {
   static const backdropLavender = RadialGradient(
     center: Alignment(0.5, -0.8),
     radius: 1.0,
-    colors: [Color(0x178B6FD8), Color(0x008B6FD8)],
+    colors: [Color(0x1E8B6FD8), Color(0x008B6FD8)],
   );
 }
 
@@ -175,6 +185,7 @@ abstract final class GHGradient {
   static const sheet = GHGradients.sheet;
   static const title = GHGradients.title;
   static const intro = GHGradients.intro;
+  static const screen = GHGradients.screen;
 }
 
 /// 기존 이름 유지(back-compat) — [GHGradients.primary]와 동일.

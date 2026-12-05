@@ -7,6 +7,7 @@
 // 01/02/03 화면 구현에 필요한 만큼만 포팅).
 // ═══════════════════════════════════════════════════════════════
 import 'dart:math';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../theme/gh_tokens.dart';
 import '../theme/gh_typography.dart';
@@ -99,6 +100,7 @@ class GHScreen extends StatelessWidget {
   }
 }
 
+/// [v4 §1] 고정 버튼 영역 — v3 흰 94%+blur → **#18233F 94% + blur 18**.
 class _Footer extends StatelessWidget {
   const _Footer({required this.child, required this.hasNav});
   final Widget child;
@@ -108,6 +110,7 @@ class _Footer extends StatelessWidget {
     final bottom = hasNav
         ? 12.0
         : max(12.0, MediaQuery.of(context).padding.bottom + 8);
+    const footerColor = GHColors.card; // #18233F
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -122,16 +125,24 @@ class _Footer extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [GHColors.bg2.withValues(alpha: 0), GHColors.bg2],
+                  colors: [
+                    footerColor.withValues(alpha: 0),
+                    footerColor.withValues(alpha: .94),
+                  ],
                 ),
               ),
             ),
           ),
         ),
-        Container(
-          color: GHColors.bg2,
-          padding: EdgeInsets.fromLTRB(20, 12, 20, bottom),
-          child: child,
+        ClipRect(
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Container(
+              color: footerColor.withValues(alpha: .94),
+              padding: EdgeInsets.fromLTRB(20, 12, 20, bottom),
+              child: child,
+            ),
+          ),
         ),
       ],
     );
@@ -196,6 +207,10 @@ class GHAppBar extends StatelessWidget implements PreferredSizeWidget {
   );
 }
 
+/// [v4 — design_files/gunghap/gh-home-map2.jsx 뒤로가기/+ 버튼 스펙,
+/// 사용자 첨부 스크린샷 대조 완료] 44×44 원형 · 네이비 반투명 배경
+/// rgba(24,35,63,.7)(=GHColors.card 70%) · 1.5px 테두리(lineSoft) ·
+/// 흰 화살표 18px. 기존 40×40/border두께1/size16을 v4 스펙으로 확대.
 class GHIconButton extends StatelessWidget {
   const GHIconButton({
     super.key,
@@ -212,32 +227,53 @@ class GHIconButton extends StatelessWidget {
     label: label,
     child: InkResponse(
       onTap: onTap,
-      radius: 22,
+      radius: 24,
       child: Container(
-        width: 40,
-        height: 40,
+        width: 44,
+        height: 44,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: GHColors.cardSolid.withValues(alpha: .7),
-          border: Border.all(color: GHColors.lineSoft),
+          color: GHColors.card.withValues(alpha: .7),
+          border: Border.all(color: GHColors.lineSoft, width: 1.5),
         ),
-        child: Text(glyph, style: GHText.ui(size: 16)),
+        child: Text(
+          glyph,
+          style: GHText.ui(size: 18, color: Colors.white),
+        ),
       ),
     ),
   );
 }
 
-/// [00_DEV_MAPPING §2-1 `gradBg` / §3-1] 화이트 테마 배경 — 순백색 바탕 +
-/// 화면 상단 320px에만 걸리는 radial 핑크 10%·라벤더 9% 워시.
-/// (이전 "네이비 그라데이션 + 성운 + 별가루" 다크 배경을 전면 대체)
+/// [v4 — `00_CHANGES_v4.md` §1] 네이비 배경 — 180° #192749 → #0F182F(55%)
+/// → #0D162C 세로 그라데이션 + 상단 핑크 10%·보라 12% radial 워시 +
+/// 별빛 점 7개(흰 50%). (v3 화이트 테마를 전면 대체)
 class GHBackdrop extends StatelessWidget {
   const GHBackdrop({super.key, this.intensity = 1});
   final double intensity;
+
+  /// 고정 좌표(화면 상단 영역에 흩뿌린 별빛 점 7개) — 매 rebuild마다
+  /// 위치가 바뀌지 않도록 const 리스트로 고정한다. (dx, dy, size)는
+  /// 화면 비율(0~1)로 표현해 다양한 화면 폭/높이에 비례 배치된다.
+  static const _stars = [
+    (0.12, 0.06, 2.0),
+    (0.34, 0.03, 1.4),
+    (0.58, 0.09, 1.8),
+    (0.78, 0.04, 1.3),
+    (0.90, 0.14, 2.0),
+    (0.22, 0.17, 1.3),
+    (0.66, 0.20, 1.6),
+  ];
+
   @override
   Widget build(BuildContext context) => Stack(
     children: [
-      Positioned.fill(child: ColoredBox(color: GHColors.bg2)),
+      Positioned.fill(
+        child: DecoratedBox(
+          decoration: BoxDecoration(gradient: GHGradients.screen),
+        ),
+      ),
       Positioned(
         left: 0,
         right: 0,
@@ -257,6 +293,29 @@ class GHBackdrop extends StatelessWidget {
         child: IgnorePointer(
           child: DecoratedBox(
             decoration: BoxDecoration(gradient: GHGradients.backdropLavender),
+          ),
+        ),
+      ),
+      Positioned.fill(
+        child: IgnorePointer(
+          child: LayoutBuilder(
+            builder: (context, c) => Stack(
+              children: [
+                for (final (dx, dy, r) in _stars)
+                  Positioned(
+                    left: c.maxWidth * dx,
+                    top: c.maxHeight * dy,
+                    child: Container(
+                      width: r * 2,
+                      height: r * 2,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withValues(alpha: .5),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

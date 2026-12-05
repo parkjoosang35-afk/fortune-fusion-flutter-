@@ -32,81 +32,108 @@ abstract final class GHText {
   // §2-5: "Pretendard에 한자 글리프 없음 → fontFamilyFallback".
   static const _hanjaFallback = [_serif];
 
-  // ── §2-5 homeTitle: 25/900/1.3, -0.035em — S01 헤더 ──
-  static TextStyle homeTitle({double size = 25, Color color = GHColors.fg}) =>
-      TextStyle(
-        fontFamily: _body,
-        fontFamilyFallback: _hanjaFallback,
-        fontSize: size,
-        fontWeight: FontWeight.w900,
-        height: 1.3,
-        letterSpacing: -0.035 * size,
-        color: color,
-      );
+  // [v4 §2 글자 가독성] 모든 텍스트 크기를 한 단계 키움: ≤11px → +1.5,
+  // ≤13px → +1, 그 외 +0.5. 호출부(20여개 화면 파일) 전체를 일일이
+  // 고치는 대신, 이 헬퍼를 모든 스타일 생성 지점에서 통과시켜 기본값과
+  // 호출부가 넘기는 명시적 size 둘 다 자동으로 규칙을 적용받게 한다.
+  static double _bump(double px) {
+    if (px <= 11) return px + 1.5;
+    if (px <= 13) return px + 1;
+    return px + 0.5;
+  }
+
+  // [v4 §2 글자 가독성] 최소 굵기 500(네이비 배경 위 얇은 글자 방지).
+  // w400 이하로 들어오면 w500으로 올린다.
+  static FontWeight _minWeight(FontWeight w) =>
+      w.index < FontWeight.w500.index ? FontWeight.w500 : w;
+
+  // ── §2-5 homeTitle: 25/900/1.3, -0.035em — S01 헤더 (v4: +0.5) ──
+  static TextStyle homeTitle({double size = 25, Color color = GHColors.fg}) {
+    final s = _bump(size);
+    return TextStyle(
+      fontFamily: _body,
+      fontFamilyFallback: _hanjaFallback,
+      fontSize: s,
+      fontWeight: FontWeight.w900,
+      height: 1.3,
+      letterSpacing: -0.035 * s,
+      color: color,
+    );
+  }
 
   /// display: 24/700/1.32, -0.025em — 화면 제목 (GHTitle 본문)
   /// [수정 — v4] 기본 폰트를 NotoSerifKR → Pretendard로 교체(§2-5:
   /// "제목 포함 UI 전반은 Pretendard"). 한자는 fallback으로 처리.
-  static TextStyle display({double size = 28, Color color = GHColors.ivory}) =>
-      TextStyle(
-        fontFamily: _body,
-        fontFamilyFallback: _hanjaFallback,
-        fontSize: size,
-        fontWeight: FontWeight.w900,
-        height: 1.3,
-        letterSpacing: -0.035 * size,
-        color: color,
-      );
+  static TextStyle display({double size = 28, Color color = GHColors.ivory}) {
+    final s = _bump(size);
+    return TextStyle(
+      fontFamily: _body,
+      fontFamilyFallback: _hanjaFallback,
+      fontSize: s,
+      fontWeight: FontWeight.w900,
+      height: 1.3,
+      letterSpacing: -0.035 * s,
+      color: color,
+    );
+  }
 
-  static TextStyle title({double size = 24, Color color = GHColors.ivory}) =>
-      TextStyle(
-        fontFamily: _body,
-        fontFamilyFallback: _hanjaFallback,
-        fontSize: size,
-        fontWeight: FontWeight.w700,
-        height: 1.35,
-        letterSpacing: -0.025 * size,
-        color: color,
-      );
+  static TextStyle title({double size = 24, Color color = GHColors.ivory}) {
+    final s = _bump(size);
+    return TextStyle(
+      fontFamily: _body,
+      fontFamilyFallback: _hanjaFallback,
+      fontSize: s,
+      fontWeight: FontWeight.w700,
+      height: 1.35,
+      letterSpacing: -0.025 * s,
+      color: color,
+    );
+  }
 
   // ── §2-5 sheetTitle: 21~22/900/1.35, -0.03em — 시트 제목 ──
-  static TextStyle sheetTitle({double size = 21, Color color = GHColors.fg}) =>
-      TextStyle(
-        fontFamily: _body,
-        fontSize: size,
-        fontWeight: FontWeight.w900,
-        height: 1.35,
-        letterSpacing: -0.03 * size,
-        color: color,
-      );
+  static TextStyle sheetTitle({double size = 21, Color color = GHColors.fg}) {
+    final s = _bump(size);
+    return TextStyle(
+      fontFamily: _body,
+      fontSize: s,
+      fontWeight: FontWeight.w900,
+      height: 1.35,
+      letterSpacing: -0.03 * s,
+      color: color,
+    );
+  }
 
   // ── §2-5 resultTitle: 34/900/1.2, -0.03em + gradTitle — S17 세부명 ──
   // gradTitle은 그라데이션 텍스트이므로 색은 호출부에서 ShaderMask로
   // 덧씌운다. 기본 color는 GHColors.fg(그라데이션 미적용 폴백).
-  static TextStyle resultTitle({double size = 34, Color color = GHColors.fg}) =>
-      TextStyle(
-        fontFamily: _body,
-        fontSize: size,
-        fontWeight: FontWeight.w900,
-        height: 1.2,
-        letterSpacing: -0.03 * size,
-        color: color,
-      );
+  static TextStyle resultTitle({double size = 34, Color color = GHColors.fg}) {
+    final s = _bump(size);
+    return TextStyle(
+      fontFamily: _body,
+      fontSize: s,
+      fontWeight: FontWeight.w900,
+      height: 1.2,
+      letterSpacing: -0.03 * s,
+      color: color,
+    );
+  }
 
   // ── §2-5 reportCover: 30/900, -0.03em — S22 표지 ──
-  static TextStyle reportCover({double size = 30, Color color = GHColors.fg}) =>
-      TextStyle(
-        fontFamily: _body,
-        fontSize: size,
-        fontWeight: FontWeight.w900,
-        letterSpacing: -0.03 * size,
-        color: color,
-      );
+  static TextStyle reportCover({double size = 30, Color color = GHColors.fg}) {
+    final s = _bump(size);
+    return TextStyle(
+      fontFamily: _body,
+      fontSize: s,
+      fontWeight: FontWeight.w900,
+      letterSpacing: -0.03 * s,
+      color: color,
+    );
+  }
 
   /// §2-5 sectionTitle: 19/700, accent, -0.02em — 보고서 장
   static TextStyle reportSection() => TextStyle(
     fontFamily: _serif,
-    fontSize: 19,
+    fontSize: _bump(19),
     fontWeight: FontWeight.w700,
     color: GHColors.accent,
     letterSpacing: -0.38,
@@ -117,7 +144,7 @@ abstract final class GHText {
       TextStyle(
         fontFamily: _body,
         fontFamilyFallback: _hanjaFallback,
-        fontSize: size,
+        fontSize: _bump(size),
         fontWeight: FontWeight.w800,
         height: 1.3,
         color: color,
@@ -127,15 +154,16 @@ abstract final class GHText {
   static TextStyle appBar({double size = 16, Color color = GHColors.fg}) =>
       TextStyle(
         fontFamily: _body,
-        fontSize: size,
+        fontSize: _bump(size),
         fontWeight: FontWeight.w700,
         color: color,
       );
 
-  /// reportBody: 15.5/400/1.95 — 보고서 본문
+  /// reportBody: 15.5/400/1.95 — 보고서 본문(v4: 최소 굵기 500)
   static TextStyle reportBody() => TextStyle(
     fontFamily: _body,
-    fontSize: 15.5,
+    fontSize: _bump(15.5),
+    fontWeight: _minWeight(FontWeight.w400),
     height: 1.95,
     color: GHColors.ivory.withValues(alpha: .92),
   );
@@ -143,7 +171,7 @@ abstract final class GHText {
   static TextStyle button({double size = 15.5, Color color = GHColors.ink}) =>
       TextStyle(
         fontFamily: _body,
-        fontSize: size,
+        fontSize: _bump(size),
         fontWeight: FontWeight.w700,
         letterSpacing: -0.15,
         color: color,
@@ -156,8 +184,8 @@ abstract final class GHText {
     double height = 1.55,
   }) => TextStyle(
     fontFamily: _ui,
-    fontSize: size,
-    fontWeight: weight,
+    fontSize: _bump(size),
+    fontWeight: _minWeight(weight),
     color: color,
     height: height,
   );
@@ -167,19 +195,22 @@ abstract final class GHText {
       ui(size: 12, color: color, height: 1.5);
 
   /// UPPERCASE mono label — always pass upper-cased text.
-  static TextStyle mono({Color color = GHColors.gray, double size = 9.5}) =>
-      TextStyle(
-        fontFamily: _mono,
-        fontSize: size,
-        fontWeight: FontWeight.w500,
-        letterSpacing: size * 0.3,
-        color: color,
-      );
+  /// [v4 §2] 자간 영문 라벨 0.2~0.4em → 0.14em, 보조 굵기 500 유지.
+  static TextStyle mono({Color color = GHColors.gray, double size = 9.5}) {
+    final s = _bump(size);
+    return TextStyle(
+      fontFamily: _mono,
+      fontSize: s,
+      fontWeight: FontWeight.w500,
+      letterSpacing: s * 0.14,
+      color: color,
+    );
+  }
 
   // ── §2-5 chip: 12/600 ──
   static TextStyle chip({Color color = GHColors.muted}) => TextStyle(
     fontFamily: _ui,
-    fontSize: 12,
+    fontSize: _bump(12),
     fontWeight: FontWeight.w600,
     color: color,
   );
@@ -187,7 +218,7 @@ abstract final class GHText {
   // ── §2-5 navLabel: 11.5/500(on 700) — 하단바 ──
   static TextStyle navLabel({bool active = false, Color? color}) => TextStyle(
     fontFamily: _ui,
-    fontSize: 11.5,
+    fontSize: _bump(11.5),
     fontWeight: active ? FontWeight.w700 : FontWeight.w500,
     color: color ?? (active ? GHColors.accent : GHColors.muted),
   );
