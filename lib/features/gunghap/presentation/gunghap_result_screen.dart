@@ -1260,7 +1260,7 @@ class _CompactPricePanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: GHColors.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: GHColors.line, width: GHBorder.width),
       ),

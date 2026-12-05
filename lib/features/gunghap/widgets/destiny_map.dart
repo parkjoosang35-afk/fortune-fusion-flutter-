@@ -322,13 +322,13 @@ class _BurstPainter extends CustomPainter {
     neb(Offset(300 + f2 * 10, 350 - f2 * 8), 180, const Color(0xFFC4B5FD), .55);
     neb(c, 150, const Color(0xFFFFE7A3), .6);
 
-    // 2. 코어.
+    // 2. 코어(v4 §1 "지도 코어 빛": #FFB3CF 55% → #E0668A 22% → 0).
     canvas.drawCircle(
       c,
       70,
       Paint()
         ..shader = const RadialGradient(
-          colors: [Colors.white, Color(0xE6FFE1EC), Color(0x00FFD1E1)],
+          colors: [Color(0x8CFFB3CF), Color(0x38E0668A), Color(0x00E0668A)],
           stops: [0, .35, 1],
         ).createShader(Rect.fromCircle(center: c, radius: 70)),
     );
@@ -392,7 +392,7 @@ class _BurstPainter extends CustomPainter {
       if (k <= 0) continue;
       final o = c + s.offset;
       final halo = .55 + .45 * (.5 + .5 * sin(loop * 2 * pi * (10 / 2.2) + s.index * .7));
-      canvas.drawCircle(o, 13, Paint()..color = Colors.white.withValues(alpha: k));
+      canvas.drawCircle(o, 13, Paint()..color = GHColors.card.withValues(alpha: k));
       _dashedCircle(
         canvas,
         o,
@@ -481,7 +481,7 @@ class _BurstPainter extends CustomPainter {
           ..color = col.withValues(alpha: .25)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
       );
-      canvas.drawRRect(r, Paint()..color = on ? col : Colors.white);
+      canvas.drawRRect(r, Paint()..color = on ? col : GHColors.card);
       canvas.drawRRect(r, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = col);
       canvas.save();
       canvas.translate(o.dx - 10, o.dy - 10);

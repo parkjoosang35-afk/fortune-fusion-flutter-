@@ -603,7 +603,7 @@ class _UnlockedDoneBody extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: GHColors.card,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: GHColors.line, width: GHBorder.width),
             ),
@@ -775,7 +775,7 @@ class _PricePanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: GHColors.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: GHColors.line, width: GHBorder.width),
       ),
