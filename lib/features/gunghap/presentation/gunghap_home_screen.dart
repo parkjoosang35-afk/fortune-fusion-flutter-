@@ -126,12 +126,25 @@ class _GunghapHomeScreenState extends State<GunghapHomeScreen> {
       // 타로/귀인지도 등)과 동일하게 currentIndex: 0(홈)을 쓴다 —
       // 전용 하단바를 새로 만들지 않고 기존 [MainBottomNavBar] 그대로.
       bottomNav: const MainBottomNavBar(currentIndex: 0),
-      // [사용자 명시 지시] "맨위에 궁합지도 삭제해 뒤로가기삭제 +삭제"
-      // — AppBar의 타이틀 텍스트("궁합지도"), 좌측 뒤로가기(←) 버튼,
-      // 우측 ＋ 버튼을 모두 제거한다. GHAppBar()를 파라미터 없이 호출하면
-      // title/onBack/leading이 모두 null, actions가 빈 리스트(기본값)가
-      // 되어 3요소 모두 렌더링되지 않는다(gh_screen.dart GHAppBar 참고).
-      appBar: const GHAppBar(),
+      // [v4 핸드오프 명세 복원 + 레이아웃 버그 수정]
+      // 참고 디자인(S01_home_full.png)대로 좌 ←(44) · 중앙 "궁합지도"
+      // 타이틀 · 우 ＋(44)를 그대로 둔다. 이전에 버튼들이 타이틀 바로
+      // 옆에 다닥다닥 붙어 보인 것은 GHAppBar 삭제 문제가 아니라
+      // gh_screen.dart GHAppBar 내부 SizedBox에 width가 없어 AppBar
+      // 전체 폭이 타이틀 텍스트 크기만큼 좁게 수축했던 레이아웃 버그였다
+      // (width: double.infinity로 수정 완료). 이제 ← 는 화면 맨 왼쪽,
+      // ＋ 는 화면 맨 오른쪽, 타이틀은 화면 정중앙에 온다.
+      appBar: GHAppBar(
+        title: '궁합지도',
+        onBack: () => Navigator.of(context).pop(),
+        actions: [
+          GHIconButton(
+            glyph: '＋',
+            label: '궁합 초대장 보내기',
+            onTap: () => _goMajor(context, method: 'invite'),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

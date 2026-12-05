@@ -169,9 +169,21 @@ class GHAppBar extends StatelessWidget implements PreferredSizeWidget {
   // 비어 있어도 좌측 뒤로가기 버튼의 실제 폭만큼 타이틀이 밀림). Stack +
   // Center + Positioned.fill 구조로 교체해 타이틀을 좌우 버튼 유무/폭과
   // 무관하게 항상 화면(AppBar) 정중앙에 고정한다.
+  //
+  // [2차 버그 수정 — 사용자 재지적] 위 Stack에 `width`를 지정하지 않아
+  // SizedBox가 자식(Stack)의 "내재적 너비(intrinsic width)"로 수축했다.
+  // Stack은 기본적으로(StackFit.loose) Positioned가 아닌 자식(= 타이틀
+  // Text)의 크기만큼만 자기 크기를 정하므로, 결과적으로 AppBar 전체가
+  // 타이틀 텍스트 너비 + 패딩만큼만 좁게 렌더링되고, 그 안의
+  // Positioned(left:0)/Positioned(right:0)인 ←/＋ 버튼이 화면 좌우
+  // 끝이 아니라 타이틀 글자 바로 옆에 다닥다닥 붙어버렸다(제보 스크린샷의
+  // 증상과 완전히 일치). `width: double.infinity`로 SizedBox를 화면
+  // 전체 폭으로 강제해, ← 는 화면 맨 왼쪽, ＋ 는 화면 맨 오른쪽,
+  // 타이틀은 화면 정중앙에 오도록 고정한다.
   @override
   Widget build(BuildContext context) => SizedBox(
     height: GHSpace.appBar,
+    width: double.infinity,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Stack(
