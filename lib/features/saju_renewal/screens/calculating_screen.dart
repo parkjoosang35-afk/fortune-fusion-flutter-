@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/router/main_bottom_nav_bar.dart';
@@ -105,7 +107,18 @@ class _CalculatingScreenState extends State<CalculatingScreen>
     // 이제는 `SajuRenewalProvider`의 캐시 진입점을 거친다 — 계산 로직
     // 자체(`SajuVisualAdapter`/`ManseryeokCoreEngine`/Phase2~4)는 전혀
     // 바뀌지 않으며, 동일 출생정보면 이미 계산된 값을 그대로 재사용한다.
-    _profile = context.read<SajuRenewalProvider>().visualProfileFor(user);
+    //
+    // [사주엔진 통일 — 3단계, Task 12] `visualProfileFor()`가 Python
+    // saju_engine 경유로 바뀌며 비동기가 되었다 — 결과가 올 때까지는
+    // `_profile`이 null이며(세레모니 연출은 그대로 즉시 시작, 아래
+    // `build()`가 `_profile?.` 널 안전 연산자로 이미 처리하고 있어
+    // 화면이 깨지지 않는다), 도착하면 setState로 반영한다.
+    unawaited(
+      context.read<SajuRenewalProvider>().visualProfileFor(user).then((p) {
+        if (!mounted) return;
+        setState(() => _profile = p);
+      }),
+    );
     _runCeremony();
   }
 

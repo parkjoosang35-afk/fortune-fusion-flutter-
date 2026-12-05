@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/api/api_result.dart';
 import '../../../core/utils/load_state.dart';
 import '../../auth/domain/user_model.dart';
+import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../data/saju_renewal_api.dart';
 import '../data/models/topic_card.dart';
 import '../data/models/interpret_result.dart';
@@ -59,9 +60,15 @@ enum SajuRenewalFlowStatus {
 }
 
 class SajuRenewalProvider extends ChangeNotifier {
-  SajuRenewalProvider(this._api);
+  SajuRenewalProvider(this._api, {JeontongPythonEngineGateway? jeontongGateway})
+    : _jeontongGateway = jeontongGateway ?? const DefaultJeontongPythonEngineGateway();
 
   final SajuRenewalApi _api;
+
+  /// [사주엔진 통일 — 3단계, Task 12] 사주 계산을 Python saju_engine
+  /// 경유로 통일하기 위한 게이트웨이. [GuinjiProvider]/[GunghapProvider]와
+  /// 동일한 주입 패턴(기본값은 실제 HTTP 구현체, 테스트는 Fake 주입 가능).
+  final JeontongPythonEngineGateway _jeontongGateway;
 
   SajuRenewalFlowStatus _status = SajuRenewalFlowStatus.idle;
   SajuRenewalFlowStatus get status => _status;
@@ -293,20 +300,45 @@ class SajuRenewalProvider extends ChangeNotifier {
   SajuVisualProfile? _cachedVisualProfile;
   String? _cachedVisualProfileKey;
 
+  /// [사주엔진 통일 — 3단계, Task 12] Python 호출이 진행 중인 동안 같은
+  /// 출생정보로 02~07 화면이 거의 동시에(짧은 시간차로) 진입해도 네트워크
+  /// 요청이 중복으로 나가지 않도록, "진행 중인 계산"도 캐시 키와 함께
+  /// Future로 공유한다(계산이 끝나면 즉시 비움).
+  Future<SajuVisualProfile?>? _pendingVisualProfileFuture;
+  String? _pendingVisualProfileKey;
+
   /// 02~07 화면이 공통으로 쓰는 진입점. 동일한 [user] 출생정보로 이미
   /// 계산된 적이 있으면 그 결과를 그대로 반환하고(캐시 히트, 재계산
   /// 없음), 처음이거나 입력값이 달라졌으면 그때만 실제 계산을 수행한다.
-  SajuVisualProfile? visualProfileFor(UserModel? user) {
+  ///
+  /// [사주엔진 통일 — 3단계, Task 12] 기존에는 이 메서드가 동기였으나
+  /// (로컬 PHASE1~4 직접 계산), 이제는 Python saju_engine을 경유하므로
+  /// 네트워크 호출이 필요해 `Future`를 반환한다 — 호출부(각 화면)는
+  /// `initState()`를 `async`로 바꿔 `await`해야 한다.
+  Future<SajuVisualProfile?> visualProfileFor(UserModel? user) async {
     if (user == null || user.birthDate == null) return null;
     final key = _visualProfileCacheKey(user);
     if (key == null) return null;
     if (key == _cachedVisualProfileKey && _cachedVisualProfile != null) {
       return _cachedVisualProfile;
     }
-    final computed = _computeVisualProfile(user);
-    _cachedVisualProfile = computed;
-    _cachedVisualProfileKey = key;
-    return computed;
+    if (key == _pendingVisualProfileKey && _pendingVisualProfileFuture != null) {
+      return _pendingVisualProfileFuture;
+    }
+    final future = _computeVisualProfile(user);
+    _pendingVisualProfileKey = key;
+    _pendingVisualProfileFuture = future;
+    try {
+      final computed = await future;
+      _cachedVisualProfile = computed;
+      _cachedVisualProfileKey = key;
+      return computed;
+    } finally {
+      if (_pendingVisualProfileKey == key) {
+        _pendingVisualProfileFuture = null;
+        _pendingVisualProfileKey = null;
+      }
+    }
   }
 
   /// 계산 결과에 실제로 영향을 주는 입력 필드만으로 캐시 키를 구성한다
@@ -332,11 +364,15 @@ class SajuRenewalProvider extends ChangeNotifier {
   /// [절대 원칙 — 계산 로직 재구현 금지] 아래 파싱 순서는 기존
   /// `calculating_screen.dart`/`analysis_complete_screen.dart`/
   /// `story_preview_screen.dart`/`story_detail_screen.dart`의
-  /// `_buildProfile(UserModel?)`를 글자 그대로 옮긴 것이다. 실제 사주
-  /// 계산은 전적으로 [SajuVisualAdapter.build]에 위임하며(그 안에서
-  /// `ManseryeokCoreEngine`→Phase2~4 엔진을 그대로 호출), 여기서는
-  /// 호출 전 입력값 변환만 수행한다.
-  SajuVisualProfile? _computeVisualProfile(UserModel user) {
+  /// `_buildProfile(UserModel?)`를 글자 그대로 옮긴 것이다.
+  ///
+  /// [사주엔진 통일 — 3단계, Task 12] 실제 사주 계산은
+  /// [SajuVisualAdapter.buildViaPythonEngine]에 위임한다(그 안에서
+  /// Python saju_engine이 4주/대운을 계산하고, Phase2~4 엔진은 그대로
+  /// 재사용된다) — 여기서는 호출 전 입력값 변환만 수행한다. 실패 시(네트워크
+  /// 오류 등) null을 반환해 화면이 "사주 카드 없이" 계속 진행할 수 있게
+  /// 한다(기존 동기 버전의 암묵적 안전장치와 동일한 정책).
+  Future<SajuVisualProfile?> _computeVisualProfile(UserModel user) async {
     final birthDate = user.birthDate;
     if (birthDate == null) return null;
     final parts = birthDate.split('-');
@@ -351,14 +387,20 @@ class SajuRenewalProvider extends ChangeNotifier {
       final t = user.birthTime!.split(':');
       hour = int.tryParse(t.isNotEmpty ? t[0] : '') ?? 0;
     }
-    return SajuVisualAdapter.build(
-      kst: DateTime(y, m, d, hour, 0),
-      gender: user.gender ?? 'female',
-      isLunar: user.isLunar,
-      timeUnknown: timeUnknown,
-      referenceDate: DateTime.now(),
-      isLeapMonth: user.isLeapMonth,
-    );
+    try {
+      return await SajuVisualAdapter.buildViaPythonEngine(
+        gateway: _jeontongGateway,
+        kst: DateTime(y, m, d, hour, 0),
+        gender: user.gender ?? 'female',
+        isLunar: user.isLunar,
+        timeUnknown: timeUnknown,
+        referenceDate: DateTime.now(),
+        isLeapMonth: user.isLeapMonth,
+      );
+    } catch (e) {
+      debugPrint('[SajuRenewalProvider] [_computeVisualProfile] 실패 -> $e');
+      return null;
+    }
   }
 
   /// [계정 격리] 로그아웃/새 분석 시작 시 캐시를 무효화한다.

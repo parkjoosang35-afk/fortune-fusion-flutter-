@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -109,7 +110,17 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     // [Task 10 항목3 — 반복 계산 제거] 기존 `_buildProfile()` 로컬
     // 재계산을 제거하고, Provider에 캐싱된 결과를 재사용한다(계산 로직
     // 자체는 `SajuVisualAdapter`에 그대로 남아 전혀 바뀌지 않는다).
-    _profile = context.read<SajuRenewalProvider>().visualProfileFor(user);
+    //
+    // [사주엔진 통일 — 3단계, Task 12] `visualProfileFor()`가 Python
+    // saju_engine 경유로 바뀌며 비동기가 되었다 — 이전 화면에서 이미
+    // 캐시된 경우 즉시 반영되고, 그렇지 않은 경우에만 결과 도착 후
+    // setState로 반영한다.
+    unawaited(
+      context.read<SajuRenewalProvider>().visualProfileFor(user).then((p) {
+        if (!mounted) return;
+        setState(() => _profile = p);
+      }),
+    );
     _persistRecentStory();
     _persistFortuneRecord();
     // [귀인지도 사운드 배치 개발 기획서 §5.2/§7.1] 결과 공개 화면 진입

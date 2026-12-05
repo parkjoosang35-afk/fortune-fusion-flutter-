@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/router/main_bottom_nav_bar.dart';
@@ -43,7 +45,17 @@ class _AnalysisCompleteScreenState extends State<AnalysisCompleteScreen> {
     // 재계산을 제거하고, 화면③에서 이미 계산해 Provider에 캐싱된 결과를
     // 그대로 재사용한다(동일 출생정보면 재계산 없음 — 계산 로직
     // 자체는 `SajuVisualAdapter`에 그대로 남아 전혀 바뀌지 않는다).
-    _profile = context.read<SajuRenewalProvider>().visualProfileFor(user);
+    //
+    // [사주엔진 통일 — 3단계, Task 12] `visualProfileFor()`가 Python
+    // saju_engine 경유로 바뀌며 비동기가 되었다 — 화면③에서 이미
+    // 캐시된 경우 즉시 반환되므로 대부분 바로 채워지고, 그렇지 않은
+    // 경우에만 결과 도착 후 setState로 반영한다.
+    unawaited(
+      context.read<SajuRenewalProvider>().visualProfileFor(user).then((p) {
+        if (!mounted) return;
+        setState(() => _profile = p);
+      }),
+    );
   }
 
   void _maybeNavigateOnError(SajuRenewalProvider provider) {
