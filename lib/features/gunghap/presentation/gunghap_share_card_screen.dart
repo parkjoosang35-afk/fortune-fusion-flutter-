@@ -149,7 +149,7 @@ class _GunghapShareCardScreenState extends State<GunghapShareCardScreen> {
         context,
         resultType: ShareResultType.gunghap,
         title: title,
-        description: '${widget.major.hanja} · ${widget.major.name} · 귀인지도',
+        description: '${widget.major.name} · 귀인지도',
         // [화이트리스트 원칙] 생년월일·사주 한자·오행 등 민감정보는 절대
         // 담지 않는다 — 화면에 이미 공개로 보여주는 값(두 사람 이름·분야·
         // 점수·한 줄 요약)만 서버 admin_web GunghapView 렌더러에 전달한다.
@@ -463,8 +463,8 @@ class _ShareCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       showSub
-                          ? '${major.hanja} · ${major.name} · $subDisplay'
-                          : '${major.hanja} · ${major.name}',
+                          ? '${major.name} · $subDisplay'
+                          : major.name,
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

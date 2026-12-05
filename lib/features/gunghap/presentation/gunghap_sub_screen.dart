@@ -110,7 +110,7 @@ class _GunghapSubScreenState extends State<GunghapSubScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    GHMono('${major.hanja} · ${subs.length} TYPES', color: GHColors.gold),
+                    GHMono(major.name, color: GHColors.gold),
                     const SizedBox(height: 6),
                     Text('세부 궁합을 골라 주세요', style: GHText.display(size: 21)),
                   ],

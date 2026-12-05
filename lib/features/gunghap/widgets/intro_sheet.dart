@@ -95,7 +95,7 @@ class _IntroSheet extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text('ABOUT · 宮合之圖', style: GHText.mono(color: GHColors.gold)),
+                          child: Text('궁합지도 안내', style: GHText.mono(color: GHColors.gold)),
                         ),
                         IconButton(
                           onPressed: () => Navigator.of(context).pop(),

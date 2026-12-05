@@ -582,7 +582,7 @@ class _UnlockedDoneBody extends StatelessWidget {
         const SizedBox(height: 8),
         const _PulsingPouchIcon(),
         const SizedBox(height: 16),
-        GHMono('UNLOCKED · 開', color: GHColors.mint),
+        GHMono('해금 완료', color: GHColors.mint),
         const SizedBox(height: 10),
         Text(
           '별의 지도가\n모두 펼쳐졌어요',

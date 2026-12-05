@@ -22,6 +22,7 @@
 // 화면이 깨지거나 로딩 스피너가 멈추는 대신, 그 섹션만 조용히 생략된다.
 import 'package:flutter/material.dart';
 
+import '../domain/gunghap_data.dart' show ghRelHanjaKo;
 import '../theme/gh_tokens.dart';
 import '../theme/gh_typography.dart';
 
@@ -119,7 +120,9 @@ class PersonPair extends StatelessWidget {
 
     final dominantA = _dominantElement(owner.elementCounts) ?? owner.dayMasterElement;
     final dominantB = _dominantElement(member.elementCounts) ?? member.dayMasterElement;
-    final (glyph, aToB) = GhHanja.relationGlyph(owner.dayMasterElement, member.dayMasterElement);
+    final (glyphHanja, aToB) = GhHanja.relationGlyph(owner.dayMasterElement, member.dayMasterElement);
+    // [v4 §3] 관계 한자(生/比/剋) → 한글(상생/비화/상극).
+    final glyph = ghRelHanjaKo[glyphHanja] ?? glyphHanja;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -128,11 +131,16 @@ class PersonPair extends StatelessWidget {
           child: _PersonCard(name: ownerName, saju: owner, dominant: dominantA, color: GHColors.accent),
         ),
         SizedBox(
-          width: 52,
+          width: 60,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(glyph, style: GHText.ui(size: 18, weight: FontWeight.w800, color: GHColors.violetText)),
+              Text(
+                glyph,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GHText.ui(size: 14, weight: FontWeight.w800, color: GHColors.violetText),
+              ),
               const SizedBox(height: 2),
               Icon(
                 aToB ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
@@ -192,11 +200,12 @@ class _PersonCard extends StatelessWidget {
           style: GHText.ui(size: 13, weight: FontWeight.w700, color: GHColors.fg),
         ),
         const SizedBox(height: 6),
+        // [v4 §3] 일간 한자(甲 등) → 한글(갑 등)로 표시.
         Text(
-          GhHanja.stemHanja(saju.dayMasterKr),
+          saju.dayMasterKr,
           style: TextStyle(
-            fontFamily: 'NotoSerifKR',
-            fontSize: 22,
+            fontFamily: 'Pretendard',
+            fontSize: 20,
             fontWeight: FontWeight.w900,
             color: color,
           ),
@@ -249,8 +258,9 @@ class ElementBars extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         for (final el in _order) ...[
+          // [v4 §3] 오행 한자(木火土金水) → 한글(목화토금수)로 표시.
           _ElementRow(
-            hanja: GhHanja.elementHanja(el),
+            hanja: el,
             aCount: owner.elementCounts[el] ?? 0,
             bCount: member.elementCounts[el] ?? 0,
             maxCount: maxCount,
@@ -301,8 +311,8 @@ class _ElementRow extends StatelessWidget {
           hanja,
           textAlign: TextAlign.center,
           style: const TextStyle(
-            fontFamily: 'NotoSerifKR',
-            fontSize: 15,
+            fontFamily: 'Pretendard',
+            fontSize: 14,
             fontWeight: FontWeight.w800,
             color: GHColors.fg,
           ),

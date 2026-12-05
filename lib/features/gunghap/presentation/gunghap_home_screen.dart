@@ -176,7 +176,7 @@ class _GunghapHomeScreenState extends State<GunghapHomeScreen> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'DESTINY MAP · 因緣之圖',
+                            '궁합지도',
                             style: GHText.ui(size: 12, weight: FontWeight.w600, color: GHColors.gold),
                           ),
                         ],

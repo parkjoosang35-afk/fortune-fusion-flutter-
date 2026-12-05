@@ -17,6 +17,46 @@ library;
 
 import 'gunghap_map_models.dart' show MapPerson;
 
+// ─── 한자 → 한글 변환표(v4 §3) ─────────────────────────────
+// 원칙: 화면에 보이는 한자·영어는 한글로 바꾸거나 뺀다. 내부 데이터 키
+// (서버 응답의 '木火土金水', 'stem' 등)는 그대로 두고 **표시할 때만**
+// 이 표로 변환한다. `00_CHANGES_v4.md` §3 그대로.
+const ghStemKo = {
+  '甲': '갑', '乙': '을', '丙': '병', '丁': '정', '戊': '무',
+  '己': '기', '庚': '경', '辛': '신', '壬': '임', '癸': '계',
+};
+const ghElKo = {'木': '목', '火': '화', '土': '토', '金': '금', '水': '수'};
+const ghRelKo = {'same': '비화', 'give': '상생', 'take': '상생', 'lead': '상극', 'shape': '상극'};
+
+/// [v4 §3] 오행 상생/상극 한자(生/比/剋) → 한글(상생/비화/상극).
+/// `person_pair.dart`의 `GhHanja.relationGlyph`가 돌려주는 한자 결과를
+/// 화면 표시 직전에 이 표로 치환한다(판정 로직 자체는 그대로 유지).
+const ghRelHanjaKo = {'生': '상생', '比': '비화', '剋': '상극'};
+
+/// [v4 §3] 서버가 내려준 해석 문장(보고서 본문 · relationshipFeature 등)에
+/// 한자가 섞여 오는 경우를 대비한 방어적 치환기. "갑목(甲木)" 같은
+/// "한글(한자)" 패턴은 괄호째 지우고, 남은 단독 한자(일간·오행·관계자)는
+/// 위 변환표로 치환한다. 한자가 전혀 없으면 원본을 그대로 반환한다
+/// (정규식 1회 스캔 — 보고서 문단 수준 길이에서 비용 무시 가능).
+String ghSanitizeHanja(String? text) {
+  if (text == null || text.isEmpty) return text ?? '';
+  var out = text;
+  // "한글단어(한자들)" → "한글단어" (예: "갑목(甲木)" → "갑목").
+  out = out.replaceAllMapped(
+    RegExp(r'([\uac00-\ud7a3]+)\(([\u4e00-\u9fff]+)\)'),
+    (m) => m.group(1)!,
+  );
+  // 남은 단독 한자 — 일간 10천간 → 오행 5자 → 관계 3자 순으로 치환.
+  const all = {...ghStemKo, ...ghElKo, '生': '상생', '比': '비화', '剋': '상극'};
+  if (!RegExp(r'[\u4e00-\u9fff]').hasMatch(out)) return out;
+  final buf = StringBuffer();
+  for (final ch in out.runes) {
+    final s = String.fromCharCode(ch);
+    buf.write(all[s] ?? s);
+  }
+  return buf.toString();
+}
+
 // ─── 대분류 8 ───────────────────────────────────────────
 class GHMajor {
   const GHMajor(this.id, this.name, this.short, this.hanja, this.icon, this.desc);

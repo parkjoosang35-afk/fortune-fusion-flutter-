@@ -92,7 +92,7 @@ class _SlotSheet extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            'EMPTY SEAT · ${major.hanja}',
+                            major.name,
                             style: GHText.mono(color: GHColors.gold),
                           ),
                         ),

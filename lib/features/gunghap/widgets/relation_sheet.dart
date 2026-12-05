@@ -27,6 +27,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../application/gunghap_provider.dart';
+import '../domain/gunghap_data.dart' show ghStemKo;
 import '../domain/gunghap_map_models.dart';
 import '../theme/gh_tokens.dart';
 import '../theme/gh_typography.dart';
@@ -176,7 +177,6 @@ class _RelationSheetState extends State<_RelationSheet> {
     final p = widget.p;
     final rel = _relationData!['relation'] as Map<String, dynamic>? ?? const {};
     final relShort = rel['short'] as String? ?? '比';
-    final relHanja = rel['hanja'] as String? ?? '比和';
     final relKo = rel['ko'] as String? ?? '비화';
     final relLabel = rel['label'] as String? ?? '같은 기운의 관계';
     final relArrow = rel['arrow'] as String? ?? '⇆';
@@ -209,7 +209,7 @@ class _RelationSheetState extends State<_RelationSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('RELATION · ${widget.majorHanja}', style: GHText.mono()),
+                    Text(widget.majorName, style: GHText.mono()),
                     const SizedBox(height: 6),
                     Text.rich(
                       TextSpan(
@@ -300,7 +300,7 @@ class _RelationSheetState extends State<_RelationSheet> {
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: GHColors.line, width: GHBorder.width),
               gradient: RadialGradient(
-                colors: [relColor.withValues(alpha: .08), Colors.white],
+                colors: [relColor.withValues(alpha: .08), GHColors.card],
               ),
             ),
             child: Column(
@@ -308,24 +308,20 @@ class _RelationSheetState extends State<_RelationSheet> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: _node('$meStem$meElement', '나', meElement)),
+                    Expanded(child: _node(meStem, meElement, '나', meElement)),
                     SizedBox(
                       width: 92,
                       child: Column(
                         children: [
-                          Text(relShort, style: GHText.hanja(size: 20, color: relColor)),
+                          Text(relKo, style: GHText.body(size: 15, weight: FontWeight.w800, color: relColor)),
                           Text(
                             relArrow,
                             style: TextStyle(fontSize: 18, color: relColor, height: 1.2),
                           ),
-                          Text(
-                            relHanja,
-                            style: GHText.hanja(size: 11, color: relColor, weight: FontWeight.w700),
-                          ),
                         ],
                       ),
                     ),
-                    Expanded(child: _node('${p.stem}${p.element}', p.name, p.element)),
+                    Expanded(child: _node(p.stem, p.element, p.name, p.element)),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -364,7 +360,7 @@ class _RelationSheetState extends State<_RelationSheet> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: GHColors.card,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: GHColors.lineSoft, width: GHBorder.width),
             ),
@@ -470,7 +466,7 @@ class _RelationSheetState extends State<_RelationSheet> {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.white.withValues(alpha: .7),
+        color: GHColors.card.withValues(alpha: .7),
         border: Border.all(color: GHColors.lineSoft, width: GHBorder.width),
       ),
       child: Text(g, style: const TextStyle(fontSize: 16, color: GHColors.fg)),
@@ -506,9 +502,12 @@ class _RelationSheetState extends State<_RelationSheet> {
     child: Text(t, style: GHText.mono(size: 8.5, color: c).copyWith(letterSpacing: 1)),
   );
 
-  Widget _node(String hj, String name, String element) {
-    final c = GHElement.of(element);
+  Widget _node(String stem, String element, String name, String elementKey) {
+    final c = GHElement.of(elementKey);
     const koName = {'木': '목', '火': '화', '土': '토', '金': '금', '水': '수'};
+    // [v4 §3] 「나 · 甲木」 → 「나 · 갑목」 — 일간·오행 한자를 한글로 변환.
+    final stemKo = ghStemKo[stem] ?? stem;
+    final elKo = koName[element] ?? element;
     return Column(
       children: [
         Container(
@@ -520,7 +519,7 @@ class _RelationSheetState extends State<_RelationSheet> {
             color: c.withValues(alpha: .12),
             border: Border.all(color: c, width: 1.5),
           ),
-          child: Text(hj, style: GHText.hanja(size: 20, color: c)),
+          child: Text('$stemKo$elKo', style: GHText.body(size: 16, weight: FontWeight.w800, color: c)),
         ),
         const SizedBox(height: 8),
         Text(
@@ -537,7 +536,7 @@ class _RelationSheetState extends State<_RelationSheet> {
   Widget _list(String t, List<String> items, Color c) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: GHColors.card,
       borderRadius: BorderRadius.circular(16),
       border: Border.all(color: GHColors.lineSoft, width: GHBorder.width),
     ),

@@ -180,11 +180,11 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
     );
   }
 
-  /// [v4 핸드오프 S11] "子" 등 12지지 한자 → 시진 라벨.
+  /// [v4 §3] 시진 라벨 — "卯 묘시" → "묘시"(한자 삭제, 한글 시진명만).
   /// guinji_onboarding_screen.dart의 동일 함수를 그대로 재사용(단순
   /// 표시용 — 계산 엔진에는 영향 없음).
-  static const _jijiHanja = [
-    '子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥', //
+  static const _jijiKo = [
+    '자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해', //
   ];
 
   String _hourToJijiLabel(String hhmm) {
@@ -193,7 +193,7 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
     final hour = int.tryParse(parts[0]);
     if (hour == null) return '';
     final index = ((hour + 1) ~/ 2) % 12;
-    return _jijiHanja[index];
+    return _jijiKo[index];
   }
 
   String _formatMyBirthLine(UserModel user) {

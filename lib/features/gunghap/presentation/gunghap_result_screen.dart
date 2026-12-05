@@ -594,7 +594,7 @@ class _ResultBody extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  '${major.hanja} · ${major.name}',
+                  major.name,
                   style: GHText.ui(
                     size: 12,
                     weight: FontWeight.w600,
@@ -1114,7 +1114,7 @@ class _LockedPreviewCard extends StatelessWidget {
                 ImageFiltered(
                   imageFilter: ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5),
                   child: Text(
-                    body,
+                    ghSanitizeHanja(body),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: GHText.reportBody(),
@@ -1517,7 +1517,7 @@ class _DetailSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        Text(body, style: GHText.reportBody()),
+        Text(ghSanitizeHanja(body), style: GHText.reportBody()),
       ],
     ),
   );
@@ -1614,7 +1614,6 @@ class _DetailReportV4 extends StatelessWidget {
         // ── 표지 ──
         _ReportCover(
           subDisplay: subDisplay,
-          hanja: major.hanja,
           majorName: major.name,
           ownerName: ownerName,
           guestName: guestName,
@@ -1640,7 +1639,7 @@ class _DetailReportV4 extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
-                    '"$relationshipFeature"',
+                    '"${ghSanitizeHanja(relationshipFeature)}"',
                     style: GHText.body(
                       size: 15.5,
                       weight: FontWeight.w700,
@@ -1680,7 +1679,7 @@ class _DetailReportV4 extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(axisBodies[i]!, style: GHText.reportBody()),
+                  Text(ghSanitizeHanja(axisBodies[i]), style: GHText.reportBody()),
                   const SizedBox(height: 12),
                   const _FactTag(),
                 ],
@@ -1751,7 +1750,7 @@ class _DetailReportV4 extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Text(improvement, style: GHText.reportBody()),
+                        Text(ghSanitizeHanja(improvement), style: GHText.reportBody()),
                       ],
                     ),
                   ),
@@ -1771,7 +1770,6 @@ class _DetailReportV4 extends StatelessWidget {
 class _ReportCover extends StatelessWidget {
   const _ReportCover({
     required this.subDisplay,
-    required this.hanja,
     required this.majorName,
     required this.ownerName,
     required this.guestName,
@@ -1779,7 +1777,6 @@ class _ReportCover extends StatelessWidget {
     required this.axes,
   });
   final String subDisplay;
-  final String hanja;
   final String majorName;
   final String ownerName;
   final String guestName;
@@ -1799,7 +1796,7 @@ class _ReportCover extends StatelessWidget {
       children: [
         const Center(child: GHChip(label: '✦ 상세 보고서', active: true)),
         const SizedBox(height: 14),
-        Center(child: GHMono('$hanja · $majorName', color: GHColors.gray)),
+        Center(child: GHMono(majorName, color: GHColors.gray)),
         const SizedBox(height: 8),
         Center(
           child: Text(
@@ -2018,7 +2015,7 @@ class _AdviceBox extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          body,
+          ghSanitizeHanja(body),
           style: GHText.body(
             size: 13,
             color: GHColors.fg,
