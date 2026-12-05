@@ -16,11 +16,11 @@
 //    "정사각 이미지(`sq/{id}.jpg`) + 흰 정보칸" 카드로 전면 교체.
 //  - 우상단 68×68 "궁합지도" 소개 버튼(introGrad 배경) 신규 추가 →
 //    탭 시 S07 소개 바텀시트([showGunghapIntroSheet])를 연다.
-//  - AppBar: 기존 "◈ 내 궁합"(→ GunghapStoryScreen) 진입 버튼은 실사용
-//    기능 손실을 막기 위해 그대로 유지한다. 명세(§5 S01-1)가 요구하는
-//    우측 ＋(→ S08 invite)는 CTA 영역에 이미 동일 기능의 "궁합 초대장
-//    보내기" 보조 버튼이 있어 AppBar에 중복 배치하지 않는다(보수적 결정
-//    — 기존 기능을 깨지 않는 방향).
+//  - AppBar: 명세(§5 S01-1) "좌 ←(44) · 중앙 제목 · 우 ＋(→ S08
+//    invite)" 그대로 구현한다. 우측 ＋ 버튼은 CTA 영역의 "궁합 초대장
+//    보내기"와 기능은 같지만, 명세가 요구하는 좌우 대칭 레이아웃(타이틀
+//    정중앙 정렬)을 위해 AppBar에도 둔다 — 중복이 아니라 디자인
+//    명세상 필수 요소다.
 // ═══════════════════════════════════════════════════════════════
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -126,16 +126,24 @@ class _GunghapHomeScreenState extends State<GunghapHomeScreen> {
       // 타로/귀인지도 등)과 동일하게 currentIndex: 0(홈)을 쓴다 —
       // 전용 하단바를 새로 만들지 않고 기존 [MainBottomNavBar] 그대로.
       bottomNav: const MainBottomNavBar(currentIndex: 0),
-      // [상단바 개편 — 사용자 요청] 좌측 장식 아이콘(_GHMark)을 지우고
-      // 표준 뒤로가기 버튼으로 교체한다. 우측 안내(ⓘ) 아이콘 버튼은
-      // 삭제하고 actions를 비워 "궁합지도" 타이틀이 AppBar 정중앙에
-      // 오도록 한다(좌측 뒤로가기·우측 빈 영역이 동일 flex로 균형을
-      // 맞춘다). 안내 바텀시트([showGunghapIntroSheet])는 본문 우상단의
-      // 핑크색 "궁합지도" 소개 버튼([_IntroButton])으로 계속 진입 가능
-      // 하므로 기능 손실은 없다.
+      // [v4 핸드오프 00_DEV_MAPPING.md §5 S01-1 명세 복원]
+      // "좌 ←(44, 신통방통 홈) · 제목 「궁합지도」 · 우 ＋ (→ S08,
+      // method=invite)" — 과거 세션에서 "CTA에 이미 동일 기능 버튼이
+      // 있다"는 이유로 우측 ＋ 버튼을 임의로 생략했으나, 이는 명세 및
+      // 참고 디자인(좌-중-우 3분할 균형 레이아웃)과 어긋나고 실제로도
+      // 좌측 뒤로가기 버튼만 남아 타이틀이 중앙이 아닌 좌측으로
+      // 치우쳐 보이는 문제를 일으켰다. 명세대로 우측 ＋ 버튼을 복원해
+      // 좌우 버튼 폭을 맞춰 타이틀이 실제 화면 정중앙에 오도록 한다.
       appBar: GHAppBar(
         title: '궁합지도',
         onBack: () => Navigator.of(context).pop(),
+        actions: [
+          GHIconButton(
+            glyph: '＋',
+            label: '궁합 초대장 보내기',
+            onTap: () => _goMajor(context, method: 'invite'),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

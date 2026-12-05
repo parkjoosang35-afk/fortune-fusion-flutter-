@@ -266,7 +266,12 @@ class _BurstPainter extends CustomPainter {
               ..style = PaintingStyle.stroke
               ..strokeWidth = 3
               ..strokeJoin = StrokeJoin.round
-              ..color = Colors.white,
+              // [v4 핸드오프 00_CHANGES_v4.md §1 "지도 글자 외곽선"]
+              // 흰 3px → #0F182F(GHColors.bg2) 3px. 네이비 배경 위에서
+              // 흰 텍스트 + 흰 외곽선 조합은 윤곽이 뭉개져 가독성이
+              // 떨어지므로, 어두운 네이비 외곽선으로 텍스트를 또렷하게
+              // 분리시킨다.
+              ..color = GHColors.bg2,
           ),
         ),
         textDirection: TextDirection.ltr,
