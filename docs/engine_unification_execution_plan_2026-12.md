@@ -32,14 +32,15 @@
 
 ## 2. 왜 지금 이렇게 됐는가 (구조 확인)
 
-- 귀인지도(69종)/궁합지도/오늘의운세: Flutter 앱 안에서 Dart `ManseryeokCoreEngine`이 자체 계산(네트워크 불요, 기본 정책 `lateZiSameDay`=당일 자시, 진태양시 미적용).
+- 귀인지도(69종)/궁합지도: Flutter 앱 안에서 Dart `ManseryeokCoreEngine`이 자체 계산(네트워크 불요, 기본 정책 `lateZiSameDay`=당일 자시, 진태양시 미적용).
 - 정통사주 리뉴얼(29종 topic 선택): Flutter → admin_web(중계 서버) → Python `saju_calculator.py`(`/saju/v3/facts`) 호출. 자시 정책 `traditional`=익일 자시, 진태양시 적용.
-- 두 계산기가 "정통사주"라는 같은 이름 아래 각자 다른 정책으로 따로 움직이고 있던 것이 근본 원인.
+- **[정정] 오늘의 운세는 이미 전환이 끝나 있었다**: 추가 조사 결과, 오늘의 운세는 더 이상 Dart 자체 계산을 쓰지 않는다. Flutter `lib/features/fortune_period/data/fortune_period_repository.dart` → admin_web `src/lib/fortune-period/engine-adapter.ts` → Python `/fortune/today/mudang`(AI 무당체 해석 엔드포인트) 구조로 **이미 완전히 전환되어 운영 중**이다. 즉 이번 통일 작업에서 실제로 손봐야 할 대상은 **귀인지도 69종과 궁합지도, 이 두 메뉴뿐**이다.
+- 두 계산기가 "정통사주"라는 같은 이름 아래 각자 다른 정책으로 따로 움직이고 있던 것이 근본 원인이며, 오늘의 운세는 이미 이 문제에서 벗어나 있었다.
 
 **중요하게 확인된 사실 — Python 엔진은 이미 69종/궁합/오늘의운세를 계산할 수 있다**:
-- `category69.py`의 `CATEGORY69` 목록에 "평생 총운·재물운·건강운·오늘의 운세·띠궁합·오행궁합" 등 귀인지도가 쓰는 69개 항목명이 전부 구현되어 있다.
-- `/saju/v3/screen` API는 상대방 생년월일시(`partner_*`)를 받아 궁합(E그룹)까지 계산하는 구조를 이미 갖추고 있다.
-- `modules/daily_fortune.py`가 오늘의 운세 전용 계산 모듈로 이미 존재한다.
+- `category69.py`의 `CATEGORY69` 목록에 "평생 총운·재물운·건강운·오늘의 운세·띠궁합·오행궁합" 등 귀인지도가 쓰는 69개 항목명이 전부 구현되어 있다. `/saju/v3/categories69` 엔드포인트로 실제 curl 테스트 성공(69종 전체 정상 반환).
+- `/saju/v3/screen` API는 상대방 생년월일시(`partner_*`)를 받아 궁합(E그룹)까지 계산하는 구조를 갖추고 있으나, **화면 카탈로그(`screen_catalog.py`)와 엔진 카탈로그(`category69.py`)의 코드 체계가 서로 다른 별도 프로젝트("design_handoff_saju_flutter")용 API**임이 확인됐다(예: 화면 E01~E03/H06/H08/H09 vs 엔진 E08~E10/F09/F10/G10 — 실제로 category_code="E08"을 보내면 "unknown category_code" 에러 발생). **따라서 귀인지도 69종 연동에는 `/saju/v3/screen`이 아니라 `/saju/v3/categories69`를 쓰는 것이 적합하다.** 궁합 전용 계산에는 별도의 `/compatibility`(`person_a`/`person_b` 필드) 엔드포인트가 있으며, 이것도 curl 테스트로 정상 동작(천을귀인 등 궁합 점수 산출) 확인됨.
+- `modules/daily_fortune.py`가 오늘의 운세 전용 계산 모듈로 이미 존재하며, 실제로는 `/fortune/today/mudang` 엔드포인트(AI 무당체 해석)가 오늘의 운세 전환에 쓰이고 있다(위 참조).
 
 **중요하게 확인된 과거 실패 사례 — 반드시 피해야 할 함정**:
 - 2026-10, Flutter에서 Python API(`/saju/v3/*`)를 직접 호출하려던 `saju_v3_api.dart`가 "admin_web에 대응 라우트가 없어 100% 404 확정"이라는 이유로 **통째로 삭제**된 이력이 있다(커밋 `fd8d11ff`).
@@ -53,31 +54,31 @@
 - 기존 원칙: "정통사주 엔진과 야자시 정책은 절대 변경 금지(`saju_calculator.py`)".
 - 이번 작업의 방향: **Python 엔진의 계산 로직(야자시 정책 포함)은 한 글자도 바꾸지 않는다.** 대신 Python 엔진을 "유일한 계산처"로 승격시키고, Dart가 하던 자체 계산을 걷어내 Python 결과를 가져다 쓰도록 바꾼다.
 - 즉 이번 계획은 **"금지된 파일을 수정하는 것"이 아니라 "그 파일의 결과를 더 많은 메뉴가 신뢰하도록 연결을 넓히는 것"**이다. standing rule의 문언(Python 파일 수정 금지)과 취지(검증된 계산 로직 보호) 양쪽에 부합한다.
-- **단, 결과적으로 귀인지도/궁합지도/오늘의운세 사용자가 보는 자시 정책이 "당일 유지"에서 "익일 전환"으로 바뀐다** — 이것은 Python 파일을 고치는 게 아니라, **어느 엔진을 채택하느냐의 정책 선택**이다. 이 선택은 사장님의 사전 승인이 이미 있었던 사안이나(이번 대화에서 "하나의 엔진으로" 명시적으로 결정), 실제 실행 단계에서 한 번 더 명확히 확인하고 진행한다.
+- **단, 결과적으로 귀인지도/궁합지도 사용자가 보는 자시 정책이 "당일 유지"에서 "익일 전환"으로 바뀐다**(오늘의 운세는 이미 Python 쪽 정책으로 운영 중이므로 해당 없음) — 이것은 Python 파일을 고치는 게 아니라, **어느 엔진을 채택하느냐의 정책 선택**이다. 이 선택은 사장님의 사전 승인이 이미 있었던 사안이나(이번 대화에서 "하나의 엔진으로" 명시적으로 결정), 실제 실행 단계에서 한 번 더 명확히 확인하고 진행한다.
 
 ---
 
 ## 4. 실행 계획 — 단계별
 
 ### 1단계: admin_web에 중계 API 신설 (신규 코드, 기존 코드 무변경)
-- 대상: 귀인지도(69종), 오늘의운세 각각을 위한 공개 API를 `saju-renewal`과 동일한 패턴으로 신설.
-  - 예: `POST /api/public/guinji/facts` (69종 전체 또는 필요한 코드만), `POST /api/public/fortune-today/facts`
-- 이미 존재하는 `src/lib/saju-renewal/saju-engine-client.ts`의 `/saju/v3/facts` 호출 패턴, 그리고 Python의 `/saju/v3/categories69` · `/saju/v3/screen`을 그대로 재사용.
+- 대상: 귀인지도(69종) 전용 공개 API를 `saju-renewal`과 동일한 패턴으로 신설. (오늘의 운세는 이미 전환 완료되어 이 단계 대상에서 제외.)
+  - 예: `POST /api/public/guinji/facts` (69종 전체 또는 필요한 코드만) — Python `/saju/v3/categories69` 호출.
+- 이미 존재하는 `src/lib/saju-renewal/saju-engine-client.ts`의 `computeBirthKey()` / `getSajuFacts()`(캐시 포함) / `correctHourForEngineTrueSolarBias()`(진태양시 보정 버그 상쇄) / `freePassToken()` 함수들을 그대로 import해서 재사용하고, `src/app/api/public/saju-renewal/topics/select/route.ts`의 요청 처리 패턴(인증, body 검증, 에러코드 매핑, CORS)을 템플릿으로 복제한다.
 - **기존 saju-renewal 경로, Python 엔진 파일은 건드리지 않는다.**
 
 ### 2단계: 궁합지도(Gunghap) 연결 경로 설계
-- 궁합지도는 상대방 사주(게스트 입력 포함)를 다뤄야 하므로 `/saju/v3/screen`의 `partner_*` 파라미터 구조를 그대로 활용.
-- 현재 admin_web의 `saju-manseryeok-engine.ts`(Dart 엔진을 TS로 포팅한 것)가 궁합지도 핵심 경로(`g/[token]/join`, `direct`)에서 쓰이고 있음 — 이 부분을 Python 중계 API 호출로 교체.
+- 궁합지도는 상대방 사주(게스트 입력 포함)를 다뤄야 하므로 Python의 궁합 전용 엔드포인트 `/compatibility`(`person_a`/`person_b` 필드, curl 테스트로 정상 동작 확인됨)를 활용.
+- 현재 admin_web의 `saju-manseryeok-engine.ts`(Dart 엔진을 TS로 포팅한 것)가 궁합지도 핵심 경로(`g/[token]/join`, `direct`)에서 쓰이고 있음 — 이 부분을 Python 중계 API 호출로 교체. (`gunghap_provider.dart` / `gunghap_repository.dart`는 아직 상세 미열람 — 교체 작업 착수 시 먼저 상세 확인 필요.)
 
 ### 3단계: 항목별 계산값 1:1 정밀 대조 (전환 전 필수 검증)
 - 이번 세션에서 3개 표본만 확인했다. 실제 전환 전에는 69종 각각의 세부 계산(지장간, 신살 세부 종류, 대운 시작 연령 계산 방식 등)까지 두 엔진 사이에 Python이 기준이 되었을 때 기존 Dart 사용자 결과와 얼마나 달라지는지 폭넓은 표본(수백~수천 건)으로 확인.
 - 특히 영향 범위가 큰 자시 구간(하루 1/12)과 시진 경계 ±32분 구간은 전수에 가깝게 검증.
 
 ### 4단계: 전환 순서 — 리스크 낮은 메뉴부터
-1. 오늘의 운세 (매일 바뀌는 콘텐츠라 과거 결과 캐시 영향 적음)
-2. 귀인지도 69종
-3. 궁합지도
-4. (신규) 프리미엄 정통사주 — 처음부터 Python 엔진만 쓰도록 설계, 전환 작업 불필요
+0. ~~오늘의 운세~~ — **[정정] 이미 전환 완료, 작업 대상 아님**(Flutter → admin_web `fortune-period/engine-adapter.ts` → Python `/fortune/today/mudang`으로 이미 운영 중).
+1. 귀인지도 69종
+2. 궁합지도
+3. (신규) 프리미엄 정통사주 — 처음부터 Python 엔진만 쓰도록 설계, 전환 작업 불필요
 
 각 단계마다: 코드 교체 → `flutter analyze` → 빌드/프리뷰 → 표본 회귀 테스트(교체 전/후 결과 비교) → 커밋.
 
@@ -105,6 +106,8 @@
 |---|---|
 | 엔진이 2개라 사주가 다르게 나오는 문제 | **실측으로 확인됨**(자시 구간 일주 불일치, 진태양시 보정 유무) |
 | 하나로 통일 가능 여부 | 가능 — Python 엔진에 필요한 계산 기능 대부분 이미 존재 |
+| 오늘의 운세 | **[정정] 이미 전환 완료**(Python `/fortune/today/mudang` 운영 중) — 이번 작업 대상 아님 |
+| 남은 전환 대상 | **귀인지도 69종 + 궁합지도, 이 두 메뉴뿐** |
 | standing rule 충돌 여부 | Python 파일 수정 없음 — 연결만 추가하는 구조로 충돌 회피 |
-| 남은 작업 | admin_web 중계 API 신설 → Flutter 연결 교체 → 항목별 정밀 대조 → 단계별 전환 → (선택)오프라인 보관함 |
+| 남은 작업 | admin_web 중계 API 신설(귀인지도) → 궁합지도 연결 경로 교체 → Flutter 연결 교체 → 항목별 정밀 대조 → 단계별 전환 → (선택)오프라인 보관함 |
 | 과거 실패 교훈 | Flutter→Python 직접 연결 금지, 반드시 admin_web 경유 |
