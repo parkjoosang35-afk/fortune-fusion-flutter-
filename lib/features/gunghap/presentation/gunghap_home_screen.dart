@@ -148,64 +148,40 @@ class _GunghapHomeScreenState extends State<GunghapHomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 8),
-          // hero badge + title
-          // [00_DEV_MAPPING §5 S01-2] 우상단 100px을 비우고 68×68
-          // "궁합지도" 소개 버튼을 겹쳐 올린다 → 탭 시 S07.
-          Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 60),
-                child: Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: GHColors.lineSoft),
-                        color: GHColors.bg2.withValues(alpha: .6),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: GHColors.gold,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: GHColors.gold.withValues(alpha: .8),
-                                  blurRadius: 8,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '궁합지도',
-                            style: GHText.ui(size: 12, weight: FontWeight.w600, color: GHColors.gold),
-                          ),
-                        ],
-                      ),
+          const SizedBox(height: 12),
+          // hero title
+          // [사용자 지시] 헤드라인 위에 있던 "•궁합지도" 알약 뱃지를
+          // 삭제하고(AppBar 타이틀·소개 버튼과 겹쳐 "궁합지도"가 화면에
+          // 3번 반복 노출되던 중복을 줄임), 그 빈 자리로 헤드라인
+          // 텍스트를 끌어올린다. 옆 소개 버튼(68×68)과 높이를 맞추기
+          // 위해 Stack을 Align(centerLeft)으로 감싸 수직 중앙 정렬한다.
+          SizedBox(
+            height: 68,
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 60),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      headline,
+                      textAlign: TextAlign.left,
+                      style: GHText.display(size: 24),
                     ),
-                    const SizedBox(height: 12),
-                    Text(headline, textAlign: TextAlign.center, style: GHText.display(size: 28)),
-                  ],
-                ),
-              ),
-              Positioned(
-                right: 0,
-                top: -2,
-                child: _IntroButton(
-                  onTap: () => showGunghapIntroSheet(
-                    context,
-                    onStart: () => _goMajor(context, method: 'direct'),
                   ),
                 ),
-              ),
-            ],
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  child: _IntroButton(
+                    onTap: () => showGunghapIntroSheet(
+                      context,
+                      onStart: () => _goMajor(context, method: 'direct'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
 
           // key graphic — 인연지도(DestinyMap, 다인 궤도)
@@ -512,9 +488,13 @@ class _IntroButton extends StatelessWidget {
               child: CustomPaint(painter: _IntroGlyphPainter()),
             ),
             const SizedBox(height: 2),
+            // [사용자 지시] "옆에 박스에 글씨을 크기을 맞춰" — 헤드라인
+            // 옆 소개 버튼의 "궁합지도" 글자가 다른 UI 텍스트에 비해
+            // 작아(11px) 눈에 잘 안 띄었다. 버튼 폭(68px) 안에서 넘치지
+            // 않는 선까지 12px로 키워 가독성을 맞춘다.
             Text(
               '궁합지도',
-              style: GHText.ui(size: 11, weight: FontWeight.w800, color: GHColors.introText),
+              style: GHText.ui(size: 12, weight: FontWeight.w800, color: GHColors.introText),
             ),
           ],
         ),
