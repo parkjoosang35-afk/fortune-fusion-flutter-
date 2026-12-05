@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/router/main_bottom_nav_bar.dart';
 import '../../../auth/application/auth_provider.dart';
 import '../../../home/domain/jeontong_eighty_report_builder.dart';
+import '../../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../../home/domain/saju_engine.dart' show SajuResult;
 import '../../../home/domain/saju_interpreter.dart';
 import '../../../home/domain/user_profile_to_jeontong_adapter.dart';
@@ -18,11 +19,12 @@ import 'shrine_v3_pick_screen.dart';
 
 /// 신당(THE SHRINE) v3 — 06 추천받기.
 ///
-/// [사용자 확정 요구사항 #1] 이 화면은 완전 무료다 — 서버 호출도, 결제도
-/// 전혀 하지 않는다. 사주 계산은 기존 PHASE1~4 엔진
-/// ([JeontongReportBuilder.buildProfileAndSajuResultViaPhase1to4])을
+/// [사용자 확정 요구사항 #1] 이 화면은 완전 무료다 — 결제는 전혀 하지
+/// 않는다. 사주 계산은 [사주엔진 통일 — 3단계, Task 11] Python
+/// saju_engine(admin_web `engine/pillars`) 경유로 통일된 방식
+/// ([JeontongReportBuilder.buildProfileAndSajuResultViaPythonEngine])을
 /// `guinji_provider.dart`와 완전히 동일한 방식으로 "클라이언트에서 한 번
-/// 더" 호출할 뿐, 새로운 계산이나 서버 과금을 전혀 발생시키지 않는다.
+/// 더" 호출할 뿐, 새로운 유료 과금을 전혀 발생시키지 않는다.
 /// 소망을 고르면 카테고리 매핑으로 카탈로그에서 추천 부적만 찾아 보여준다
 /// (이것도 이미 로드된 [ShrineV3Provider.catalog]를 메모리에서 필터링할
 /// 뿐 — 서버 재호출 없음).
@@ -48,7 +50,13 @@ class _ShrineV3RecScreenState extends State<ShrineV3RecScreen> {
   /// [무료/클라이언트 전용] 로그인 + 실명/생년월일이 모두 갖춰진 경우에만
   /// 계산한다. 하나라도 없으면 조용히 건너뛰고(= 소망 버튼만 노출) 화면이
   /// 깨지지 않게 한다 — 이 화면은 "사주를 강제"하지 않는다.
-  void _tryComputeSaju() {
+  ///
+  /// [사주엔진 통일 — 3단계, Task 11] 로컬 PHASE1~4 직접 계산 대신 Python
+  /// saju_engine 경유로 통일한다 — 이 화면은 Provider가 아니라 단일
+  /// StatefulWidget이므로 [GuinjiProvider]/[GunghapProvider]처럼 테스트
+  /// 주입용 생성자 파라미터를 두지 않고, 기본 게이트웨이를 직접 사용한다
+  /// (이 화면을 직접 다루는 테스트가 없음을 사전에 확인함).
+  Future<void> _tryComputeSaju() async {
     if (_sajuTried) return;
     _sajuTried = true;
     final user = context.read<AuthProvider>().currentUser;
@@ -58,13 +66,15 @@ class _ShrineV3RecScreenState extends State<ShrineV3RecScreen> {
     try {
       final kst = jeontongInput.birthDateTimeUtc.add(const Duration(hours: 9));
       final sajuGender = jeontongInput.gender == 'F' ? 'female' : 'male';
-      final built = JeontongReportBuilder.buildProfileAndSajuResultViaPhase1to4(
-        kst: kst,
-        gender: sajuGender,
-        isLunar: jeontongInput.isLunar,
-        isLeapMonth: jeontongInput.effectiveIsLeapMonth,
-        referenceDate: DateTime.now(),
-      );
+      final built =
+          await JeontongReportBuilder.buildProfileAndSajuResultViaPythonEngine(
+            gateway: const DefaultJeontongPythonEngineGateway(),
+            kst: kst,
+            gender: sajuGender,
+            isLunar: jeontongInput.isLunar,
+            isLeapMonth: jeontongInput.effectiveIsLeapMonth,
+            referenceDate: DateTime.now(),
+          );
       if (!mounted) return;
       setState(() => _saju = built.saju);
     } catch (_) {

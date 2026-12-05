@@ -1,3 +1,5 @@
+import '../../home/domain/jeontong_eighty_report_builder.dart';
+import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../home/domain/manseryeok/manseryeok_core_engine.dart';
 import '../../home/domain/manseryeok/manseryeok_policy.dart';
 import '../../home/domain/manseryeok/phase2_analysis_engine.dart';
@@ -123,6 +125,49 @@ class SajuVisualAdapter {
       referenceDate: referenceDate,
     );
     return fromProfile(p4, timeUnknown: timeUnknown, referenceDate: referenceDate);
+  }
+
+  /// [사주엔진 통일 — 3단계, Task 12] [build]의 **Python saju_engine 경유
+  /// 버전**. 02(출생정보 입력 프리뷰)/03(분석중)/04(분석완료)/05(미리보기)/
+  /// 07(상세) 등 정통사주 리뉴얼 9개 화면이 공유하는
+  /// [SajuRenewalProvider.visualProfileFor]가 이 메서드를 통해 Python
+  /// 경유 계산으로 통일된다(5번째 소비처).
+  ///
+  /// [계산 흐름 — "입력 공급처만 교체"] [JeontongReportBuilder.
+  /// buildProfileAndSajuResultViaPythonEngine]이 이미 PHASE1~4 전체를
+  /// Python 4주/대운 입력으로 실행해 [SajuProfile]을 돌려주므로, 그 결과를
+  /// [fromProfile]에 그대로 넘겨 시각화 모델로 변환하기만 한다 — 이
+  /// 메서드 자체는 어떤 사주 계산도 직접 수행하지 않는다.
+  ///
+  /// [timeUnknown] true면 Python에도 시간 모름을 그대로 전달한다
+  /// (`birthTime: null`) — 시주는 서버가 계산하지 않고, 화면에는
+  /// [fromProfile]이 숨긴다(기존 [build]와 동일한 노출 정책).
+  ///
+  /// [실패 처리] [gateway] 호출이 실패하면 [StateError]를 던진다(폴백
+  /// 없음 — 프로젝트 전역 원칙). 호출부(각 화면의 `_computeVisualProfile`
+  /// 또는 그 비동기 버전)가 자신의 try/catch로 null 처리한다.
+  static Future<SajuVisualProfile> buildViaPythonEngine({
+    required JeontongPythonEngineGateway gateway,
+    required DateTime kst,
+    required String gender,
+    required bool isLunar,
+    required bool timeUnknown,
+    required DateTime referenceDate,
+    bool isLeapMonth = false,
+  }) async {
+    final built = await JeontongReportBuilder.buildProfileAndSajuResultViaPythonEngine(
+      gateway: gateway,
+      kst: kst,
+      gender: gender,
+      isLunar: isLunar,
+      isLeapMonth: isLeapMonth,
+      referenceDate: referenceDate,
+    );
+    return fromProfile(
+      built.profile,
+      timeUnknown: timeUnknown,
+      referenceDate: referenceDate,
+    );
   }
 
   static SajuVisualProfile fromProfile(
