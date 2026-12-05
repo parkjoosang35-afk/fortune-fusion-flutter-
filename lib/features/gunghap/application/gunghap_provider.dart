@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../auth/domain/user_model.dart';
 import '../../home/domain/jeontong_eighty_report_builder.dart';
+import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../home/domain/manseryeok/saju_profile.dart';
 import '../../home/domain/saju_engine.dart' show SajuResult;
 import '../../home/domain/saju_interpreter.dart';
@@ -38,9 +39,15 @@ const _uuid = Uuid();
 /// [패턴 출처] 구조는 [GuinjiProvider]와 동일하다(§6 "기존 귀인지도
 /// 엔진의 검증된 기능을 분석하여 재사용한다" 원칙).
 class GunghapProvider extends ChangeNotifier {
-  GunghapProvider(this._repository);
+  GunghapProvider(this._repository, {JeontongPythonEngineGateway? jeontongGateway})
+    : _jeontongGateway = jeontongGateway ?? const DefaultJeontongPythonEngineGateway();
 
   final GunghapRepository _repository;
+
+  /// [사주엔진 통일 — 3단계, Task 10] 사주 계산을 Python saju_engine 경유로
+  /// 통일하기 위한 게이트웨이. [GuinjiProvider]/[DefaultDoorEngineGateway]와
+  /// 동일한 주입 패턴(기본값은 실제 HTTP 구현체, 테스트는 Fake 주입 가능).
+  final JeontongPythonEngineGateway _jeontongGateway;
 
   bool _isLoading = false;
   String? _error;
@@ -181,13 +188,18 @@ class GunghapProvider extends ChangeNotifier {
     try {
       final kst = jeontongInput.birthDateTimeUtc.add(const Duration(hours: 9));
       final sajuGender = jeontongInput.gender == 'F' ? 'female' : 'male';
-      final built = JeontongReportBuilder.buildProfileAndSajuResultViaPhase1to4(
-        kst: kst,
-        gender: sajuGender,
-        isLunar: jeontongInput.isLunar,
-        isLeapMonth: jeontongInput.effectiveIsLeapMonth,
-        referenceDate: DateTime.now(),
-      );
+      // [사주엔진 통일 — 3단계, Task 10] 로컬 PHASE1~4 직접 계산 대신
+      // Python saju_engine(admin_web `engine/pillars` 경유)을 유일한
+      // 계산처로 사용한다.
+      final built =
+          await JeontongReportBuilder.buildProfileAndSajuResultViaPythonEngine(
+            gateway: _jeontongGateway,
+            kst: kst,
+            gender: sajuGender,
+            isLunar: jeontongInput.isLunar,
+            isLeapMonth: jeontongInput.effectiveIsLeapMonth,
+            referenceDate: DateTime.now(),
+          );
       final SajuProfile profile = built.profile;
       final sajuJson = gunghapSajuInputFromProfile(profile);
       _cacheOwnerSajuSummary(built.saju);
@@ -436,13 +448,16 @@ class GunghapProvider extends ChangeNotifier {
     try {
       final kst = jeontongInput.birthDateTimeUtc.add(const Duration(hours: 9));
       final sajuGender = jeontongInput.gender == 'F' ? 'female' : 'male';
-      final built = JeontongReportBuilder.buildProfileAndSajuResultViaPhase1to4(
-        kst: kst,
-        gender: sajuGender,
-        isLunar: jeontongInput.isLunar,
-        isLeapMonth: jeontongInput.effectiveIsLeapMonth,
-        referenceDate: DateTime.now(),
-      );
+      // [사주엔진 통일 — 3단계, Task 10] Python saju_engine 경유로 통일.
+      final built =
+          await JeontongReportBuilder.buildProfileAndSajuResultViaPythonEngine(
+            gateway: _jeontongGateway,
+            kst: kst,
+            gender: sajuGender,
+            isLunar: jeontongInput.isLunar,
+            isLeapMonth: jeontongInput.effectiveIsLeapMonth,
+            referenceDate: DateTime.now(),
+          );
       final SajuProfile profile = built.profile;
       final mySajuJson = gunghapSajuInputFromProfile(profile);
       _cacheOwnerSajuSummary(built.saju);

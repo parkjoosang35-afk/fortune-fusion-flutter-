@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../auth/domain/user_model.dart';
 import '../../home/domain/jeontong_eighty_report_builder.dart';
+import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../home/domain/manseryeok/saju_profile.dart';
 import '../../home/domain/saju_engine.dart' show SajuResult;
 import '../../home/domain/saju_interpreter.dart';
@@ -22,9 +23,15 @@ import '../domain/guinji_saju_adapter.dart';
 /// 서버 트랜잭션 내부에서만 발생 — 클라이언트는 결과를 조회할 뿐이다).
 /// 로딩/에러 상태는 "느낌표 금지" 원칙에 따라 문구에 느낌표를 쓰지 않는다.
 class GuinjiProvider extends ChangeNotifier {
-  GuinjiProvider(this._repository);
+  GuinjiProvider(this._repository, {JeontongPythonEngineGateway? jeontongGateway})
+    : _jeontongGateway = jeontongGateway ?? const DefaultJeontongPythonEngineGateway();
 
   final GuinjiRepository _repository;
+
+  /// [사주엔진 통일 — 3단계, Task 9] 사주 계산을 Python saju_engine 경유로
+  /// 통일하기 위한 게이트웨이. [DefaultDoorEngineGateway]와 동일한 주입
+  /// 패턴(기본값은 실제 HTTP 구현체, 테스트는 Fake 주입 가능).
+  final JeontongPythonEngineGateway _jeontongGateway;
 
   bool _isLoading = false;
   String? _error;
@@ -292,13 +299,18 @@ class GuinjiProvider extends ChangeNotifier {
     try {
       final kst = jeontongInput.birthDateTimeUtc.add(const Duration(hours: 9));
       final sajuGender = jeontongInput.gender == 'F' ? 'female' : 'male';
-      final built = JeontongReportBuilder.buildProfileAndSajuResultViaPhase1to4(
-        kst: kst,
-        gender: sajuGender,
-        isLunar: jeontongInput.isLunar,
-        isLeapMonth: jeontongInput.effectiveIsLeapMonth,
-        referenceDate: DateTime.now(),
-      );
+      // [사주엔진 통일 — 3단계, Task 9] 로컬 PHASE1~4 직접 계산 대신
+      // Python saju_engine(admin_web `engine/pillars` 경유)을 유일한
+      // 계산처로 사용한다.
+      final built =
+          await JeontongReportBuilder.buildProfileAndSajuResultViaPythonEngine(
+            gateway: _jeontongGateway,
+            kst: kst,
+            gender: sajuGender,
+            isLunar: jeontongInput.isLunar,
+            isLeapMonth: jeontongInput.effectiveIsLeapMonth,
+            referenceDate: DateTime.now(),
+          );
       final SajuProfile profile = built.profile;
       final sajuJson = guinjiSajuInputFromProfile(profile);
       _cacheOwnerSajuSummary(built.saju);
@@ -387,13 +399,16 @@ class GuinjiProvider extends ChangeNotifier {
         minute,
       );
 
-      final built = JeontongReportBuilder.buildProfileAndSajuResultViaPhase1to4(
-        kst: kst,
-        gender: gender, // [성별 버그 수정] 화면에서 고른 성별 사용(대운 방향 외 엔진 영향 없음).
-        isLunar: isLunar,
-        isLeapMonth: false,
-        referenceDate: DateTime.now(),
-      );
+      // [사주엔진 통일 — 3단계, Task 9] Python saju_engine 경유로 통일.
+      final built =
+          await JeontongReportBuilder.buildProfileAndSajuResultViaPythonEngine(
+            gateway: _jeontongGateway,
+            kst: kst,
+            gender: gender, // [성별 버그 수정] 화면에서 고른 성별 사용(대운 방향 외 엔진 영향 없음).
+            isLunar: isLunar,
+            isLeapMonth: false,
+            referenceDate: DateTime.now(),
+          );
       final sajuJson = guinjiSajuInputFromProfile(built.profile);
       _cacheOwnerSajuSummary(built.saju);
       final result = await _repository.createMap(
@@ -566,13 +581,16 @@ class GuinjiProvider extends ChangeNotifier {
       );
       final kst = localDateTime; // 이미 KST 벽시계 입력으로 간주(참여 폼은 KST 사용자 기준).
 
-      final built = JeontongReportBuilder.buildProfileAndSajuResultViaPhase1to4(
-        kst: kst,
-        gender: 'male',
-        isLunar: isLunar,
-        isLeapMonth: false,
-        referenceDate: DateTime.now(),
-      );
+      // [사주엔진 통일 — 3단계, Task 9] Python saju_engine 경유로 통일.
+      final built =
+          await JeontongReportBuilder.buildProfileAndSajuResultViaPythonEngine(
+            gateway: _jeontongGateway,
+            kst: kst,
+            gender: 'male',
+            isLunar: isLunar,
+            isLeapMonth: false,
+            referenceDate: DateTime.now(),
+          );
       final sajuJson = guinjiSajuInputFromProfile(built.profile);
 
       final birthDateStr =
