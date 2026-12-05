@@ -87,4 +87,76 @@ class Phase2AnalysisEngine {
       sinsal: sinsal,
     );
   }
+
+  /// [사주엔진 통일 — 3단계, Task 7] Python saju_engine이 공급한 4주
+  /// Pillar가 이미 [baseProfile.yearPillar]/[monthPillar]/[dayPillar]/
+  /// [hourPillar]에 채워져 있을 때 사용하는 오버로드. [analyze]와 완전히
+  /// 동일한 5개 하위 엔진을 동일한 순서로 호출하되, 유일하게 `core.eightChar`
+  /// (lunar 패키지 인스턴스)가 필요했던 [TwelveStagesEngine.analyze] 대신
+  /// [TwelveStagesEngine.analyzeFromPillars](Pillar 4개만 입력받는 순수함수
+  /// 오버로드, Task 3에서 검증 완료)를 호출한다 — "엔진 재구현"이 아니라
+  /// "입력 공급처만 Pillar로 교체"하는 것뿐이며, 나머지 4개 엔진
+  /// (FiveElementsEngine/HiddenStemsEngine/RelationshipsEngine/SinsalEngine)은
+  /// 애초에 core를 쓰지 않고 Pillar만 입력받으므로 [analyze]와 완전히 같은
+  /// 코드 경로를 그대로 탄다.
+  static SajuProfile analyzeWithoutCore({required SajuProfile baseProfile}) {
+    final yearPillar = baseProfile.yearPillar;
+    final monthPillar = baseProfile.monthPillar;
+    final dayPillar = baseProfile.dayPillar;
+    final hourPillar = baseProfile.hourPillar;
+    final dayStemHanja = baseProfile.dayStemHanja;
+
+    final fiveElements = FiveElementsEngine.analyze(
+      yearPillar: yearPillar,
+      monthPillar: monthPillar,
+      dayPillar: dayPillar,
+      hourPillar: hourPillar,
+    );
+
+    final hiddenStems = HiddenStemsEngine.analyze(
+      dayStemHanja: dayStemHanja,
+      yearPillar: yearPillar,
+      monthPillar: monthPillar,
+      dayPillar: dayPillar,
+      hourPillar: hourPillar,
+    );
+
+    final tenGods = HiddenStemsEngine.analyzeStemAndBranchTenGods(
+      dayStemHanja: dayStemHanja,
+      yearPillar: yearPillar,
+      monthPillar: monthPillar,
+      dayPillar: dayPillar,
+      hourPillar: hourPillar,
+    );
+
+    final twelveStages = TwelveStagesEngine.analyzeFromPillars(
+      yearPillar: yearPillar,
+      monthPillar: monthPillar,
+      dayPillar: dayPillar,
+      hourPillar: hourPillar,
+    );
+
+    final relationships = RelationshipsEngine.analyze(
+      yearPillar: yearPillar,
+      monthPillar: monthPillar,
+      dayPillar: dayPillar,
+      hourPillar: hourPillar,
+    );
+
+    final sinsal = SinsalEngine.analyze(
+      yearPillar: yearPillar,
+      monthPillar: monthPillar,
+      dayPillar: dayPillar,
+      hourPillar: hourPillar,
+    );
+
+    return baseProfile.copyWith(
+      fiveElements: fiveElements,
+      hiddenStems: hiddenStems,
+      tenGods: tenGods,
+      twelveStages: twelveStages,
+      relationships: relationships,
+      sinsal: sinsal,
+    );
+  }
 }

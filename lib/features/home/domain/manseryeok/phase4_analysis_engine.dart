@@ -25,6 +25,10 @@ library;
 
 import 'daewoon_engine.dart' show DaewoonEngine;
 import 'manseryeok_core_engine.dart' show ManseryeokCoreResult;
+import 'pure_sewoon_engine.dart' show PureSewoonEngine;
+import 'pure_wolwoon_engine.dart' show PureWolwoonEngine;
+import 'python_luck_pillar_mapper.dart'
+    show RawPythonLuckPillar, mapPythonLuckPillarsToDaewoon;
 import 'saju_profile.dart';
 import 'sewoon_engine.dart' show SewoonEngine;
 import 'wolwoon_engine.dart' show WolwoonEngine;
@@ -98,6 +102,89 @@ class Phase4AnalysisEngine {
       gender: gender,
       year: ref.year,
       precision: precision,
+    );
+
+    return baseProfile.copyWith(
+      daewoon: daewoon,
+      sewoon: sewoon,
+      wolwoon: wolwoon,
+    );
+  }
+
+  /// [사주엔진 통일 — 3단계, Task 7] Python saju_engine이 공급한 원본
+  /// 대운 리스트([rawLuckPillars], `JeontongPythonEngineGateway` 참고)로
+  /// 대운/세운/월운을 계산하는 오버로드. [analyze]와 동일한 창(window)
+  /// 선택 정책(세운=현재 대운 10년 구간, 월운=referenceDate 연도 1개)을
+  /// 그대로 따르되, 세 하위 계산을 다음으로 교체한다 — "엔진 재구현"이
+  /// 아니라 "입력 공급처만 Python/순수공식으로 교체":
+  /// - 대운: [DaewoonEngine.analyze](EightChar 필요) 대신
+  ///   [mapPythonLuckPillarsToDaewoon](Task 5, 9번째 대운 보완 로직 포함).
+  /// - 세운: [SewoonEngine.analyzeYears](EightChar 필요) 대신
+  ///   [PureSewoonEngine.analyzeYears](Task 4, 출생시각 무관 순수공식,
+  ///   100% 일치 검증 완료).
+  /// - 월운: [WolwoonEngine.analyzeYear](EightChar 필요) 대신
+  ///   [PureWolwoonEngine.analyzeYear](Task 4, 동일 근거).
+  ///
+  /// [필수 선행 조건] [baseProfile]은 [Phase2AnalysisEngine.analyzeWithoutCore]
+  /// → [Phase3AnalysisEngine.analyze] 순서로 PHASE3까지 완료되어 있어야
+  /// 한다(strength/yongsin non-null).
+  static SajuProfile analyzeFromPythonLuckPillars({
+    required SajuProfile baseProfile,
+    required List<RawPythonLuckPillar> rawLuckPillars,
+    DateTime? referenceDate,
+  }) {
+    if (baseProfile.strength == null || baseProfile.yongsin == null) {
+      throw StateError(
+        'Phase4AnalysisEngine.analyzeFromPythonLuckPillars()는 PHASE 3 결과'
+        '(strength/yongsin)가 이미 채워진 SajuProfile을 요구합니다 — '
+        '먼저 Phase3AnalysisEngine.analyze()를 호출하세요.',
+      );
+    }
+
+    final ref = referenceDate ?? DateTime.now();
+    final gender = baseProfile.birthInfo.gender;
+    final dayStemHanja = baseProfile.dayStemHanja;
+
+    final daewoon = mapPythonLuckPillarsToDaewoon(
+      rawLuckPillars: rawLuckPillars,
+      dayStemHanja: dayStemHanja,
+      yearStemHanja: baseProfile.yearPillar.stemHanja,
+      monthStemHanja: baseProfile.monthPillar.stemHanja,
+      monthBranchHanja: baseProfile.monthPillar.branchHanja,
+      gender: gender,
+    );
+
+    if (daewoon.isEmpty) {
+      throw StateError(
+        'Phase4AnalysisEngine.analyzeFromPythonLuckPillars(): '
+        'rawLuckPillars에서 유효한 대운을 1개도 얻지 못했습니다.',
+      );
+    }
+
+    // [analyze]와 동일한 "현재 대운 구간 탐색" 로직(재사용 — 새 판정 기준
+    // 아님).
+    DaewoonEntry currentDaewoon = daewoon.first;
+    for (final d in daewoon) {
+      if (ref.year >= d.startYear && ref.year < d.startYear + 10) {
+        currentDaewoon = d;
+        break;
+      }
+      if (ref.year >= d.startYear) {
+        currentDaewoon = d;
+      }
+    }
+    final sewoonFromYear = currentDaewoon.startYear;
+    final sewoonToYear = currentDaewoon.startYear + 9;
+
+    final sewoon = PureSewoonEngine.analyzeYears(
+      dayStemHanja: dayStemHanja,
+      fromYear: sewoonFromYear,
+      toYear: sewoonToYear,
+    );
+
+    final wolwoon = PureWolwoonEngine.analyzeYear(
+      dayStemHanja: dayStemHanja,
+      year: ref.year,
     );
 
     return baseProfile.copyWith(
