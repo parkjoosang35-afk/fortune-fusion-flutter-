@@ -146,16 +146,17 @@ Python으로 "사주 계산"을 통일하려면 두 가지 경로가 있다:
 
 **결론: 0단계 검증 통과. Python facts → `GuinjiSajuInput` 변환 어댑터 하나만 만들면(admin_web TS 함수, Python 계산 자체는 무수정) 귀인지도·궁합지도 양쪽 모두 레이어 A를 Python으로 교체할 수 있다. 레이어 C(V2 관계판정/궁합 8분야 판정) 코드는 단 한 줄도 바꿀 필요가 없다 — 입력이 여전히 `GuinjiSajuInput`/`PersonInput` 포맷으로 들어오기만 하면 되기 때문이다.** (참고: V1 `guinji-relation-judger.ts`는 죽은 코드이지만 삭제 여부는 이번 통일 작업 범위가 아니므로 §7 레거시 정리 단계로 미룬다.)
 
-### 1단계: admin_web에 "Python facts → GuinjiSajuInput 변환 함수" 신설 (0단계 검증 결과 반영)
+### 1단계: admin_web에 "Python facts → GuinjiSajuInput 변환 함수" 신설 — **완료** (admin_web 커밋 `05376230`, 브랜치 `fix/security-audit-20261019`)
 - 목적: 귀인지도/궁합지도가 "본인/상대방 사주(레이어 A)"를 구할 때 Dart `ManseryeokCoreEngine`/TS `saju-manseryeok-engine.ts`의 자체 계산 대신 Python `calculate_saju()` 결과를 가져다 쓰도록 변환 함수 제공.
-- 신설 함수(예): `src/lib/saju-manseryeok-engine.ts`에 `calculateSajuViaPython(opts): Promise<GuinjiSajuInput>` 추가(기존 `calculateSaju()`와 나란히 두거나 교체) — 내부에서 `getSajuFacts()`(Python `/saju/v3/facts` 호출, 캐시 포함)를 호출한 뒤 다음 매핑으로 `GuinjiSajuInput`을 조립한다:
+- 신설 함수: `src/lib/saju-manseryeok-engine.ts`에 `calculateSajuViaPython(opts: CalculateSajuViaPythonOptions): Promise<GuinjiSajuInput>` 추가(기존 `calculateSaju()`/`guinjiSajuInputFromManseryeok()`는 그대로 유지, **나란히 추가** — 교체는 2단계에서 호출부 5곳과 함께 진행). 내부에서 `getSajuFacts()`(Python `/saju/v3/facts` 호출, 캐시 포함)를 호출한 뒤 다음 매핑으로 `GuinjiSajuInput`을 조립한다:
   - `dayStemHanja` ← `facts.pillars.day.gan`
   - `stems.{year,month,day,hour}` ← `facts.pillars.{y,m,d,h}.gan`
   - `branches.{year,month,day,hour}` ← `facts.pillars.{y,m,d,h}.zhi`
   - `fiveElementsCount` ← `facts.five_elements_count`(키 체계 동일, 변환 불필요)
   - `sinsalIds` ← `facts.sinsal.map(s => s.split('(')[0])`(괄호 앞 한자만 추출 — Dart `sinsal_engine.dart`와 동일한 변환)
-- 기존 `src/lib/saju-renewal/saju-engine-client.ts`의 `computeBirthKey()` / `getSajuFacts()`(캐시 포함) / `correctHourForEngineTrueSolarBias()` 함수를 그대로 import해서 재사용.
-- **기존 saju-renewal 경로, Python 엔진 파일, 레이어 C(관계 판정: `guinji-v2/*`, `gunghap-*`) 파일은 건드리지 않는다** — 0단계 검증으로 이 파일들은 `GuinjiSajuInput` 포맷만 그대로 받으면 되는 것이 확인됐으므로 무변경.
+- 기존 `src/lib/saju-renewal/saju-engine-client.ts`의 `computeBirthKey()` / `getSajuFacts()`(캐시 포함) / `correctHourForEngineTrueSolarBias()` 함수를 그대로 import해서 재사용했다(새 계산 로직 작성 없음).
+- **기존 saju-renewal 경로, Python 엔진 파일, 레이어 C(관계 판정: `guinji-v2/*`, `gunghap-*`) 파일은 건드리지 않았다** — 0단계 검증으로 이 파일들은 `GuinjiSajuInput` 포맷만 그대로 받으면 되는 것이 확인됐으므로 무변경.
+- **검증 완료(2026-12)**: `npx tsc --noEmit`(프로젝트 전체) 에러 0건. 샌드박스에 Python 엔진(uvicorn)을 임시로 띄워 `calculateSajuViaPython()`을 실제 실행해 4가지 케이스를 확인했다 — ①정상 케이스(1990-05-15 14:30 양력 남) 결과가 Python `calculate_saju()` 직접 실행 결과와 완전히 일치, `isValidGuinjiSajuInput()` true. ②`timeUnknown=true`(시간 미상) 정상 동작. ③12지신 정각 선택(자시 23:00, 진태양시 보정 교정 경로) — 반환된 시지가 정확히 "子"로 교정 로직이 올바르게 작동함을 확인. ④음력 입력 정상 동작. 테스트용 임시 스크립트·uvicorn 프로세스는 검증 후 정리 완료.
 
 ### 2단계: 서버측 "상대방" 계산 경로(B안의 TS 쪽) 교체
 - `calculateSaju()`(`saju-manseryeok-engine.ts`) 호출처 5곳(§2-3 목록)을 1단계에서 만든 Python 중계 함수 호출로 교체.
@@ -191,8 +192,9 @@ Python으로 "사주 계산"을 통일하려면 두 가지 경로가 있다:
 ## 5. 다음 승인이 필요한 지점
 
 - ~~§4-0단계(Python facts ↔ 귀인지도/궁합지도 입력 포맷 호환성 검증)~~ — **완료(2026-12). 호환성 확인됨, 레이어 C 무변경 가능.**
-- **[최우선, 미결]** §3-2의 B안 유지(경로 ①, 기본안) vs B안 폐기(경로 ②) — 작업 착수 전 확정 필요.
-- 1단계(admin_web 중계 API 신설) 착수 여부 — 0단계 검증이 끝났으므로 B안 유지 여부만 확정되면 바로 착수 가능.
+- ~~§3-2의 B안 유지(경로 ①, 기본안) vs B안 폐기(경로 ②)~~ — **경로① 확정(2026-12, "진행" 지시).** B안 비대칭 신뢰 모델은 그대로 유지하고, "상대방" 계산의 값 출처만 TS 자체계산 → Python으로 교체한다.
+- ~~1단계(admin_web 중계 함수 신설)~~ — **완료(2026-12).** `calculateSajuViaPython()` 신설·검증·admin_web 로컬 커밋(`05376230`) 완료. 다음은 2단계(호출처 5곳 교체) 승인 대기.
+- **[다음 승인 필요]** 2단계 착수 여부 — `calculateSaju()` 호출처 5곳을 `calculateSajuViaPython()`으로 교체(비동기 전환 포함, 트랜잭션/에러 처리 재검토 필요). 교체 후 레이어 C 입력 포맷 불변 확인까지 포함.
 - 3단계(클라이언트 "본인" 계산 교체)는 Dart 코드 변경 범위가 있으므로, 2단계가 끝난 뒤 별도로 다시 보고하고 승인받는다.
 - 4단계 정밀 대조에서 상당한 규모의 차이가 추가로 발견될 경우, 전환 범위나 순서를 재조정할 수 있음 — 그 시점에 다시 보고.
 
@@ -207,7 +209,7 @@ Python으로 "사주 계산"을 통일하려면 두 가지 경로가 있다:
 | 오늘의 운세 / 정통사주 리뉴얼 | 이미 Python 기준 — 작업 대상 아님 |
 | 귀인지도/궁합지도의 정체 | **69종 콘텐츠 기능이 아니라 "관계/상성 판별" 기능** — 69종 UI는 2026-10-05 이미 삭제됨 |
 | 남은 전환 대상 | 귀인지도·궁합지도의 **레이어 A(사주 계산)만** — 레이어 C(관계 판정 로직, 귀인지도 V2·궁합 8분야 판정)는 **검증 완료: 코드 변경 전혀 불필요** |
-| 핵심 설계 쟁점(신규) | B안 비대칭 신뢰 모델(본인=클라이언트 신뢰/상대방=서버 재계산)을 유지할지(경로①, 기본안) 깰지(경로②) — **사장님 결정 필요** |
+| 핵심 설계 쟁점(신규) | B안 비대칭 신뢰 모델(본인=클라이언트 신뢰/상대방=서버 재계산) 유지 여부 — **경로①(유지) 확정됨(2026-12)** |
 | standing rule 충돌 여부 | Python 파일 수정 없음 — 연결만 추가하는 구조로 충돌 회피 |
-| 남은 작업 | ~~0단계 포맷 호환성 검증~~(완료) → (승인 대기) 1단계 중계 API 신설 → 2단계 서버측(상대방) 교체 → 정밀 대조 → (별도 승인) 3단계 클라이언트측(본인) 교체 → (선택)오프라인 보관함 → 레거시 정리 |
+| 남은 작업 | ~~0단계 포맷 호환성 검증~~(완료) → ~~1단계 중계 함수 신설~~(완료, admin_web 커밋 `05376230`) → (승인 대기) 2단계 서버측(상대방) 교체 → 정밀 대조 → (별도 승인) 3단계 클라이언트측(본인) 교체 → (선택)오프라인 보관함 → 레거시 정리 |
 | 과거 실패 교훈 | Flutter→Python 직접 연결 금지, 반드시 admin_web 경유 |
