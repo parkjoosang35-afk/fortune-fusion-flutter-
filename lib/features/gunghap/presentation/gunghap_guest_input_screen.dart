@@ -461,7 +461,7 @@ class _GunghapGuestInputScreenState extends State<GunghapGuestInputScreen> {
           // 충족한다).
           ? GHErrorView(
               topPadding: 56,
-              monoLabel: 'ERR · LINK',
+              monoLabel: '오류 · 링크',
               title: '열 수 없는\n초대장이에요',
               message: '링크 주소가 잘렸거나 잘못되었어요.\n초대한 분에게 링크를 다시 요청해 주세요.',
               primaryLabel: '궁합지도 둘러보기',
@@ -838,6 +838,8 @@ class _GhChip extends StatelessWidget {
     onTap: onTap,
     child: Container(
       height: 44,
+      constraints: const BoxConstraints(minWidth: 56),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: active ? GHColors.gold.withValues(alpha: .12) : GHColors.card,
@@ -846,6 +848,9 @@ class _GhChip extends StatelessWidget {
       ),
       child: Text(
         active ? '✦ $label' : label,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
         style: GHText.ui(
           size: 13.5,
           weight: FontWeight.w600,

@@ -332,7 +332,7 @@ class _GunghapDirectInputScreenState extends State<GunghapDirectInputScreen> {
         children: [
           const GHSteps(step: 2, total: 3, labels: ['분야', '상대', '분석']),
           GHTitle(
-            mono: 'DIRECT · PARTNER INFO',
+            
             title: '궁합을 확인할 상대방의\n정보를 입력해 주세요',
             sub: major == null
                 ? '초대장 없이 바로 두 사람의 궁합을 확인할 수 있어요.'
@@ -640,6 +640,8 @@ class _GhChip extends StatelessWidget {
     onTap: onTap,
     child: Container(
       height: 44,
+      constraints: const BoxConstraints(minWidth: 56),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: active ? GHColors.gold.withValues(alpha: .12) : GHColors.card,
@@ -648,6 +650,9 @@ class _GhChip extends StatelessWidget {
       ),
       child: Text(
         active ? '✦ $label' : label,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
         style: GHText.ui(
           size: 13.5,
           weight: FontWeight.w600,
@@ -746,7 +751,7 @@ class _CalcErrorScreen extends StatelessWidget {
       onBack: () => Navigator.of(context).pop(),
     ),
     child: GHErrorView(
-      monoLabel: 'ERR · ENGINE',
+      monoLabel: '오류 · 계산',
       title: '궁합을 계산하지\n못했어요',
       message: '출생 정보를 다시 한 번 확인해 주세요.\n음력 윤달 여부가 맞지 않으면 계산이 멈출 수 있어요.',
       primaryLabel: '출생 정보 다시 확인하기',

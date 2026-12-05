@@ -253,7 +253,7 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
         children: [
           const GHSteps(step: 2, total: 3, labels: ['분야', '상대', '분석']),
           GHTitle(
-            mono: 'STEP 03 · THEIR STAR',
+            
             title: '상대방에게\n초대장을 보내 볼까요',
             sub: '생년월일을 몰라도 괜찮아요. 상대방이 직접 입력해요.',
           ),
@@ -532,7 +532,7 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              GHMono('MESSAGE', color: GHColors.gray),
+              GHMono('메시지', color: GHColors.gray),
               GestureDetector(
                 onTap: () => copyGunghapInviteLink(
                   context,

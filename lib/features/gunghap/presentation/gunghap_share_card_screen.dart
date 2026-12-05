@@ -442,7 +442,7 @@ class _ShareCard extends StatelessWidget {
               children: [
                 Column(
                   children: [
-                    GHMono('GUINJIDO', color: GHColors.violetText),
+                    GHMono('귀인지도', color: GHColors.violetText),
                     const SizedBox(height: 10),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,

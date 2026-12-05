@@ -342,7 +342,7 @@ class _GunghapHomeScreenState extends State<GunghapHomeScreen> {
           ),
 
           const SizedBox(height: 38),
-          GHSectionHead(mono: 'CATEGORY · 08', title: '어떤 인연이 궁금하세요'),
+          GHSectionHead(title: '어떤 인연이 궁금하세요'),
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
@@ -358,7 +358,6 @@ class _GunghapHomeScreenState extends State<GunghapHomeScreen> {
 
           const SizedBox(height: 34),
           GHSectionHead(
-            mono: 'RECENT',
             title: '최근 살펴본 궁합',
             trailing: TextButton(
               onPressed: () => Navigator.of(context).push(

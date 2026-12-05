@@ -127,7 +127,7 @@ class GunghapGuestResultScreen extends StatelessWidget {
             // [v4 S16] 점선 민트 박스 — 게스트 본인 생년월일 비공개 안내.
             _DashedMintNotice(ownerName: ownerName),
             const SizedBox(height: 22),
-            GHSectionHead(mono: 'FREE RESULT', title: sectionTitle),
+            GHSectionHead(title: sectionTitle),
             for (final c in categories) ...[
               _CategoryGradeRow(
                 categoryId: c['categoryId'] as String?,
@@ -202,7 +202,7 @@ class _GlowSummaryCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        GHMono('SUMMARY · 핵심 요약', color: GHColors.accent),
+        GHMono('핵심 요약', color: GHColors.accent),
         const SizedBox(height: 10),
         Text(
           relationTypeDesc,

@@ -85,7 +85,7 @@ class _GunghapMajorScreenState extends State<GunghapMajorScreen> {
         children: [
           const GHSteps(step: 1),
           const GHTitle(
-            mono: 'STEP 01 · CATEGORY',
+            
             title: '어떤 인연을\n살펴볼까요',
             sub: '두 사람의 관계에 가장 가까운 분야를 골라 주세요',
           ),

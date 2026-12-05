@@ -385,7 +385,7 @@ class _GunghapResultScreenState extends State<GunghapResultScreen> {
                   // 를 가지고 있으므로(명세 "←/하단바 있음") 본문 콘텐츠만
                   // 교체한다.
                   : GHErrorView(
-                      monoLabel: 'ERR · SERVER',
+                      monoLabel: '오류 · 서버',
                       title: '연결이 잠시\n흐려졌어요',
                       message: '입력한 정보는 그대로 남아 있어요.\n잠시 후 다시 시도해 주세요.',
                       primaryLabel: '다시 시도하기',
@@ -663,7 +663,7 @@ class _ResultBody extends StatelessWidget {
         // 대신 서버가 실제로 내려주는 분야별 등급 데이터(FREE RESULT)는
         // 기존 기능이므로 그대로 유지한다(§6 "기존 기능을 임의로 줄이지
         // 않는다" 원칙).
-        GHSectionHead(mono: 'FREE RESULT', title: freeSectionTitle),
+        GHSectionHead(title: freeSectionTitle),
         for (final c in categories) ...[
           _CategoryRow(
             categoryId: c['categoryId'] as String?,
@@ -692,7 +692,6 @@ class _ResultBody extends StatelessWidget {
         ] else ...[
           GHSectionHead(
             key: detailSectionKey,
-            mono: 'DETAIL REPORT',
             title: '상세 궁합 보고서',
           ),
           if (refunded) ...[
@@ -904,7 +903,7 @@ class _GlowSummaryCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        GHMono('SUMMARY · $subDisplay 핵심 요약', color: GHColors.accent),
+        GHMono('$subDisplay 핵심 요약', color: GHColors.accent),
         const SizedBox(height: 10),
         Text(
           relationTypeDesc,
@@ -1036,8 +1035,6 @@ class _ReportLockSection extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         // ── 3. WHAT YOU GET(I~VI 전체 목록, I 우측 "미리보기") ──
-        GHMono('WHAT YOU GET', color: GHColors.accent),
-        const SizedBox(height: 6),
         Text('상세 보고서에 담기는 내용', style: GHText.cardTitle(size: 16)),
         const SizedBox(height: 12),
         for (final s in sections) ...[
@@ -1928,7 +1925,7 @@ class _FactTag extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       border: Border.all(color: GHColors.lineSoft, width: GHBorder.width),
     ),
-    child: GHMono('FACT', color: GHColors.gray),
+    child: GHMono('근거', color: GHColors.gray),
   );
 }
 
