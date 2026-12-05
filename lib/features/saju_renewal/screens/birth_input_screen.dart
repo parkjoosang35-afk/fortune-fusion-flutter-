@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/router/app_navigator_key.dart';
@@ -9,6 +11,7 @@ import '../../../core/widgets/birthday_picker/birthday_picker_modal.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../auth/presentation/signup_complete_screen.dart';
 import '../../auth/presentation/widgets/auth_primary_button.dart';
+import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../intro/presentation/intro_palette.dart';
 import '../../intro/presentation/intro_text_styles.dart';
 import '../data/saju_visual_adapter.dart';
@@ -187,6 +190,20 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
   bool _originalIsLunar = false;
   bool _originalIsLeapMonth = false;
 
+  /// [사주엔진 통일 — 3단계, Task 12d] 입력값 기반 실시간 원국 프리뷰.
+  /// 기존에는 `build()`가 매번 동기 getter([_livePreview], 이제 제거됨)를
+  /// 직접 호출해 PHASE1~4를 즉석 재계산했으나, 이제는 Python
+  /// saju_engine을 경유하므로(네트워크 호출) `build()`에서 직접 계산할
+  /// 수 없다 — [_recomputeLivePreview]가 입력값이 바뀔 때마다 계산해
+  /// 이 필드에 캐싱하고, `build()`는 이 필드만 읽는다.
+  SajuVisualProfile? _preview;
+
+  /// [경쟁 상태 방지] 입력값이 빠르게 여러 번 바뀌면(예: 날짜 고른 직후
+  /// 바로 성별을 바꾸는 경우) 먼저 보낸 요청이 나중 요청보다 늦게
+  /// 도착할 수 있다 — 매 호출마다 새 토큰을 발급하고, 응답이 왔을 때
+  /// 그 사이 더 최신 토큰이 발급됐으면(=이 응답은 구식) 무시한다.
+  Object? _previewRequestToken;
+
   @override
   void initState() {
     super.initState();
@@ -263,6 +280,10 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
       _birthPlace = draft.birthPlace;
       _nicknameController.text = draft.nickname;
     }
+    // [사주엔진 통일 — 3단계, Task 12d] initState()는 async로 선언할 수
+    // 없으므로 결과 도착 후 setState로 반영한다(아래
+    // _recomputeLivePreview() 내부에서 mounted 체크 후 반영).
+    unawaited(_recomputeLivePreview());
   }
 
   @override
@@ -393,6 +414,7 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
       _error = null;
       _leapMonthWarning = null;
     });
+    unawaited(_recomputeLivePreview());
   }
 
   /// docs/03 §02 "태어난 곳 — 입력 박스(좌 지역명, 우 "변경")". 전용
@@ -482,21 +504,43 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
     setState(() => _birthPlace = selected);
   }
 
-  /// 입력값 기반 실시간 원국 프리뷰(가짜 데모 사주 금지 — 사용자가 아직
-  /// 날짜를 선택하지 않았으면 null 사주로 전부 빈 칸(—) 표시).
-  SajuVisualProfile? get _livePreview {
+  /// [사주엔진 통일 — 3단계, Task 12d] 입력값(생년월일시/성별/음력·윤달)이
+  /// 바뀔 때마다 호출해 [_preview]를 다시 계산한다(가짜 데모 사주 금지 —
+  /// 사용자가 아직 날짜를 선택하지 않았으면 null로 전부 빈 칸(—) 표시).
+  /// 기존 동기 getter([_livePreview])를 대체한다 — 계산 로직
+  /// 자체([SajuVisualAdapter])는 전혀 바뀌지 않았고, Python
+  /// saju_engine을 경유하는 비동기 버전([buildViaPythonEngine])을 쓰도록
+  /// 입력 공급처만 바뀌었다.
+  Future<void> _recomputeLivePreview() async {
     final v = _birthValue;
-    if (v == null) return null;
+    if (v == null) {
+      _previewRequestToken = null;
+      if (mounted) setState(() => _preview = null);
+      return;
+    }
+    final token = Object();
+    _previewRequestToken = token;
     final dt = v.toDateTime();
     final timeUnknown = v.time == null;
-    return SajuVisualAdapter.build(
-      kst: DateTime(dt.year, dt.month, dt.day, timeUnknown ? 0 : dt.hour, 0),
-      gender: _gender,
-      isLunar: _isLunar,
-      isLeapMonth: _isLunar ? _isLeapMonth : false,
-      timeUnknown: timeUnknown,
-      referenceDate: DateTime.now(),
-    );
+    SajuVisualProfile? computed;
+    try {
+      computed = await SajuVisualAdapter.buildViaPythonEngine(
+        gateway: const DefaultJeontongPythonEngineGateway(),
+        kst: DateTime(dt.year, dt.month, dt.day, timeUnknown ? 0 : dt.hour, 0),
+        gender: _gender,
+        isLunar: _isLunar,
+        isLeapMonth: _isLunar ? _isLeapMonth : false,
+        timeUnknown: timeUnknown,
+        referenceDate: DateTime.now(),
+      );
+    } catch (e) {
+      debugPrint('[BirthInputScreen] [_recomputeLivePreview] 실패 -> $e');
+      computed = null;
+    }
+    // [경쟁 상태 방지] 이 응답을 기다리는 동안 더 최신 입력으로
+    // 재계산이 시작됐으면(토큰 불일치) 이 구식 응답은 버린다.
+    if (!mounted || _previewRequestToken != token) return;
+    setState(() => _preview = computed);
   }
 
   /// docs/03 §02 검증: 생년월일 미입력 시 해당 필드로 스크롤 + 라벨 점
@@ -727,7 +771,7 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
   }
 
   Widget _buildBody(BuildContext context, {required bool moon}) {
-    final preview = _livePreview;
+    final preview = _preview;
     final timeUnknown = _birthValue?.time == null;
     final showSolarTimeNote = !timeUnknown;
     final titleColor = moon ? IntroPalette.textPrimary : SajuGold.g100;
@@ -972,11 +1016,14 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                       child: _SajuSeg(
                         options: const ['양력', '음력'],
                         value: _isLunar ? '음력' : '양력',
-                        onChange: (v) => setState(() {
-                          _isLunar = v == '음력';
-                          if (!_isLunar) _isLeapMonth = false;
-                          _recheckBirthValueAfterLunarToggle();
-                        }),
+                        onChange: (v) {
+                          setState(() {
+                            _isLunar = v == '음력';
+                            if (!_isLunar) _isLeapMonth = false;
+                            _recheckBirthValueAfterLunarToggle();
+                          });
+                          unawaited(_recomputeLivePreview());
+                        },
                       ),
                     ),
                   ],
@@ -988,10 +1035,13 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
                     child: InkWell(
-                      onTap: () => setState(() {
-                        _isLeapMonth = !_isLeapMonth;
-                        _recheckBirthValueAfterLunarToggle();
-                      }),
+                      onTap: () {
+                        setState(() {
+                          _isLeapMonth = !_isLeapMonth;
+                          _recheckBirthValueAfterLunarToggle();
+                        });
+                        unawaited(_recomputeLivePreview());
+                      },
                       borderRadius: BorderRadius.circular(8),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -1117,8 +1167,12 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                   options: const ['여성', '남성'],
                   value: _gender == 'male' ? '남성' : '여성',
                   moon: moon,
-                  onChange: (v) =>
-                      setState(() => _gender = v == '남성' ? 'male' : 'female'),
+                  onChange: (v) {
+                    setState(
+                      () => _gender = v == '남성' ? 'male' : 'female',
+                    );
+                    unawaited(_recomputeLivePreview());
+                  },
                 ),
                 const SizedBox(height: 14),
 

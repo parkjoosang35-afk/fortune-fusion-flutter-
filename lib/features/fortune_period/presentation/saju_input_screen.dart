@@ -17,6 +17,8 @@
 ///   값이 실제로 바뀐 경우에만 저장 버튼 활성화).
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -24,6 +26,7 @@ import '../../../core/utils/lunar_calendar_util.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/birthday_picker/birthday_picker_types.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../saju_renewal/data/saju_visual_adapter.dart';
 import '../domain/fortune_saju_profile.dart';
 import '../theme/fortune_period_theme.dart';
@@ -68,6 +71,20 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
   int? _origY, _origM, _origD;
   String? _origTime;
 
+  /// [사주엔진 통일 — 3단계, Task 12d] 입력값 기반 실시간 원국 프리뷰.
+  /// 기존에는 `build()`가 매번 동기 getter([_preview], 이제 제거됨)를
+  /// 직접 호출해 PHASE1~4를 즉석 재계산했으나, 이제는 Python
+  /// saju_engine을 경유하므로(네트워크 호출) `build()`에서 직접 계산할
+  /// 수 없다 — [_recomputePreview]가 입력값이 바뀔 때마다 계산해 이
+  /// 필드에 캐싱하고, `build()`는 이 필드만 읽는다.
+  SajuVisualProfile? _preview;
+
+  /// [경쟁 상태 방지] 입력값이 빠르게 여러 번 바뀌면 먼저 보낸 요청이
+  /// 나중 요청보다 늦게 도착할 수 있다 — 매 호출마다 새 토큰을 발급하고,
+  /// 응답이 왔을 때 그 사이 더 최신 토큰이 발급됐으면(=이 응답은 구식)
+  /// 무시한다.
+  Object? _previewRequestToken;
+
   bool get _isEdit => widget.mode == SajuInputMode.edit;
 
   @override
@@ -103,6 +120,10 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
       _origD = _d;
       _origTime = _time;
     }
+    // [사주엔진 통일 — 3단계, Task 12d] initState()는 async로 선언할 수
+    // 없으므로 결과 도착 후 setState로 반영한다(아래
+    // _recomputePreview() 내부에서 mounted 체크 후 반영).
+    unawaited(_recomputePreview());
   }
 
   /// [음력 30일 고정 버그 수정 — 회원가입·본인 사주정보 통합 흐름 지시서]
@@ -165,18 +186,41 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
     return null;
   }
 
-  SajuVisualProfile? get _preview {
-    if (!_dateOk) return null;
+  /// [사주엔진 통일 — 3단계, Task 12d] 입력값(생년월일시/성별/음력·윤달)이
+  /// 바뀔 때마다 호출해 [_preview]를 다시 계산한다(아직 날짜를 다 고르지
+  /// 않았으면 null로 전부 빈 칸(—) 표시). 기존 동기 getter([_preview])를
+  /// 대체한다 — 계산 로직 자체([SajuVisualAdapter])는 전혀 바뀌지 않았고,
+  /// Python saju_engine을 경유하는 비동기 버전([buildViaPythonEngine])을
+  /// 쓰도록 입력 공급처만 바뀌었다.
+  Future<void> _recomputePreview() async {
+    if (!_dateOk) {
+      _previewRequestToken = null;
+      if (mounted) setState(() => _preview = null);
+      return;
+    }
+    final token = Object();
+    _previewRequestToken = token;
     final zhi = _selectedZhi;
     final hour = zhi?.rangeStart ?? 0;
-    return SajuVisualAdapter.build(
-      kst: DateTime(_y!, _m!, _d!, hour, 0),
-      gender: _gender.isEmpty ? 'female' : _gender,
-      isLunar: _cal == 'lunar',
-      isLeapMonth: _leap,
-      timeUnknown: zhi == null,
-      referenceDate: DateTime.now(),
-    );
+    SajuVisualProfile? computed;
+    try {
+      computed = await SajuVisualAdapter.buildViaPythonEngine(
+        gateway: const DefaultJeontongPythonEngineGateway(),
+        kst: DateTime(_y!, _m!, _d!, hour, 0),
+        gender: _gender.isEmpty ? 'female' : _gender,
+        isLunar: _cal == 'lunar',
+        isLeapMonth: _leap,
+        timeUnknown: zhi == null,
+        referenceDate: DateTime.now(),
+      );
+    } catch (e) {
+      debugPrint('[SajuInputScreen] [_recomputePreview] 실패 -> $e');
+      computed = null;
+    }
+    // [경쟁 상태 방지] 이 응답을 기다리는 동안 더 최신 입력으로 재계산이
+    // 시작됐으면(토큰 불일치) 이 구식 응답은 버린다.
+    if (!mounted || _previewRequestToken != token) return;
+    setState(() => _preview = computed);
   }
 
   Future<void> _submit() async {
@@ -348,7 +392,10 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
                         MapEntry('female', '여성'),
                         MapEntry('male', '남성'),
                       ],
-                      onChanged: (v) => setState(() => _gender = v),
+                      onChanged: (v) {
+                        setState(() => _gender = v);
+                        unawaited(_recomputePreview());
+                      },
                     ),
                     const SizedBox(height: 22),
 
@@ -359,11 +406,14 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
                         MapEntry('solar', '양력'),
                         MapEntry('lunar', '음력'),
                       ],
-                      onChanged: (v) => setState(() {
-                        _cal = v;
-                        if (v == 'solar') _leap = false;
-                        _clampDay();
-                      }),
+                      onChanged: (v) {
+                        setState(() {
+                          _cal = v;
+                          if (v == 'solar') _leap = false;
+                          _clampDay();
+                        });
+                        unawaited(_recomputePreview());
+                      },
                     ),
                     const SizedBox(height: 10),
                     Row(
@@ -378,10 +428,13 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
                               (i) => 2026 - i,
                             ),
                             labelOf: (v) => '$v년',
-                            onChanged: (v) => setState(() {
-                              _y = v;
-                              _clampDay();
-                            }),
+                            onChanged: (v) {
+                              setState(() {
+                                _y = v;
+                                _clampDay();
+                              });
+                              unawaited(_recomputePreview());
+                            },
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -392,10 +445,13 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
                             hint: '월',
                             items: List.generate(12, (i) => i + 1),
                             labelOf: (v) => '$v월',
-                            onChanged: (v) => setState(() {
-                              _m = v;
-                              _clampDay();
-                            }),
+                            onChanged: (v) {
+                              setState(() {
+                                _m = v;
+                                _clampDay();
+                              });
+                              unawaited(_recomputePreview());
+                            },
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -408,7 +464,10 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
                             // 더 이상 존재하지 않는 30일이 목록에 나타나지 않는다.
                             items: List.generate(_maxDay, (i) => i + 1),
                             labelOf: (v) => '$v일',
-                            onChanged: (v) => setState(() => _d = v),
+                            onChanged: (v) {
+                              setState(() => _d = v);
+                              unawaited(_recomputePreview());
+                            },
                           ),
                         ),
                       ],
@@ -433,10 +492,13 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: 10),
                         child: InkWell(
-                          onTap: () => setState(() {
-                            _leap = !_leap;
-                            _clampDay();
-                          }),
+                          onTap: () {
+                            setState(() {
+                              _leap = !_leap;
+                              _clampDay();
+                            });
+                            unawaited(_recomputePreview());
+                          },
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -497,7 +559,10 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
                         return _SijinCell(
                           zhi: z,
                           active: active,
-                          onTap: () => setState(() => _time = z.zhi),
+                          onTap: () {
+                            setState(() => _time = z.zhi);
+                            unawaited(_recomputePreview());
+                          },
                         );
                       }).toList(),
                     ),
@@ -505,7 +570,10 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton(
-                        onPressed: () => setState(() => _time = 'unknown'),
+                        onPressed: () {
+                          setState(() => _time = 'unknown');
+                          unawaited(_recomputePreview());
+                        },
                         style: OutlinedButton.styleFrom(
                           backgroundColor: _time == 'unknown'
                               ? FortunePeriodColors.glow.withValues(alpha: 0.08)
