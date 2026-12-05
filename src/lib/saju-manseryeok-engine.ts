@@ -632,16 +632,40 @@ export interface CalculateSajuViaPythonOptions {
 }
 
 /**
+ * [2단계 호출부 교체 대응] `calculateSajuViaPython()`의 반환값. 기존
+ * `calculateSaju()` 호출처 5곳 중 4곳이 `GuinjiSajuInput` 변환 결과뿐
+ * 아니라 `SajuManseryeokResult.dayMaster.{kr,element}`/`timeUnknown`도
+ * 응답 JSON(dayMasterKr/dayMasterElement/timeUnknown 필드)에 그대로
+ * 노출하고 있어, 이 값들도 함께 반환해야 호출부를 drop-in 교체할 수 있다.
+ * `guinjiSajuInput` 안에 이미 `dayStemHanja`(한자)가 있으므로, 여기서는
+ * 호출부가 원래 쓰던 "한글 표기"(`dayMaster.kr`)와 "오행"(`dayMaster.element`)
+ * 만 추가로 제공한다.
+ */
+export interface SajuViaPythonResult {
+  guinjiSajuInput: GuinjiSajuInput;
+  dayMaster: { kr: string; element: string };
+  /** 시간 미입력(timeUnknown=true) 시 정오 가정 근사였음을 나타낸다
+   * (기존 calculateSaju()의 timeUnknown과 동일한 의미). */
+  timeUnknown: boolean;
+}
+
+/**
  * Python "신통방통 사주 엔진"(saju_calculator.py, getSajuFacts() 경유)으로
- * 계산한 뒤 `GuinjiSajuInput`(guinji-relation-judger.ts 계약)으로 변환한다.
+ * 계산한 뒤 `GuinjiSajuInput`(guinji-relation-judger.ts 계약) + 호출부가
+ * 필요로 하는 부가 필드(dayMaster.kr/element, timeUnknown)로 변환한다.
  *
- * 필드 매핑(문서 §4 1단계 명세와 동일):
+ * `guinjiSajuInput` 필드 매핑(문서 §4 1단계 명세와 동일):
  *   - dayStemHanja  ← facts.pillars.day.gan
  *   - stems.*       ← facts.pillars.{year,month,day,hour}.gan
  *   - branches.*    ← facts.pillars.{year,month,day,hour}.zhi
  *   - fiveElementsCount ← facts.five_elements_count (키 체계 동일, 변환 불필요)
  *   - sinsalIds     ← facts.sinsal.map(s => s.split('(')[0]) (괄호 앞 한자만 추출,
  *                      예: "天乙貴人(천을귀인)" → "天乙貴人")
+ * 부가 필드:
+ *   - dayMaster.kr      ← facts.day_master.kr (없으면 GAN_KR[dayStemHanja]로 보강)
+ *   - dayMaster.element ← facts.day_master.element
+ *   - timeUnknown       ← 입력으로 받은 timeUnknown 그대로(엔진이 되돌려주지
+ *                          않으므로 호출부가 전달한 값을 그대로 전달)
  *
  * [timeUnknown 처리] 기존 calculateSaju()와 동일하게, timeUnknown=true면
  * hour를 12(정오)로 간주한다 — saju-engine-client.ts의 SajuBirthInput도
@@ -653,7 +677,7 @@ export interface CalculateSajuViaPythonOptions {
  */
 export async function calculateSajuViaPython(
   opts: CalculateSajuViaPythonOptions
-): Promise<GuinjiSajuInput> {
+): Promise<SajuViaPythonResult> {
   const {
     year, month, day,
     hour: hourIn,
@@ -689,11 +713,20 @@ export async function calculateSajuViaPython(
   const dZhi = pillars?.day?.zhi ?? "";
   const hZhi = pillars?.hour?.zhi ?? "";
 
-  return {
+  const guinjiSajuInput: GuinjiSajuInput = {
     dayStemHanja: dGan,
     stems: { year: yGan, month: mGan, day: dGan, hour: hGan },
     branches: { year: yZhi, month: mZhi, day: dZhi, hour: hZhi },
     fiveElementsCount: facts.five_elements_count ?? { 목: 0, 화: 0, 토: 0, 금: 0, 수: 0 },
     sinsalIds: (facts.sinsal ?? []).map((s) => s.split("(")[0]),
+  };
+
+  return {
+    guinjiSajuInput,
+    dayMaster: {
+      kr: facts.day_master?.kr ?? GAN_KR[dGan] ?? "",
+      element: facts.day_master?.element ?? "",
+    },
+    timeUnknown,
   };
 }

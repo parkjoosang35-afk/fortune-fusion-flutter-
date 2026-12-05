@@ -42,7 +42,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { GuinjiSajuInput, isValidGuinjiSajuInput } from "@/lib/guinji-relation-judger";
 import { guinjiSajuInputToV2 } from "@/lib/guinji-v2/adapter";
-import { calculateSaju, guinjiSajuInputFromManseryeok } from "@/lib/saju-manseryeok-engine";
+import { calculateSajuViaPython, type SajuViaPythonResult } from "@/lib/saju-manseryeok-engine";
 import { computeGunghapResult, toFreeCategoryView, type StoredCategoryResult } from "@/lib/gunghap/gunghap-compute-helper";
 import { GUNGHAP_CATEGORY_ORDER } from "@/lib/gunghap/gunghap-category-rules";
 import type { GunghapFactResult } from "@/lib/gunghap/gunghap-relation-fact";
@@ -205,15 +205,18 @@ export async function POST(request: NextRequest) {
     // 사주는 반드시 서버가 계산한다(join/route.ts의 게스트 사주 계산과
     // 완전히 동일한 신뢰 모델 — 클라이언트가 보낸 상대방 사주를 신뢰하지
         // 않음).
-    let partnerManseryeok;
+    // [엔진 통일 2단계] 기존 TS 자체계산(calculateSaju) 대신 Python
+    // "신통방통 사주 엔진"(calculateSajuViaPython)을 쓴다.
+    let partnerSajuResult: SajuViaPythonResult;
     try {
-      partnerManseryeok = calculateSaju({
+      partnerSajuResult = await calculateSajuViaPython({
         year: y, month: m, day: d,
         hour, minute,
         gender: partnerGender,
         isLunar,
         timeUnknown,
         isLeapMonth,
+        userId: auth.userId,
       });
     } catch {
       return NextResponse.json(
@@ -222,7 +225,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const partnerSaju: GuinjiSajuInput = guinjiSajuInputFromManseryeok(partnerManseryeok);
+    const partnerSaju: GuinjiSajuInput = partnerSajuResult.guinjiSajuInput;
     const mySajuInput = body.mySaju as GuinjiSajuInput;
 
     const myPersonInput = guinjiSajuInputToV2(mySajuInput, myName || auth.nickname);
@@ -275,7 +278,7 @@ export async function POST(request: NextRequest) {
       }
     });
 
-    return buildDirectResponse(outcome.result, myName, outcome.created, partnerManseryeok);
+    return buildDirectResponse(outcome.result, myName, outcome.created, partnerSajuResult);
   } catch (e) {
     console.error("[POST /api/public/gunghap/direct] 실패:", e);
     return NextResponse.json(
@@ -293,13 +296,13 @@ function buildDirectResponse(
   result: GunghapPairResultRow,
   myName: string | undefined,
   created: boolean,
-  partnerManseryeok?: ReturnType<typeof calculateSaju>,
+  partnerSajuResult?: SajuViaPythonResult,
 ) {
   const fact = JSON.parse(result.factTrace) as GunghapFactResult;
   const stored = JSON.parse(result.categoryResults) as StoredCategoryResult[];
-  const memberDayMasterKr = partnerManseryeok ? partnerManseryeok.dayMaster.kr : fact.member.dayMaster;
-  const memberDayMasterElement = partnerManseryeok
-    ? partnerManseryeok.dayMaster.element
+  const memberDayMasterKr = partnerSajuResult ? partnerSajuResult.dayMaster.kr : fact.member.dayMaster;
+  const memberDayMasterElement = partnerSajuResult
+    ? partnerSajuResult.dayMaster.element
     : fact.member.dayMasterElement;
 
   return NextResponse.json(
@@ -316,7 +319,7 @@ function buildDirectResponse(
         chemistryScore: fact.base.chemistryScore,
         grade: fact.base.grade,
         gradeCode: fact.base.gradeCode,
-        timeUnknown: partnerManseryeok ? partnerManseryeok.timeUnknown : result.guestBirthTimeMissing,
+        timeUnknown: partnerSajuResult ? partnerSajuResult.timeUnknown : result.guestBirthTimeMissing,
         dayMasterKr: memberDayMasterKr,
         dayMasterElement: memberDayMasterElement,
         majorId: result.majorId ?? null,

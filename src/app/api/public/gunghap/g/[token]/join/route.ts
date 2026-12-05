@@ -37,7 +37,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { GuinjiSajuInput } from "@/lib/guinji-relation-judger";
 import { guinjiSajuInputToV2 } from "@/lib/guinji-v2/adapter";
-import { calculateSaju, guinjiSajuInputFromManseryeok } from "@/lib/saju-manseryeok-engine";
+import { calculateSajuViaPython, type SajuViaPythonResult } from "@/lib/saju-manseryeok-engine";
 import type { GunghapFactResult } from "@/lib/gunghap/gunghap-relation-fact";
 import {
   computeGunghapResult,
@@ -192,10 +192,12 @@ export async function POST(
     }
 
     // [서버 사주 계산] 게스트의 사주는 반드시 서버가 계산한다(클라이언트
-    // 신뢰 없음 — 초대 생성(owner) 경로와 반대되는 신뢰 모델).
-    let guestManseryeok;
+    // 신뢰 없음 — 초대 생성(owner) 경로와 반대되는 신뢰 모델). [엔진 통일
+    // 2단계] 기존 TS 자체계산(calculateSaju) 대신 Python "신통방통 사주
+    // 엔진"(calculateSajuViaPython)을 쓴다. 익명 참여라 userId는 넘기지 않는다.
+    let guestSajuResult: SajuViaPythonResult;
     try {
-      guestManseryeok = calculateSaju({
+      guestSajuResult = await calculateSajuViaPython({
         year: y, month: m, day: d,
         hour, minute,
         gender,
@@ -210,7 +212,7 @@ export async function POST(
       );
     }
 
-    const guestSaju: GuinjiSajuInput = guinjiSajuInputFromManseryeok(guestManseryeok);
+    const guestSaju: GuinjiSajuInput = guestSajuResult.guinjiSajuInput;
     const ownerSaju = JSON.parse(invite.ownerSajuParsed) as GuinjiSajuInput;
 
     const ownerPersonInput = guinjiSajuInputToV2(ownerSaju, invite.ownerName ?? invite.owner.nickname);
@@ -264,7 +266,7 @@ export async function POST(
       }
     });
 
-    return buildJoinResponse(outcome.result, invite.owner.nickname, invite.ownerName, outcome.created, invite.majorId, invite.subName, guestManseryeok);
+    return buildJoinResponse(outcome.result, invite.owner.nickname, invite.ownerName, outcome.created, invite.majorId, invite.subName, guestSajuResult);
   } catch (e) {
     console.error("[POST /api/public/gunghap/g/[token]/join] 실패:", e);
     return NextResponse.json(
@@ -285,13 +287,13 @@ function buildJoinResponse(
   created: boolean,
   majorId?: string | null,
   subName?: string | null,
-  guestManseryeok?: ReturnType<typeof calculateSaju>,
+  guestSajuResult?: SajuViaPythonResult,
 ) {
   const fact = JSON.parse(result.factTrace) as GunghapFactResult;
   const stored = JSON.parse(result.categoryResults) as StoredCategoryResult[];
-  const memberDayMasterKr = guestManseryeok ? guestManseryeok.dayMaster.kr : fact.member.dayMaster;
-  const memberDayMasterElement = guestManseryeok
-    ? guestManseryeok.dayMaster.element
+  const memberDayMasterKr = guestSajuResult ? guestSajuResult.dayMaster.kr : fact.member.dayMaster;
+  const memberDayMasterElement = guestSajuResult
+    ? guestSajuResult.dayMaster.element
     : fact.member.dayMasterElement;
 
   return NextResponse.json(
@@ -307,7 +309,7 @@ function buildJoinResponse(
         chemistryScore: fact.base.chemistryScore,
         grade: fact.base.grade,
         gradeCode: fact.base.gradeCode,
-        timeUnknown: guestManseryeok ? guestManseryeok.timeUnknown : result.guestBirthTimeMissing,
+        timeUnknown: guestSajuResult ? guestSajuResult.timeUnknown : result.guestBirthTimeMissing,
         dayMasterKr: memberDayMasterKr,
         dayMasterElement: memberDayMasterElement,
         majorId: majorId ?? result.majorId ?? null,

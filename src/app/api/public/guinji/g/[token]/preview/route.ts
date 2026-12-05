@@ -24,7 +24,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import type { GuinjiSajuInput } from "@/lib/guinji-relation-judger";
 import { judgeGuinjiRelationV2 } from "@/lib/guinji-v2/judge";
-import { calculateSaju, guinjiSajuInputFromManseryeok } from "@/lib/saju-manseryeok-engine";
+import { calculateSajuViaPython } from "@/lib/saju-manseryeok-engine";
 
 export const dynamic = "force-dynamic";
 
@@ -134,9 +134,12 @@ export async function POST(
 
     const ownerSaju = JSON.parse(map.ownerSajuParsed) as GuinjiSajuInput;
 
-    let guestManseryeok;
+    // [엔진 통일 2단계] 기존 TS 자체계산(calculateSaju) 대신 Python
+    // "신통방통 사주 엔진"(calculateSajuViaPython)을 쓴다. 미리보기는
+    // 로그인 없이 호출되므로 userId는 넘기지 않는다.
+    let guestSajuResult;
     try {
-      guestManseryeok = calculateSaju({
+      guestSajuResult = await calculateSajuViaPython({
         year: y, month: m, day: d,
         hour, minute,
         gender,
@@ -149,7 +152,7 @@ export async function POST(
         { status: 400, headers: CORS_HEADERS }
       );
     }
-    const guestSaju = guinjiSajuInputFromManseryeok(guestManseryeok);
+    const guestSaju = guestSajuResult.guinjiSajuInput;
     // [V2 전환 — 4단계] 기존 12종 judgeGuinjiRelation() 대신 V2 6종 엔진을 사용한다.
     const judged = await judgeGuinjiRelationV2(ownerSaju, guestSaju);
 
@@ -164,9 +167,9 @@ export async function POST(
           // 아니다. isPreview는 오직 "시간 미입력 시 정오 가정 근사"만을
           // 뜻한다(timeUnknown과 함께 프론트가 안내 문구를 조건부 표시).
           isPreview: true,
-          timeUnknown: guestManseryeok.timeUnknown,
-          dayMasterKr: guestManseryeok.dayMaster.kr,
-          dayMasterElement: guestManseryeok.dayMaster.element,
+          timeUnknown: guestSajuResult.timeUnknown,
+          dayMasterKr: guestSajuResult.dayMaster.kr,
+          dayMasterElement: guestSajuResult.dayMaster.element,
         },
       },
       { headers: CORS_HEADERS }

@@ -50,7 +50,7 @@ import {
 } from "../../../../_shared";
 import { GuinjiSajuInput } from "@/lib/guinji-relation-judger";
 import { judgeGuinjiRelationV2 } from "@/lib/guinji-v2/judge";
-import { calculateSaju, guinjiSajuInputFromManseryeok } from "@/lib/saju-manseryeok-engine";
+import { calculateSajuViaPython } from "@/lib/saju-manseryeok-engine";
 
 export const dynamic = "force-dynamic";
 
@@ -152,20 +152,56 @@ export async function POST(
   }
 
   try {
-    const outcome = await prisma.$transaction(async (tx) => {
-      const map = await tx.guinjiMap.findUnique({ where: { id: mapDbId } });
-      if (!map || map.deletedAt != null || map.status !== "active") {
-        throw new Error("MAP_NOT_FOUND");
-      }
-      if (map.ownerId !== auth.userId) {
-        // [소유자 전용] 이 라우트는 지도 소유자만 호출할 수 있다 — 타인의
-        // 지도에 멤버를 몰래 추가하는 것을 방지.
-        throw new Error("MAP_NOT_FOUND");
-      }
-      if (!map.ownerSajuParsed) {
-        throw new Error("OWNER_SAJU_MISSING");
-      }
+    // [엔진 통일 2단계 — Python 계산을 트랜잭션 밖으로] Python 엔진 호출은
+    // HTTP 왕복(최대 15s 타임아웃)이 걸릴 수 있어, Prisma 인터랙티브
+    // 트랜잭션(기본 타임아웃 5s) 안에서 실행하면 타임아웃 위험이 있다.
+    // 기존 join/route.ts·gunghap/direct/route.ts와 동일하게 "계산은
+    // 트랜잭션 밖, DB 쓰기만 트랜잭션 안"으로 구성한다. 지도 조회(소유권
+    // 확인)도 먼저 해야 ownerSajuParsed로 V2 판정을 할 수 있으므로 함께
+    // 트랜잭션 밖으로 뺀다 — idempotent 중복 체크는 여전히 트랜잭션 안에서
+    // 최종 확인한다(동시 요청 경쟁 대비).
+    const map = await prisma.guinjiMap.findUnique({ where: { id: mapDbId } });
+    if (!map || map.deletedAt != null || map.status !== "active") {
+      throw new Error("MAP_NOT_FOUND");
+    }
+    if (map.ownerId !== auth.userId) {
+      // [소유자 전용] 이 라우트는 지도 소유자만 호출할 수 있다 — 타인의
+      // 지도에 멤버를 몰래 추가하는 것을 방지.
+      throw new Error("MAP_NOT_FOUND");
+    }
+    if (!map.ownerSajuParsed) {
+      throw new Error("OWNER_SAJU_MISSING");
+    }
 
+    // [서버 사주 계산 — 지인 전용, Python 엔진으로 통일] 소유자가 아닌
+    // "지인"의 사주는 반드시 서버가 계산한다(클라이언트가 보낸 값을
+    // 신뢰하지 않음). [엔진 통일 2단계] 기존 TS 자체계산(calculateSaju)
+    // 대신 Python "신통방통 사주 엔진"(calculateSajuViaPython)을 쓴다.
+    let memberSajuResult;
+    try {
+      memberSajuResult = await calculateSajuViaPython({
+        year: y,
+        month: m,
+        day: d,
+        hour,
+        minute,
+        gender,
+        isLunar,
+        timeUnknown,
+        isLeapMonth,
+        userId: auth.userId,
+      });
+    } catch {
+      throw new Error("INVALID_DATE");
+    }
+    const memberSaju: GuinjiSajuInput = memberSajuResult.guinjiSajuInput;
+    const ownerSaju = JSON.parse(map.ownerSajuParsed) as GuinjiSajuInput;
+
+    const judged = await judgeGuinjiRelationV2(ownerSaju, memberSaju, {
+      other: name,
+    });
+
+    const outcome = await prisma.$transaction(async (tx) => {
       // [중복 방지 — idempotent] 동일 지도에 동일 (이름+생년월일) 활성
       // 멤버가 이미 있으면 새로 만들지 않고 기존 관계를 그대로 반환한다.
       const existingMember = await tx.guinjiMapMember.findFirst({
@@ -179,32 +215,6 @@ export async function POST(
           created: false,
         };
       }
-
-      // [서버 사주 계산 — 지인 전용] 소유자가 아닌 "지인"의 사주는
-      // 반드시 서버가 계산한다(클라이언트가 보낸 값을 신뢰하지 않음).
-      let memberManseryeok;
-      try {
-        memberManseryeok = calculateSaju({
-          year: y,
-          month: m,
-          day: d,
-          hour,
-          minute,
-          gender,
-          isLunar,
-          timeUnknown,
-          isLeapMonth,
-        });
-      } catch {
-        throw new Error("INVALID_DATE");
-      }
-      const memberSaju: GuinjiSajuInput =
-        guinjiSajuInputFromManseryeok(memberManseryeok);
-      const ownerSaju = JSON.parse(map.ownerSajuParsed) as GuinjiSajuInput;
-
-      const judged = await judgeGuinjiRelationV2(ownerSaju, memberSaju, {
-        other: name,
-      });
 
       const member = await tx.guinjiMapMember.create({
         data: {

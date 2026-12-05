@@ -33,7 +33,7 @@ import { prisma } from "@/lib/db";
 import { GuinjiSajuInput } from "@/lib/guinji-relation-judger";
 import { judgeGuinjiRelationV2 } from "@/lib/guinji-v2/judge";
 import { GUINJI_V2_RELATION_TYPE_ORDER } from "@/lib/guinji-v2/relation";
-import { calculateSaju, guinjiSajuInputFromManseryeok } from "@/lib/saju-manseryeok-engine";
+import { calculateSajuViaPython } from "@/lib/saju-manseryeok-engine";
 
 export const dynamic = "force-dynamic";
 
@@ -169,9 +169,13 @@ export async function POST(
       );
     }
 
-    let guestManseryeok;
+    // [엔진 통일 2단계] 기존 TS 자체계산(calculateSaju) 대신 Python
+    // "신통방통 사주 엔진"(calculateSajuViaPython)을 쓴다. 익명 참여라
+    // userId는 넘기지 않는다(로그인 세션 없음 — getSajuFacts()의 캐시는
+    // userId=null로 귀속됨, 기존 설계와 동일).
+    let guestSajuResult;
     try {
-      guestManseryeok = calculateSaju({
+      guestSajuResult = await calculateSajuViaPython({
         year: y, month: m, day: d,
         hour, minute,
         gender,
@@ -184,7 +188,7 @@ export async function POST(
         { status: 400, headers: CORS_HEADERS }
       );
     }
-    const guestSaju: GuinjiSajuInput = guinjiSajuInputFromManseryeok(guestManseryeok);
+    const guestSaju: GuinjiSajuInput = guestSajuResult.guinjiSajuInput;
     const ownerSaju = JSON.parse(map.ownerSajuParsed) as GuinjiSajuInput;
     // [V2 전환 — 4단계] 기존 12종 judgeGuinjiRelation() 대신 V2 6종 엔진을 사용한다.
     const judged = await judgeGuinjiRelationV2(ownerSaju, guestSaju, { other: name });
@@ -277,9 +281,9 @@ export async function POST(
           ownerGender: map.owner.gender ?? null,
           relationType: outcome.relationship.relationType,
           chemistryScore: outcome.relationship.chemistryScore,
-          timeUnknown: guestManseryeok.timeUnknown,
-          dayMasterKr: guestManseryeok.dayMaster.kr,
-          dayMasterElement: guestManseryeok.dayMaster.element,
+          timeUnknown: guestSajuResult.timeUnknown,
+          dayMasterKr: guestSajuResult.dayMaster.kr,
+          dayMasterElement: guestSajuResult.dayMaster.element,
           joined: true, // [명시] 이 응답은 실제로 지도에 반영되었음을 뜻한다.
           // [2026-11 추가 — "같은 귀인 4명이 다 똑같다" 버그 수정] 사람마다
           // 다르게 계산되는 오행/합충/방향성 근거 데이터를 응답에 포함한다.
