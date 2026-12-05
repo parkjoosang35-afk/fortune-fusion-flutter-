@@ -290,14 +290,12 @@ class _GunghapHomeScreenState extends State<GunghapHomeScreen> {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(top: 0, bottom: 10),
-            child: Text(
-              '안쪽 궤도일수록 궁합 점수가 높아요 · 별을 누르면 궁합 관계가 열려요',
-              textAlign: TextAlign.center,
-              style: GHText.ui(size: 12, color: GHColors.gray),
-            ),
-          ),
+          // [v4 핸드오프 00_DEV_MAPPING.md §5 S01] "지도 아래 안내 문구
+          // **없음**"이 명시된 요구사항이다 — 과거 세션에서 친절함을
+          // 더하려고 임의로 추가한 안내 문구("안쪽 궤도일수록...")를
+          // 삭제한다. 설명은 S07 소개 바텀시트([showGunghapIntroSheet])
+          // 가 전담한다.
+          const SizedBox(height: 10),
 
           // 분야 칩 — 전체/8개 대분류 필터
           SizedBox(
