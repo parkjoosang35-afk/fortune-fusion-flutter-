@@ -87,6 +87,31 @@ class _GunghapHomeScreenState extends State<GunghapHomeScreen> {
     );
   }
 
+  // [뒤로가기 버그 수정 — 사용자 제보] 분야 필터(_filterMajor)는 라우트
+  // 전환이 아니라 이 화면 안에서만 바뀌는 로컬 state라서, 지금까지는
+  // PopScope가 전혀 없어 필터가 걸린 상태에서 시스템/하드웨어 뒤로가기를
+  // 누르면 "필터 해제"가 아니라 화면 자체가 그대로 pop되어 버렸다
+  // (상생 필터 → 뒤로가기 → 전체 보기로 복귀가 아니라 메인으로 나가버림).
+  // 필터가 걸려 있으면 뒤로가기를 가로채 필터만 해제하고(pop 취소),
+  // 필터가 없을 때만 원래대로 화면을 pop한다.
+  Future<bool> _onWillPop() async {
+    if (_filterMajor != null) {
+      setState(() => _filterMajor = null);
+      return false;
+    }
+    return true;
+  }
+
+  // AppBar의 ← 버튼도 시스템 뒤로가기와 동일한 규칙을 따르도록 통일한다
+  // (버튼만 따로 필터를 무시하고 바로 pop해버리는 불일치를 방지).
+  void _handleBackTap() {
+    if (_filterMajor != null) {
+      setState(() => _filterMajor = null);
+      return;
+    }
+    Navigator.of(context).pop();
+  }
+
   void _onTapSlot(Slot slot) {
     final provider = context.read<GunghapProvider>();
     showSlotSheet(
@@ -126,6 +151,7 @@ class _GunghapHomeScreenState extends State<GunghapHomeScreen> {
       // 타로/귀인지도 등)과 동일하게 currentIndex: 0(홈)을 쓴다 —
       // 전용 하단바를 새로 만들지 않고 기존 [MainBottomNavBar] 그대로.
       bottomNav: const MainBottomNavBar(currentIndex: 0),
+      onWillPop: _onWillPop,
       // [v4 핸드오프 명세 복원 + 레이아웃 버그 수정]
       // 참고 디자인(S01_home_full.png)대로 좌 ←(44) · 중앙 "궁합지도"
       // 타이틀 · 우 ＋(44)를 그대로 둔다. 이전에 버튼들이 타이틀 바로
@@ -136,7 +162,7 @@ class _GunghapHomeScreenState extends State<GunghapHomeScreen> {
       // ＋ 는 화면 맨 오른쪽, 타이틀은 화면 정중앙에 온다.
       appBar: GHAppBar(
         title: '궁합지도',
-        onBack: () => Navigator.of(context).pop(),
+        onBack: _handleBackTap,
         actions: [
           GHIconButton(
             glyph: '＋',
