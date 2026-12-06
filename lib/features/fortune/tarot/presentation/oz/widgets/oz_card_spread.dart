@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../application/tarot_session_controller.dart';
 import '../../../domain/tarot_card_assets.dart';
+import '../oz_category_illustrations.dart';
 import '../oz_theme.dart';
 import '../tarot_spread_deck.dart';
 
@@ -720,17 +721,20 @@ class OzFaceDownCardArt extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(3),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [OzColors.bgTop.withValues(alpha: 0.9), OzColors.bgMid],
-        ),
         border: Border.all(color: OzColors.borderStrong, width: 0.6),
       ),
-      alignment: Alignment.center,
-      child: Text(
-        '✨',
-        style: TextStyle(fontSize: 8, color: OzColors.gold.withValues(alpha: 0.85)),
+      clipBehavior: Clip.antiAlias,
+      child: Image.asset(
+        OzCategoryIllustrations.cardBack,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Container(
+          decoration: const BoxDecoration(gradient: OzColors.cardGemGradient),
+          alignment: Alignment.center,
+          child: Text(
+            '✨',
+            style: TextStyle(fontSize: 8, color: OzColors.gold.withValues(alpha: 0.85)),
+          ),
+        ),
       ),
     );
   }
