@@ -24,7 +24,11 @@ import '../../features/auth/application/auth_provider.dart';
 // PouchBoxTabScreen(그리드→광고→흔들림→폭발→결과 상태머신)으로 교체한다.
 // LuckyBagScreen 파일 자체는 프로젝트 관례에 따라 삭제하지 않고 보존한다.
 import '../../features/pouch_box/presentation/pouch_box_tab_screen.dart';
-import '../../features/mypage/presentation/my_screen.dart';
+// [마이페이지 v3 리뉴얼 — design_handoff_mypage_v3.zip "Midnight Navy +
+// Gold"] 기존 미니멀(한지 크림) `MyScreen`을 `MyScreenV3`로 교체한다.
+// `my_screen.dart` 파일 자체는 프로젝트 관례에 따라 삭제하지 않고
+// 코드베이스에 유지한다.
+import '../../features/mypage/presentation/my_screen_v3.dart';
 import '../../theme/lucky_box_tokens.dart';
 
 /// 03단계 §3.1 4탭 하단내비게이션 + IndexedStack 앱쉘
@@ -167,7 +171,7 @@ class _AppShellState extends State<AppShell> {
     // 행운상자 그리드(하단바 라벨/아이콘은 그대로 "복주머니" 유지, 화면
     // 내용만 신규 행운상자 인터랙션으로 전면 교체됨).
     PouchBoxTabScreen(),
-    MyScreen(), // 👤 마이 - 프로필+등급뱃지+아카이브+설정
+    MyScreenV3(), // 👤 마이(v3) - Midnight Navy+Gold 멤버십카드+출석+아카이브+설정
   ];
 
   @override
