@@ -89,138 +89,179 @@ class _AnalysisCompleteScreenState extends State<AnalysisCompleteScreen> {
     final pillars = _profile?.pillars ?? const [null, null, null, null];
     final relations = _profile?.relations ?? const [];
 
+    // 카드/배경/카피로 구성된 중앙 영역 — 원래 Expanded 안에서만 쓰이던
+    // Stack을 별도 메서드로 뽑아, "충분한 세로 공간" 경로(Expanded)와
+    // "세로가 극히 좁은" 경로(고정 높이 + 스크롤) 양쪽에서 재사용한다.
+    // 빌드 로직 자체는 전혀 바뀌지 않았다(그대로 복사) — 배치 방식만
+    // 분기한다.
+    Widget buildMiddle(BoxConstraints constraints) {
+      final screenHeight = MediaQuery.sizeOf(context).height;
+      const refExpandedHeight = 658.0;
+      const cardTopRatio = 52 / refExpandedHeight;
+      const copyTopRatio = 372 / refExpandedHeight;
+      final isSmall = screenHeight < 700 && constraints.hasBoundedHeight;
+      final cardTop = isSmall ? constraints.maxHeight * cardTopRatio : 52.0;
+      final copyTop = isSmall ? constraints.maxHeight * copyTopRatio : 372.0;
+
+      return Stack(
+        alignment: Alignment.topCenter,
+        clipBehavior: Clip.none,
+        children: [
+          // 완성된 원국 — 배경 고정(흐릿하게).
+          Positioned(
+            top: 20,
+            child: Opacity(
+              opacity: 0.28,
+              child: SajuPillarGrid(
+                pillars: pillars,
+                cell: 60,
+                gap: 10,
+                showRelations: true,
+                relations: relations,
+              ),
+            ),
+          ),
+          Positioned(
+            top: 42,
+            child: Opacity(
+              opacity: 0.18,
+              child: SajuBagua(size: 340, speedSeconds: 200),
+            ),
+          ),
+          // 봉인된 이야기 카드 — 열기 전까지 4초 주기로 떠다님.
+          Positioned(
+            top: cardTop,
+            child: _FloatingSealedCard(
+              opening: _opening,
+              child: SajuSealedCard(width: 210, opening: _opening),
+            ),
+          ),
+          // 카피(지시서 docs/06_카피덱.md — 한 글자도 바꾸지 않음).
+          Positioned(
+            top: copyTop,
+            left: 28,
+            right: 28,
+            child: Column(
+              children: [
+                const Text(
+                  '당신의 사주에서 —\n특별한 이야기를 찾았습니다.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: SajuType.serif,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 23,
+                    height: 1.45,
+                    color: SajuGold.g100,
+                    letterSpacing: -0.02 * 23,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  '당신만을 위한 첫 번째 사주 이야기를 준비했습니다.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: SajuType.body,
+                    fontSize: 14.5,
+                    height: 1.6,
+                    color: SajuText.muted,
+                  ),
+                ),
+                if (topic == null) ...[
+                  const SizedBox(height: 22),
+                  const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: SajuGold.g300,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    final topBar = SajuTopBar(
+      left: SajuIconButton(
+        // JSX: go('01') — "다시보기/분석완료" 흐름을 닫고
+        // 화면① 메인으로 복귀한다(error_screen.dart의
+        // "처음으로 돌아가기"와 동일한 패턴 재사용).
+        icon: '✕',
+        onTap: () => Navigator.of(context).popUntil((r) => r.isFirst),
+      ),
+      title: 'FOUND · 04',
+    );
+    final ctaButton = Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 46),
+      child: SajuButton(
+        label: '이야기 열어 보기',
+        onTap: (_opening || topic == null) ? null : _open,
+      ),
+    );
+
     return Scaffold(
       body: SajuDarkBase(
         child: SafeArea(
-          child: Column(
-            children: [
-              SajuTopBar(
-                left: SajuIconButton(
-                  // JSX: go('01') — "다시보기/분석완료" 흐름을 닫고
-                  // 화면① 메인으로 복귀한다(error_screen.dart의
-                  // "처음으로 돌아가기"와 동일한 패턴 재사용).
-                  icon: '✕',
-                  onTap: () => Navigator.of(context).popUntil((r) => r.isFirst),
+          child: LayoutBuilder(
+            builder: (context, outerConstraints) {
+              // [Phase 3 반응형 — 측정 확정] 키보드가 올라오는 등 세로
+              // 공간이 극히 좁아지면(390x420+keyboard ≈ 96dp 가용 높이)
+              // 상단바(44) + 하단 CTA(약 98)만으로도 Column 전체 높이를
+              // 넘어 50px RenderFlex overflow가 발생했다
+              // (story_preview_screen.dart kMatrix 15케이스 실측,
+              // 2026-12 Phase3). N4(스크롤 우선) 원칙에 따라, 이런
+              // 극단적 저높이에서만 Expanded 대신 고정 높이 + 스크롤로
+              // 전환한다. 기준선(390x844 등 충분한 높이)에서는 기존과
+              // 완전히 동일한 Expanded 레이아웃을 그대로 쓰므로 디자인/
+              // 배치 변경이 없다(N1 기준선 픽셀 보존).
+              final isTight =
+                  outerConstraints.hasBoundedHeight &&
+                  outerConstraints.maxHeight < 300;
+              if (!isTight) {
+                return Column(
+                  children: [
+                    topBar,
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) =>
+                            buildMiddle(constraints),
+                      ),
+                    ),
+                    ctaButton,
+                  ],
+                );
+              }
+              // 저높이 폴백: 중앙 영역에 디자인상 자연스러운 최소 높이를
+              // 부여하고(카드+카피가 겹치지 않을 정도), 화면 전체를
+              // 스크롤 가능하게 만든다 — 잘리는 대신 스크롤로 전체
+              // 콘텐츠에 도달 가능(N4).
+              const fallbackMiddleHeight = 420.0;
+              return SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: outerConstraints.maxHeight,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      topBar,
+                      SizedBox(
+                        height: fallbackMiddleHeight,
+                        child: LayoutBuilder(
+                          builder: (context, constraints) =>
+                              buildMiddle(constraints),
+                        ),
+                      ),
+                      ctaButton,
+                    ],
+                  ),
                 ),
-                title: 'FOUND · 04',
-              ),
-              Expanded(
-                // E-30(docs/07) — 작은 화면(높이 < 700): "04: 카드 상단·
-                // 카피 위치를 비율로". 기준(874 높이) 디자인에서 이
-                // Expanded 영역 내 카드 top=52 · 카피 top=372는 고정
-                // 픽셀값이었다 — 일반 기기(>=700)에서는 그대로 두고,
-                // 작은 기기에서만 이 영역의 실제 가용 높이에 대한 비율
-                // (52/658, 372/658 — 기준 Expanded 높이 658 산정:
-                // 874 − 상단바 106 − 하단 CTA 영역 110)로 환산해
-                // 카드와 카피가 겹치거나 화면 밖으로 밀려나지 않게 한다.
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final screenHeight = MediaQuery.sizeOf(context).height;
-                    const refExpandedHeight = 658.0;
-                    const cardTopRatio = 52 / refExpandedHeight;
-                    const copyTopRatio = 372 / refExpandedHeight;
-                    final isSmall =
-                        screenHeight < 700 && constraints.hasBoundedHeight;
-                    final cardTop = isSmall
-                        ? constraints.maxHeight * cardTopRatio
-                        : 52.0;
-                    final copyTop = isSmall
-                        ? constraints.maxHeight * copyTopRatio
-                        : 372.0;
-
-                    return Stack(
-                      alignment: Alignment.topCenter,
-                      clipBehavior: Clip.none,
-                      children: [
-                        // 완성된 원국 — 배경 고정(흐릿하게).
-                        Positioned(
-                          top: 20,
-                          child: Opacity(
-                            opacity: 0.28,
-                            child: SajuPillarGrid(
-                              pillars: pillars,
-                              cell: 60,
-                              gap: 10,
-                              showRelations: true,
-                              relations: relations,
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          top: 42,
-                          child: Opacity(
-                            opacity: 0.18,
-                            child: SajuBagua(size: 340, speedSeconds: 200),
-                          ),
-                        ),
-                        // 봉인된 이야기 카드 — 열기 전까지 4초 주기로 떠다님.
-                        Positioned(
-                          top: cardTop,
-                          child: _FloatingSealedCard(
-                            opening: _opening,
-                            child: SajuSealedCard(
-                              width: 210,
-                              opening: _opening,
-                            ),
-                          ),
-                        ),
-                        // 카피(지시서 docs/06_카피덱.md — 한 글자도 바꾸지 않음).
-                        Positioned(
-                          top: copyTop,
-                          left: 28,
-                          right: 28,
-                          child: Column(
-                            children: [
-                              const Text(
-                                '당신의 사주에서 —\n특별한 이야기를 찾았습니다.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: SajuType.serif,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 23,
-                                  height: 1.45,
-                                  color: SajuGold.g100,
-                                  letterSpacing: -0.02 * 23,
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              const Text(
-                                '당신만을 위한 첫 번째 사주 이야기를 준비했습니다.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: SajuType.body,
-                                  fontSize: 14.5,
-                                  height: 1.6,
-                                  color: SajuText.muted,
-                                ),
-                              ),
-                              if (topic == null) ...[
-                                const SizedBox(height: 22),
-                                const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.2,
-                                    color: SajuGold.g300,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 46),
-                child: SajuButton(
-                  label: '이야기 열어 보기',
-                  onTap: (_opening || topic == null) ? null : _open,
-                ),
-              ),
-            ],
+              );
+            },
           ),
         ),
       ),

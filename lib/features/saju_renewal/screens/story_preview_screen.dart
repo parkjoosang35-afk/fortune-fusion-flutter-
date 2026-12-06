@@ -505,28 +505,39 @@ class _SceneTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = _token;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(t.glyph, style: TextStyle(color: t.tint, fontSize: 12)),
-        const SizedBox(width: 8),
-        Text(
-          t.nameKo,
-          style: TextStyle(
-            fontFamily: SajuType.ui,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: t.tint,
+    // [Phase 3 반응형 — 측정 확정] 이 배지(Row, mainAxisSize.min)는
+    // textScaler 2.0에서 자연 너비가 가용 폭(390x844@2.0 기준 346dp)을
+    // 넘어 14px RenderFlex overflow를 일으켰다(story_preview_screen.dart
+    // kMatrix 15케이스 실측, 2026-12 Phase3). tarot_intro_screen
+    // _TopBrand 배지에 이미 적용된 동일 패턴(FittedBox(scaleDown))을
+    // 재사용한다 — 기준 배율(1.0)에서는 기존과 동일한 크기를 유지하고
+    // (N1 기준선 픽셀 보존), 확대 설정에서만 배지 전체를 균일 축소한다.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(t.glyph, style: TextStyle(color: t.tint, fontSize: 12)),
+          const SizedBox(width: 8),
+          Text(
+            t.nameKo,
+            style: TextStyle(
+              fontFamily: SajuType.ui,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: t.tint,
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Container(width: 1, height: 10, color: SajuText.line),
-        const SizedBox(width: 8),
-        Text(
-          'STORY · N°${ordinal.toString().padLeft(2, '0')}',
-          style: SajuType.mono9,
-        ),
-      ],
+          const SizedBox(width: 8),
+          Container(width: 1, height: 10, color: SajuText.line),
+          const SizedBox(width: 8),
+          Text(
+            'STORY · N°${ordinal.toString().padLeft(2, '0')}',
+            style: SajuType.mono9,
+          ),
+        ],
+      ),
     );
   }
 }
