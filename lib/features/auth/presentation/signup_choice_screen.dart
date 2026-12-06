@@ -17,7 +17,6 @@ import '../application/auth_provider.dart';
 import '../data/social_auth_service.dart';
 import 'signup_screen.dart';
 import 'login_screen.dart';
-import '../../../theme/app_background.dart';
 
 /// 02 "회원가입 선택" / "로그인 선택" 화면.
 ///
@@ -306,7 +305,14 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
                   ),
                   // `.su-btns`
                   _SocialChoiceButton(
-                    backgroundColor: AppBackground.base,
+                    // [색상 버그 수정] 이전 "genspark auto-backup" 커밋
+                    // (86afb17f)에서 다른 화면들의 SafeArea 일괄 수정과
+                    // 뒤섞여 실수로 카카오 고유 브랜드 색(#FEE500)이
+                    // 전역 어두운 배경색(AppBackground.base, #111C33)으로
+                    // 잘못 바뀌어 있었다 — 카카오 버튼은 카카오 공식
+                    // 디자인 가이드가 요구하는 노란색(#FEE500)이어야
+                    // 하므로 원래 색으로 복원한다.
+                    backgroundColor: const Color(0xFFFEE500),
                     foregroundColor: const Color(0xFF191600),
                     iconLabel: 'K',
                     label: _isLogin ? '카카오로 로그인' : '카카오로 시작하기',
