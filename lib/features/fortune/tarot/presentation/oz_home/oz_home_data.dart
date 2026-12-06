@@ -149,7 +149,7 @@ const kOzHeroSlides = <OzHeroSlide>[
 const kOzCategoryBanners = <OzCategoryBannerData>[
   OzCategoryBannerData(
     id: 'popular',
-    tagline: 'MOST · LOVED',
+    tagline: '많이 찾는 결',
     titleLines: [
       OzBannerTitleLine(text: '지금 많이', accent: false),
       OzBannerTitleLine(text: '보는 카테고리', accent: true), // 골드 이탤릭
@@ -162,7 +162,7 @@ const kOzCategoryBanners = <OzCategoryBannerData>[
   ),
   OzCategoryBannerData(
     id: 'new',
-    tagline: 'FRESH · TAROT',
+    tagline: '걓 열린 이야기',
     titleLines: [
       OzBannerTitleLine(text: '새로 생긴', accent: false),
       OzBannerTitleLine(text: '카테고리', accent: true), // 로즈 이탤릭

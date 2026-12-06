@@ -91,7 +91,7 @@ class OzCategoryCard extends StatelessWidget {
                     ],
                   ),
                   child: Text(
-                    'NEW',
+                    '새로',
                     style: OzTypography.monoLabel(
                       fontSize: 7.5,
                       color: Colors.white,

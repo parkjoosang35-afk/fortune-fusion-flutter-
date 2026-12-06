@@ -12,7 +12,7 @@ import 'oz/oz_theme.dart';
 import 'oz/tarot_spread_deck.dart';
 import 'oz/widgets/oz_background.dart';
 import 'oz/widgets/oz_card_peek_modal.dart';
-import 'oz/widgets/oz_card_spread.dart';
+import 'oz/widgets/oz_card_spread_scroll.dart';
 import 'oz/widgets/oz_frame_divider.dart';
 import 'oz/widgets/oz_mystic_orb_inline.dart';
 import 'oz/widgets/oz_picked_slots.dart';
@@ -304,7 +304,7 @@ class _TarotCardSelectScreenState extends State<TarotCardSelectScreen> {
                               ),
                             ),
                             Expanded(
-                              child: OzCardSpread(
+                              child: OzCardSpreadScroll(
                                 slots: state.deckSlots,
                                 canPick:
                                     state.status ==
@@ -337,11 +337,17 @@ class _TarotCardSelectScreenState extends State<TarotCardSelectScreen> {
                       OzTokens.spaceXl,
                     ),
                     child: OzPrimaryButton(
+                      // [2026.12.06 핸드오프 §4 - CTA 버튼은 처음부터 골드]
+                      // 이전에는 다 고르기 전까지 회색이었으나, 버튼은
+                      // 처음부터 항상 골드로 보이고 라벨 텍스트만 단계별로
+                      // 바뀌도록 변경한다(탭 가능 여부 자체는 변경 없음 —
+                      // onPressed는 여전히 complete일 때만 전달).
                       label: complete
-                          ? '리딩 시작하기'
+                          ? '리딩 시작하기 ✦'
                           : '${required - selected}장 더 골라주세요',
                       loading: state.status == TarotSessionStatus.revealing,
                       onPressed: complete ? _onRevealPressed : null,
+                      forceGoldVisual: true,
                       trailingIcon: complete
                           ? Icons.auto_awesome_rounded
                           : null,

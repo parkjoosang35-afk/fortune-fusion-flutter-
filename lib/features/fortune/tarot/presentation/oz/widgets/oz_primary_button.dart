@@ -11,6 +11,15 @@ class OzPrimaryButton extends StatelessWidget {
   final bool loading;
   final double height;
   final IconData? trailingIcon;
+
+  /// [2026.12.06 핸드오프 §4 - CTA 버튼은 처음부터 골드] 기본값 false면
+  /// 기존 동작(onPressed==null일 때 회색)을 그대로 유지한다(질문/카테고리
+  /// 상세 화면 등 다른 화면은 영향 없음). true로 켜면 [onPressed]가
+  /// null이어도 항상 골드 비주얼로 그리고(탭 자체는 여전히 막힘 —
+  /// onPressed가 null이면 InkWell.onTap도 null), 버튼 라벨 텍스트만으로
+  /// 단계(예: "N장 더 골라주세요" → "카드 펼치기 ✦" → "리딩 시작하기 ✦")를
+  /// 안내한다. 카드뽑기 화면 전용으로만 사용한다.
+  final bool forceGoldVisual;
   const OzPrimaryButton({
     super.key,
     required this.label,
@@ -18,27 +27,29 @@ class OzPrimaryButton extends StatelessWidget {
     this.loading = false,
     this.height = 52,
     this.trailingIcon,
+    this.forceGoldVisual = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null && !loading;
+    final tappable = onPressed != null && !loading;
+    final goldVisual = (tappable || forceGoldVisual) && !loading;
     return SizedBox(
       height: height,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(OzTokens.radiusMd),
-          onTap: enabled ? onPressed : null,
+          onTap: tappable ? onPressed : null,
           child: Ink(
             decoration: BoxDecoration(
-              gradient: enabled
+              gradient: goldVisual
                   ? OzColors.goldGradient
                   : const LinearGradient(
                       colors: [Color(0xFF4A3D63), Color(0xFF352A4D)],
                     ),
               borderRadius: BorderRadius.circular(OzTokens.radiusMd),
-              boxShadow: enabled
+              boxShadow: goldVisual
                   ? OzColors.goldGlow(alpha: 0.4, blur: 22)
                   : null,
             ),
@@ -58,7 +69,7 @@ class OzPrimaryButton extends StatelessWidget {
                         Text(
                           label,
                           style: OzTypography.ctaLabel(
-                            color: enabled
+                            color: goldVisual
                                 ? const Color(0xFF2A1A08)
                                 : OzColors.faint,
                           ),
@@ -68,7 +79,7 @@ class OzPrimaryButton extends StatelessWidget {
                           Icon(
                             trailingIcon,
                             size: 16,
-                            color: enabled
+                            color: goldVisual
                                 ? const Color(0xFF2A1A08)
                                 : OzColors.faint,
                           ),

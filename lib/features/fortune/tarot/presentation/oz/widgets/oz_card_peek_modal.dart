@@ -62,11 +62,9 @@ class _OzCardPeekModalState extends State<OzCardPeekModal>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'PEEK · ${_peekCode(meta)}',
-                    style: TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 10,
-                      letterSpacing: 3,
+                    '덱의 카드 · ${_peekCode(meta)}',
+                    style: OzTypography.koreanLabel(
+                      fontSize: 11,
                       color: OzColors.gold.withValues(alpha: 0.85),
                     ),
                   ),
@@ -132,15 +130,6 @@ class _OzCardPeekModalState extends State<OzCardPeekModal>
                       letterSpacing: -0.3,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    meta.en,
-                    style: TextStyle(
-                      fontStyle: FontStyle.italic,
-                      fontSize: 13,
-                      color: OzColors.muted,
-                    ),
-                  ),
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -161,11 +150,9 @@ class _OzCardPeekModalState extends State<OzCardPeekModal>
               Positioned(
                 bottom: 0,
                 child: Text(
-                  'TAP TO CLOSE',
-                  style: TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 10,
-                    letterSpacing: 3,
+                  '화면을 터치해 닫기',
+                  style: OzTypography.koreanLabel(
+                    fontSize: 11,
                     color: OzColors.muted,
                   ),
                 ),

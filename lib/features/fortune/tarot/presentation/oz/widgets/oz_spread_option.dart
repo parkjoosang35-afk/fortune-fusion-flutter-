@@ -54,9 +54,12 @@ class OzSpreadOption extends StatelessWidget {
                   ? Center(
                       child: Text(
                         ynLabel!,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.visible,
                         style: OzTypography.monoLabel(
-                          fontSize: 20,
-                          letterSpacing: 1,
+                          fontSize: 13,
+                          letterSpacing: 0.5,
                           color: active
                               ? OzColors.gold
                               : OzColors.fg.withValues(alpha: 0.7),

@@ -373,9 +373,9 @@ class _TarotQuestionScreenState extends State<TarotQuestionScreen> {
                                 const SizedBox(width: OzTokens.spaceSm),
                                 Expanded(
                                   child: OzSpreadOption(
-                                    label: 'YES·NO',
+                                    label: '예·아니오',
                                     desc: '즉답형',
-                                    ynLabel: 'Y/N',
+                                    ynLabel: '예·아니오',
                                     active: _spreadType == 'yes_no',
                                     onTap: () =>
                                         setState(() => _spreadType = 'yes_no'),
