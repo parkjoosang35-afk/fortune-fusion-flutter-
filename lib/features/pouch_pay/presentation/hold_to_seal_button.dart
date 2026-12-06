@@ -5,7 +5,7 @@
 // 스프링처럼 되감긴다.
 import 'package:flutter/material.dart';
 
-import '../../wishroom/core/theme/wr_theme.dart';
+import 'pouch_navy_theme.dart';
 
 class HoldToSeal extends StatefulWidget {
   const HoldToSeal({
@@ -78,11 +78,9 @@ class _HoldToSealState extends State<HoldToSeal>
               height: 56,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
-                color: widget.disabled
-                    ? WrC.darkBtn
-                    : const Color(0xFF241420),
+                color: widget.disabled ? PouchNavy.card : PouchNavy.bg1,
                 border: Border.all(
-                  color: widget.disabled ? WrC.line : WrC.glow,
+                  color: widget.disabled ? PouchNavy.line : PouchNavy.glow,
                 ),
               ),
               child: Stack(
@@ -93,7 +91,7 @@ class _HoldToSealState extends State<HoldToSeal>
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(18),
                         gradient: const LinearGradient(
-                          colors: [Color(0xFFFFE7A0), WrC.glow],
+                          colors: [Color(0xFFFFE7A0), PouchNavy.glow],
                         ),
                       ),
                     ),
@@ -103,12 +101,12 @@ class _HoldToSealState extends State<HoldToSeal>
                       p > 0.02 && !widget.disabled
                           ? '꾹 눌러서 봉인하는 중… ${(p * 100).round()}%'
                           : widget.label,
-                      style: WrF.body(
+                      style: PouchNavyText.body(
                         14,
                         w: FontWeight.w800,
                         color: widget.disabled
-                            ? WrC.muted
-                            : (p > 0.5 ? const Color(0xFF3A2410) : Colors.white),
+                            ? PouchNavy.muted
+                            : (p > 0.5 ? PouchNavy.ink : PouchNavy.fg),
                       ),
                     ),
                   ),

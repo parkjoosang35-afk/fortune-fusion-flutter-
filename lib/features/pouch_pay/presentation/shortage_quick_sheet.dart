@@ -15,11 +15,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/theme/legacy_wish_room/wish_room_theme.dart';
 import '../application/pouch_pay_service.dart';
 import '../domain/pouch_pay_catalog.dart';
 import '../domain/pouch_pay_models.dart';
 import 'pouch_checkout_screen.dart';
+import 'pouch_navy_theme.dart';
 import 'pouch_store_screen.dart';
 
 /// 어디서든 동일하게 호출하는 잔액 부족 시트 오프너.
@@ -71,12 +71,10 @@ class ShortageQuickSheet extends StatelessWidget {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.88,
         ),
-        decoration: const BoxDecoration(
-          color: WishRoomColors.backgroundSoft,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border(
-            top: BorderSide(color: WishRoomColors.surfaceCardBorder),
-          ),
+        decoration: BoxDecoration(
+          gradient: PouchNavy.sheetGradient,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          border: Border.all(color: PouchNavy.line),
         ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
@@ -84,33 +82,47 @@ class ShortageQuickSheet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: WishRoomColors.surfaceCardBorder,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
               Row(
                 children: [
-                  const Text('🧧', style: TextStyle(fontSize: 22)),
+                  PouchBackButton(
+                    identifier: 'shortage_sheet_back',
+                    diameter: 32,
+                    onTap: () => Navigator.of(context).maybePop(),
+                  ),
+                  const SizedBox(width: 10),
+                  const Text('🧧', style: TextStyle(fontSize: 20)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       '복주머니가 조금 모자라요',
-                      style: WishRoomTextStyles.sectionTitle,
+                      style: PouchNavyText.title(17),
+                    ),
+                  ),
+                  Semantics(
+                    identifier: 'shortage_sheet_close',
+                    button: true,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).maybePop(),
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: PouchNavyDeco.backBtn,
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.close,
+                          size: 16,
+                          color: PouchNavy.fg,
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 10),
               Text(
                 '$itemLabel · $need개 필요 · 지금 $have개 · $short개 부족',
-                style: WishRoomTextStyles.bodySm,
+                style: PouchNavyText.muted(12),
               ),
               const SizedBox(height: 18),
               ...packs.asMap().entries.map((e) {
@@ -158,17 +170,17 @@ class ShortageQuickSheet extends StatelessWidget {
                       ).push(MaterialPageRoute(builder: (_) => const PouchStoreScreen()));
                     },
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(
-                        color: WishRoomColors.surfaceCardBorder,
-                      ),
+                      side: const BorderSide(color: PouchNavy.line),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                     child: Text(
                       '곳간 전체 보기',
-                      style: WishRoomTextStyles.buttonLabel.copyWith(
-                        color: WishRoomColors.textPrimary,
+                      style: PouchNavyText.body(
+                        14,
+                        w: FontWeight.w700,
+                        color: PouchNavy.fg,
                       ),
                     ),
                   ),
@@ -188,10 +200,9 @@ class ShortageQuickSheet extends StatelessWidget {
                     },
                     child: Text(
                       '무료로 모으기',
-                      style: WishRoomTextStyles.bodySm.copyWith(
-                        color: WishRoomColors.textSecondary,
-                        decoration: TextDecoration.underline,
-                      ),
+                      style: PouchNavyText.muted(
+                        12,
+                      ).copyWith(decoration: TextDecoration.underline),
                     ),
                   ),
                 ),
@@ -230,12 +241,12 @@ class _PackOptionTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: WishRoomColors.surfaceCard,
+            color: PouchNavy.card,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: recommended
-                  ? WishRoomColors.glow
-                  : WishRoomColors.surfaceCardBorder,
+                  ? PouchNavy.glow
+                  : PouchNavy.line,
               width: recommended ? 1.4 : 1,
             ),
           ),
@@ -247,7 +258,7 @@ class _PackOptionTile extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(pack.name, style: WishRoomTextStyles.bodyMd),
+                        Text(pack.name, style: PouchNavyText.body(14)),
                         if (recommended) ...[
                           const SizedBox(width: 6),
                           Container(
@@ -256,15 +267,15 @@ class _PackOptionTile extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: WishRoomColors.glow.withValues(
+                              color: PouchNavy.glow.withValues(
                                 alpha: 0.18,
                               ),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               '딱 맞아요',
-                              style: WishRoomTextStyles.pillLabel.copyWith(
-                                color: WishRoomColors.glow,
+                              style: PouchNavyText.label(10).copyWith(
+                                color: PouchNavy.glow,
                               ),
                             ),
                           ),
@@ -278,7 +289,7 @@ class _PackOptionTile extends StatelessWidget {
                           : (pack.bonus > 0
                                 ? '🎁 ${pack.base}개 + 덤 ${pack.bonus}개'
                                 : '🎁 ${pack.base}개'),
-                      style: WishRoomTextStyles.caption,
+                      style: PouchNavyText.muted(11),
                     ),
                   ],
                 ),
@@ -288,12 +299,12 @@ class _PackOptionTile extends StatelessWidget {
                 children: [
                   Text(
                     '${pack.price}원',
-                    style: WishRoomTextStyles.bodyMd.copyWith(
+                    style: PouchNavyText.body(14).copyWith(
                       fontWeight: FontWeight.w700,
-                      color: WishRoomColors.glow,
+                      color: PouchNavy.glow,
                     ),
                   ),
-                  Text('= 🧧$total', style: WishRoomTextStyles.caption),
+                  Text('= 🧧$total', style: PouchNavyText.muted(11)),
                 ],
               ),
             ],

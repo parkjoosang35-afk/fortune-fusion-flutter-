@@ -16,15 +16,13 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../wishroom/core/fx/wr_fx.dart';
-import '../../wishroom/core/theme/wr_theme.dart';
 import '../../luckpouch/application/luck_pouch_provider.dart';
 import '../../../core/theme/legacy_wish_room/wish_room_candle.dart';
-import '../../../core/theme/legacy_wish_room/wish_room_sigil.dart';
 import '../application/pouch_pay_service.dart';
 import '../application/pouch_product_provider.dart';
 import '../domain/pouch_pay_catalog.dart';
 import '../domain/pouch_pay_models.dart';
+import 'pouch_navy_theme.dart';
 import 'pouch_receipt_sheet.dart';
 import 'hold_to_seal_button.dart';
 
@@ -43,7 +41,6 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
   bool _agreeTerms = false;
   bool _agreeNoRefund = false;
   PouchPayResult? _result;
-  int _burstKey = 0;
 
   bool get _allAgreed => _agreeTerms && _agreeNoRefund;
 
@@ -154,7 +151,6 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
       _result = result;
       if (result.success) {
         _stage = _CheckoutStage.done;
-        _burstKey++;
       } else {
         _stage = _CheckoutStage.fail;
       }
@@ -163,11 +159,11 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: wrThemeData(),
-      child: Scaffold(
-        backgroundColor: WrC.bg2,
-        body: SafeArea(
+    return Scaffold(
+      backgroundColor: PouchNavy.bg2,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: PouchNavy.background),
+        child: SafeArea(
           child: switch (_stage) {
             _CheckoutStage.checkout => _checkoutView(),
             _CheckoutStage.sealing => _sealingView(),
@@ -179,28 +175,31 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
     );
   }
 
-  Widget _closeBtn() => Align(
-    alignment: Alignment.topRight,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(0, 14, 14, 0),
-      child: Semantics(
-        identifier: 'pouch_checkout_close',
-        button: true,
-        child: GestureDetector(
+  Widget _checkoutHeader() => Padding(
+    padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        PouchBackButton(
+          identifier: 'pouch_checkout_back',
           onTap: () => Navigator.of(context).maybePop(),
-          child: Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: const Color(0x66000000),
-              shape: BoxShape.circle,
-              border: Border.all(color: WrC.line),
+        ),
+        Semantics(
+          identifier: 'pouch_checkout_close',
+          button: true,
+          child: InkWell(
+            onTap: () => Navigator.of(context).maybePop(),
+            borderRadius: BorderRadius.circular(17),
+            child: Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: PouchNavyDeco.backBtn,
+              child: const Icon(Icons.close, size: 16, color: PouchNavy.fg),
             ),
-            child: const Icon(Icons.close, size: 16, color: Colors.white),
           ),
         ),
-      ),
+      ],
     ),
   );
 
@@ -208,7 +207,7 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
     final req = widget.request;
     return Column(
       children: [
-        _closeBtn(),
+        _checkoutHeader(),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -217,14 +216,14 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
               children: [
                 Center(
                   child: Text(
-                    'CHECKOUT',
-                    style: WrF.mono(size: 10.5, color: WrC.blossom2),
+                    '결제 확인',
+                    style: PouchNavyText.mono(size: 10.5, color: PouchNavy.glow),
                   ),
                 ),
                 const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: WrDeco.card,
+                  decoration: PouchNavyDeco.card,
                   child: Row(
                     children: [
                       Container(
@@ -232,13 +231,13 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                         height: 56,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: WrC.panel,
+                          color: PouchNavy.card,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(
                           req.isSub ? req.sub!.hanja : '🧧',
                           style: req.isSub
-                              ? WrF.display(22, color: WrC.glow)
+                              ? PouchNavyText.title(22, color: PouchNavy.glow)
                               : const TextStyle(fontSize: 24),
                         ),
                       ),
@@ -249,16 +248,16 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                           children: [
                             Text(
                               req.title,
-                              style: WrF.body(
+                              style: PouchNavyText.body(
                                 16,
                                 w: FontWeight.w800,
-                                color: Colors.white,
+                                color: PouchNavy.fg,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               '🧧 ${req.gain}개',
-                              style: WrF.body(13, color: WrC.glow),
+                              style: PouchNavyText.body(13, color: PouchNavy.glow),
                             ),
                           ],
                         ),
@@ -269,7 +268,7 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                 const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: WrDeco.card,
+                  decoration: PouchNavyDeco.card,
                   child: Column(
                     children: [
                       for (final row in _rows) ...[
@@ -278,7 +277,7 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                       ],
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 4),
-                        child: Divider(color: WrC.line, height: 1),
+                        child: Divider(color: PouchNavy.line, height: 1),
                       ),
                       _amountRow('결제금액', '${req.payNow}원', emphasize: true),
                     ],
@@ -287,25 +286,25 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                 const SizedBox(height: 16),
                 Text(
                   '결제 수단',
-                  style: WrF.body(12, w: FontWeight.w700, color: WrC.muted),
+                  style: PouchNavyText.body(12, w: FontWeight.w700, color: PouchNavy.muted),
                 ),
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.all(14),
-                  decoration: WrDeco.card,
+                  decoration: PouchNavyDeco.card,
                   child: Row(
                     children: [
-                      const Icon(Icons.android, size: 18, color: WrC.glow),
+                      const Icon(Icons.android, size: 18, color: PouchNavy.glow),
                       const SizedBox(width: 10),
                       Text(
                         'Google Play 결제',
-                        style: WrF.body(14, color: Colors.white),
+                        style: PouchNavyText.body(14, color: PouchNavy.fg),
                       ),
                       const Spacer(),
                       const Icon(
                         Icons.radio_button_checked,
                         size: 18,
-                        color: WrC.glow,
+                        color: PouchNavy.glow,
                       ),
                     ],
                   ),
@@ -360,11 +359,11 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
               Icon(
                 value ? Icons.check_box : Icons.check_box_outline_blank,
                 size: 18,
-                color: value ? WrC.glow : WrC.muted,
+                color: value ? PouchNavy.glow : PouchNavy.muted,
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(label, style: WrF.body(12, color: WrC.muted)),
+                child: Text(label, style: PouchNavyText.body(12, color: PouchNavy.muted)),
               ),
             ],
           ),
@@ -377,40 +376,48 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: WrF.body(13, color: WrC.muted)),
+        Text(label, style: PouchNavyText.body(13, color: PouchNavy.muted)),
         Text(
           value,
-          style: WrF.body(
+          style: PouchNavyText.body(
             emphasize ? 15 : 13,
             w: emphasize ? FontWeight.w800 : FontWeight.w600,
-            color: emphasize ? WrC.glow : WrC.fg,
+            color: emphasize ? PouchNavy.glow : PouchNavy.fg,
           ),
         ),
       ],
     );
   }
 
+  // [애니메이션 제거 — design_handoff_pouch_update_1206/README.md §5]
+  // 마법진 회전(WishRoomSigilRing)을 없애고, 정지된 원형 인장만 남긴다.
   Widget _sealingView() {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Stack(
+          Container(
+            width: 140,
+            height: 140,
             alignment: Alignment.center,
-            children: [
-              WishRoomSigilRing(size: 140, opacity: 0.4),
-              Text('願', style: WrF.display(36, color: WrC.glow)),
-            ],
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: PouchNavy.card,
+              border: Border.all(color: PouchNavy.line),
+            ),
+            child: Text('원', style: PouchNavyText.title(36, color: PouchNavy.glow)),
           ),
           const SizedBox(height: 22),
-          Text('봉인하는 중', style: WrF.display(16, color: Colors.white)),
+          Text('봉인하는 중', style: PouchNavyText.title(16, color: PouchNavy.fg)),
           const SizedBox(height: 8),
-          Text('잠시만 기다려 주세요…', style: WrF.mono(size: 11, color: WrC.muted)),
+          Text('잠시만 기다려 주세요…', style: PouchNavyText.mono(size: 11, color: PouchNavy.muted)),
         ],
       ),
     );
   }
 
+  // [애니메이션 제거 — README §5] 꽃잎 낙하(WrPetalRain)·반짝임 파티클
+  // (WrBurst)을 모두 없애고 정지 이미지(원형 인장)만 보여준다.
   Widget _doneView() {
     final req = widget.request;
     final receipt = _result?.receipt;
@@ -418,47 +425,27 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
       padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
       child: Column(
         children: [
-          Stack(
+          Container(
+            width: 110,
+            height: 110,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: PouchNavy.card,
+              border: Border.all(color: PouchNavy.glow),
+            ),
             alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              const Positioned.fill(child: WrPetalRain(n: 16)),
-              Stack(
-                alignment: Alignment.center,
-                children: [
-                  Container(
-                    width: 110,
-                    height: 110,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: WrC.panel,
-                      border: Border.all(color: WrC.glow),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      req.isSub ? req.sub!.hanja : '🧧',
-                      style: req.isSub
-                          ? WrF.display(40, color: WrC.glow)
-                          : const TextStyle(fontSize: 46),
-                    ),
-                  ),
-                  WrBurst(
-                    key: ValueKey(_burstKey),
-                    x: 55,
-                    y: 55,
-                    n: 20,
-                    glyph: '✨',
-                    spread: 120,
-                  ),
-                ],
-              ),
-            ],
+            child: Text(
+              req.isSub ? req.sub!.hanja : '🧧',
+              style: req.isSub
+                  ? PouchNavyText.title(40, color: PouchNavy.glow)
+                  : const TextStyle(fontSize: 46),
+            ),
           ),
           const SizedBox(height: 18),
           Text(
-            '✿ SEALED · N°${req.gain} ✿',
+            '✿ 봉인 완료 ✿',
             textAlign: TextAlign.center,
-            style: WrF.display(18, color: Colors.white),
+            style: PouchNavyText.title(18, color: PouchNavy.fg),
           ),
           const SizedBox(height: 22),
           Consumer<LuckPouchProvider>(
@@ -466,7 +453,7 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
               return Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
-                decoration: WrDeco.card,
+                decoration: PouchNavyDeco.card,
                 child: Column(
                   children: [
                     _amountRow('상품', req.title),
@@ -474,7 +461,7 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                     _amountRow('받은 복주머니', '🧧 ${req.gain}'),
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Divider(color: WrC.line, height: 1),
+                      child: Divider(color: PouchNavy.line, height: 1),
                     ),
                     _amountRow(
                       '지금 가진 복주머니',
@@ -498,7 +485,7 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                   (route) => route.isFirst || route.settings.name != null,
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: WrC.blossom,
+                  backgroundColor: PouchNavy.glow,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -506,7 +493,7 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                 child: Text(
                   req.resumeLabel ?? '소원방으로 돌아가기',
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: PouchNavy.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                   ),
@@ -525,11 +512,11 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                 child: OutlinedButton(
                   onPressed: () => openPouchReceiptSheet(context, receipt),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: WrC.line),
+                    side: const BorderSide(color: PouchNavy.line),
                   ),
                   child: Text(
                     '영수증 보기',
-                    style: WrF.body(14, color: Colors.white),
+                    style: PouchNavyText.body(14, color: PouchNavy.fg),
                   ),
                 ),
               ),
@@ -548,12 +535,12 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
           children: [
             const WishRoomCandle(size: 60, lit: false),
             const SizedBox(height: 22),
-            Text('잠시 바람이 불었어요', style: WrF.display(18, color: Colors.white)),
+            Text('잠시 바람이 불었어요', style: PouchNavyText.title(18, color: PouchNavy.fg)),
             const SizedBox(height: 10),
             Text(
               '결제가 끝나지 않았어요.\n빠져나간 돈은 없으니 안심하세요.',
               textAlign: TextAlign.center,
-              style: WrF.body(13, color: WrC.muted),
+              style: PouchNavyText.body(13, color: PouchNavy.muted),
             ),
             const SizedBox(height: 26),
             SizedBox(
@@ -567,7 +554,7 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                     _stage = _CheckoutStage.checkout;
                   }),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: WrC.blossom,
+                    backgroundColor: PouchNavy.glow,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
@@ -575,7 +562,7 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                   child: const Text(
                     '다시 봉인하기',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: PouchNavy.ink,
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),
@@ -593,11 +580,11 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                 child: OutlinedButton(
                   onPressed: () => Navigator.of(context).maybePop(),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: WrC.line),
+                    side: const BorderSide(color: PouchNavy.line),
                   ),
                   child: Text(
                     '곳간으로 돌아가기',
-                    style: WrF.body(14, color: Colors.white),
+                    style: PouchNavyText.body(14, color: PouchNavy.fg),
                   ),
                 ),
               ),

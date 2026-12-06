@@ -8,13 +8,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/theme/legacy_wish_room/wish_room_bg_atmosphere.dart';
-import '../../../core/theme/legacy_wish_room/wish_room_theme.dart';
+import '../../../core/router/main_bottom_nav_bar.dart';
 import '../../luckpouch/application/luck_pouch_provider.dart';
 import '../application/pouch_pay_service.dart';
 import '../domain/pouch_pay_catalog.dart';
 import '../domain/pouch_pay_models.dart';
 import 'pouch_checkout_screen.dart';
+import 'pouch_navy_theme.dart';
 
 class PouchStoreScreen extends StatefulWidget {
   const PouchStoreScreen({super.key});
@@ -51,12 +51,11 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
     final activeSub = pay.activeSubscription;
 
     return Scaffold(
-      backgroundColor: WishRoomColors.backgroundDeep,
+      backgroundColor: PouchNavy.bg2,
+      bottomNavigationBar: const MainBottomNavBar(currentIndex: 2),
       body: Stack(
         children: [
-          const Positioned.fill(
-            child: WishRoomBgAtmosphere(sigilSize: 360, sigilOpacity: 0.16),
-          ),
+          const Positioned.fill(child: PouchNavyBackground()),
           SafeArea(
             child: Column(
               children: [
@@ -83,35 +82,16 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
       child: Row(
         children: [
-          Semantics(
+          PouchBackButton(
             identifier: 'pouch_store_back',
-            button: true,
-            child: InkWell(
-              onTap: () => Navigator.of(context).maybePop(),
-              borderRadius: BorderRadius.circular(17),
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: WishRoomColors.surfaceCard,
-                  border: Border.all(color: WishRoomColors.surfaceCardBorder),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.arrow_back,
-                  size: 16,
-                  color: WishRoomColors.textPrimary,
-                ),
-              ),
-            ),
+            onTap: () => Navigator.of(context).maybePop(),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('곳간', style: WishRoomTextStyles.screenTitle),
+                Text('곳간', style: PouchNavyText.title(22)),
                 const SizedBox(height: 2),
                 Row(
                   children: [
@@ -119,9 +99,10 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
                     const SizedBox(width: 4),
                     Text(
                       '지금 $balance개',
-                      style: WishRoomTextStyles.bodySm.copyWith(
-                        color: WishRoomColors.glow,
-                        fontWeight: FontWeight.w700,
+                      style: PouchNavyText.body(
+                        13,
+                        w: FontWeight.w700,
+                        color: PouchNavy.glow,
                       ),
                     ),
                     if (activeSub != null) ...[
@@ -132,14 +113,12 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: WishRoomColors.glow.withValues(alpha: 0.16),
+                          color: PouchNavy.glow.withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           '${activeSub.tier.hanja} ${activeSub.tier.name} 구독중',
-                          style: WishRoomTextStyles.pillLabel.copyWith(
-                            color: WishRoomColors.glow,
-                          ),
+                          style: PouchNavyText.label(10, color: PouchNavy.glow),
                         ),
                       ),
                     ],
@@ -158,9 +137,9 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
       margin: const EdgeInsets.fromLTRB(16, 10, 16, 4),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: WishRoomColors.surfaceCard,
+        color: PouchNavy.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: WishRoomColors.surfaceCardBorder),
+        border: Border.all(color: PouchNavy.line),
       ),
       child: Row(children: [_tabBtn('한번 담기', 0), _tabBtn('매달 받기', 1)]),
     );
@@ -179,16 +158,15 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
             height: 38,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: active ? WishRoomColors.glow : Colors.transparent,
+              color: active ? PouchNavy.glow : Colors.transparent,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               label,
-              style: WishRoomTextStyles.buttonLabel.copyWith(
-                fontSize: 13,
-                color: active
-                    ? WishRoomColors.backgroundDeep
-                    : WishRoomColors.textSecondary,
+              style: PouchNavyText.body(
+                13,
+                w: FontWeight.w700,
+                color: active ? PouchNavy.ink : PouchNavy.muted,
               ),
             ),
           ),
@@ -220,13 +198,11 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: featured
-                  ? WishRoomColors.glow.withValues(alpha: 0.10)
-                  : WishRoomColors.surfaceCard,
+                  ? PouchNavy.glow.withValues(alpha: 0.10)
+                  : PouchNavy.card,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: selected
-                    ? WishRoomColors.glow
-                    : WishRoomColors.surfaceCardBorder,
+                color: selected ? PouchNavy.glow : PouchNavy.line,
                 width: selected ? 1.6 : 1,
               ),
             ),
@@ -237,9 +213,7 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
                       ? Icons.radio_button_checked
                       : Icons.radio_button_off,
                   size: 20,
-                  color: selected
-                      ? WishRoomColors.glow
-                      : WishRoomColors.textTertiary,
+                  color: selected ? PouchNavy.glow : PouchNavy.muted,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -248,7 +222,7 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
                     children: [
                       Row(
                         children: [
-                          Text(pk.name, style: WishRoomTextStyles.bodyMd),
+                          Text(pk.name, style: PouchNavyText.body(14)),
                           if (pk.tag != null) ...[
                             const SizedBox(width: 6),
                             Container(
@@ -257,13 +231,13 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: WishRoomColors.glow,
+                                color: PouchNavy.glow,
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
                                 pk.tag!,
-                                style: WishRoomTextStyles.pillLabel.copyWith(
-                                  color: WishRoomColors.backgroundDeep,
+                                style: PouchNavyText.label(10).copyWith(
+                                  color: PouchNavy.ink,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -276,16 +250,16 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
                         pk.bonus > 0
                             ? '🎁 ${pk.base}개 + 덤 ${pk.bonus}개 (${pk.bonusPct}%)'
                             : '🎁 ${pk.base}개',
-                        style: WishRoomTextStyles.caption,
+                        style: PouchNavyText.muted(11),
                       ),
                     ],
                   ),
                 ),
                 Text(
                   '${pk.price}원',
-                  style: WishRoomTextStyles.bodyMd.copyWith(
+                  style: PouchNavyText.body(14).copyWith(
                     fontWeight: FontWeight.w700,
-                    color: WishRoomColors.glow,
+                    color: PouchNavy.glow,
                   ),
                 ),
               ],
@@ -312,9 +286,9 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: WishRoomColors.surfaceCard,
+        color: PouchNavy.card,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: WishRoomColors.surfaceCardBorder),
+        border: Border.all(color: PouchNavy.line),
       ),
       child: Row(
         children: [
@@ -338,16 +312,14 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
             height: 32,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: active ? WishRoomColors.crystal : Colors.transparent,
+              color: active ? PouchNavy.glow : Colors.transparent,
               borderRadius: BorderRadius.circular(9),
             ),
             child: Text(
               label,
-              style: WishRoomTextStyles.caption.copyWith(
+              style: PouchNavyText.muted(11).copyWith(
                 fontWeight: FontWeight.w700,
-                color: active
-                    ? WishRoomColors.backgroundDeep
-                    : WishRoomColors.textSecondary,
+                color: active ? PouchNavy.ink : PouchNavy.muted,
               ),
             ),
           ),
@@ -388,17 +360,13 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
             decoration: BoxDecoration(
               gradient: tier.premium
                   ? const LinearGradient(
-                      colors: [Color(0x33E8C878), Color(0x11E8C878)],
+                      colors: [Color(0x33E6C36D), Color(0x11E6C36D)],
                     )
                   : null,
-              color: tier.premium ? null : WishRoomColors.surfaceCard,
+              color: tier.premium ? null : PouchNavy.card,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: selected
-                    ? (tier.premium
-                          ? const Color(0xFFE8C878)
-                          : WishRoomColors.glow)
-                    : WishRoomColors.surfaceCardBorder,
+                color: selected ? PouchNavy.glow : PouchNavy.line,
                 width: selected ? 1.6 : 1,
               ),
             ),
@@ -409,18 +377,15 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
                   children: [
                     Text(
                       tier.hanja,
-                      style: WishRoomTextStyles.sectionTitle.copyWith(
-                        color: tier.premium
-                            ? const Color(0xFFE8C878)
-                            : WishRoomColors.textPrimary,
+                      style: PouchNavyText.title(17).copyWith(
+                        color: tier.premium ? PouchNavy.glow : PouchNavy.fg,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(tier.name, style: WishRoomTextStyles.bodyMd),
-                        Text(tier.en, style: WishRoomTextStyles.eyebrow),
+                        Text(tier.name, style: PouchNavyText.body(14)),
                       ],
                     ),
                     const Spacer(),
@@ -431,13 +396,13 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: WishRoomColors.success.withValues(alpha: 0.2),
+                          color: PouchNavy.success.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           '지금 함께하는 길',
-                          style: WishRoomTextStyles.pillLabel.copyWith(
-                            color: WishRoomColors.success,
+                          style: PouchNavyText.label(10).copyWith(
+                            color: PouchNavy.success,
                           ),
                         ),
                       )
@@ -448,28 +413,27 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: WishRoomColors.glow.withValues(alpha: 0.18),
+                          color: PouchNavy.glow.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           tier.tag!,
-                          style: WishRoomTextStyles.pillLabel.copyWith(
-                            color: WishRoomColors.glow,
+                          style: PouchNavyText.label(10).copyWith(
+                            color: PouchNavy.glow,
                           ),
                         ),
                       ),
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(tier.tagline, style: WishRoomTextStyles.bodySm),
+                Text(tier.tagline, style: PouchNavyText.muted(12)),
                 const SizedBox(height: 10),
                 Text(
                   '$price원 · 🧧 $grant개 (기본+${tier.bonusPct}%)',
-                  style: WishRoomTextStyles.bodyMd.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: tier.premium
-                        ? const Color(0xFFE8C878)
-                        : WishRoomColors.glow,
+                  style: PouchNavyText.body(
+                    14,
+                    w: FontWeight.w700,
+                    color: PouchNavy.glow,
                   ),
                 ),
                 if (selected) ...[
@@ -481,7 +445,7 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
                         children: [
                           const Text('✦ ', style: TextStyle(fontSize: 11)),
                           Expanded(
-                            child: Text(p, style: WishRoomTextStyles.caption),
+                            child: Text(p, style: PouchNavyText.muted(11)),
                           ),
                         ],
                       ),
@@ -535,7 +499,7 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0x001E1A3A), Color(0xF01E1A3A)],
+          colors: [Color(0x00071024), Color(0xF0071024)],
           stops: [0, 0.4],
         ),
       ),
@@ -548,16 +512,16 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
           child: ElevatedButton(
             onPressed: onTap,
             style: ElevatedButton.styleFrom(
-              backgroundColor: WishRoomColors.glow,
-              disabledBackgroundColor: WishRoomColors.surfaceCardBorder,
+              backgroundColor: PouchNavy.glow,
+              disabledBackgroundColor: PouchNavy.card,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
             child: Text(
               label,
-              style: WishRoomTextStyles.buttonLabel.copyWith(
-                color: WishRoomColors.backgroundDeep,
+              style: PouchNavyText.body(14, w: FontWeight.w700).copyWith(
+                color: PouchNavy.ink,
                 fontSize: 15,
               ),
             ),

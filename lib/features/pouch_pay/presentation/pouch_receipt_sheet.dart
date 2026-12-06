@@ -1,9 +1,13 @@
 // [S5 복주머니 결제] 영수증 바텀시트 — design_handoff_pouch_payment
-// PayCheckout.jsx `ReceiptSheet` 1:1 포팅(한지 두루마리 스타일 생략, 기존
-// WrC/WrF 팔레트의 .sheet 데코로 대체해 소원방 화면들과 통일감을 유지).
+// PayCheckout.jsx `ReceiptSheet` 1:1 포팅(한지 두루마리 스타일 생략, "운세
+// 네이비" 팔레트의 .sheet 데코로 대체해 운세 엔진 앱과 통일감을 유지).
+//
+// [2026-12-06 수정 핸드오프] 팔레트를 WrC/WrF(핑크)에서 PouchNavy(운세
+// 네이비)로 교체, 한자 '領'→'인'으로 변경(README §7 문구 매핑), 왼쪽 위 ←
+// 버튼 추가(모든 화면 ← 원칙, 기존 ✕와 동일 동작).
 import 'package:flutter/material.dart';
 
-import '../../wishroom/core/theme/wr_theme.dart';
+import 'pouch_navy_theme.dart';
 import '../domain/pouch_pay_models.dart';
 
 Future<void> openPouchReceiptSheet(BuildContext context, PouchReceipt r) {
@@ -32,21 +36,27 @@ class PouchReceiptSheet extends StatelessWidget {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.85,
         ),
-        decoration: WrDeco.sheet,
+        decoration: PouchNavyDeco.sheet,
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
+              PouchBackButton(
+                identifier: 'pouch_receipt_back',
+                diameter: 32,
+                onTap: () => Navigator.of(context).maybePop(),
+              ),
+              const SizedBox(height: 8),
               Center(
-                child: Text('領', style: WrF.display(26, color: WrC.glow)),
+                child: Text('인', style: PouchNavyText.title(26, color: PouchNavy.glow)),
               ),
               const SizedBox(height: 4),
               Center(
                 child: Text(
                   '영수증',
-                  style: WrF.mono(size: 11, color: WrC.muted),
+                  style: PouchNavyText.mono(size: 11, color: PouchNavy.muted),
                 ),
               ),
               const SizedBox(height: 16),
@@ -57,7 +67,7 @@ class PouchReceiptSheet extends StatelessWidget {
               _row('일시', dateStr),
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 10),
-                child: Divider(color: WrC.line, height: 1),
+                child: Divider(color: PouchNavy.line, height: 1),
               ),
               for (final row in r.rows) ...[
                 _row(row[0], row[1]),
@@ -65,7 +75,7 @@ class PouchReceiptSheet extends StatelessWidget {
               ],
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 10),
-                child: Divider(color: WrC.line, height: 1),
+                child: Divider(color: PouchNavy.line, height: 1),
               ),
               _row('공급가액(추정)', '${r.payNow - r.vat}원'),
               const SizedBox(height: 6),
@@ -82,9 +92,12 @@ class PouchReceiptSheet extends StatelessWidget {
                   child: OutlinedButton(
                     onPressed: () => Navigator.of(context).maybePop(),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: WrC.line),
+                      side: const BorderSide(color: PouchNavy.line),
                     ),
-                    child: Text('닫기', style: WrF.body(14, color: Colors.white)),
+                    child: Text(
+                      '닫기',
+                      style: PouchNavyText.body(14, color: PouchNavy.fg),
+                    ),
                   ),
                 ),
               ),
@@ -99,13 +112,13 @@ class PouchReceiptSheet extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: WrF.body(13, color: WrC.muted)),
+        Text(label, style: PouchNavyText.muted(13)),
         Text(
           value,
-          style: WrF.body(
+          style: PouchNavyText.body(
             emphasize ? 15 : 13,
             w: emphasize ? FontWeight.w800 : FontWeight.w600,
-            color: emphasize ? WrC.glow : WrC.fg,
+            color: emphasize ? PouchNavy.glow : PouchNavy.fg,
           ),
         ),
       ],
