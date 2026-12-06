@@ -12,7 +12,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/signup_choice_screen.dart';
 import '../../features/auth/presentation/signup_screen.dart';
 import '../../features/fortune/shared/presentation/removed_daily_fortune_stub.dart';
-import '../../features/mypage/presentation/my_fortune_records_screen.dart';
+import '../../features/mypage/presentation/my_fortune_records_screen_v3.dart';
 import '../../features/home/presentation/all_categories_screen.dart';
 import '../../features/home/presentation/guinji_home_v2/fortune_engine_intro_screen.dart';
 import '../../features/fortune/generic/presentation/generic_fortune_result_screen.dart';
@@ -20,7 +20,7 @@ import '../../features/fortune/tarot/presentation/tarot_question_screen.dart';
 import '../../features/fortune/tarot/presentation/tarot_card_select_screen.dart';
 import '../../features/fortune/tarot/presentation/tarot_loading_screen.dart';
 import '../../features/fortune/tarot/presentation/tarot_result_screen.dart';
-import '../../features/fortune/tarot/presentation/tarot_history_screen.dart';
+import '../../features/fortune/tarot/presentation/tarot_history_screen_v3.dart';
 import '../../features/fortune/tarot/presentation/oz_home/oz_tarot_home_screen.dart';
 import '../../features/fortune/tarot/presentation/tarot_hub_screen.dart';
 import '../../features/fortune/tarot/presentation/tarot_intro_screen.dart';
@@ -30,13 +30,13 @@ import '../../features/fortune/face/presentation/face_capture_screen.dart';
 import '../../features/fortune/face/presentation/face_analyzing_screen.dart';
 import '../../features/fortune/face/presentation/face_reading_timeline_screen.dart';
 import '../../features/fortune/face/presentation/face_result_screen.dart';
-import '../../features/fortune/face/presentation/face_history_screen.dart';
-import '../../features/fortune/shared/presentation/reading_archive_screen.dart';
+import '../../features/fortune/face/presentation/face_history_screen_v3.dart';
+import '../../features/fortune/shared/presentation/reading_archive_screen_v3.dart';
 import '../../features/fortune/palm/presentation/palm_capture_screen.dart';
 import '../../features/fortune/palm/presentation/palm_analyzing_screen.dart';
 import '../../features/fortune/palm/presentation/palm_reading_timeline_screen.dart';
 import '../../features/fortune/palm/presentation/palm_result_screen.dart';
-import '../../features/fortune/palm/presentation/palm_history_screen.dart';
+import '../../features/fortune/palm/presentation/palm_history_screen_v3.dart';
 // [궁합(C그룹) 복원] admin_web 실API 연동 화면 복원(git 53ce1ff).
 import '../../features/compatibility/domain/compatibility_model.dart';
 import '../../features/compatibility/presentation/compatibility_input_screen.dart';
@@ -635,7 +635,7 @@ class AppRouter {
       case '/my/fortune-records':
         return _pageNamed(
           '/my/fortune-records',
-          const MyFortuneRecordsScreen(),
+          const MyFortuneRecordsScreenV3(),
         );
 
       // [궁합지도 Phase 4 §3] 마이페이지 "궁합스토리" — 서버 DB의 실제
@@ -813,7 +813,7 @@ class AppRouter {
       case '/ai-fortune/tarot/history':
         return _pageNamed(
           '/ai-fortune/tarot/history',
-          const TarotHistoryScreen(),
+          const TarotHistoryScreenV3(),
         );
 
       // ── AI 관상 ──
@@ -842,13 +842,16 @@ class AppRouter {
       case '/ai-fortune/face/history':
         return _pageNamed(
           '/ai-fortune/face/history',
-          const FaceHistoryScreen(),
+          const FaceHistoryScreenV3(),
         );
       // [v7 통합] "풀이만 보관하고 나가기"로 쌓인 로컬 보관함(관상/손금 공용).
+      // [마이페이지 v3 리뉴얼 · Midnight Navy+Gold] 구 ReadingArchiveScreen
+      // (한지 크림 테마) → 신규 ReadingArchiveScreenV3로 교체. 기존 파일은
+      // 프로젝트 관례에 따라 삭제하지 않고 코드베이스에 유지한다.
       case '/ai-fortune/reading-archive':
         return _pageNamed(
           '/ai-fortune/reading-archive',
-          const ReadingArchiveScreen(),
+          const ReadingArchiveScreenV3(),
         );
 
       // ── AI 손금 ──
@@ -876,7 +879,7 @@ class AppRouter {
       case '/ai-fortune/palm/history':
         return _pageNamed(
           '/ai-fortune/palm/history',
-          const PalmHistoryScreen(),
+          const PalmHistoryScreenV3(),
         );
 
       // ── 리워드 ──

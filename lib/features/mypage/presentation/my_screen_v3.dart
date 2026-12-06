@@ -15,7 +15,7 @@ import '../../wallet/application/wallet_provider.dart';
 import '../../wishroom/features/intro/wish_room_intro_screen.dart';
 import '../../pass/presentation/pass_gate_helper.dart';
 import '../../pass/presentation/pass_time_format.dart';
-import 'my_fortune_records_screen.dart';
+import 'my_fortune_records_screen_v3.dart';
 import 'theme/mypage_v3_icons.dart';
 import 'theme/mypage_v3_theme.dart';
 import 'theme/mypage_v3_widgets.dart';
@@ -799,7 +799,7 @@ class _ArchivePanel extends StatelessWidget {
           context,
           () => Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => const MyFortuneRecordsScreen(categoryFilter: '사주'),
+              builder: (_) => const MyFortuneRecordsScreenV3(categoryFilter: '사주'),
             ),
           ),
         ),
