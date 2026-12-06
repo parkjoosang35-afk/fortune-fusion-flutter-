@@ -52,23 +52,26 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
 
     return Scaffold(
       backgroundColor: PouchNavy.bg2,
-      bottomNavigationBar: const MainBottomNavBar(currentIndex: 2),
-      body: Stack(
-        children: [
-          const Positioned.fill(child: PouchNavyBackground()),
-          SafeArea(
-            child: Column(
-              children: [
-                _header(context, balance, activeSub),
-                _tabs(),
-                Expanded(
-                  child: _tab == 0 ? _packsPanel() : _subsPanel(activeSub),
-                ),
-                _bottomBar(context, activeSub),
-              ],
+      body: PouchResponsiveShell(
+        child: Stack(
+          children: [
+            const Positioned.fill(child: PouchNavyBackground()),
+            SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  _header(context, balance, activeSub),
+                  _tabs(),
+                  Expanded(
+                    child: _tab == 0 ? _packsPanel() : _subsPanel(activeSub),
+                  ),
+                  _bottomBar(context, activeSub),
+                  const MainBottomNavBar(currentIndex: 2),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -401,9 +404,9 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
                         ),
                         child: Text(
                           '지금 함께하는 길',
-                          style: PouchNavyText.label(10).copyWith(
-                            color: PouchNavy.success,
-                          ),
+                          style: PouchNavyText.label(
+                            10,
+                          ).copyWith(color: PouchNavy.success),
                         ),
                       )
                     else if (tier.tag != null)
@@ -418,9 +421,9 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
                         ),
                         child: Text(
                           tier.tag!,
-                          style: PouchNavyText.label(10).copyWith(
-                            color: PouchNavy.glow,
-                          ),
+                          style: PouchNavyText.label(
+                            10,
+                          ).copyWith(color: PouchNavy.glow),
                         ),
                       ),
                   ],
@@ -520,10 +523,10 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
             ),
             child: Text(
               label,
-              style: PouchNavyText.body(14, w: FontWeight.w700).copyWith(
-                color: PouchNavy.ink,
-                fontSize: 15,
-              ),
+              style: PouchNavyText.body(
+                14,
+                w: FontWeight.w700,
+              ).copyWith(color: PouchNavy.ink, fontSize: 15),
             ),
           ),
         ),

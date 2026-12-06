@@ -161,15 +161,17 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: PouchNavy.bg2,
-      body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: PouchNavy.background),
-        child: SafeArea(
-          child: switch (_stage) {
-            _CheckoutStage.checkout => _checkoutView(),
-            _CheckoutStage.sealing => _sealingView(),
-            _CheckoutStage.done => _doneView(),
-            _CheckoutStage.fail => _failView(),
-          },
+      body: PouchResponsiveShell(
+        child: DecoratedBox(
+          decoration: const BoxDecoration(gradient: PouchNavy.background),
+          child: SafeArea(
+            child: switch (_stage) {
+              _CheckoutStage.checkout => _checkoutView(),
+              _CheckoutStage.sealing => _sealingView(),
+              _CheckoutStage.done => _doneView(),
+              _CheckoutStage.fail => _failView(),
+            },
+          ),
         ),
       ),
     );
@@ -217,7 +219,10 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                 Center(
                   child: Text(
                     '결제 확인',
-                    style: PouchNavyText.mono(size: 10.5, color: PouchNavy.glow),
+                    style: PouchNavyText.mono(
+                      size: 10.5,
+                      color: PouchNavy.glow,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -257,7 +262,10 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                             const SizedBox(height: 2),
                             Text(
                               '🧧 ${req.gain}개',
-                              style: PouchNavyText.body(13, color: PouchNavy.glow),
+                              style: PouchNavyText.body(
+                                13,
+                                color: PouchNavy.glow,
+                              ),
                             ),
                           ],
                         ),
@@ -286,7 +294,11 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                 const SizedBox(height: 16),
                 Text(
                   '결제 수단',
-                  style: PouchNavyText.body(12, w: FontWeight.w700, color: PouchNavy.muted),
+                  style: PouchNavyText.body(
+                    12,
+                    w: FontWeight.w700,
+                    color: PouchNavy.muted,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Container(
@@ -294,7 +306,11 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
                   decoration: PouchNavyDeco.card,
                   child: Row(
                     children: [
-                      const Icon(Icons.android, size: 18, color: PouchNavy.glow),
+                      const Icon(
+                        Icons.android,
+                        size: 18,
+                        color: PouchNavy.glow,
+                      ),
                       const SizedBox(width: 10),
                       Text(
                         'Google Play 결제',
@@ -363,7 +379,10 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(label, style: PouchNavyText.body(12, color: PouchNavy.muted)),
+                child: Text(
+                  label,
+                  style: PouchNavyText.body(12, color: PouchNavy.muted),
+                ),
               ),
             ],
           ),
@@ -405,12 +424,18 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
               color: PouchNavy.card,
               border: Border.all(color: PouchNavy.line),
             ),
-            child: Text('원', style: PouchNavyText.title(36, color: PouchNavy.glow)),
+            child: Text(
+              '원',
+              style: PouchNavyText.title(36, color: PouchNavy.glow),
+            ),
           ),
           const SizedBox(height: 22),
           Text('봉인하는 중', style: PouchNavyText.title(16, color: PouchNavy.fg)),
           const SizedBox(height: 8),
-          Text('잠시만 기다려 주세요…', style: PouchNavyText.mono(size: 11, color: PouchNavy.muted)),
+          Text(
+            '잠시만 기다려 주세요…',
+            style: PouchNavyText.mono(size: 11, color: PouchNavy.muted),
+          ),
         ],
       ),
     );
@@ -535,7 +560,10 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
           children: [
             const WishRoomCandle(size: 60, lit: false),
             const SizedBox(height: 22),
-            Text('잠시 바람이 불었어요', style: PouchNavyText.title(18, color: PouchNavy.fg)),
+            Text(
+              '잠시 바람이 불었어요',
+              style: PouchNavyText.title(18, color: PouchNavy.fg),
+            ),
             const SizedBox(height: 10),
             Text(
               '결제가 끝나지 않았어요.\n빠져나간 돈은 없으니 안심하세요.',

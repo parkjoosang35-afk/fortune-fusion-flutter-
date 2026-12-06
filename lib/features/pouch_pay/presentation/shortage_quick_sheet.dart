@@ -65,149 +65,161 @@ class ShortageQuickSheet extends StatelessWidget {
     final packs = suggestPouchPacks(short);
     final hasSub = context.watch<PouchPayService>().activeSubscription != null;
 
-    return SafeArea(
-      top: false,
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.88,
-        ),
-        decoration: BoxDecoration(
-          gradient: PouchNavy.sheetGradient,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border.all(color: PouchNavy.line),
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        // README §6 — 태블릿/PC에서도 창 폭이 480px를 넘지 않게 한다.
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: SafeArea(
+          top: false,
+          child: Container(
+            width: double.infinity,
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+            ),
+            decoration: BoxDecoration(
+              gradient: PouchNavy.sheetGradient,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(24),
+              ),
+              border: Border.all(color: PouchNavy.line),
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  PouchBackButton(
-                    identifier: 'shortage_sheet_back',
-                    diameter: 32,
-                    onTap: () => Navigator.of(context).maybePop(),
+                  Row(
+                    children: [
+                      PouchBackButton(
+                        identifier: 'shortage_sheet_back',
+                        diameter: 32,
+                        onTap: () => Navigator.of(context).maybePop(),
+                      ),
+                      const SizedBox(width: 10),
+                      const Text('🧧', style: TextStyle(fontSize: 20)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '복주머니가 조금 모자라요',
+                          style: PouchNavyText.title(17),
+                        ),
+                      ),
+                      Semantics(
+                        identifier: 'shortage_sheet_close',
+                        button: true,
+                        child: InkWell(
+                          onTap: () => Navigator.of(context).maybePop(),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: PouchNavyDeco.backBtn,
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.close,
+                              size: 16,
+                              color: PouchNavy.fg,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  const Text('🧧', style: TextStyle(fontSize: 20)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '복주머니가 조금 모자라요',
-                      style: PouchNavyText.title(17),
+                  const SizedBox(height: 10),
+                  Text(
+                    '$itemLabel · $need개 필요 · 지금 $have개 · $short개 부족',
+                    style: PouchNavyText.muted(12),
+                  ),
+                  const SizedBox(height: 18),
+                  ...packs.asMap().entries.map((e) {
+                    final idx = e.key;
+                    final pk = e.value;
+                    final extra = hasSub
+                        ? (pk.base * kPouchSubExtraPct / 100).round()
+                        : 0;
+                    final total = pk.total + extra;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _PackOptionTile(
+                        pack: pk,
+                        extra: extra,
+                        total: total,
+                        recommended: idx == 0,
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => PouchCheckoutScreen(
+                                request: PouchPurchaseRequest.packWithResume(
+                                  pk,
+                                  '$itemLabel 이어서 봉인하기',
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: Semantics(
+                      identifier: 'shortage_sheet_open_store',
+                      button: true,
+                      child: OutlinedButton(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const PouchStoreScreen(),
+                            ),
+                          );
+                        },
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: PouchNavy.line),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(
+                          '곳간 전체 보기',
+                          style: PouchNavyText.body(
+                            14,
+                            w: FontWeight.w700,
+                            color: PouchNavy.fg,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  Semantics(
-                    identifier: 'shortage_sheet_close',
-                    button: true,
-                    child: InkWell(
-                      onTap: () => Navigator.of(context).maybePop(),
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: PouchNavyDeco.backBtn,
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.close,
-                          size: 16,
-                          color: PouchNavy.fg,
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: Semantics(
+                      identifier: 'shortage_sheet_collect_free',
+                      button: true,
+                      child: TextButton(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          onCollectFree?.call();
+                        },
+                        child: Text(
+                          '무료로 모으기',
+                          style: PouchNavyText.muted(
+                            12,
+                          ).copyWith(decoration: TextDecoration.underline),
                         ),
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                '$itemLabel · $need개 필요 · 지금 $have개 · $short개 부족',
-                style: PouchNavyText.muted(12),
-              ),
-              const SizedBox(height: 18),
-              ...packs.asMap().entries.map((e) {
-                final idx = e.key;
-                final pk = e.value;
-                final extra = hasSub
-                    ? (pk.base * kPouchSubExtraPct / 100).round()
-                    : 0;
-                final total = pk.total + extra;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _PackOptionTile(
-                    pack: pk,
-                    extra: extra,
-                    total: total,
-                    recommended: idx == 0,
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => PouchCheckoutScreen(
-                            request: PouchPurchaseRequest.packWithResume(
-                              pk,
-                              '$itemLabel 이어서 봉인하기',
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              }),
-              const SizedBox(height: 6),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: Semantics(
-                  identifier: 'shortage_sheet_open_store',
-                  button: true,
-                  child: OutlinedButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      Navigator.of(
-                        context,
-                      ).push(MaterialPageRoute(builder: (_) => const PouchStoreScreen()));
-                    },
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: PouchNavy.line),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: Text(
-                      '곳간 전체 보기',
-                      style: PouchNavyText.body(
-                        14,
-                        w: FontWeight.w700,
-                        color: PouchNavy.fg,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                height: 44,
-                child: Semantics(
-                  identifier: 'shortage_sheet_collect_free',
-                  button: true,
-                  child: TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      onCollectFree?.call();
-                    },
-                    child: Text(
-                      '무료로 모으기',
-                      style: PouchNavyText.muted(
-                        12,
-                      ).copyWith(decoration: TextDecoration.underline),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -244,9 +256,7 @@ class _PackOptionTile extends StatelessWidget {
             color: PouchNavy.card,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: recommended
-                  ? PouchNavy.glow
-                  : PouchNavy.line,
+              color: recommended ? PouchNavy.glow : PouchNavy.line,
               width: recommended ? 1.4 : 1,
             ),
           ),
@@ -267,16 +277,14 @@ class _PackOptionTile extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: PouchNavy.glow.withValues(
-                                alpha: 0.18,
-                              ),
+                              color: PouchNavy.glow.withValues(alpha: 0.18),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               '딱 맞아요',
-                              style: PouchNavyText.label(10).copyWith(
-                                color: PouchNavy.glow,
-                              ),
+                              style: PouchNavyText.label(
+                                10,
+                              ).copyWith(color: PouchNavy.glow),
                             ),
                           ),
                         ],
