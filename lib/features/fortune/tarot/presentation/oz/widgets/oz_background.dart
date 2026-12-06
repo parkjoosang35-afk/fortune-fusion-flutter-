@@ -20,11 +20,16 @@ class OzBackground extends StatelessWidget {
         decoration: const BoxDecoration(gradient: OzColors.bgGradient),
         child: Stack(
           children: [
-            // 좌상단 은은한 라일락 광원(oz-styles.css .canvas radial-gradient 재현)
+            // 좌상단 은은한 글로우(oz-styles.css .canvas radial-gradient 재현).
+            // [2026.12.06 핸드오프 - 배경 보라→네이비] 글로우 색도 보라
+            // 0xFFB48CDC → OzColors.glowCool(네이비 톤)로 교체.
             Positioned(
               left: -60,
               top: -40,
-              child: _GlowBlob(color: const Color(0x26B48CDC), size: 320),
+              child: _GlowBlob(
+                color: OzColors.glowCool.withValues(alpha: 0.15),
+                size: 320,
+              ),
             ),
             Positioned(
               right: -80,

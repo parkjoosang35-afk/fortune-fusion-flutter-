@@ -285,14 +285,14 @@ class _TarotCardSelectScreenState extends State<TarotCardSelectScreen> {
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    const TextSpan(text: ' CARDS '),
+                                    const TextSpan(text: '장 '),
                                     TextSpan(
                                       text: '·',
                                       style: TextStyle(
                                         color: OzColors.goldDeep,
                                       ),
                                     ),
-                                    const TextSpan(text: ' FULL DECK'),
+                                    const TextSpan(text: ' 전체 덱'),
                                   ],
                                 ),
                                 style: TextStyle(
@@ -470,9 +470,9 @@ class _TitleBlock extends StatelessWidget {
       case TarotSessionStatus.shuffling:
         return 'SHUFFLING';
       case TarotSessionStatus.selectingCards:
-        return 'CHOOSE YOUR CARDS';
+        return '카드 고르기';
       case TarotSessionStatus.cardsChosen:
-        return 'READY';
+        return '준비 완료';
       case TarotSessionStatus.revealing:
         return 'REVEALING';
       default:

@@ -59,8 +59,9 @@ void openSubScreen(
       // 연결한다(구 69종 매트릭스 게이트는 제거됨).
       Navigator.of(context).pushNamed('/saju-renewal', arguments: tapPosition);
     case SHomeV2Category.tarot:
-      // 타로 — 기존 서비스카드와 동일: 타로 인트로 화면.
-      Navigator.of(context).pushNamed(AppRouter.tarotIntroRoute);
+      // 타로 — [타로 인트로 삭제] 인트로 화면을 거치지 않고 타로 메인으로
+      // 바로 진입한다(인트로 화면 파일은 보존, 라우팅만 변경).
+      Navigator.of(context).pushNamed(AppRouter.tarotHomeRoute);
     case SHomeV2Category.wish:
       // 소원방 — 기존 서비스카드와 동일: 소원방 진입 게이트.
       Navigator.of(

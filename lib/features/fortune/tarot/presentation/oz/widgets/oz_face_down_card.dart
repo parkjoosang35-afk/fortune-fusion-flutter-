@@ -57,11 +57,7 @@ class OzFaceDownCard extends StatelessWidget {
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => Container(
             decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF4A3378), Color(0xFF1A0F3D)],
-              ),
+              gradient: OzColors.cardGemGradient,
             ),
             alignment: Alignment.center,
             child: Text(

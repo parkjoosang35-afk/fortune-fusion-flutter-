@@ -338,11 +338,7 @@ class _OzMoonCard extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF3D2A6B), Color(0xFF1A0F3D)],
-        ),
+        gradient: OzColors.cardGemGradient,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: OzColors.gold.withValues(alpha: 0.7),

@@ -10,13 +10,17 @@ import 'package:flutter/material.dart';
 /// 값 출처: `tarot-oz_extracted/oz-styles.css`의 `:root` 커스텀 프로퍼티를
 /// 그대로 이식(핸드오프 스펙의 유일한 진실 원천). README의 OzColors 예시와
 /// 동일한 값이다.
+///
+/// [2026.12.06 핸드오프 - 배경 보라 → 딥 네이비] `01_색상_토큰_변경.dart`
+/// 스펙대로 배경 3단 그라디언트 + 카드 레이어를 딥 네이비 톤으로 교체했다.
+/// 골드/로즈/글자색은 변경 없음(스펙 명시).
 class OzColors {
   OzColors._();
 
-  // ── 배경 그라디언트 3단(딥퍼플 나이트 스카이) ──
-  static const Color bgDeep = Color(0xFF0A0620); // 가장 깊은 배경(하단)
-  static const Color bgMid = Color(0xFF1A0F3D); // 중간
-  static const Color bgTop = Color(0xFF2D1B5C); // 상단(밝은 보라)
+  // ── 배경 그라디언트 3단(딥 네이비 나이트 스카이) ──
+  static const Color bgDeep = Color(0xFF0A1224); // 이전 0xFF0A0620(보라)
+  static const Color bgMid = Color(0xFF121D36); // 이전 0xFF1A0F3D(보라)
+  static const Color bgTop = Color(0xFF1B2A4A); // 이전 0xFF2D1B5C(보라)
 
   static const LinearGradient bgGradient = LinearGradient(
     begin: Alignment.topCenter,
@@ -32,8 +36,28 @@ class OzColors {
 
   // ── 라인/카드 표면 ──
   static const Color line = Color(0x29F5D98A); // rgba(245,217,138,0.16)
-  static const Color card = Color(0x2E8B6EC8); // rgba(139,110,200,0.18)
-  static const Color cardSoft = Color(0x268B6EC8); // rgba(139,110,200,0.15)
+  static const Color card = Color(0x2E788CBE); // 이전 0x2E8B6EC8(보라)
+  static const Color cardSoft = Color(0x26788CBE); // 이전 0x268B6EC8(보라)
+
+  /// sticky 상단바 배경(핸드오프 신규 토큰).
+  static const Color topbar = Color(0xF016223E);
+
+  /// 좌상단 라디얼 글로우(핸드오프 신규 토큰, 이전 보라 0xFFB48CDC 대체).
+  static const Color glowCool = Color(0xFF5A82C8);
+
+  /// 골드 버튼 위 글자색(핸드오프 신규 토큰).
+  static const Color ink = Color(0xFF2A1A08);
+
+  /// 카드 뒷면/실루엣 장식용 2색 그라디언트(이전 보라 0xFF4A3378→0xFF2A1A5C
+  /// 를 네이비 톤으로 대체). 카드 앞면(실제 78종 이미지)은 변경 대상이
+  /// 아니며, 이 토큰은 카드 뒷면·로딩 중 실루엣·플레이스홀더에만 쓰인다.
+  static const Color cardGemLight = Color(0xFF2E4A7A);
+  static const Color cardGemDark = Color(0xFF14213D);
+  static const LinearGradient cardGemGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [cardGemLight, cardGemDark],
+  );
 
   // ── 액센트: 골드 ──
   static const Color gold = Color(0xFFF5D97A);
@@ -178,6 +202,21 @@ class OzTypography {
     fontWeight: FontWeight.w700,
     color: color,
   );
+
+  /// [2026.12.06 핸드오프 §02 - 라벨 스타일 변경] 기존 영어 대문자용
+  /// IBM Plex Mono 500(자간 0.3~0.5em, uppercase, 10px) 라벨 스타일을
+  /// 한글용으로 대체한다: Gowun Batang 700(번들 로컬 폰트, 프로젝트
+  /// 폰트 중앙화 원칙에 따라 google_fonts 미사용), 자간 0.08~0.12em,
+  /// 대문자 변환 없음, 11~11.5px. "CHOOSE YOUR CARDS" 류 영문 라벨을
+  /// 한글 문구로 바꾼 자리에 이 스타일을 사용한다.
+  static TextStyle koreanLabel({double fontSize = 11.5, Color? color}) =>
+      TextStyle(
+        fontFamily: 'GowunBatang',
+        fontWeight: FontWeight.w700,
+        fontSize: fontSize,
+        letterSpacing: fontSize * 0.1,
+        color: color ?? OzColors.gold.withValues(alpha: 0.8),
+      );
 }
 
 /// 스페이싱/라운드 토큰(Oz 전용, 기존 [TarotTokens]와 분리).

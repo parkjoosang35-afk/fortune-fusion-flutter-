@@ -181,7 +181,9 @@ class _OzHomeBackground extends StatelessWidget {
             ),
           ),
         ),
-        // 라디얼 글로우 (좌상단 라벤더)
+        // 라디얼 글로우 (좌상단)
+        // [2026.12.06 핸드오프 - 배경 보라→네이비] 이전 보라 0xFFB48CDC →
+        // OzColors.glowCool(네이비 톤)로 교체.
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -189,7 +191,7 @@ class _OzHomeBackground extends StatelessWidget {
                 center: const Alignment(-0.7, -0.9),
                 radius: 1.4,
                 colors: [
-                  const Color(0xFFB48CDC).withValues(alpha: 0.15),
+                  OzHomeColors.glowCool.withValues(alpha: 0.15),
                   Colors.transparent,
                 ],
               ),

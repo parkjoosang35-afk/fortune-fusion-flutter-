@@ -557,12 +557,13 @@ class _TrendingRow extends StatelessWidget {
     // [작업5 - 타로 신규 정문 통합] 구 진입점(/ai-fortune/tarot/question)
     // 직행을 신규 정문(TarotHomeScreen, '/tarot/home')으로 교체한다.
     // 이제 Home/FortuneHub/AllCategories 모두 동일한 타로 정문을 사용한다.
-    // [타로 인트로 핸드오프 이식] 타로 메인 직행 대신 인트로 스플래시를
-    // 먼저 거친다.
+    // [타로 인트로 삭제] 인트로 스플래시(TarotIntroScreen)를 거치지 않고
+    // 타로 메인(OzTarotHomeScreen)으로 바로 진입한다. 인트로 화면 파일
+    // 자체는 보존(신당부적 b974f504와 동일 컨벤션), 라우팅만 변경.
     // [둘러보기 우선 원칙 - 타로도 정통사주와 동일하게] 메인 진입 시 게이트
     // 없이 둘러볼 수 있어야 하므로 false로 변경. 실제 게이트는
     // tarot_category_detail_screen.dart의 "시작하기"(다음 액션)로 옮겼다.
-    (Icons.style_outlined, '타로', AppRouter.tarotIntroRoute, false),
+    (Icons.style_outlined, '타로', AppRouter.tarotHomeRoute, false),
     (Icons.back_hand_outlined, '손금', '/ai-fortune/palm/capture', true),
   ];
 
@@ -646,12 +647,12 @@ class _FeaturedGrid extends StatelessWidget {
       Icons.style_outlined,
       // [작업5 - 타로 신규 정문 통합] 대표 카테고리 "타로" 카드도 신규
       // 정문(TarotHomeScreen)으로 연결한다.
-      // [타로 인트로 핸드오프 이식] 대표 카테고리 "타로" 카드도 인트로
-      // 스플래시를 먼저 거치도록 변경한다.
+      // [타로 인트로 삭제] 인트로 스플래시를 거치지 않고 타로 메인으로
+      // 바로 진입한다(인트로 화면 파일은 보존, 라우팅만 변경).
       // [둘러보기 우선 원칙 - 타로도 정통사주와 동일하게] 메인 진입 시
       // 게이트 없이 둘러볼 수 있어야 하므로 false로 변경. 실제 게이트는
       // tarot_category_detail_screen.dart의 "시작하기"(다음 액션)로 옮겼다.
-      AppRouter.tarotIntroRoute,
+      AppRouter.tarotHomeRoute,
       false,
     ),
   ];

@@ -32,8 +32,8 @@ class OzCategoryDetailHero extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    const Color(0xFF1A0F3D).withValues(alpha: 0.2),
-                    const Color(0xFF1A0F3D).withValues(alpha: 0.65),
+                    OzColors.bgMid.withValues(alpha: 0.2),
+                    OzColors.bgMid.withValues(alpha: 0.65),
                     OzColors.bgDeep.withValues(alpha: 0.95),
                   ],
                 ),

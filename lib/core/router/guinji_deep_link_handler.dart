@@ -237,8 +237,8 @@ class GuinjiDeepLinkHandler {
   /// route 매핑. 각 목적지는 이미 존재하는 정상 진입점과 동일한 라우트를
   /// 그대로 재사용한다(신규 화면을 만들지 않음):
   ///   - `wish-room`  → `/wish-room`(소원방 게이트, home_screen과 동일)
-  ///   - `tarot`      → [AppRouter.tarotIntroRoute](타로 인트로 스플래시,
-  ///                    home_screen 진입점과 동일)
+  ///   - `tarot`      → [AppRouter.tarotHomeRoute](타로 메인, 인트로 삭제로
+  ///                    home_screen 진입점과 동일하게 바로 직행)
   ///   - `jeontong`   → [귀인지도 정통사주 리뉴얼] 유일한 신규 정통사주(`/saju-renewal`,
   ///                    saju_renewal)로 연결한다(구 69종 부적게이트는 제거됨).
   ///   - `today`      → 오늘의 운세는 2026-08-13 결정으로 정통사주에
@@ -249,7 +249,7 @@ class GuinjiDeepLinkHandler {
       case 'wish-room':
         return '/wish-room';
       case 'tarot':
-        return AppRouter.tarotIntroRoute;
+        return AppRouter.tarotHomeRoute;
       case 'jeontong':
       case 'today':
         return '/saju-renewal';

@@ -876,11 +876,7 @@ class _HeroCardBackFace extends StatelessWidget {
       width: 160,
       height: 240,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF3D2A6B), Color(0xFF1A0F3D)],
-        ),
+        gradient: OzColors.cardGemGradient,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: OzColors.gold.withValues(alpha: 0.8),
@@ -906,11 +902,7 @@ class _HeroCardFront extends StatelessWidget {
       width: 160,
       height: 240,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF4A3378), Color(0xFF2A1A5C)],
-        ),
+        gradient: OzColors.cardGemGradient,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: OzColors.gold, width: 2),
         boxShadow: OzColors.goldGlow(alpha: 0.55, blur: 40),
@@ -1704,11 +1696,7 @@ class _PositionCard extends StatelessWidget {
                   width: 56,
                   height: 84,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF4A3378), Color(0xFF2A1A5C)],
-                    ),
+                    gradient: OzColors.cardGemGradient,
                     borderRadius: BorderRadius.circular(OzTokens.radiusSm),
                     border: Border.all(color: glow.withValues(alpha: 0.5)),
                   ),
@@ -1901,11 +1889,7 @@ class _PositionDetailSheet extends StatelessWidget {
                             width: 170,
                             height: 255,
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [Color(0xFF4A3378), Color(0xFF2A1A5C)],
-                              ),
+                              gradient: OzColors.cardGemGradient,
                               borderRadius: BorderRadius.circular(
                                 OzTokens.radiusLg,
                               ),

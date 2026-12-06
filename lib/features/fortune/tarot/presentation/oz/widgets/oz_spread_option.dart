@@ -81,11 +81,7 @@ class OzSpreadOption extends StatelessWidget {
                             height: 34,
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(3),
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [Color(0xFF4A3378), Color(0xFF2A1A5C)],
-                              ),
+                              gradient: OzColors.cardGemGradient,
                               border: Border.all(
                                 color: OzColors.gold.withValues(
                                   alpha: active ? 0.6 : 0.35,

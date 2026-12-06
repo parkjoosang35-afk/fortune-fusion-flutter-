@@ -30,15 +30,17 @@ class OzHomeColors {
   OzHomeColors._();
 
   // 배경 (그라디언트용 3단)
-  static const bgTop = Color(0xFF2D1B5C); // 상단 밝은 보라
-  static const bgMid = Color(0xFF1A0F3D); // 중간 진한 보라
-  static const bgDeep = Color(0xFF0A0620); // 하단 딥 인디고
+  // [2026.12.06 핸드오프 - 배경 보라 → 딥 네이비] 타로 섹션 전체(홈 포함)
+  // 배경을 oz/oz_theme.dart의 OzColors와 동일한 네이비 톤으로 통일한다.
+  static const bgTop = Color(0xFF1B2A4A); // 이전 0xFF2D1B5C(보라)
+  static const bgMid = Color(0xFF121D36); // 이전 0xFF1A0F3D(보라)
+  static const bgDeep = Color(0xFF0A1224); // 이전 0xFF0A0620(보라)
 
   // 텍스트
   static const fg = Color(0xFFFFF8DD); // 크림 화이트 (본문)
   static const muted = Color(0xBFE8DCF5); // 75% alpha 라벤더 (서브 텍스트)
   static const line = Color(0x29F5D98A); // 16% alpha 골드 (경계선)
-  static const card = Color(0x2E8B6EC8); // 18% alpha 퍼플 (카드 배경)
+  static const card = Color(0x2E788CBE); // 이전 0x2E8B6EC8(보라) · 카드 배경
 
   // 액센트
   static const gold = Color(0xFFF5D97A); // 촛불 골드 (강조/CTA)
@@ -46,6 +48,9 @@ class OzHomeColors {
   static const rose = Color(0xFFE87A91); // 로즈 (NEW 배지/하트)
   static const roseDeep = Color(0xFFC94A6B); // 딥 로즈
   static const teal = Color(0xFF8DBFD6); // 티일 (쿨 세컨더리)
+
+  /// 좌상단 라디얼 글로우(핸드오프 신규 토큰, 이전 보라 0xFFB48CDC 대체).
+  static const glowCool = Color(0xFF5A82C8);
 }
 
 // ─────────────────────────────────────────────────────
