@@ -1,32 +1,33 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../theme/lucky_box_tokens.dart';
 import '../application/pouch_box_provider.dart';
 import '../../wallet/application/wallet_provider.dart';
 import 'widgets/pouch_grid_view.dart';
+import 'widgets/pouch_navy_background.dart';
+import 'widgets/lucky_box_tile.dart';
 import 'widgets/pouch_ad_overlay.dart';
 import 'widgets/pouch_opening_view.dart';
 import 'widgets/pouch_burst_view.dart';
 import 'widgets/pouch_result_view.dart';
 
-/// [행운상자 - 복주머니 탭 신규 기능] dev-spec.md §1 상태 머신을 그대로
-/// 구현한 하단바 "복주머니" 탭 메인 화면(PouchTabScreen 매핑).
+/// [복주머니 탭 V2] dev-spec.md §1~§3 상태 머신 + 화면 구조를 그대로 구현한
+/// 하단바 "복주머니" 탭 메인 화면(PouchBoxTabScreen).
 ///
 /// ```
-/// grid → (tap CTA)      → ad
-/// ad   → (5s complete)  → opening
-/// opening → (1.1s)      → burst
-/// burst → (2.0s complete) → result
-/// result → (tap CTA)    → grid    (dailyLeft > 0)
-/// result → (tap CTA)    → close   (dailyLeft == 0)
+/// pick(grid) → (탭 선택) → (CTA) → ad → opening → burst → result → pick
 /// ```
 ///
-/// [뒤로가기 없음] 이 화면은 하단 탭 자체이므로 뒤로가기 화살표를 두지
-/// 않는다(§1 라우트 원칙). `PopScope`로 시스템 뒤로가기도 흡수해 그리드로만
-/// 복귀시킨다(앱 종료/탭 전환 방지 목적이 아니라, ad/opening/burst 진행 중
-/// 실수로 화면이 튕겨나가는 것을 막기 위함).
+/// [슬롯 선택/오픈 상태는 클라이언트 전용] 서버 API(`pouch_box_model.dart`)에는
+/// "몇 번 칸을 선택했는지/어느 칸이 열렸는지"에 대한 필드가 없다(의도적으로
+/// 보상 로직과 분리됨). 그래서 "오늘 어느 칸에서 얼마를 받았는지"는 이
+/// 화면이 [SharedPreferences]에 04:00 KST 리셋 기준으로 로컬 저장한다.
+/// 실제 지급 금액 자체는 여전히 서버 `completeWatch()`가 전적으로 결정한다
+/// (dev-spec.md §1 절대원칙2 "보상은 서버가 결정").
 enum _Phase { grid, ad, opening, burst, result }
 
 class PouchBoxTabScreen extends StatefulWidget {
@@ -37,6 +38,8 @@ class PouchBoxTabScreen extends StatefulWidget {
 }
 
 class _PouchBoxTabScreenState extends State<PouchBoxTabScreen> {
+  static const _prefsKey = 'pouch_box.opened_v2';
+
   _Phase _phase = _Phase.grid;
   bool _starting = false;
   String? _sessionId;
@@ -45,24 +48,138 @@ class _PouchBoxTabScreenState extends State<PouchBoxTabScreen> {
   int? _balanceAfter;
   int _dailyLeftAfter = 0;
 
+  /// 현재 선택된 타일(§3 "9개 중 직접 고르기"). 다시 탭하면 해제.
+  int? _selected;
+
+  /// idx -> 받은 금액(오늘 리워드데이 기준, SharedPreferences 영속화).
+  Map<int, int> _opened = {};
+
+  /// 오늘 몇 번째로 연 칸인지 순서를 기억해 결과 화면 "◇ FORTUNE · 01 ◇"에
+  /// 사용한다(idx -> 1-based ordinal).
+  final Map<int, int> _ordinals = {};
+
+  /// 폭발 원점을 계산하기 위한 타일별 GlobalKey(dev-spec.md §3 "고른 칸
+  /// 위치에서 터짐").
+  final List<GlobalKey> _tileKeys = List.generate(
+    RewardConfig.slots,
+    (_) => GlobalKey(),
+  );
+
+  Offset? _burstOrigin;
+
+  final ScrollController _scrollController = ScrollController();
+  bool _scrolled = false;
+
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<PouchBoxProvider>().loadState();
       context.read<WalletProvider>().load();
     });
+    unawaited(_loadOpenedFromPrefs());
   }
 
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    final v = _scrollController.offset > LuckyBoxTokens.headerBlurThreshold;
+    if (v != _scrolled) setState(() => _scrolled = v);
+  }
+
+  // ───────────────────────── 04:00 KST 리워드데이 영속화 ─────────────────
+
+  /// dev-spec.md §1 절대원칙4 "하루 5회 · 04:00 KST 리셋" — 서버 현황
+  /// ([PouchBoxProvider.state])과 동일한 리셋 기준을 로컬 저장에도 그대로
+  /// 적용한다. KST(UTC+9) 기준 04:00 이전 시각은 "전날"로 취급한다.
+  String _currentRewardDayKey() {
+    final nowUtc = DateTime.now().toUtc();
+    final kst = nowUtc.add(const Duration(hours: 9));
+    final rewardDay = kst.hour < RewardConfig.resetHourKst
+        ? kst.subtract(const Duration(days: 1))
+        : kst;
+    return '${rewardDay.year.toString().padLeft(4, '0')}-'
+        '${rewardDay.month.toString().padLeft(2, '0')}-'
+        '${rewardDay.day.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _loadOpenedFromPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_prefsKey);
+    if (raw == null) return;
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      if (decoded['day'] != _currentRewardDayKey()) {
+        // 리워드데이가 바뀜(04:00 KST 경과) — 로컬 기록도 함께 리셋.
+        await prefs.remove(_prefsKey);
+        return;
+      }
+      final openedJson = decoded['opened'] as Map<String, dynamic>? ?? {};
+      final ordinalsJson = decoded['ordinals'] as Map<String, dynamic>? ?? {};
+      if (!mounted) return;
+      setState(() {
+        _opened = openedJson.map(
+          (k, v) => MapEntry(int.parse(k), v as int),
+        );
+        _ordinals
+          ..clear()
+          ..addAll(
+            ordinalsJson.map((k, v) => MapEntry(int.parse(k), v as int)),
+          );
+      });
+    } catch (_) {
+      // 손상된 데이터는 무시하고 빈 상태로 둔다(서버 state가 진실 공급원).
+    }
+  }
+
+  Future<void> _persistOpened() async {
+    final prefs = await SharedPreferences.getInstance();
+    final payload = jsonEncode({
+      'day': _currentRewardDayKey(),
+      'opened': _opened.map((k, v) => MapEntry('$k', v)),
+      'ordinals': _ordinals.map((k, v) => MapEntry('$k', v)),
+    });
+    await prefs.setString(_prefsKey, payload);
+  }
+
+  // ───────────────────────── 타일 선택/상태 매핑 ─────────────────────────
+
+  PouchTileState _tileStateOf(int i) {
+    if (_opened.containsKey(i)) return PouchTileState.opened;
+    if (_selected == i) {
+      return _phase == _Phase.opening
+          ? PouchTileState.opening
+          : PouchTileState.selected;
+    }
+    if (_dailyDone) return PouchTileState.locked;
+    return PouchTileState.idle;
+  }
+
+  bool get _dailyDone => _opened.length >= RewardConfig.dailyLimit;
+
+  void _onTapTile(int i) {
+    if (_phase != _Phase.grid) return;
+    if (_dailyDone) return;
+    if (_opened.containsKey(i)) return;
+    setState(() => _selected = _selected == i ? null : i);
+  }
+
+  // ───────────────────────── 상태 머신 ─────────────────────────
+
   Future<void> _onTapOpenCta() async {
-    if (_starting) return;
+    if (_starting || _selected == null || _dailyDone) return;
     setState(() => _starting = true);
     final result = await context.read<PouchBoxProvider>().startWatch();
     if (!mounted) return;
     setState(() => _starting = false);
     if (!result.success) {
       _showSnack(result.errorMessage ?? '지금은 열 수 없어요.');
-      // 자격이 바뀐 경우를 대비해 최신 현황을 다시 불러온다.
       context.read<PouchBoxProvider>().loadState();
       return;
     }
@@ -100,9 +217,6 @@ class _PouchBoxTabScreenState extends State<PouchBoxTabScreen> {
       _rewardTier = reward.rewardTier;
       _balanceAfter = reward.balance;
       _dailyLeftAfter = reward.dailyLeft;
-      // 실제 지갑 잔액(WalletProvider) 원장도 최신으로 재조회한다
-      // (서버가 luck-pouch-engine.ts 경로로 이미 지급 완료했으므로,
-      // 여기서는 클라이언트가 다시 적립을 요청하지 않고 조회만 한다).
       unawaited(context.read<WalletProvider>().load());
     });
   }
@@ -119,23 +233,44 @@ class _PouchBoxTabScreenState extends State<PouchBoxTabScreen> {
   }
 
   Future<void> _onOpeningSettle() async {
-    // opening(1.1s) shake가 끝나는 시점에는 서버 /complete 응답이 아직 안
-    // 왔을 수도 있으므로(광고 시청 중 병렬로 요청했지만 네트워크 지연 가능),
-    // burst로 넘어가기 전에 결과를 기다린다. burst 자체도 2.0초라 사용자는
-    // 자연스러운 로딩으로 느낀다.
     if (_pendingComplete != null) {
       await _pendingComplete;
     }
     if (!mounted) return;
     if (_phase != _Phase.opening) return; // 이미 grid로 되돌아간 경우(실패)
-    // dev-spec.md §8 Haptic — 상자가 실제로 "열리는"(burst 진입) 순간에 진동.
-    // 잭팟이면 더 강한 heavyImpact로 특별한 손맛을 준다.
+
+    // dev-spec.md §3 "폭발이 고른 칸 위치에서 시작" — 선택된 타일의 화면
+    // 좌표를 폭발 원점으로 캡처한다.
+    _burstOrigin = _captureSelectedTileOrigin();
+
     if (_rewardTier == 'jackpot') {
       HapticFeedback.heavyImpact();
     } else {
       HapticFeedback.mediumImpact();
     }
+
+    // 선택한 칸을 "연 칸"으로 즉시 기록(연출상 burst 진입 시점에 반영해
+    // 그리드 아래 타일이 바로 opened 상태로 보이도록).
+    if (_selected != null) {
+      final idx = _selected!;
+      setState(() {
+        _opened[idx] = _rewardAmount;
+        _ordinals[idx] = _opened.length;
+      });
+      unawaited(_persistOpened());
+    }
+
     setState(() => _phase = _Phase.burst);
+  }
+
+  Offset? _captureSelectedTileOrigin() {
+    if (_selected == null) return null;
+    final key = _tileKeys[_selected!];
+    final renderObject = key.currentContext?.findRenderObject();
+    if (renderObject is! RenderBox || !renderObject.attached) return null;
+    final size = renderObject.size;
+    final topLeft = renderObject.localToGlobal(Offset.zero);
+    return topLeft + Offset(size.width / 2, size.height / 2);
   }
 
   void _onBurstSettle() {
@@ -145,7 +280,10 @@ class _PouchBoxTabScreenState extends State<PouchBoxTabScreen> {
 
   void _onResultDone() {
     if (!mounted) return;
-    setState(() => _phase = _Phase.grid);
+    setState(() {
+      _phase = _Phase.grid;
+      _selected = null;
+    });
     context.read<PouchBoxProvider>().loadState();
   }
 
@@ -153,39 +291,86 @@ class _PouchBoxTabScreenState extends State<PouchBoxTabScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// dev-spec.md §3-3 "50~300개 복주머니 파티클 방사형 방출" — 보상 등급이
-  /// 높을수록 더 많은 파티클을 터뜨려 보상감을 강화한다(잭팟은 항상 최대치).
-  ///
-  /// [보상 티어 축소, 2026-11] minR/maxR는 "서버가 실제로 지급하는 금액
-  /// 범위"를 파티클 개수(50~300개)로 보간하기 위한 스케일이다. 서버
-  /// REWARD_TIERS의 최소/최댓값이 15~100으로 축소됐으므로 여기도 그에 맞춰
-  /// 15~100으로 동기화한다(§15 "판정 기준 불일치 금지") — 값을 바꾸지
-  /// 않으면 최고 등급(100)을 받아도 ratio가 1/3 수준(≈0.3)에 그쳐 연출이
-  /// 실제 등급보다 약하게 보이는 불일치가 생긴다.
+  /// dev-spec.md §3-3/§10 "폭발 파티클 수 = min(240, 40 + 보상×2)".
   int _particleCountFor(int rewardAmount) {
     if (_rewardTier == 'jackpot') return RewardConfig.particlesMax;
-    const minR = 15, maxR = 100;
-    final ratio = ((rewardAmount - minR) / (maxR - minR)).clamp(0.0, 1.0);
-    final count =
-        RewardConfig.particlesMin +
-        (ratio * (RewardConfig.particlesMax - RewardConfig.particlesMin));
-    return count.round();
+    return RewardConfig.particleCountForReward(rewardAmount);
+  }
+
+  /// dev-spec.md §3 뒤로가기: 선택 중이면 해제, 아니면 그리드로만 복귀
+  /// (하단 탭 자체이므로 이 화면에서 앱이 종료/탭 전환되지 않게 흡수한다).
+  void _handleBack() {
+    if (_phase != _Phase.grid) {
+      setState(() => _phase = _Phase.grid);
+      return;
+    }
+    if (_selected != null) {
+      setState(() => _selected = null);
+      return;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final usedCount = _opened.length;
+    final dailyLeft = RewardConfig.dailyLimit - usedCount;
+    final pouchState = context.watch<PouchBoxProvider>().state;
+    final reasonLabel = pouchState.reasonLabel;
+
     return PopScope(
-      canPop: _phase == _Phase.grid,
+      canPop: _phase == _Phase.grid && _selected == null,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          setState(() => _phase = _Phase.grid);
-        }
+        if (!didPop) _handleBack();
       },
       child: Scaffold(
         backgroundColor: LuckyBoxTokens.bgSoft,
         body: Stack(
           children: [
-            PouchGridView(starting: _starting, onTapCta: _onTapOpenCta),
+            const PouchNavyBackground(),
+            NotificationListener<ScrollNotification>(
+              onNotification: (n) {
+                return false;
+              },
+              child: SingleChildScrollView(
+                controller: _scrollController,
+                padding: EdgeInsets.only(
+                  top: MediaQuery.paddingOf(context).top + 60,
+                  bottom: LuckyBoxTokens.scrollBottomPadding,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: LuckyBoxTokens.contentMaxWidth,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: LuckyBoxTokens.sidePadding,
+                      ),
+                      child: PouchGridView(
+                        onTapTile: _onTapTile,
+                        tileStateOf: _tileStateOf,
+                        opened: _opened,
+                        tileKeys: _tileKeys,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            PouchHeader(scrolled: _scrolled, onBack: _handleBack),
+            if (_phase == _Phase.grid)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: PouchCta(
+                  hasSelection: _selected != null,
+                  done: _dailyDone,
+                  loading: _starting,
+                  reasonLabel: reasonLabel,
+                  onTap: _onTapOpenCta,
+                ),
+              ),
             if (_phase == _Phase.ad)
               PouchAdOverlay(
                 onCompleted: _onAdCompleted,
@@ -203,6 +388,7 @@ class _PouchBoxTabScreenState extends State<PouchBoxTabScreen> {
                 child: PouchBurstView(
                   particleCount: _particleCountFor(_rewardAmount),
                   isJackpot: _rewardTier == 'jackpot',
+                  origin: _burstOrigin,
                   onSettle: _onBurstSettle,
                 ),
               ),
@@ -214,7 +400,14 @@ class _PouchBoxTabScreenState extends State<PouchBoxTabScreen> {
                       _balanceAfter ?? context.watch<WalletProvider>().balance,
                   rewardAmount: _rewardAmount,
                   isJackpot: _rewardTier == 'jackpot',
-                  dailyLeft: _dailyLeftAfter,
+                  dailyLeft: _dailyLeftAfter.clamp(0, RewardConfig.dailyLimit) ==
+                          0
+                      ? dailyLeft.clamp(0, RewardConfig.dailyLimit)
+                      : _dailyLeftAfter,
+                  openedOrdinal:
+                      _selected != null && _ordinals.containsKey(_selected)
+                      ? _ordinals[_selected]!
+                      : usedCount,
                   onDone: _onResultDone,
                 ),
               ),

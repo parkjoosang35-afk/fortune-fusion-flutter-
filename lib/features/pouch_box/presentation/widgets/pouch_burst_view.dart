@@ -13,11 +13,16 @@ class PouchBurstView extends StatefulWidget {
   final bool isJackpot;
   final VoidCallback onSettle;
 
+  /// dev-spec.md §3 "폭발이 고른 칸 위치에서 시작" — 선택된 타일의 화면
+  /// 좌표(폭발 원점). null이면 화면 중앙에서 터진다.
+  final Offset? origin;
+
   const PouchBurstView({
     super.key,
     required this.particleCount,
     this.isJackpot = false,
     required this.onSettle,
+    this.origin,
   });
 
   @override
@@ -62,7 +67,11 @@ class _PouchBurstViewState extends State<PouchBurstView>
       builder: (context, _) {
         return CustomPaint(
           size: Size.infinite,
-          painter: PouchBurstPainter(data: _data, progress: _controller.value),
+          painter: PouchBurstPainter(
+            data: _data,
+            progress: _controller.value,
+            origin: widget.origin,
+          ),
         );
       },
     );

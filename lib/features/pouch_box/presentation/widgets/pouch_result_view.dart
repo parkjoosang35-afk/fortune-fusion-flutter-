@@ -1,19 +1,22 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../theme/lucky_box_tokens.dart';
 import '../../application/pouch_box_audio_controller.dart';
 import 'mini_pouch_icon.dart';
 
-/// [행운상자 - 복주머니 탭 신규 기능] dev-spec.md §3-4 Result 화면.
-/// 카운트업(0→n, 900ms, easeOutCubic) + [RewardConfig.rewardMessage]
-/// 카피 + "다른 상자 확인하기 (N회)" CTA. dailyLeft == 0이면 CTA가
-/// "그리드로" 이동하는 대신 "close"(탭에서 나가기)를 의도하지만, 이 화면은
-/// 탭 화면이라 실제로는 항상 그리드로 복귀시키고(뒤로가기 화살표 없음
-/// 원칙), 그리드 쪽에서 dailyLeft==0이면 CTA가 자동으로 비활성화된다.
+/// [복주머니 탭 V2] dev-spec.md §3-4/§8 Result 화면. 카운트업(0→n, 900ms,
+/// easeOutCubic) + "복주머니가 곳간에 담겼어요" + [RewardConfig.rewardMessage]
+/// 카피 + "다른 복주머니 고르기 · n회 남음"/"확인" CTA.
+/// LuckyPouchScreens.jsx의 result 블록(`◇ FORTUNE · 01 ◇` 라벨 + 낙하하는
+/// 복주머니 배경)을 그대로 이식했다.
 class PouchResultView extends StatefulWidget {
   final int balance;
   final int rewardAmount;
   final bool isJackpot;
   final int dailyLeft;
+
+  /// 오늘 몇 번째로 연 칸인지(1-based) — "◇ FORTUNE · 01 ◇" 라벨에 표시.
+  final int openedOrdinal;
   final VoidCallback onDone;
 
   const PouchResultView({
@@ -22,6 +25,7 @@ class PouchResultView extends StatefulWidget {
     required this.rewardAmount,
     required this.isJackpot,
     required this.dailyLeft,
+    required this.openedOrdinal,
     required this.onDone,
   });
 
@@ -57,165 +61,248 @@ class _PouchResultViewState extends State<PouchResultView>
   @override
   Widget build(BuildContext context) {
     final message = RewardConfig.rewardMessage(widget.rewardAmount);
+    final ordinal = widget.openedOrdinal.toString().padLeft(2, '0');
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          LuckyBoxTokens.sp5,
-          LuckyBoxTokens.sp4,
-          LuckyBoxTokens.sp5,
-          LuckyBoxTokens.sp8,
-        ),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Stack(
+      children: [
+        const Positioned.fill(child: _RainingPouches(count: 18)),
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+            child: Column(
               children: [
-                Text(
-                  '복주머니',
-                  style: LuckyBoxTokens.title.copyWith(
-                    color: LuckyBoxTokens.fgPrimary,
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: LuckyBoxTokens.sp3,
-                    vertical: LuckyBoxTokens.sp1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: LuckyBoxTokens.bgSoft,
-                    borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
-                    border: Border.all(color: LuckyBoxTokens.line),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const MiniPouchIcon(size: 18),
-                      const SizedBox(width: LuckyBoxTokens.sp1),
-                      Text(
-                        '${widget.balance}',
-                        style: const TextStyle(
-                          fontFamily: LuckyBoxTokens.fontDisplay,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 17,
-                          color: LuckyBoxTokens.fgPrimary,
+                const Spacer(),
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      width: 300,
+                      height: 300,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            LuckyBoxTokens.goldLight.withValues(alpha: 0.30),
+                            LuckyBoxTokens.gold.withValues(alpha: 0.10),
+                            Colors.transparent,
+                          ],
+                          stops: const [0.0, 0.45, 0.7],
                         ),
                       ),
-                      const SizedBox(width: 2),
-                      Text(
-                        '개',
-                        style: LuckyBoxTokens.bodyText.copyWith(
-                          fontSize: 13,
-                          color: LuckyBoxTokens.fgSecondary,
+                    ),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '◇ FORTUNE · $ordinal ◇',
+                          style: LuckyBoxTokens.monoLabel.copyWith(
+                            color: LuckyBoxTokens.goldLight,
+                            fontSize: 12,
+                          ),
                         ),
+                        const SizedBox(height: 10),
+                        AnimatedBuilder(
+                          animation: _count,
+                          builder: (context, _) {
+                            return Row(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Text(
+                                  '+',
+                                  style: LuckyBoxTokens.hero.copyWith(
+                                    fontSize: 30,
+                                    color: LuckyBoxTokens.gold,
+                                  ),
+                                ),
+                                ShaderMask(
+                                  shaderCallback: (bounds) =>
+                                      (widget.isJackpot
+                                              ? LuckyBoxTokens
+                                                    .jackpotCountUpGradient
+                                              : LuckyBoxTokens.countUpGradient)
+                                          .createShader(bounds),
+                                  blendMode: BlendMode.srcIn,
+                                  child: Text(
+                                    '${_count.value}',
+                                    style: LuckyBoxTokens.hero,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                const Text(
+                                  '개',
+                                  style: TextStyle(
+                                    fontFamily: LuckyBoxTokens.fontBody,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 24,
+                                    color: LuckyBoxTokens.fgPrimary,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        const Text(
+                          '복주머니가 곳간에 담겼어요',
+                          style: TextStyle(
+                            fontFamily: LuckyBoxTokens.fontBody,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 20,
+                            color: LuckyBoxTokens.fgPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '"$message"',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontFamily: LuckyBoxTokens.fontBody,
+                            fontSize: 14.5,
+                            color: LuckyBoxTokens.fgSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LuckyBoxTokens.lavenderGradient,
+                      borderRadius: BorderRadius.circular(
+                        LuckyBoxTokens.rPill,
                       ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const Spacer(),
-            // dev-spec.md §7 항목7 — Jackpot(300)이면 상단 라벨을
-            // "◇ FORTUNE ◇" 대신 골드 배지 "★ JACKPOT ★"로 교체한다.
-            if (widget.isJackpot)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: LuckyBoxTokens.sp4,
-                  vertical: LuckyBoxTokens.sp1,
-                ),
-                decoration: BoxDecoration(
-                  color: LuckyBoxTokens.accentGold.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
-                  border: Border.all(
-                    color: LuckyBoxTokens.accentGold,
-                    width: 1.2,
-                  ),
-                ),
-                child: Text(
-                  '★ JACKPOT ★',
-                  style: LuckyBoxTokens.monoLabel.copyWith(
-                    color: LuckyBoxTokens.accentGold,
-                    fontSize: 12,
-                  ),
-                ),
-              )
-            else
-              Text(
-                '◇ FORTUNE ◇',
-                style: LuckyBoxTokens.monoLabel.copyWith(
-                  color: LuckyBoxTokens.accentGlowDark,
-                ),
-              ),
-            const SizedBox(height: LuckyBoxTokens.sp6),
-            AnimatedBuilder(
-              animation: _count,
-              builder: (context, _) {
-                return ShaderMask(
-                  shaderCallback: (bounds) =>
-                      (widget.isJackpot
-                              ? LuckyBoxTokens.jackpotCountUpGradient
-                              : LuckyBoxTokens.countUpGradient)
-                          .createShader(bounds),
-                  blendMode: BlendMode.srcIn,
-                  child: Text(
-                    '+ ${_count.value} 개',
-                    style: LuckyBoxTokens.hero.copyWith(fontSize: 56),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: LuckyBoxTokens.sp5),
-            Text(
-              widget.isJackpot ? '대박 잭팟' : '복주머니 GET',
-              style: LuckyBoxTokens.title.copyWith(
-                color: widget.isJackpot
-                    ? LuckyBoxTokens.accentRust
-                    : LuckyBoxTokens.fgPrimary,
-                fontSize: 18,
-              ),
-            ),
-            const SizedBox(height: LuckyBoxTokens.sp2),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: LuckyBoxTokens.bodyText.copyWith(
-                color: LuckyBoxTokens.fgSecondary,
-              ),
-            ),
-            const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: LuckyBoxTokens.ctaPrimaryBg,
-                  borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
-                  boxShadow: LuckyBoxTokens.blackShadow,
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
-                    onTap: widget.onDone,
-                    child: Center(
-                      child: Text(
-                        widget.dailyLeft > 0
-                            ? '다른 상자 확인하기 (${widget.dailyLeft}회)'
-                            : '내일 다시 만나요',
-                        style: LuckyBoxTokens.button.copyWith(
-                          color: LuckyBoxTokens.ctaPrimaryFg,
-                          fontSize: 16,
+                      boxShadow: LuckyBoxTokens.ctaGlow(),
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(
+                        LuckyBoxTokens.rPill,
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(
+                          LuckyBoxTokens.rPill,
+                        ),
+                        onTap: widget.onDone,
+                        child: Center(
+                          child: Text(
+                            widget.dailyLeft > 0
+                                ? '다른 복주머니 고르기 · ${widget.dailyLeft}회 남음'
+                                : '확인',
+                            style: const TextStyle(
+                              fontFamily: LuckyBoxTokens.fontBody,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15.5,
+                              color: LuckyBoxTokens.fgOnGlow,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
+      ],
+    );
+  }
+}
+
+/// dev-spec.md §7 "결과 배경 낙하 5~9s 반복 linear 22개" —
+/// LuckyPouchComponents.jsx `<RainingPouches>` 이식. 결과 화면 뒤에서
+/// 복주머니 아이콘들이 천천히 떨어지는 배경 장식.
+class _RainingPouches extends StatefulWidget {
+  final int count;
+  const _RainingPouches({this.count = 22});
+
+  @override
+  State<_RainingPouches> createState() => _RainingPouchesState();
+}
+
+class _RainingPouchesState extends State<_RainingPouches>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final List<_Drop> _drops;
+
+  @override
+  void initState() {
+    super.initState();
+    final rng = math.Random();
+    _drops = List.generate(widget.count, (i) {
+      return _Drop(
+        left: rng.nextDouble(),
+        size: 14 + rng.nextDouble() * 22,
+        delay: rng.nextDouble() * 0.5,
+        duration: 0.5 + rng.nextDouble() * 0.4,
+        lit: rng.nextDouble() > 0.75,
+      );
+    });
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 8),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final w = constraints.maxWidth;
+          final h = constraints.maxHeight;
+          return AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
+              return Stack(
+                children: _drops.map((d) {
+                  final localT = ((_controller.value - d.delay) % 1.0 + 1.0) %
+                      1.0;
+                  final y = -60 + localT * (h + 120);
+                  final opacity = localT < 0.05 || localT > 0.95
+                      ? 0.0
+                      : 0.6;
+                  return Positioned(
+                    left: d.left * w,
+                    top: y,
+                    child: Opacity(
+                      opacity: opacity,
+                      child: MiniPouchIcon(size: d.size, lit: d.lit),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+          );
+        },
       ),
     );
   }
+}
+
+class _Drop {
+  final double left;
+  final double size;
+  final double delay;
+  final double duration;
+  final bool lit;
+  const _Drop({
+    required this.left,
+    required this.size,
+    required this.delay,
+    required this.duration,
+    required this.lit,
+  });
 }

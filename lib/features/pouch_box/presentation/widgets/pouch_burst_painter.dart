@@ -104,7 +104,12 @@ class PouchBurstPainter extends CustomPainter {
   final PouchBurstData data;
   final double progress; // 0.0 ~ 1.0 (전체 burst 진행률)
 
-  PouchBurstPainter({required this.data, required this.progress});
+  /// dev-spec.md §3 "폭발이 고른 칸 위치에서 시작" — 호출부가 선택된
+  /// 타일의 화면 좌표를 계산해 넘기면 그 지점에서 터진다. null이면(좌표를
+  /// 못 구한 예외 상황 등) 화면 중앙으로 안전하게 대체한다.
+  final Offset? origin;
+
+  PouchBurstPainter({required this.data, required this.progress, this.origin});
 
   double _easeOut(double t) {
     // particleCurve: cubic-bezier(0.22, 0.61, 0.36, 1.0) 근사 — easeOutCubic으로 대체.
@@ -114,7 +119,7 @@ class PouchBurstPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
+    final center = origin ?? Offset(size.width / 2, size.height / 2);
     final globalT = progress.clamp(0.0, 1.0);
 
     _paintRings(canvas, center, globalT);
@@ -295,5 +300,5 @@ class PouchBurstPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant PouchBurstPainter oldDelegate) =>
-      oldDelegate.progress != progress;
+      oldDelegate.progress != progress || oldDelegate.origin != origin;
 }

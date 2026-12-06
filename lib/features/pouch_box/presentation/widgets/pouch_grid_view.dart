@@ -1,201 +1,209 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../theme/lucky_box_tokens.dart';
-import '../../application/pouch_box_provider.dart';
 import '../../../wallet/application/wallet_provider.dart';
-import '../../../pouch_pay/presentation/pouch_store_screen.dart';
+import 'gotgan_mark.dart';
+import 'gotgan_sheet.dart';
 import 'lucky_box_tile.dart';
 import 'mini_pouch_icon.dart';
 
-/// [행운상자 - 복주머니 탭 신규 기능] dev-spec.md §3-1 Grid(기본 화면).
-/// 탭 진입 즉시 노출되는 3x3 상자 그리드 + 헤더 + CTA. 로딩 스피너를 두지
-/// 않고(§9 QA체크리스트) [PouchBoxProvider.state]의 초기값(dailyLeft=5)으로
-/// 즉시 렌더링한 뒤 실제 서버 응답이 오면 자연스럽게 갱신된다.
+/// [복주머니 탭 V2] dev-spec.md §2 화면 구조 + §0 매핑표 전체를 반영한
+/// 메인 콘텐츠(헤더/곳간배너/히어로/진행도바/그리드). 뒤로가기 버튼과
+/// 스크롤 블러 헤더, CTA 버튼은 부모([PouchBoxTabScreen])가 Stack으로
+/// 얹으므로, 이 위젯은 스크롤 영역 내부 콘텐츠만 담당한다.
 class PouchGridView extends StatelessWidget {
-  /// "광고 보고 상자 열기" 탭 후 세션 발급(POST /start) 대기 중인지 —
-  /// CTA 버튼을 잠깐 비활성 + 로딩 표시로 바꿔 중복 탭을 막는다.
-  final bool starting;
-  final VoidCallback onTapCta;
+  /// 타일 탭(선택/해제) 콜백 — 인덱스를 그대로 전달한다.
+  final void Function(int index) onTapTile;
+
+  /// 각 타일의 현재 상태(선택/연/잠김 등) — 호출부가 매 프레임 계산해 전달.
+  final PouchTileState Function(int index) tileStateOf;
+
+  /// opened[index] -> 받은 금액(연 칸에 `+N` 표시용).
+  final Map<int, int> opened;
+
+  /// 폭발 원점 계산을 위해 각 타일의 GlobalKey를 부모가 쥐고 있다가
+  /// 전달한다(§3 "폭발이 고른 칸 위치에서 시작").
+  final List<GlobalKey> tileKeys;
 
   const PouchGridView({
     super.key,
-    required this.starting,
-    required this.onTapCta,
+    required this.onTapTile,
+    required this.tileStateOf,
+    required this.opened,
+    required this.tileKeys,
   });
 
   @override
   Widget build(BuildContext context) {
-    final pouchState = context.watch<PouchBoxProvider>().state;
-    final balance = context.watch<WalletProvider>().balance;
-    final canOpen = pouchState.watchable && pouchState.dailyLeft > 0;
+    final usedCount = opened.length;
+    final dailyLimit = RewardConfig.dailyLimit;
+    final done = usedCount >= dailyLimit;
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          LuckyBoxTokens.sp5,
-          LuckyBoxTokens.sp4,
-          LuckyBoxTokens.sp5,
-          LuckyBoxTokens.sp8,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _Header(balance: balance),
-            const SizedBox(height: LuckyBoxTokens.sp3),
-            // [곳간(복주머니 상점) 진입점 — 사용자 요청 "평상시에도 복주머니을
-            // 구입해야할수 있는데"] 이 화면(무료 행운상자)은 하단바 "복주머니"
-            // 탭 자체이므로, 유료 곳간(PouchStoreScreen)으로 가는 다리를 바로
-            // 여기에 둔다 — 무료 적립과 유료 구매를 헷갈리지 않도록 "직접 담기"
-            // 라는 분명한 문구로 구분한다.
-            const _StoreQuickLink(),
-            const SizedBox(height: LuckyBoxTokens.sp3),
-            const Center(child: _HeaderChip()),
-            const SizedBox(height: LuckyBoxTokens.sp4),
-            const Center(child: _HeroTitle()),
-            const SizedBox(height: LuckyBoxTokens.sp2),
-            Center(
-              child: Text(
-                // [보상 티어 축소, 2026-11] 서버 REWARD_TIERS 잭팟 상한이
-                // 300→100으로 축소됨에 따라 표시 문구도 동기화한다.
-                '15개 ~ 100개  ·  ${pouchState.todayOpenedCount}/${pouchState.dailyLimit}회',
-                style: LuckyBoxTokens.caption,
-              ),
-            ),
-            const SizedBox(height: LuckyBoxTokens.sp8),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: LuckyBoxTokens.sp3,
-              crossAxisSpacing: LuckyBoxTokens.sp3,
-              children: List.generate(9, (i) => LuckyBoxTile(index: i)),
-            ),
-            const SizedBox(height: LuckyBoxTokens.sp8),
-            if (canOpen)
-              Center(
-                child: Text(
-                  '광고 보고 상자를 열어보세요',
-                  style: LuckyBoxTokens.bodyText.copyWith(
-                    color: LuckyBoxTokens.fgSecondary,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            if (canOpen) const SizedBox(height: LuckyBoxTokens.sp4),
-            _Cta(
-              canOpen: canOpen,
-              loading: starting,
-              reasonLabel: pouchState.reasonLabel,
-              onTap: onTapCta,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  final int balance;
-  const _Header({required this.balance});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '복주머니',
-          style: LuckyBoxTokens.title.copyWith(color: LuckyBoxTokens.fgPrimary),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: LuckyBoxTokens.sp3,
-            vertical: LuckyBoxTokens.sp1,
-          ),
-          decoration: BoxDecoration(
-            color: LuckyBoxTokens.bgSoft,
-            borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
-            border: Border.all(color: LuckyBoxTokens.line),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+        _GotganBanner(onTap: () => showGotganSheet(context)),
+        const SizedBox(height: 18),
+        Center(
+          child: Column(
             children: [
-              const MiniPouchIcon(size: 18),
-              const SizedBox(width: LuckyBoxTokens.sp1),
-              Text(
-                '$balance',
-                style: const TextStyle(
-                  fontFamily: LuckyBoxTokens.fontDisplay,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 17,
-                  color: LuckyBoxTokens.fgPrimary,
-                ),
+              const _HeaderChip(),
+              const SizedBox(height: 10),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth.isFinite
+                      ? constraints.maxWidth
+                      : 360.0;
+                  return ShaderMask(
+                    shaderCallback: (bounds) =>
+                        LuckyBoxTokens.heroTextGradient.createShader(bounds),
+                    blendMode: BlendMode.srcIn,
+                    child: Text(
+                      '최대 ${RewardConfig.rewardMax}개',
+                      textAlign: TextAlign.center,
+                      style: LuckyBoxTokens.display.copyWith(
+                        fontSize: LuckyBoxTokens.heroFontSize(width),
+                        color: Colors.white,
+                      ),
+                    ),
+                  );
+                },
               ),
-              const SizedBox(width: 2),
+              const SizedBox(height: 2),
               Text(
-                '개',
-                style: LuckyBoxTokens.bodyText.copyWith(
-                  fontSize: 13,
+                done
+                    ? '오늘의 복주머니를 모두 열었어요'
+                    : '${RewardConfig.rewardMin}개 ~ ${RewardConfig.rewardMax}개  ·  아홉 개 중 하나를 골라보세요',
+                textAlign: TextAlign.center,
+                style: LuckyBoxTokens.caption.copyWith(
+                  fontSize: 13.5,
                   color: LuckyBoxTokens.fgSecondary,
                 ),
               ),
+              const SizedBox(height: 10),
+              _DailyProgress(usedCount: usedCount, dailyLimit: dailyLimit),
             ],
           ),
+        ),
+        const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth.isFinite
+                ? constraints.maxWidth
+                : 360.0;
+            final gap = LuckyBoxTokens.gridGap(width);
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: gap,
+                crossAxisSpacing: gap,
+              ),
+              itemCount: RewardConfig.slots,
+              itemBuilder: (context, i) {
+                return KeyedSubtree(
+                  key: tileKeys[i],
+                  child: LuckyBoxTile(
+                    index: i,
+                    state: tileStateOf(i),
+                    amount: opened[i],
+                    onTap: () => onTapTile(i),
+                  ),
+                );
+              },
+            );
+          },
         ),
       ],
     );
   }
 }
 
-/// [곳간 퀵링크] 무료 행운상자 그리드 상단에 얹는 작은 배너. 탭하면 유료
-/// 곳간(PouchStoreScreen)으로 이동한다 — "오늘 상자 다 썼어도 더 담고
-/// 싶다"는 평상시 니즈를 이 화면 안에서 바로 해결해준다.
-class _StoreQuickLink extends StatelessWidget {
-  const _StoreQuickLink();
+class _GotganBanner extends StatelessWidget {
+  final VoidCallback onTap;
+  const _GotganBanner({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      identifier: 'pouch_box_open_store',
+      identifier: 'pouch_box_gotgan_banner',
       button: true,
       child: Material(
-        color: LuckyBoxTokens.bgSofter,
-        borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(LuckyBoxTokens.rCard),
         child: InkWell(
-          borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const PouchStoreScreen()),
-          ),
+          borderRadius: BorderRadius.circular(LuckyBoxTokens.rCard),
+          onTap: onTap,
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: LuckyBoxTokens.sp4,
-              vertical: LuckyBoxTokens.sp3,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
+              gradient: LinearGradient(
+                colors: [
+                  LuckyBoxTokens.gold.withValues(alpha: 0.12),
+                  LuckyBoxTokens.goldLight.withValues(alpha: 0.04),
+                ],
+              ),
               border: Border.all(color: LuckyBoxTokens.line),
+              borderRadius: BorderRadius.circular(LuckyBoxTokens.rCard),
             ),
             child: Row(
               children: [
-                const MiniPouchIcon(size: 18, lit: true),
-                const SizedBox(width: LuckyBoxTokens.sp2),
+                const GotganMark(size: 36),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    '지금 바로 곳간에서 복주머니 담기',
-                    style: LuckyBoxTokens.bodyText.copyWith(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: LuckyBoxTokens.fgPrimary,
-                      height: 1.0,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        '곳간에서 복주머니 담기',
+                        style: TextStyle(
+                          fontFamily: LuckyBoxTokens.fontBody,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14.5,
+                          color: LuckyBoxTokens.fgPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '광고 보고 +3개 · 출석체크 · 적립 내역',
+                        style: LuckyBoxTokens.caption.copyWith(
+                          fontSize: 12,
+                          color: LuckyBoxTokens.fgSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: LuckyBoxTokens.lineHint),
+                    borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
+                  ),
+                  child: const Text(
+                    '0/5',
+                    style: TextStyle(
+                      fontFamily: LuckyBoxTokens.fontMono,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.5,
+                      color: LuckyBoxTokens.goldLight,
                     ),
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 20,
-                  color: LuckyBoxTokens.fgMuted,
+                const SizedBox(width: 6),
+                const Text(
+                  '›',
+                  style: TextStyle(
+                    color: LuckyBoxTokens.fgSecondary,
+                    fontSize: 16,
+                  ),
                 ),
               ],
             ),
@@ -212,26 +220,171 @@ class _HeaderChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: LuckyBoxTokens.sp4,
-        vertical: LuckyBoxTokens.sp2,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
       decoration: BoxDecoration(
-        color: LuckyBoxTokens.bgBase,
+        color: LuckyBoxTokens.gold.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
-        border: Border.all(color: LuckyBoxTokens.accentGlow, width: 1.2),
-        boxShadow: LuckyBoxTokens.cardShadow,
+        border: Border.all(color: LuckyBoxTokens.lineHint),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const MiniPouchIcon(size: 14, lit: true),
-          const SizedBox(width: LuckyBoxTokens.sp2),
+          const MiniPouchIcon(size: 14),
+          const SizedBox(width: 6),
+          Text('오늘의 행운상자', style: LuckyBoxTokens.chip),
+        ],
+      ),
+    );
+  }
+}
+
+class _DailyProgress extends StatelessWidget {
+  final int usedCount;
+  final int dailyLimit;
+  const _DailyProgress({required this.usedCount, required this.dailyLimit});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < dailyLimit; i++) ...[
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 400),
+            width: 18,
+            height: 5,
+            decoration: BoxDecoration(
+              color: i < usedCount
+                  ? LuckyBoxTokens.gold
+                  : Colors.white.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(3),
+              boxShadow: i < usedCount
+                  ? [
+                      BoxShadow(
+                        color: LuckyBoxTokens.gold.withValues(alpha: 0.6),
+                        blurRadius: 6,
+                      ),
+                    ]
+                  : null,
+            ),
+          ),
+          if (i != dailyLimit - 1) const SizedBox(width: 6),
+        ],
+        const SizedBox(width: 4),
+        Text(
+          '$usedCount/$dailyLimit',
+          style: const TextStyle(
+            fontFamily: LuckyBoxTokens.fontMono,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.5,
+            color: LuckyBoxTokens.goldLight,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// §2 화면 구조의 FIXED HEADER(‹ + 제목 + 잔액 pill, 스크롤 시 블러).
+class PouchHeader extends StatelessWidget {
+  final bool scrolled;
+  final VoidCallback onBack;
+
+  const PouchHeader({super.key, required this.scrolled, required this.onBack});
+
+  @override
+  Widget build(BuildContext context) {
+    final balance = context.watch<WalletProvider>().balance;
+    final topInset = MediaQuery.paddingOf(context).top;
+
+    return AnimatedContainer(
+      duration: LuckyBoxTokens.headerFade,
+      padding: EdgeInsets.only(top: topInset + 6, bottom: 10),
+      decoration: BoxDecoration(
+        color: scrolled ? LuckyBoxTokens.headerScrolled : Colors.transparent,
+        border: Border(
+          bottom: BorderSide(
+            color: scrolled ? LuckyBoxTokens.line : Colors.transparent,
+          ),
+        ),
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: LuckyBoxTokens.contentMaxWidth,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Semantics(
+                      identifier: 'pouch_box_back_button',
+                      button: true,
+                      child: InkWell(
+                        onTap: onBack,
+                        borderRadius: BorderRadius.circular(20),
+                        child: const SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            size: 18,
+                            color: LuckyBoxTokens.fgPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Text('복주머니', style: LuckyBoxTokens.title),
+                  ],
+                ),
+                _BalancePill(balance: balance),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BalancePill extends StatelessWidget {
+  final int balance;
+  const _BalancePill({required this.balance});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(7, 5, 12, 5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.06),
+        border: Border.all(color: LuckyBoxTokens.line),
+        borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const MiniPouchIcon(size: 18),
+          const SizedBox(width: 6),
           Text(
-            '오늘의 행운상자',
-            style: LuckyBoxTokens.button.copyWith(
-              fontSize: 13,
-              color: LuckyBoxTokens.fgOnGlow,
+            '$balance',
+            style: const TextStyle(
+              fontFamily: LuckyBoxTokens.fontDisplay,
+              fontWeight: FontWeight.w900,
+              fontSize: 15,
+              color: LuckyBoxTokens.fgPrimary,
+            ),
+          ),
+          const SizedBox(width: 2),
+          Text(
+            '개',
+            style: LuckyBoxTokens.caption.copyWith(
+              fontSize: 12,
+              color: LuckyBoxTokens.fgSecondary,
             ),
           ),
         ],
@@ -240,29 +393,18 @@ class _HeaderChip extends StatelessWidget {
   }
 }
 
-class _HeroTitle extends StatelessWidget {
-  const _HeroTitle();
-
-  @override
-  Widget build(BuildContext context) {
-    return ShaderMask(
-      shaderCallback: (bounds) =>
-          LuckyBoxTokens.heroTextGradient.createShader(bounds),
-      blendMode: BlendMode.srcIn,
-      // [보상 티어 축소, 2026-11] 서버 REWARD_TIERS 잭팟 상한 300→100 축소에 맞춤.
-      child: const Text('최대 100개', style: LuckyBoxTokens.display),
-    );
-  }
-}
-
-class _Cta extends StatelessWidget {
-  final bool canOpen;
+/// §2 화면 구조의 FIXED CTA(위로 페이드 그라디언트 + 3상태 버튼).
+class PouchCta extends StatelessWidget {
+  final bool hasSelection;
+  final bool done;
   final bool loading;
   final String? reasonLabel;
   final VoidCallback onTap;
 
-  const _Cta({
-    required this.canOpen,
+  const PouchCta({
+    super.key,
+    required this.hasSelection,
+    required this.done,
     required this.loading,
     required this.reasonLabel,
     required this.onTap,
@@ -270,44 +412,93 @@ class _Cta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final enabled = canOpen && !loading;
-    final label = canOpen ? '🎁  광고보고 상자 열기' : (reasonLabel ?? '내일 다시 만나요');
+    final blocked = reasonLabel != null; // 비로그인 등
+    final ctaOn = !blocked && !done && hasSelection && !loading;
+    final label = blocked
+        ? reasonLabel!
+        : done
+        ? '내일 다시 만나요'
+        : (hasSelection ? 'AD 광고 보고 복주머니 열기' : '복주머니를 하나 골라주세요');
 
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: canOpen ? LuckyBoxTokens.lavenderGradient : null,
-          color: canOpen ? null : const Color(0xFFE4E0EC),
-          borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
-          boxShadow: canOpen ? LuckyBoxTokens.lavenderShadow : null,
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x000C1426), LuckyBoxTokens.bg2],
+          stops: [0, 0.45],
         ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
-            onTap: enabled ? onTap : null,
-            child: Center(
-              child: loading
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Text(
-                      label,
-                      style: LuckyBoxTokens.button.copyWith(
-                        color: canOpen
-                            ? Colors.white
-                            : LuckyBoxTokens.fgMuted,
-                        fontSize: 16,
-                      ),
-                    ),
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: ctaOn ? LuckyBoxTokens.lavenderGradient : null,
+                color: ctaOn ? null : LuckyBoxTokens.ctaDisabledBg,
+                borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
+                boxShadow: ctaOn ? LuckyBoxTokens.ctaGlow() : null,
+              ),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(LuckyBoxTokens.rPill),
+                  onTap: ctaOn ? onTap : null,
+                  child: Center(
+                    child: loading
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.4,
+                              color: LuckyBoxTokens.fgOnGlow,
+                            ),
+                          )
+                        : Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (ctaOn) ...[
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(
+                                      alpha: 0.15,
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text(
+                                    'AD',
+                                    style: TextStyle(
+                                      fontFamily: LuckyBoxTokens.fontMono,
+                                      fontSize: 10,
+                                      color: LuckyBoxTokens.fgOnGlow,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              Text(
+                                label,
+                                style: LuckyBoxTokens.button.copyWith(
+                                  color: ctaOn
+                                      ? LuckyBoxTokens.fgOnGlow
+                                      : LuckyBoxTokens.fgMuted,
+                                  fontSize: 16.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

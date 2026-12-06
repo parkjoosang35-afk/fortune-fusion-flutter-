@@ -1,11 +1,12 @@
 // ============================================================
-//  행운상자 · Design Tokens (Flutter)
-//  [행운상자 - 복주머니 탭 신규 기능] 사용자가 첨부한 handoff 패키지의
-//  tokens.dart를 그대로 복사했다(수정 없음, 핸드오프 지시사항 그대로 준수).
-//  fontDisplay/fontBody/fontMono family 이름(NotoSerifKR/GowunBatang/
-//  IBMPlexMono)은 이미 pubspec.yaml에 등록된 wish_room 전용 폰트 3종과
-//  완전히 동일한 family 이름이라 별도 폰트 추가 없이 그대로 재사용된다.
-//  Palette: 라이트 (귀인지도 앱 실제 톤)
+//  복주머니 탭 V2 · Design Tokens (Flutter)
+//  [복주머니 탭 V2 — design_handoff_pouch_update_1206(project2) 매핑]
+//  handoff/tokens.dart의 `LB`/`PouchRule` 값을 그대로 가져와 기존
+//  `LuckyBoxTokens`/`RewardConfig` 클래스 "안"에 덮어썼다 — 클래스 이름과
+//  필드 이름은 그대로 두어(9개 기존 파일의 import가 전부 그대로 컴파일되게)
+//  값(색/그라디언트/그림자)만 라이트 라벤더 → 네이비+골드로 교체한다
+//  (dev-spec.md §0 매핑표 #1 "배경: 연보라/흰색 → 네이비 그라디언트").
+//  fontDisplay/fontBody/fontMono family 이름은 변경 없음(기존 폰트 3종 재사용).
 // ============================================================
 
 import 'package:flutter/material.dart';
@@ -13,83 +14,122 @@ import 'package:flutter/material.dart';
 class LuckyBoxTokens {
   LuckyBoxTokens._();
 
-  // ─── Colors ───────────────────────────────────────────────
-  static const bgBase = Color(0xFFFFFFFF);
-  static const bgSoft = Color(0xFFFAF7FF);
-  static const bgSofter = Color(0xFFF5F0FF);
-  static const bgLavender = Color(0xFFF0E8FF);
+  // ─── Colors (네이비 + 골드, 운세 엔진 메인과 동일 톤) ────────
+  static const bg1 = Color(0xFF16223D); // 화면 위쪽
+  static const bg2 = Color(0xFF0C1426); // 화면 아래쪽
+  static const navBg = Color(0xFF0F1A2E); // 하단바 배경(참고용 — 실제 하단바는 MidnightBottomNavBar가 담당)
+  static const headerScrolled = Color(0xD1121C33); // 스크롤 시 헤더 블러 배경(82%)
 
-  static const fgPrimary = Color(0xFF1A1A1A);
-  static const fgSecondary = Color(0xFF5A5A6A);
-  static const fgMuted = Color(0xFF8A8A99);
-  static const fgOnGlow = Color(0xFF5A3A8A);
+  static const gold = Color(0xFFE2BF6A);
+  static const goldLight = Color(0xFFF3DC9C);
+  static const goldDeep = Color(0xFFB8913E);
 
-  static const accentGlow = Color(0xFFC89CE0); // 라벤더 (primary)
-  static const accentGlowDark = Color(0xFFA878C5);
-  static const accentGold = Color(0xFFF5D76E); // 발광
-  static const accentRust = Color(0xFFD97941); // 그라디언트 끝
-  static const accentSparkle = Color(0xFFFFF2C8); // 스파클
+  // 기존 코드가 참조하는 필드명을 그대로 두고 값만 네이비/골드로 교체.
+  static const bgBase = bg2; // 카드/오버레이 배경(검정 대체)
+  static const bgSoft = bg1; // Scaffold 배경 · 보조 서피스
+  static const bgSofter = Color(0x0DFFF0C8); // 카드/필 반투명 배경(5%)
+  static const bgLavender = Color(0x14E2BF6A); // 과거 "라벤더 섹션" 배경 자리 — 약한 골드 틴트로 대체
 
-  static final line = const Color(0xFFDCD0F0).withValues(alpha: 0.70);
-  static final lineSubtle = const Color(0xFFDCD0F0).withValues(alpha: 0.50);
-  static final lineHint = const Color(0xFFC8A0DC).withValues(alpha: 0.40);
+  static const fgPrimary = Color(0xFFFFFAF0); // 본문 글씨(아이보리)
+  static const fgSecondary = Color(0xDBF5ECD6); // 보조 글씨(86%)
+  static const fgMuted = Color(0x9EF5ECD6); // 흐린 글씨(62%)
+  static const fgOnGlow = Color(0xFF1A1408); // 골드 버튼 위 글씨
 
-  static const ctaPrimaryBg = Color(0xFF1A1A1A); // 검정 CTA
-  static const ctaPrimaryFg = Color(0xFFFFFFFF);
+  static const accentGlow = gold; // 기본 골드(테두리/배지)
+  static const accentGlowDark = goldDeep;
+  static const accentGold = goldLight; // 발광(밝은 골드)
+  static const accentRust = Color(0xFFC94A3B); // 복주머니 비단 레드 · 그라디언트 끝
+  static const accentSparkle = Color(0xFFFFF3C4); // 스파클
+
+  static const line = Color(0x42E2BF6A); // 26%
+  static const lineSubtle = Color(0x2AE2BF6A); // 더 흐린 라인
+  static const lineHint = Color(0x99E2BF6A); // 60% — 강조 라인
+
+  static const ctaPrimaryBg = gold; // 골드 CTA(검정 CTA 대체)
+  static const ctaPrimaryFg = fgOnGlow;
+  static const ctaDisabledBg = Color(0x1AFFF0C8);
+
+  static const pouchRed = accentRust;
+  static const cardTint = Color(0x0DFFF0C8); // rgba(255,240,200,0.05)
+  static const resultDim = Color(0xE6080D1A);
+  static const sheetDim = Color(0x99050912);
 
   // Gradients
+  static const background = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [bg1, bg2],
+  );
+
+  /// 상자 그리드 CTA(골드) — 과거 lavenderGradient 자리를 그대로 대체.
   static const lavenderGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [accentGlow, accentGlowDark],
+    colors: [goldLight, gold, goldDeep],
+    stops: [0.0, 0.6, 1.0],
   );
 
+  /// "최대 100개" 히어로 숫자 그라디언트 — 과거 heroTextGradient 자리.
   static const heroTextGradient = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [accentGlow, accentRust],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [goldLight, goldDeep],
   );
 
   static const countUpGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF5A3A8A), Color(0xFFA878C5), Color(0xFFD97941)],
-    stops: [0.0, 0.5, 1.0],
+    colors: [Color(0xFFFFF6D8), goldLight, goldDeep],
+    stops: [0.0, 0.4, 1.0],
   );
 
-  /// dev-spec.md §7 항목7 Jackpot 특수 연출 — 골드 계열 카운트업 그라디언트.
+  /// dev-spec.md §7 항목7 Jackpot 특수 연출 — 더 밝은 화이트→골드 카운트업.
   static const jackpotCountUpGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFFD97941), accentGold, Color(0xFFF5D76E)],
-    stops: [0.0, 0.5, 1.0],
+    colors: [Color(0xFFFFFFFF), goldLight, goldDeep],
+    stops: [0.0, 0.35, 1.0],
+  );
+
+  static const sheetGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFF1C2A49), bg2],
   );
 
   // Shadows
   static final cardShadow = [
     BoxShadow(
-      color: const Color(0xFFB4A0D2).withValues(alpha: 0.08),
+      color: Colors.black.withValues(alpha: 0.25),
       blurRadius: 20,
       offset: const Offset(0, 4),
     ),
   ];
+
+  /// 골드 CTA/선택 타일 글로우 — 과거 lavenderShadow 자리.
   static final lavenderShadow = [
     BoxShadow(
-      color: const Color(0xFFA878C5).withValues(alpha: 0.45),
-      blurRadius: 20,
+      color: gold.withValues(alpha: 0.35),
+      blurRadius: 24,
       offset: const Offset(0, 6),
     ),
   ];
   static final blackShadow = [
     BoxShadow(
-      color: Colors.black.withValues(alpha: 0.15),
+      color: Colors.black.withValues(alpha: 0.4),
       blurRadius: 20,
       offset: const Offset(0, 6),
     ),
   ];
+  static final selectedGlow = [
+    BoxShadow(color: gold.withValues(alpha: 0.45), blurRadius: 22),
+  ];
+
+  static List<BoxShadow> ctaGlow([double a = 0.35]) => [
+    BoxShadow(color: gold.withValues(alpha: a), blurRadius: 24, offset: const Offset(0, 6)),
+  ];
 
   // ─── Typography ───────────────────────────────────────────
-  // family names — pubspec.yaml에 이미 등록된 동일 family를 그대로 사용.
   static const fontDisplay = 'NotoSerifKR'; // 900
   static const fontBody = 'GowunBatang'; // 400 / 700
   static const fontUi = 'Pretendard'; // 400 ~ 700
@@ -109,15 +149,18 @@ class LuckyBoxTokens {
     letterSpacing: -1.0,
   );
   static const TextStyle title = TextStyle(
-    fontFamily: fontBody,
-    fontWeight: FontWeight.w700,
+    fontFamily: fontDisplay,
+    fontWeight: FontWeight.w900,
     fontSize: 22,
+    color: gold,
+    letterSpacing: -0.44,
   );
   static const TextStyle bodyText = TextStyle(
     fontFamily: fontBody,
     fontWeight: FontWeight.w400,
     fontSize: 15,
     height: 1.6,
+    color: fgPrimary,
   );
   static const TextStyle button = TextStyle(
     fontFamily: fontBody,
@@ -137,6 +180,12 @@ class LuckyBoxTokens {
     fontSize: 11,
     letterSpacing: 3.3,
   );
+  static const TextStyle chip = TextStyle(
+    fontFamily: fontUi,
+    fontWeight: FontWeight.w700,
+    fontSize: 12.5,
+    color: goldLight,
+  );
 
   // ─── Spacing (4pt base) ───────────────────────────────────
   static const double sp1 = 4;
@@ -155,17 +204,33 @@ class LuckyBoxTokens {
   static const double rTile = 18;
   static const double rHero = 20;
   static const double rPill = 999;
+  static const double rSheet = 24;
+
+  // ─── Layout (dev-spec.md §2 반응형 규칙) ───────────────────
+  static const double contentMaxWidth = 560.0;
+  static const double sidePadding = 20.0;
+  static const double headerHeight = 54.0;
+  static const double navHeight = 84.0;
+  static const double scrollBottomPadding = 190.0;
+  static const double headerBlurThreshold = 8.0;
+  static double gridGap(double width) => (width * 0.026).clamp(8, 14);
+  static const double pouchIconRatio = 0.52;
+  static const double pouchIconRatioOpened = 0.42;
+  static double heroFontSize(double width) => (width * 0.085).clamp(28, 40);
 
   // ─── Animation durations ──────────────────────────────────
   static const Duration sheetUp = Duration(milliseconds: 450);
   static const Duration boxIdle = Duration(milliseconds: 3000);
   static const Duration boxShake = Duration(milliseconds: 350);
+  static const Duration selectDuration = Duration(milliseconds: 350);
+  static const Duration ctaGlowCycle = Duration(milliseconds: 2400);
   static const Duration adLength = Duration(seconds: 5);
   static const Duration openingShake = Duration(milliseconds: 1100);
   static const Duration flash = Duration(milliseconds: 900);
   static const Duration ringExpand = Duration(milliseconds: 1400);
-  static const Duration burstTotal = Duration(milliseconds: 2000);
+  static const Duration burstTotal = Duration(milliseconds: 2100);
   static const Duration countUp = Duration(milliseconds: 900);
+  static const Duration headerFade = Duration(milliseconds: 300);
 
   // Curves
   static const Curve sheetCurve = Cubic(0.22, 1.0, 0.36, 1.0);
@@ -179,30 +244,34 @@ class RewardConfig {
 
   static const int dailyLimit = 5;
   static const int resetHourKst = 4;
+  static const int gotganAdDailyLimit = 5;
+  static const int gotganAdReward = 3;
+  static const int slots = 9;
+  static const int rewardMin = 15;
+  static const int rewardMax = 100;
 
   // [보상 티어 축소, 2026-11] particlesMin/Max는 "파티클 개수"(시각효과
   // 스케일)이지 복주머니 금액이 아니므로 서버 REWARD_TIERS 축소(300→100)와
-  // 무관하게 그대로 유지한다 — 바뀌어야 하는 것은 금액→파티클개수로 보간할
-  // 때 쓰는 "금액 범위"(pouch_box_tab_screen.dart _particleCountFor의
-  // minR/maxR)이며, 그 값을 15~100으로 맞춰 서버의 실제 보상 범위와
-  // 일치시켰다(§15 "판정 기준 불일치 금지"와 같은 이유 — 100(잭팟)을
-  // 받았는데 옛 "~300" 스케일 기준으로는 중간 등급 연출만 나오는 문제를
-  // 방지).
+  // 무관하게 그대로 유지한다.
   static const int particlesMin = 50;
   static const int particlesMax = 300;
   static const double particleSizeMin = 18;
   static const double particleSizeMax = 46;
 
+  /// dev-spec.md §3 "폭발 파티클 수 = min(240, 40 + 보상×2)".
+  static int particleCountForReward(int reward) {
+    final v = 40 + reward * 2;
+    return v > 240 ? 240 : v;
+  }
+
   /// [핵심 원칙] 보상량 자체는 서버(`/api/pouch-box/complete`)만이 결정한다.
   /// 이 함수는 서버가 이미 응답한 [n]을 받아 결과 화면 카피만 고른다
-  /// (dev-spec.md §3-4 메시지 표). 임계값은 서버 REWARD_TIERS 축소(300→100)에
-  /// 맞춰 1/3로 비례 축소했다(기존 280/200/120/80 → 93/67/40/27, 등급 간
-  /// 상대적 체감 비율은 그대로 유지).
+  /// (dev-spec.md §5 "t = (n-15)/85" 공식 그대로).
   static String rewardMessage(int n) {
-    if (n >= 93) return '오늘 밤하늘이 당신 편이었어요';
-    if (n >= 67) return '드문 행운이 담겼습니다';
-    if (n >= 40) return '오늘의 정성이 두 손 가득';
-    if (n >= 27) return '조용히 쌓인 하루의 몫';
-    return '다음 기회에 더 큰 복이 있어요';
+    final t = (n - rewardMin) / (rewardMax - rewardMin);
+    if (t >= 0.95) return '오늘 밤하늘이 당신 편이었어요';
+    if (t >= 0.6) return '드문 행운이 담겼습니다';
+    if (t >= 0.3) return '오늘의 정성이 두 손 가득';
+    return '조용히 쌓인 하루의 몫';
   }
 }
