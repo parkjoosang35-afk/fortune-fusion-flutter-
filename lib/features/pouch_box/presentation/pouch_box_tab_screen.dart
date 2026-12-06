@@ -357,7 +357,12 @@ class _PouchBoxTabScreenState extends State<PouchBoxTabScreen> {
                 ),
               ),
             ),
-            PouchHeader(scrolled: _scrolled, onBack: _handleBack),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: PouchHeader(scrolled: _scrolled, onBack: _handleBack),
+            ),
             if (_phase == _Phase.grid)
               Positioned(
                 left: 0,
