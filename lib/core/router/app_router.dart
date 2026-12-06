@@ -51,7 +51,7 @@ import '../../features/wallet/presentation/wallet_screen_v3.dart';
 import '../../features/attendance/presentation/attendance_screen_v3.dart';
 import '../../features/mission/presentation/mission_screen.dart';
 import '../../features/ranking/presentation/ranking_screen.dart';
-import '../../features/notification/presentation/notifications_minimal_screen.dart';
+import '../../features/notification/presentation/notifications_screen_v3.dart';
 import '../../features/mypage/presentation/settings_screen_v3.dart';
 import '../../features/luckybag/domain/luckybag_product_model.dart';
 import '../../features/luckybag/domain/luckybag_reward_model.dart';
@@ -956,12 +956,12 @@ class AppRouter {
 
       // ── 마이 ──
       case '/my/notifications':
-        // [마이페이지 미니멀 리뉴얼 S11] 기존 NotificationsScreen(다크 테마)을
-        // NotificationsMinimalScreen으로 교체. 기존 파일은 프로젝트
-        // 관례에 따라 삭제하지 않고 코드베이스에 유지한다.
+        // [마이페이지 v3 리뉴얼 S11] 기존 NotificationsMinimalScreen(한지
+        // 크림)을 NotificationsScreenV3(Midnight Navy + Gold)로 교체.
+        // 기존 파일은 프로젝트 관례에 따라 삭제하지 않고 유지한다.
         return _pageNamed(
           '/my/notifications',
-          const NotificationsMinimalScreen(),
+          const NotificationsScreenV3(),
         );
       case '/my/settings':
         // [마이페이지 v3 리뉴얼 S12] 기존 SettingsMinimalScreen(한지 크림)을
