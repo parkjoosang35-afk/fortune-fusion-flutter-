@@ -121,7 +121,7 @@ import '../../features/bokju_coupon/presentation/bokju_coupon_history_screen.dar
 // Minimal 테마)으로 교체. BokjuCouponScanScreen 파일 자체는 프로젝트 관례에
 // 따라 삭제하지 않고 유지하며, 신규 화면의 QR 보조 버튼에서 계속 사용된다
 // (이 파일에서는 더 이상 직접 참조하지 않으므로 import는 생략).
-import '../../features/bokju_coupon/presentation/bokju_coupon_entry_minimal_screen.dart';
+import '../../features/bokju_coupon/presentation/bokju_coupon_entry_screen_v3.dart';
 import '../../features/fortune_period/presentation/saju_input_screen.dart';
 import '../../features/fortune_period/presentation/my_saju_info_screen.dart';
 import '../../features/fortune_period/presentation/fortune_period_screen.dart';
@@ -922,15 +922,16 @@ class AppRouter {
         );
       // ── [복주머니 마케팅 쿠폰] 쿠폰 등록 진입점 + 내 쿠폰함 ──
       // 지갑 화면("쿠폰 등록하기" 버튼 등)에서 이 라우트로 진입한다.
-      // [마이페이지 리뉴얼 · DEV 2026-11-06 §S05] README §3-2 "직접 입력을
-      // 기본으로, QR은 보조 버튼" 스펙에 따라 신규 BokjuCouponEntryMinimalScreen
-      // (직접 입력 우선, 내부에서 loadPreview+redeem을 바로 실행)으로 교체.
-      // 구 BokjuCouponScanScreen(QR 우선, 카메라 실패 시 수동입력 폴백)은
-      // 신규 화면의 QR 보조 버튼을 통해 계속 호출된다.
+      // [마이페이지 v3 리뉴얼 — S05] README §4 S05 스펙(밑줄 입력칸 +
+      // QR 보조 버튼)에 따라 신규 BokjuCouponEntryScreenV3(v3 Midnight
+      // Navy+Gold 테마)로 교체. 직전 "미니멀(한지)" 버전
+      // (BokjuCouponEntryMinimalScreen)은 프로젝트 관례에 따라 삭제하지
+      // 않고 유지한다. 구 BokjuCouponScanScreen(QR 우선, 카메라 실패 시
+      // 수동입력 폴백)은 신규 화면의 QR 보조 버튼을 통해 계속 호출된다.
       case '/reward/coupon/scan':
         return _pageNamed(
           '/reward/coupon/scan',
-          const BokjuCouponEntryMinimalScreen(),
+          const BokjuCouponEntryScreenV3(),
         );
       case '/reward/coupon/my':
         return _pageNamed(
