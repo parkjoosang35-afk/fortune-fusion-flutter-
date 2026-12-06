@@ -10,9 +10,14 @@ class GmColors {
   // 단색 배경이 필요한 곳(Scaffold.backgroundColor 등)은 bg(중간톤 근사치)를
   // 쓰고, 지도 메인처럼 그라데이션 전체를 보여줘야 하는 화면은 [bgGradient]를
   // 사용한다.
-  static const bgTop = Color(0xFF1A0D2E); // TP.bg1
-  static const bgBottom = Color(0xFF0A0716); // TP.bg2
-  static const bg = Color(0xFF120A1F); // 단색 폴백(= bgTop/bgBottom 중간)
+  // [2026-12 전역 배경 통일] 귀인지도 전용 보라빛 그라데이션(#1A0D2E→
+  // #0A0716) 대신 앱 전체 하단바/Scaffold와 동일한 단일 배경색
+  // (AppBackground.base, #111C33)으로 통일한다 — 상/하단을 같은 값으로
+  // 둬 사실상 단색이 되지만, bgGradient를 쓰는 기존 코드(GmTempleBg 등)를
+  // 건드리지 않기 위해 그라데이션 구조 자체는 유지한다.
+  static const bgTop = Color(0xFF111C33); // (= AppBackground.base)
+  static const bgBottom = Color(0xFF111C33); // (= AppBackground.base)
+  static const bg = Color(0xFF111C33); // 단색 폴백(= AppBackground.base)
   static const bgGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,

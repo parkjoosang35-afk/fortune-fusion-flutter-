@@ -14,7 +14,11 @@ import 'package:flutter/material.dart';
 /// 잉크(배경) 톤.
 class SajuInk {
   SajuInk._();
-  static const Color i900 = Color(0xFF111111); // 기본 배경
+  // [2026-12 전역 배경 통일] 정통사주 전용 검정(#111111) 대신 앱 전체
+  // 하단바/Scaffold와 동일한 단일 배경색(AppBackground.base, #111C33)으로
+  // 통일한다 — 값만 리터럴로 맞추고(순환 import 방지), 골드/화이트 계열
+  // 텍스트는 이 톤에서도 충분한 대비를 유지해 추가 보정은 필요 없었다.
+  static const Color i900 = Color(0xFF111C33); // 기본 배경(= AppBackground.base)
   static const Color i850 = Color(0xFF17161B);
   static const Color i800 = Color(0xFF1D1C22);
 }
