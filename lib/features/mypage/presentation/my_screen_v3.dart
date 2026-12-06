@@ -471,7 +471,7 @@ class _MembershipCard extends StatelessWidget {
                         Navigator.of(context).pushNamed('/login');
                         return;
                       }
-                      showPassRequiredSheet(context, categoryTitle: '마이페이지');
+                      showPassRequiredSheetV3(context, categoryTitle: '마이페이지');
                     },
                   ),
                 ),
@@ -605,7 +605,7 @@ class _QuickActions extends StatelessWidget {
                       Navigator.of(context).pushNamed('/login');
                       return;
                     }
-                    showPassRequiredSheet(context, categoryTitle: '마이페이지');
+                    showPassRequiredSheetV3(context, categoryTitle: '마이페이지');
                   }
                 : null,
           ),

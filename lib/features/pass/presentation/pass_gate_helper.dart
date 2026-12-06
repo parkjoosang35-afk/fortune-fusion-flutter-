@@ -4,6 +4,7 @@ import '../../../core/theme/app_unified_style.dart';
 import '../../../core/widgets/app_dialog.dart';
 import '../domain/pending_pass_request.dart';
 import 'coupang_pass_sheet.dart';
+import 'coupang_pass_sheet_v3.dart';
 // @deprecated [결과보기 통합 권한 시스템 v1.0 §1/§2 무력화] navigateWithPassGate가
 // 더 이상 이 4개를 참조하지 않아(주석의 "삭제 보류된 원래 로직" 참고) import를
 // 제거했다 — provider/AccessChecker/AuthProvider/PassProvider 자체는 삭제하지
@@ -145,6 +146,19 @@ Future<void> showPassRequiredSheet(
   required String categoryTitle,
 }) {
   return showCoupangPassSheet(context, categoryTitle: categoryTitle);
+}
+
+/// [마이페이지 v3 리뉴얼 — S02] 위 [showPassRequiredSheet]의 v3(Midnight
+/// Navy + Gold) 스킨 버전. 마이페이지 v3 화면(`my_screen_v3.dart`,
+/// `wallet_screen_v3.dart` 등)에서만 이 함수를 호출하고, 그 외 기존 호출부
+/// (all_categories_screen.dart, guinji_free_pass_bar.dart 등)는 계속
+/// [showPassRequiredSheet](미니멀 한지 테마)를 그대로 쓴다 — "신규 파일 +
+/// 라우트/호출부만 교체" 관례에 따라 기존 함수는 건드리지 않는다.
+Future<void> showPassRequiredSheetV3(
+  BuildContext context, {
+  required String categoryTitle,
+}) {
+  return showCoupangPassSheetV3(context, categoryTitle: categoryTitle);
 }
 
 /// [STEP8 - Flutter categoryKey 연동] 카테고리별 이용횟수 초과

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../fortune_ad/application/fortune_ad_provider.dart';
 import '../../fortune_ad/domain/fortune_ad_model.dart';
-import '../../fortune_ad/presentation/fortune_ad_watch_dialog.dart';
+import '../../fortune_ad/presentation/fortune_ad_watch_dialog_v3.dart';
 import '../../mypage/presentation/theme/mypage_v3_icons.dart';
 import '../../mypage/presentation/theme/mypage_v3_theme.dart';
 import '../../mypage/presentation/theme/mypage_v3_widgets.dart';
@@ -542,13 +542,14 @@ class _EarnAdCardState extends State<_EarnAdCard>
     );
   }
 
-  // S04(복주머니 광고 시트)는 AdMob SDK 전체화면 광고와 결합된 별도 Dialog
-  // 상태머신이라, 기존 호출부를 그대로 재사용한다(§S01과 동일한 "로직은
-  // 그대로" 원칙). S04 시트 자체의 시각 리스킨은 별도 작업으로 분리한다.
+  // S04(복주머니 광고 시트) v3 리스킨 다이얼로그를 호출한다. 상태머신
+  // (AdMob SDK 전체화면 광고 포함)·서버 지급 로직은 원본
+  // `FortuneAdWatchDialog`와 동일하고, 스킨만 v3 Midnight Navy+Gold로
+  // 교체했다(`fortune_ad_watch_dialog_v3.dart` 참고).
   Future<void> _watchAd(BuildContext context, FortuneAdModel ad) async {
     final walletProvider = context.read<WalletProvider>();
     final adProvider = context.read<FortuneAdProvider>();
-    final result = await FortuneAdWatchDialog.show(context, ad: ad);
+    final result = await FortuneAdWatchDialogV3.show(context, ad: ad);
     if (!context.mounted) return;
 
     switch (result.outcome) {
