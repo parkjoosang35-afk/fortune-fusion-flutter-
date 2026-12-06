@@ -31,6 +31,7 @@ import 'theme/tarot_perf_config.dart';
 import 'widgets/tarot_particle_burst.dart';
 import 'widgets/tarot_share_report_card.dart';
 import '../../../../core/sound/guinji_sound_service.dart';
+import '../../../../theme/app_background.dart';
 
 /// [타로 오즈 리스킨 · 화면07 RESULT] 결과 화면.
 ///
@@ -424,7 +425,7 @@ class _TarotResultScreenState extends State<TarotResultScreen> {
 
     return ResultTextScaleOverlay(
       child: Scaffold(
-        backgroundColor: OzColors.bgDeep,
+        backgroundColor: AppBackground.base,
         extendBody: true,
         body: Stack(
           children: [

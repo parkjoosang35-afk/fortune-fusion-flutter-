@@ -21,6 +21,7 @@ import 'package:flutter/scheduler.dart';
 import '../character/guinji_character.dart';
 import '../theme/guinji_map_theme.dart';
 import '../theme/guinji_type_spec.dart';
+import '../../../theme/app_background.dart';
 
 class GuinjiIntroCinematic extends StatefulWidget {
   const GuinjiIntroCinematic({super.key, required this.onStart});
@@ -150,7 +151,7 @@ class _GuinjiIntroCinematicState extends State<GuinjiIntroCinematic>
     final tt = _tt;
 
     return Scaffold(
-      backgroundColor: GmColors.bg,
+      backgroundColor: AppBackground.base,
       body: Stack(
         fit: StackFit.expand,
         children: [

@@ -11,6 +11,7 @@ import '../theme/guinji_map_theme.dart';
 import 'guinji_deep_result_screen.dart';
 import '../widgets/guinji_animated_graph.dart' show parseGuinjiBirthLabel;
 import '../widgets/guinji_map_widgets.dart' show GmTempleBg;
+import '../../../theme/app_background.dart';
 
 /// 08-인트로 · Deep Intro — 핸드오프 `DeepIntro`(1276~1318줄) 1:1 이식.
 ///
@@ -121,7 +122,7 @@ class _GuinjiDeepIntroScreenState extends State<GuinjiDeepIntroScreen>
     const myFacePath = 'assets/images/guinji/chars/f30_face.jpg';
 
     return Scaffold(
-      backgroundColor: GmColors.bg,
+      backgroundColor: AppBackground.base,
       body: GmTempleBg(
         child: SafeArea(
           child: Stack(

@@ -12,6 +12,7 @@ import '../widgets/talisman_save_image.dart';
 import '../widgets/talisman_zoom_overlay.dart';
 import '../widgets/unique_talisman_overlay.dart';
 import 'shrine_v3_detail_screen.dart';
+import '../../../../theme/app_background.dart';
 
 /// 신당(THE SHRINE) v3 — 10 부적함 · 부적 상세. 서버 상세 응답
 /// ([ShrineOrderDetail])을 그대로 표시만 한다. 향 올리기는
@@ -109,7 +110,7 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ShrineV3Colors.paper,
+      backgroundColor: AppBackground.base,
       appBar: AppBar(
         backgroundColor: ShrineV3Colors.paper,
         foregroundColor: ShrineV3Colors.ink,

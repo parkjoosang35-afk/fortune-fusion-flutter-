@@ -33,6 +33,7 @@ import '../../core/wr_nav_pill.dart';
 import '../../core/wr_toast.dart';
 import '../../../../core/util/image_gallery_saver.dart';
 import '../../../../core/util/save_filename.dart';
+import '../../../../theme/app_background.dart';
 
 /// 지금 활성 플랫폼. 이 프로젝트는 Android 전용 빌드이므로 상수로 둔다(§4 공통 —
 /// ios/ 폴더에 실제 네이티브 빌드 파이프라인이 없어 Live Photo 경로는 화면
@@ -311,7 +312,7 @@ class _WallpaperScreenState extends State<WallpaperScreen> with WidgetsBindingOb
     return Theme(
       data: wrThemeData(),
       child: Scaffold(
-        backgroundColor: WrC.bg2,
+        backgroundColor: AppBackground.base,
         body: Consumer<WishRoomProvider>(builder: (context, p, __) {
           final room = _roomFor(p);
           final st = p.wallpaperStatus;

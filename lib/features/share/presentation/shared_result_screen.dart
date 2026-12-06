@@ -18,6 +18,7 @@ import '../../guinji/deep/guinji_reasons.dart';
 import '../../guinji/domain/guinji_relation_meta.dart';
 import '../../guinji/theme/guinji_map_theme.dart';
 import '../../guinji/widgets/guinji_map_widgets.dart';
+import '../../../theme/app_background.dart';
 
 /// [결과 공유 기능] `/r/{shareId}` 딥링크(앱 설치 상태에서 App Links로
 /// 직접 열렸거나, `GuinjiDeepLinkHandler`가 커스텀 스킴/https 링크를
@@ -97,7 +98,7 @@ class _SharedResultScreenState extends State<SharedResultScreen> {
     if (isRelationship) {
       return ResultTextScaleOverlay(
         child: Scaffold(
-          backgroundColor: GmColors.bg,
+          backgroundColor: AppBackground.base,
           appBar: GmTopBar(back: true, title: shared.title),
           body: SafeArea(
             child: _loading
@@ -113,7 +114,7 @@ class _SharedResultScreenState extends State<SharedResultScreen> {
     }
     return ResultTextScaleOverlay(
       child: Scaffold(
-        backgroundColor: UnifiedColors.bg,
+        backgroundColor: AppBackground.base,
         appBar: AppBar(
           backgroundColor: UnifiedColors.bg,
           elevation: 0,

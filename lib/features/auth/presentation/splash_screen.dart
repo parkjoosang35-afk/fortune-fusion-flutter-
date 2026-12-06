@@ -13,6 +13,7 @@ import '../../home/domain/jeontong_local_to_server_migration.dart';
 import '../../result_access/domain/pending_result_access_return.dart';
 import '../../../core/router/web_share_entry.dart';
 import '../application/auth_provider.dart';
+import '../../../theme/app_background.dart';
 
 /// [스플래시 디자인 교체 — "귀인지도" 브랜드 심볼+워드마크 애니메이션]
 /// `design_handoff_gwiinjido_splash` 핸드오프(README.md +
@@ -377,7 +378,7 @@ class _SplashScreenState extends State<SplashScreen>
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: _GjColors.bgBottom,
+        backgroundColor: AppBackground.base,
         body: Stack(
           fit: StackFit.expand,
           children: [

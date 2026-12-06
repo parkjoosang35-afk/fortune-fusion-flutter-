@@ -22,6 +22,7 @@ import '../guide/guide_sheet.dart';
 import '../guide/guide3_sheet.dart';
 import '../../core/wr_nav_pill.dart';
 import '../../core/wr_toast.dart';
+import '../../../../theme/app_background.dart';
 
 class VaultScreen extends StatefulWidget {
   const VaultScreen({super.key});
@@ -76,7 +77,7 @@ class _VaultScreenState extends State<VaultScreen> with SingleTickerProviderStat
       });
     }
     return Theme(data: wrThemeData(), child: Scaffold(
-      backgroundColor: WrC.bg2,
+      backgroundColor: AppBackground.base,
       body: SafeArea(bottom: false, child: Column(children: [
         // app2/fx2.jsx › TopBar() 제목은 left:104,right:104(화면폭 기준 중앙정렬) 고정값.
         // [버그수정 — 전수감사] 기존엔 NavPill 바로 옆에 좌측정렬되어 화면 중심에서

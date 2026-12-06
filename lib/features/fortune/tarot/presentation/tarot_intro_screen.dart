@@ -33,6 +33,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/router/app_router.dart' show AppRouter;
+import '../../../../theme/app_background.dart';
 
 /// 핸드오프 `:root` 디자인 토큰 그대로.
 class _TL {
@@ -110,7 +111,7 @@ class _TarotIntroScreenState extends State<TarotIntroScreen>
     final phaseIdx = (pct / 25).floor().clamp(0, _phases.length - 1);
 
     return Scaffold(
-      backgroundColor: _TL.ink,
+      backgroundColor: AppBackground.base,
       body: SizedBox.expand(
         child: Stack(
           fit: StackFit.expand,

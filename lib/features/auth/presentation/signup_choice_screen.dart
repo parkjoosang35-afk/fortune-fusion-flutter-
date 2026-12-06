@@ -17,6 +17,7 @@ import '../application/auth_provider.dart';
 import '../data/social_auth_service.dart';
 import 'signup_screen.dart';
 import 'login_screen.dart';
+import '../../../theme/app_background.dart';
 
 /// 02 "회원가입 선택" / "로그인 선택" 화면.
 ///
@@ -305,7 +306,7 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
                   ),
                   // `.su-btns`
                   _SocialChoiceButton(
-                    backgroundColor: const Color(0xFFFEE500),
+                    backgroundColor: AppBackground.base,
                     foregroundColor: const Color(0xFF191600),
                     iconLabel: 'K',
                     label: _isLogin ? '카카오로 로그인' : '카카오로 시작하기',

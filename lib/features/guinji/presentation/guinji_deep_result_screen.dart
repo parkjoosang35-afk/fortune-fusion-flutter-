@@ -17,6 +17,7 @@ import '../theme/guinji_map_theme.dart';
 import '../widgets/guinji_animated_graph.dart' show parseGuinjiBirthLabel;
 import '../widgets/guinji_map_widgets.dart' show GmTempleBg;
 import 'guinji_deep_letter_card.dart';
+import '../../../theme/app_background.dart';
 
 /// 08 · 자세한 결과(Deep Result) — 핸드오프 `DeepResult`(1321~1436줄) 1:1
 /// 이식. "더 자세한 관계 보기" CTA가 결제(프리패스/광고)·인트로 애니메이션을
@@ -169,7 +170,7 @@ class GuinjiDeepResultScreen extends StatelessWidget {
 
     return ResultTextScaleOverlay(
       child: Scaffold(
-        backgroundColor: GmColors.bg,
+        backgroundColor: AppBackground.base,
         body: Stack(
           children: [
             // 본문 스크롤 영역. [P4-hotfix] RepaintBoundary로 감싸 '저장'

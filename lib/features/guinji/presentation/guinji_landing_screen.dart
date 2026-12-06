@@ -6,6 +6,7 @@ import '../application/guinji_provider.dart';
 import '../theme/guinji_map_theme.dart';
 import '../widgets/guinji_intro_cinematic.dart';
 import '../widgets/guinji_map_widgets.dart';
+import '../../../theme/app_background.dart';
 
 /// L · Landing — `/guinji-map`
 ///
@@ -74,7 +75,7 @@ class _GuinjiLandingScreenState extends State<GuinjiLandingScreen> {
       // [GuinjiIntroCinematic]이 자체 시네마틱 배경을 그리므로 여기서는
       // 건드리지 않는다(이 분기와 무관).
       return Scaffold(
-        backgroundColor: GmColors.bg,
+        backgroundColor: AppBackground.base,
         body: GmTempleBg(
           child: Center(
             child: Column(

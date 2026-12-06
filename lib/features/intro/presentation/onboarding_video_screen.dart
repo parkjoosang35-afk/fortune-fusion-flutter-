@@ -28,6 +28,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'intro_palette.dart';
 import 'widgets/intro_skip_action.dart';
+import '../../../theme/app_background.dart';
 
 class OnboardingVideoScreen extends StatefulWidget {
   /// 영상 재생이 끝나거나(자동/건너뛰기) 다음 화면으로 넘어가야 할 때 호출.
@@ -113,7 +114,7 @@ class _OnboardingVideoScreenState extends State<OnboardingVideoScreen> {
         controller != null && controller.value.isInitialized && !_loadFailed;
 
     return Scaffold(
-      backgroundColor: IntroPalette.backgroundBottom,
+      backgroundColor: AppBackground.base,
       body: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(

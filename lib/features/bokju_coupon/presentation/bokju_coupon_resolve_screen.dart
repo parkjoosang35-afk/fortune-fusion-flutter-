@@ -7,6 +7,7 @@ import '../../../core/router/app_navigator_key.dart';
 import '../application/bokju_coupon_provider.dart';
 import '../domain/pending_bokju_coupon.dart';
 import 'bokju_coupon_success_screen.dart';
+import '../../../theme/app_background.dart';
 
 /// [비로그인 진입 복귀] 로그인/회원가입 완료 직후 호출한다(귀인지도
 /// `replayPendingGuinjiJoin()`과 동일한 타이밍 전략 — `login_screen.dart`/
@@ -74,7 +75,7 @@ class _BokjuCouponResolveScreenState extends State<BokjuCouponResolveScreen> {
 
     return DarkPage(
       child: Scaffold(
-        backgroundColor: UnifiedColors.bg,
+        backgroundColor: AppBackground.base,
         appBar: AppBar(title: const Text('복주머니 쿠폰')),
         body: SafeArea(child: _buildBody(context, provider)),
       ),

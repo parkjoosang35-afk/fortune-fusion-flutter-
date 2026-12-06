@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_unified_style.dart';
 import '../../../core/widgets/premium_card.dart';
 import '../../../core/widgets/premium_graphics.dart';
+import '../../../theme/app_background.dart';
 
 /// [신규 화면 - 개운 아이템 · 행운 색·방위] 오행(목/화/토/금/수)별 색·방위·
 /// 맛·활동 정적 룰을 보여주는 화면.
@@ -19,7 +20,7 @@ class LuckyItemsScreen extends StatelessWidget {
     const String? weakestElement = null;
 
     return Scaffold(
-      backgroundColor: UnifiedColors.bg,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(

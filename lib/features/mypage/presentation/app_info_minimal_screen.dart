@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app_version/data/app_version_repository.dart';
 import 'theme/mypage_minimal_theme.dart';
 import 'theme/mypage_toast.dart';
+import '../../../theme/app_background.dart';
 
 /// [마이페이지 리뉴얼 · DEV 2026-11-06 §S16] "앱 정보" 화면.
 ///
@@ -101,7 +102,7 @@ class _AppInfoMinimalScreenState extends State<AppInfoMinimalScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: MyPageColors.paper,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: CustomScrollView(
           slivers: [

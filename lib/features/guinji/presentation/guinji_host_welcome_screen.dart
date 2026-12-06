@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../character/guinji_character.dart';
 import '../theme/guinji_map_theme.dart';
 import '../widgets/guinji_map_widgets.dart';
+import '../../../theme/app_background.dart';
 
 /// G3 · 새 호스트 환영 — `design_handoff_guinji_map_v5/SPEC.md` §6 G3
 /// "(신규) 새 호스트 환영" + `COPY.md` "G3 새 호스트 환영" + `design_files/
@@ -68,7 +69,7 @@ class GuinjiHostWelcomeScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      backgroundColor: GmColors.bg,
+      backgroundColor: AppBackground.base,
       // [2026-12 보강 — SPEC §2 `bgGlow` 전역 배경] `design_files/
       // guinji-loop.jsx`의 `LpGift`(145~173줄)는 `<TpBg />`(151줄)를 화면
       // 최상단에 깐다 — 기존에 쓰던 `GmStarsBackground`(별 24개, 반짝임

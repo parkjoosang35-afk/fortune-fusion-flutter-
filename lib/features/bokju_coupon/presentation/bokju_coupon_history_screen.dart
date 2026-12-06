@@ -5,6 +5,7 @@ import '../../../core/theme/dark_page_theme.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../application/bokju_coupon_provider.dart';
 import '../domain/bokju_coupon_model.dart';
+import '../../../theme/app_background.dart';
 
 /// [복주머니 마케팅 쿠폰] "내 쿠폰함" — 지금까지 등록(redeem) 성공한 쿠폰
 /// 이력을 보여주는 화면. 지갑 화면의 적립/사용 내역과는 별개로, 쿠폰
@@ -32,7 +33,7 @@ class _BokjuCouponHistoryScreenState extends State<BokjuCouponHistoryScreen> {
 
     return DarkPage(
       child: Scaffold(
-        backgroundColor: UnifiedColors.bg,
+        backgroundColor: AppBackground.base,
         appBar: AppBar(title: const Text('내 쿠폰함')),
         body: SafeArea(
           child: RefreshIndicator(

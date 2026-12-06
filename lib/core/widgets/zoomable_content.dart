@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_background.dart';
 
 /// [확대 기능 — 결과페이지 전체 적용] 모든 결과 화면에서 공용으로 쓰는
 /// "탭하면 전체화면으로 크게 보기" 위젯.
@@ -113,7 +114,7 @@ class _ZoomableFullScreenView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           Positioned.fill(

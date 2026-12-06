@@ -10,6 +10,7 @@ import '../../subscription/application/subscription_provider.dart';
 import '../../wallet/application/wallet_provider.dart';
 import '../application/pass_provider.dart';
 import 'pass_gate_helper.dart';
+import '../../../theme/app_background.dart';
 
 /// [신규 화면 - 프리패스 안내] 딥링크/푸시/공유 URL로 앱에 진입했을 때
 /// 풀스크린 단독으로 보여주는 프리패스 소개 화면.
@@ -59,7 +60,7 @@ class _FreePassGateScreenState extends State<FreePassGateScreen> {
     final subscription = context.watch<SubscriptionProvider>();
 
     return Scaffold(
-      backgroundColor: UnifiedColors.bg,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(

@@ -15,6 +15,7 @@ import 'widgets/pouch_opening_view.dart';
 import 'widgets/pouch_burst_view.dart';
 import 'widgets/pouch_result_view.dart';
 import 'widgets/gotgan_sheet.dart';
+import '../../../theme/app_background.dart';
 
 /// [복주머니 탭 V2] dev-spec.md §1~§3 상태 머신 + 화면 구조를 그대로 구현한
 /// 하단바 "복주머니" 탭 메인 화면(PouchBoxTabScreen).
@@ -324,7 +325,7 @@ class _PouchBoxTabScreenState extends State<PouchBoxTabScreen> {
         if (!didPop) _handleBack();
       },
       child: Scaffold(
-        backgroundColor: LuckyBoxTokens.bgSoft,
+        backgroundColor: AppBackground.base,
         body: Stack(
           children: [
             const PouchNavyBackground(),

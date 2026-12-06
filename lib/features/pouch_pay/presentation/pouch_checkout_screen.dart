@@ -25,6 +25,7 @@ import '../domain/pouch_pay_models.dart';
 import 'pouch_navy_theme.dart';
 import 'pouch_receipt_sheet.dart';
 import 'hold_to_seal_button.dart';
+import '../../../theme/app_background.dart';
 
 enum _CheckoutStage { checkout, sealing, done, fail }
 
@@ -160,7 +161,7 @@ class _PouchCheckoutScreenState extends State<PouchCheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PouchNavy.bg2,
+      backgroundColor: AppBackground.base,
       body: PouchResponsiveShell(
         child: DecoratedBox(
           decoration: const BoxDecoration(gradient: PouchNavy.background),

@@ -12,6 +12,7 @@ import 'oz/widgets/oz_hero_carousel.dart';
 import 'oz/widgets/oz_theme_card.dart';
 import 'oz/widgets/oz_topbar.dart';
 import '../../../../core/sound/sound_route_trigger.dart';
+import '../../../../theme/app_background.dart';
 
 /// [타로 섹션 전면 개편 §2 정보구조 ①] 타로 메인 홈 — 오즈의 타로 리스킨.
 ///
@@ -38,7 +39,7 @@ class TarotHomeScreen extends StatelessWidget {
     return SoundRouteTrigger(
       routeKey: 'tarot',
       child: Scaffold(
-      backgroundColor: OzColors.bgDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           const OzBackground(),

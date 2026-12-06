@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'main_bottom_nav_bar.dart';
+import '../../theme/app_background.dart';
 
 /// [전역 하단바 자동 부착 — 사용자 요청 2026-10-14]
 /// "소원방만 빼고 모든 화면에 하단바(홈/소원방/복주머니/마이)를 넣어달라.
@@ -65,7 +66,7 @@ Widget wrapWithGlobalBottomNav(String? routeName, Widget child) {
     return child;
   }
   return Scaffold(
-    backgroundColor: routeName.startsWith('/guinji') ? const Color(0xFF0B0B0D) : null,
+    backgroundColor: AppBackground.base,
     body: child,
     bottomNavigationBar: const MainBottomNavBar(currentIndex: 0),
   );

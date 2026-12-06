@@ -25,6 +25,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'mypage_minimal_theme.dart';
+import '../../../../theme/app_background.dart';
 
 /// README §S06 공용 리스트 화면의 Scaffold 틀.
 /// 서브화면 공통 셸(상단바 52/12/10, 그리드 44·1fr·44) + 리드 문구
@@ -112,7 +113,7 @@ class MyPageArchiveScaffold extends StatelessWidget {
     );
 
     return Scaffold(
-      backgroundColor: MyPageColors.paper,
+      backgroundColor: AppBackground.base,
       body: onRefresh == null
           ? content
           : RefreshIndicator(

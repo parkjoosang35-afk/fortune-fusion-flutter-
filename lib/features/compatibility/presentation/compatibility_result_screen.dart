@@ -11,6 +11,7 @@ import '../application/compatibility_provider.dart';
 import '../domain/compatibility_model.dart';
 import '../../result_access/presentation/result_access_gate_sheet.dart';
 import '../../pass/application/pass_provider.dart';
+import '../../../theme/app_background.dart';
 
 /// [궁합(C그룹) 신규 구현] CompatibilityResultScreen - 결과형 패턴.
 ///
@@ -78,7 +79,7 @@ class _CompatibilityResultScreenState extends State<CompatibilityResultScreen> {
 
     return ResultTextScaleOverlay(
       child: Scaffold(
-        backgroundColor: UnifiedColors.bg,
+        backgroundColor: AppBackground.base,
         appBar: AppBar(
           backgroundColor: UnifiedColors.bg,
           elevation: 0,

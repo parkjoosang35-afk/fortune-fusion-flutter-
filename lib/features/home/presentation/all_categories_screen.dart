@@ -20,6 +20,7 @@ import '../domain/fortune_matrix.dart';
 import 'widgets/fortune_matrix_section.dart';
 import '../../../core/router/app_router.dart' show AppRouter;
 import '../../saju_renewal/navigation/saju_dimension_transition.dart';
+import '../../../theme/app_background.dart';
 
 /// [전체보기 카테고리 허브] 귀인지도 앱 전체 카테고리를 한 화면에서
 /// 파악·탐색할 수 있게 만드는 허브 페이지.
@@ -305,7 +306,7 @@ class _AllCategoriesScreenState extends State<AllCategoriesScreen> {
     );
 
     return Scaffold(
-      backgroundColor: UnifiedColors.bg,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(

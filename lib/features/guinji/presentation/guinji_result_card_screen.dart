@@ -22,6 +22,7 @@ import '../share/guinji_share_kakao.dart' show guinjiResultTemplate;
 import '../theme/guinji_theme.dart';
 import '../theme/guinji_map_theme.dart';
 import '../../../core/sound/guinji_sound_service.dart';
+import '../../../theme/app_background.dart';
 
 /// 귀인지도(Guinji Map) — 10. 결과 카드(Result Card) 화면.
 ///
@@ -376,7 +377,7 @@ class _GuinjiResultCardScreenState extends State<GuinjiResultCardScreen> {
 
     return ResultTextScaleOverlay(
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppBackground.base,
         body: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => Navigator.of(context).maybePop(),

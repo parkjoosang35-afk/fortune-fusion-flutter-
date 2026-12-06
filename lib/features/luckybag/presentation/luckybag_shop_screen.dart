@@ -9,6 +9,7 @@ import '../application/luckybag_provider.dart';
 import '../domain/luckybag_product_model.dart';
 import 'widgets/luckybag_card.dart';
 import 'widgets/luckybag_probability_sheet.dart';
+import '../../../theme/app_background.dart';
 
 /// 03단계 §3.3 리워드 탭 - LuckyBagShopScreen(복주머니 상점)
 /// 06§4.9 `GET /v1/luckybags` + `GET /:id/probabilities` 대응 화면.
@@ -70,7 +71,7 @@ class _LuckyBagShopScreenState extends State<LuckyBagShopScreen> {
     final wallet = context.watch<WalletProvider>();
 
     return Scaffold(
-      backgroundColor: UnifiedColors.bg,
+      backgroundColor: AppBackground.base,
       appBar: AppBar(
         backgroundColor: UnifiedColors.bg,
         elevation: 0,

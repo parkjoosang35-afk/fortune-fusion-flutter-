@@ -10,6 +10,7 @@ import 'oz/widgets/oz_sublist_row.dart';
 import 'oz/widgets/oz_theme_hero.dart';
 import 'oz/widgets/oz_topbar.dart';
 import 'tarot_home_screen.dart' show enterTarotCategory;
+import '../../../../theme/app_background.dart';
 
 /// [타로 섹션 전면 개편 §2 정보구조 ②] 서브 카테고리 허브 — 오즈의 타로
 /// 리스킨(화면02 THEME LIST).
@@ -70,7 +71,7 @@ class _TarotHubScreenState extends State<TarotHubScreen> {
     }
 
     return Scaffold(
-      backgroundColor: OzColors.bgDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           const OzBackground(starDensity: 30),

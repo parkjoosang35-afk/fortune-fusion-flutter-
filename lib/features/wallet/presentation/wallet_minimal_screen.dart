@@ -7,6 +7,7 @@ import '../../fortune_ad/domain/fortune_ad_model.dart';
 import '../../fortune_ad/presentation/fortune_ad_watch_dialog.dart';
 import '../application/wallet_provider.dart';
 import '../domain/point_history_model.dart';
+import '../../../theme/app_background.dart';
 
 /// [마이페이지 리뉴얼 · DEV 2026-11-06 §S03] 신규 "복주머니 지갑" 화면.
 ///
@@ -73,7 +74,7 @@ class _WalletMinimalScreenState extends State<WalletMinimalScreen>
     final grouped = _groupByDate(filtered);
 
     return Scaffold(
-      backgroundColor: MyPageColors.paper,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: RefreshIndicator(
           color: MyPageColors.red,

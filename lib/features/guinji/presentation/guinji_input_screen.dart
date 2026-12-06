@@ -11,6 +11,7 @@ import '../application/guinji_provider.dart';
 import '../character/guinji_character.dart';
 import '../theme/guinji_map_theme.dart';
 import '../widgets/guinji_map_widgets.dart';
+import '../../../theme/app_background.dart';
 
 /// [2026 디자인 핸드오프 — `/guinji-map/*`] 로그인 완료 후 저장된
 /// "I(Input) 화면 재진입" 요청이 있으면, 원래 열려던
@@ -330,7 +331,7 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
     final character = _previewCharacter;
 
     return Scaffold(
-      backgroundColor: GmColors.bg,
+      backgroundColor: AppBackground.base,
       // [SPEC §6 H2 "상단바 (← · 제목 · `STEP 1/1`)"]
       appBar: const GmTopBar(back: true, title: '내 정보 입력', meta: 'STEP 1/1'),
       // [2026-12 보강 — SPEC §2 `bgGlow` 전역 배경] 원본 `TpInput`

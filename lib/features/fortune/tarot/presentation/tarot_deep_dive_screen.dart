@@ -8,6 +8,7 @@ import 'theme/tarot_text_styles.dart';
 import 'theme/tarot_theme_scope.dart';
 import 'theme/tarot_tokens.dart';
 import 'widgets/tarot_mystic_background.dart';
+import '../../../../theme/app_background.dart';
 
 /// [타로 섹션 전면 개편 §2 정보구조 §11 P4] 심화해석 화면.
 ///
@@ -32,7 +33,7 @@ class TarotDeepDiveScreen extends StatelessWidget {
 
     return TarotThemeScope(
       child: Scaffold(
-        backgroundColor: TarotColors.bgVoid,
+        backgroundColor: AppBackground.base,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,

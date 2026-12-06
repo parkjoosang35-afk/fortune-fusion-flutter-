@@ -7,6 +7,7 @@ import '../application/tarot_session_controller.dart';
 import 'oz/oz_theme.dart';
 import 'oz/widgets/oz_background.dart';
 import 'theme/tarot_perf_monitor.dart';
+import '../../../../theme/app_background.dart';
 
 /// [타로 오즈 리스킨 · 화면06 LOADING] AI 리딩 로딩 화면.
 ///
@@ -122,7 +123,7 @@ class _TarotLoadingScreenState extends State<TarotLoadingScreen>
     final cardCount = session.state.requiredCardCount.clamp(1, 5);
 
     return Scaffold(
-      backgroundColor: OzColors.bgDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           const OzBackground(),

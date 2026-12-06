@@ -18,6 +18,7 @@ import '../../pass/presentation/pass_time_format.dart';
 import '../../pouch_pay/presentation/pouch_store_screen.dart';
 import 'my_fortune_records_screen.dart';
 import 'theme/mypage_minimal_theme.dart';
+import '../../../theme/app_background.dart';
 
 /// [마이페이지 리뉴얼 · 미니멀 트렌드(Variant B) — S01 마이(메인)]
 /// `design_handoff_mypage_minimal.zip` README §2(정보 구조)/§4(S01 스펙)를
@@ -68,7 +69,7 @@ class _MyScreenState extends State<MyScreen> {
     final orchestrator = context.watch<OrchestratorProvider>();
 
     return Scaffold(
-      backgroundColor: MyPageColors.paper,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         bottom: false,
         child: ListView(
@@ -1435,7 +1436,11 @@ class _FooterLink extends StatelessWidget {
           fontFamily: MyPageFonts.ui,
           fontWeight: FontWeight.w600,
           fontSize: 12,
-          color: MyPageColors.ink3,
+          // [2026-12 전역 배경 통일] 이 푸터가 이제 하단바와 동일한
+          // 다크 네이비(AppBackground.base) 위에 직접 놓이므로,
+          // 라이트 테마용 ink3(짙은 잉크 60%)는 거의 안 보인다.
+          // 다크 배경에서 보이는 옅은 화이트 톤으로 대체.
+          color: Color(0x99FFFFFF),
         ),
       ),
     );

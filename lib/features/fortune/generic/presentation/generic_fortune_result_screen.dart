@@ -15,6 +15,7 @@ import '../../../../core/widgets/result_text_scale_overlay.dart';
 import '../../../home/domain/fortune_matrix.dart';
 import '../../shared/domain/fortune_report_model.dart';
 import '../domain/generic_fortune_report_builder.dart';
+import '../../../../theme/app_background.dart';
 
 /// [운섹션 87 카테고리 통합] 공용 결과 화면 — 라우트 `/fortune/category`.
 ///
@@ -69,7 +70,7 @@ class _GenericFortuneResultScreenState
   Widget build(BuildContext context) {
     return ResultTextScaleOverlay(
       child: Scaffold(
-        backgroundColor: UnifiedColors.bg,
+        backgroundColor: AppBackground.base,
         body: SafeArea(
           child: _loading
               ? const Center(child: CircularProgressIndicator())

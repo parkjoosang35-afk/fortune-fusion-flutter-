@@ -46,6 +46,7 @@ import '../../domain/tarot_category_model.dart';
 import '../tarot_home_screen.dart' show enterTarotCategory;
 import 'oz_home_data.dart';
 import 'oz_home_theme.dart';
+import '../../../../../theme/app_background.dart';
 
 // ============================================================
 //  Root Widget · OzTarotHomeScreen
@@ -58,7 +59,7 @@ class OzTarotHomeScreen extends StatelessWidget {
     final audio = context.watch<TarotAudioController>();
 
     return Scaffold(
-      backgroundColor: OzHomeColors.bgDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           // 1. Background layers

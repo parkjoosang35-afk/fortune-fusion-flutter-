@@ -5,6 +5,7 @@ import '../../mypage/presentation/theme/mypage_toast.dart';
 import '../../wallet/application/wallet_provider.dart';
 import '../application/attendance_provider.dart';
 import '../domain/attendance_calendar_model.dart';
+import '../../../theme/app_background.dart';
 
 /// [마이페이지 리뉴얼 · DEV 2026-11-06 §S09] 신규 "출석체크" 화면.
 ///
@@ -113,7 +114,7 @@ class _AttendanceMinimalScreenState extends State<AttendanceMinimalScreen> {
     final calendar = attendance.calendar;
 
     return Scaffold(
-      backgroundColor: MyPageColors.paper,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: RefreshIndicator(
           color: MyPageColors.red,

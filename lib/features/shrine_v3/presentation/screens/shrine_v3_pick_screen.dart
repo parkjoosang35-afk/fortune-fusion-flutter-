@@ -7,6 +7,7 @@ import '../../domain/shrine_categories.dart';
 import '../theme/shrine_v3_theme.dart';
 import '../widgets/talisman_thumb.dart';
 import 'shrine_v3_detail_screen.dart';
+import '../../../../theme/app_background.dart';
 
 /// 신당(THE SHRINE) v3 — 04 직접 고르기. 카테고리 필터 + 2열 그리드.
 class ShrineV3PickScreen extends StatefulWidget {
@@ -30,7 +31,7 @@ class _ShrineV3PickScreenState extends State<ShrineV3PickScreen> {
               .toList();
 
     return Scaffold(
-      backgroundColor: ShrineV3Colors.paper,
+      backgroundColor: AppBackground.base,
       appBar: AppBar(
         backgroundColor: ShrineV3Colors.paper,
         foregroundColor: ShrineV3Colors.ink,

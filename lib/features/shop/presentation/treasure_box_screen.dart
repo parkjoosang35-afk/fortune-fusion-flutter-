@@ -10,6 +10,7 @@ import '../application/shop_provider.dart';
 import '../domain/shop_item_visuals.dart';
 import '../domain/shop_models.dart';
 import '../widgets/shop_widgets.dart';
+import '../../../theme/app_background.dart';
 
 const String _treasureGuideSeenKey = 'shop_guide_seen_treasure';
 
@@ -57,7 +58,7 @@ class _TreasureBoxScreenState extends State<TreasureBoxScreen> {
         shop.seals.length + shop.candles.length + shop.talismans.length;
 
     return Scaffold(
-      backgroundColor: WishRoomColors.backgroundDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           const Positioned.fill(

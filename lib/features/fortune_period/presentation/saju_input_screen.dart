@@ -32,6 +32,7 @@ import '../domain/fortune_saju_profile.dart';
 import '../theme/fortune_period_theme.dart';
 import '../widgets/fortune_common_widgets.dart';
 import '../widgets/fortune_pillar_preview.dart';
+import '../../../theme/app_background.dart';
 
 enum SajuInputMode { first, edit }
 
@@ -274,7 +275,7 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: FortunePeriodColors.bg1,
+      backgroundColor: AppBackground.base,
       appBar: AppBar(
         backgroundColor: FortunePeriodColors.bg1,
         elevation: 0,

@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../core/theme/app_unified_style.dart';
 import '../../../core/theme/dark_page_theme.dart';
 import 'bokju_coupon_resolve_screen.dart';
+import '../../../theme/app_background.dart';
 
 /// [복주머니 마케팅 쿠폰] 카메라로 QR코드를 스캔해 redeemToken을 추출하는
 /// 화면. 추출 성공 시 [BokjuCouponResolveScreen]으로 교체 이동한다.
@@ -84,7 +85,7 @@ class _BokjuCouponScanScreenState extends State<BokjuCouponScanScreen> {
   Widget build(BuildContext context) {
     return DarkPage(
       child: Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: AppBackground.base,
         appBar: AppBar(
           backgroundColor: Colors.black,
           title: const Text('쿠폰 QR 스캔'),
@@ -224,7 +225,7 @@ class _BokjuCouponEntryScreenState extends State<BokjuCouponEntryScreen> {
   Widget build(BuildContext context) {
     return DarkPage(
       child: Scaffold(
-        backgroundColor: UnifiedColors.bg,
+        backgroundColor: AppBackground.base,
         appBar: AppBar(title: const Text('쿠폰 코드 입력')),
         body: SafeArea(
           child: Padding(

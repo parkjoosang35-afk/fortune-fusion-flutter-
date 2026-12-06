@@ -9,6 +9,7 @@ import 'oz/widgets/oz_chip.dart';
 import 'oz/widgets/oz_primary_button.dart';
 import 'oz/widgets/oz_spread_option.dart';
 import 'oz/widgets/oz_topbar.dart';
+import '../../../../theme/app_background.dart';
 
 /// [타로 오즈 리스킨 · 화면04 ASK] 질문 입력 화면.
 ///
@@ -271,7 +272,7 @@ class _TarotQuestionScreenState extends State<TarotQuestionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: OzColors.bgDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           const OzBackground(),

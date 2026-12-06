@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/guinji_map_theme.dart';
 import '../widgets/guinji_map_widgets.dart';
+import '../../../theme/app_background.dart';
 
 /// W3 · 링크 만료·중단 — `design_handoff_guinji_map_v5/SPEC.md` §6 W3
 /// "링크 만료·중단 (웹 · 앱 공통 문구)" + `COPY.md` "W3 링크 만료·중단" +
@@ -36,7 +37,7 @@ class GuinjiInviteExpiredScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: GmColors.bg,
+      backgroundColor: AppBackground.base,
       // [2026-12 보강 — SPEC §2 `bgGlow` 전역 배경] `design_files/
       // guinji-guest.jsx`의 `GsExpired`(173줄~)는 공유 셸 `GsShell`로
       // 래핑돼 `<TpBg />`를 공유한다. `GmColors.bgGradient` 단색

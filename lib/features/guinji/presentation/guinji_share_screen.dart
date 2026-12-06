@@ -11,6 +11,7 @@ import '../theme/guinji_theme.dart';
 import '../widgets/guinji_bg_atmosphere.dart';
 import 'guinji_map_share_screen.dart'
     show GuinjiShareTarget, shareGuinjiMapInvite;
+import '../../../theme/app_background.dart';
 
 /// [카톡 공유 OG 캐시버스팅 — 결정 매모 D6/1-1] 짧은 캐시버스팅 코드 생성기.
 ///
@@ -134,7 +135,7 @@ class _GuinjiShareScreenState extends State<GuinjiShareScreen> {
     final joinedCount = provider.people.length;
 
     return Scaffold(
-      backgroundColor: GuinjiColors.backgroundDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           const Positioned.fill(child: GuinjiBgAtmosphere()),

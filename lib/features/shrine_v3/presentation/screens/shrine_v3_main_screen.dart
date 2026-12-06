@@ -14,6 +14,7 @@ import 'shrine_v3_box_screen.dart';
 import 'shrine_v3_detail_screen.dart';
 import 'shrine_v3_pick_screen.dart';
 import 'shrine_v3_rec_screen.dart';
+import '../../../../theme/app_background.dart';
 
 /// 신당(THE SHRINE) v3 — 03 메인 화면. 민세레나 인사말 + 推(추천받기)/
 /// 擇(직접 고르기) 2버튼 + 부적 종류 미리보기(첫 카테고리 7종).
@@ -56,7 +57,7 @@ class _ShrineV3MainScreenState extends State<ShrineV3MainScreen> {
         .toList();
 
     return Scaffold(
-      backgroundColor: ShrineV3Colors.paper,
+      backgroundColor: AppBackground.base,
       // [사용자 버그 리포트 — 디자인 핸드오프 불일치 #1] 03 메인은
       // 프로토타입 <Nav/> 포함 화면이다 — MainBottomNavBar(신당부적=1번
       // 인덱스, app_shell.dart `_shrineNavIndex`와 동일한 의미)를 달아준다.

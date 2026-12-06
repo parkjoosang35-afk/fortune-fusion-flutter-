@@ -8,6 +8,7 @@ import '../widgets/guinji_chemistry_candle.dart';
 import '../widgets/guinji_orbit_map.dart';
 import 'guinji_relation_detail_screen.dart';
 import 'guinji_result_card_screen.dart';
+import '../../../theme/app_background.dart';
 
 /// 귀인지도(Guinji Map) — 07. 랭킹 화면.
 ///
@@ -31,7 +32,7 @@ class GuinjiRankingScreen extends StatelessWidget {
     final third = sorted.length > 2 ? sorted[2] : null;
 
     return Scaffold(
-      backgroundColor: GuinjiColors.backgroundDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           const Positioned.fill(child: GuinjiBgAtmosphere()),

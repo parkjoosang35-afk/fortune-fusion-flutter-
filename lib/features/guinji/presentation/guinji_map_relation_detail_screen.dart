@@ -27,6 +27,7 @@ import '../theme/guinji_map_theme.dart';
 import '../widgets/guinji_map_widgets.dart';
 import 'guinji_deep_intro_screen.dart';
 import 'guinji_deep_result_screen.dart';
+import '../../../theme/app_background.dart';
 
 /// 귀인지도(Guinji Map) — 관계 상세 화면 (`/guinji-map/*` 신규 디자인 톤).
 ///
@@ -343,7 +344,7 @@ class _GuinjiMapRelationDetailScreenState
     final category = meta.category;
 
     return Scaffold(
-      backgroundColor: GmColors.bg,
+      backgroundColor: AppBackground.base,
       appBar: GmTopBar(back: true, title: '${person.name}님과의 관계'),
       // [QA_CHECKLIST §1 "모든 화면 배경이 bgGlow + 별, 단색 0곳"] 다른
       // 전체화면(H2/H4/G2·W2/G3/W3/H11)과 동일하게 공용 전역배경

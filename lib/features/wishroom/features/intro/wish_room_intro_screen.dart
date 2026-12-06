@@ -22,6 +22,7 @@ import '../../core/wr_canvas.dart';
 import '../../wishroom_shell.dart';
 import '../compose/compose_screen.dart';
 import '../../../../core/sound/sound_route_trigger.dart';
+import '../../../../theme/app_background.dart';
 
 class WishRoomIntroScreen extends StatefulWidget {
   const WishRoomIntroScreen({super.key});
@@ -773,7 +774,7 @@ class _WelcomeScreen extends StatelessWidget {
     return Theme(
       data: wrThemeData(),
       child: Scaffold(
-        backgroundColor: WrC.bg2,
+        backgroundColor: AppBackground.base,
         body: WrCanvasScaler(
           // [필러박싱 버그 근본 수정] 이 화면의 실제 콘텐츠(NavPill·타이틀·
           // 버튼 2개)는 캔버스 y=724(버튼 블록 하단, bottom:120)까지만

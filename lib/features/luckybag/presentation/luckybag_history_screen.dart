@@ -4,6 +4,7 @@ import '../../../core/theme/app_unified_style.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../application/luckybag_provider.dart';
 import '../domain/luckybag_open_log_model.dart';
+import '../../../theme/app_background.dart';
 
 /// 03단계 §3.3 리워드 탭 - LuckyBagHistoryScreen(개봉 이력/보상요약)
 /// 06§4.9 `GET /v1/luckybags/history` + `GET /rewards/my` 대응 화면.
@@ -45,7 +46,7 @@ class _LuckyBagHistoryScreenState extends State<LuckyBagHistoryScreen>
     final provider = context.watch<LuckyBagProvider>();
 
     return Scaffold(
-      backgroundColor: UnifiedColors.bg,
+      backgroundColor: AppBackground.base,
       appBar: AppBar(
         backgroundColor: UnifiedColors.bg,
         elevation: 0,

@@ -10,6 +10,7 @@ import '../theme/guinji_map_theme.dart';
 import '../widgets/guinji_map_widgets.dart';
 import 'guinji_map_relation_detail_screen.dart';
 import 'guinji_node_sheet.dart';
+import '../../../theme/app_background.dart';
 
 /// [귀인지도 DIRECT — 궁합지도 DIRECT 방식과 동일한 개념] 지도 소유자가
 /// 초대 링크 없이 지인의 정보를 직접 입력해 즉시 관계를 확인한다.
@@ -243,7 +244,7 @@ class _GuinjiDirectInputScreenState extends State<GuinjiDirectInputScreen> {
     // `_guinjiNamed`)는 그대로 두되, 내부를 투명 Scaffold + 하단 정렬 카드로
     // 그려 시각적으로 바텀시트처럼 보이게 한다 — H9와 동일한 패턴.
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppBackground.base,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => Navigator.of(context).maybePop(),

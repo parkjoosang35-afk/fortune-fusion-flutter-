@@ -10,6 +10,7 @@ import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../saju_renewal/data/saju_visual_adapter.dart';
 import 'theme/mypage_minimal_theme.dart';
 import 'theme/mypage_toast.dart';
+import '../../../theme/app_background.dart';
 
 /// [마이페이지 리뉴얼 · DEV 2026-11-06 §S13] "출생정보 수정" 화면.
 ///
@@ -492,7 +493,7 @@ class _BirthInfoMinimalScreenState extends State<BirthInfoMinimalScreen> {
         : '생년월일을 선택해주세요';
 
     return Scaffold(
-      backgroundColor: MyPageColors.paper,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: Stack(
           children: [

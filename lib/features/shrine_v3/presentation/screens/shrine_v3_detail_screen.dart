@@ -15,6 +15,7 @@ import '../theme/shrine_v3_theme.dart';
 import '../widgets/talisman_thumb.dart';
 import '../widgets/talisman_zoom_overlay.dart';
 import 'shrine_v3_ask_screen.dart';
+import '../../../../theme/app_background.dart';
 
 /// [비로그인 "민세레나에게 부탁하기" 복귀] 로그인/회원가입 완료 직후
 /// 호출한다(귀인지도 `replayPendingGuinjiJoin()`/복주머니 쿠폰
@@ -244,7 +245,7 @@ class _ShrineV3DetailScreenState extends State<ShrineV3DetailScreen> {
 
     if (k == null) {
       return Scaffold(
-        backgroundColor: ShrineV3Colors.paper,
+        backgroundColor: AppBackground.base,
         appBar: AppBar(backgroundColor: ShrineV3Colors.paper),
         bottomNavigationBar: const MainBottomNavBar(currentIndex: 1),
         body: provider.isLoading
@@ -257,7 +258,7 @@ class _ShrineV3DetailScreenState extends State<ShrineV3DetailScreen> {
     final user = context.watch<AuthProvider>().currentUser;
 
     return Scaffold(
-      backgroundColor: ShrineV3Colors.paper,
+      backgroundColor: AppBackground.base,
       appBar: AppBar(
         backgroundColor: ShrineV3Colors.paper,
         foregroundColor: ShrineV3Colors.ink,

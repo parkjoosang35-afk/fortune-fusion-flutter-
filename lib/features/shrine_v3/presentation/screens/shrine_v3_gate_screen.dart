@@ -7,6 +7,7 @@ import '../../../auth/application/auth_provider.dart';
 import '../theme/shrine_v3_theme.dart';
 import '../widgets/shrine_asset_path.dart';
 import 'shrine_v3_main_screen.dart';
+import '../../../../theme/app_background.dart';
 
 /// 신당(THE SHRINE) v3 — 02 입장 연출.
 ///
@@ -95,7 +96,7 @@ class _ShrineV3GateScreenState extends State<ShrineV3GateScreen>
     return GestureDetector(
       onTap: _goMain,
       child: Scaffold(
-        backgroundColor: ShrineV3Colors.ink,
+        backgroundColor: AppBackground.base,
         body: Stack(
           fit: StackFit.expand,
           children: [

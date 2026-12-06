@@ -30,6 +30,7 @@ import '../../core/wr_toast.dart';
 import '../shop/shop_screen.dart';
 import '../characters/outfit_variants.dart';
 import '../guide/guide3_sheet.dart';
+import '../../../../theme/app_background.dart';
 
 class WardrobeScreen extends StatefulWidget {
   const WardrobeScreen({super.key});
@@ -194,7 +195,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
     return Theme(
       data: wrThemeData(),
       child: Scaffold(
-        backgroundColor: WrC.bg2,
+        backgroundColor: AppBackground.base,
         body: Consumer<WishRoomProvider>(
           builder: (context, p, __) {
             final room = p.room;

@@ -9,6 +9,7 @@ import '../theme/guinji_theme.dart';
 import '../widgets/guinji_bg_atmosphere.dart';
 import 'guinji_empty_map_screen.dart';
 import 'guinji_map_screen.dart';
+import '../../../theme/app_background.dart';
 
 /// 귀인지도(Guinji Map) — 03. 로딩 화면.
 ///
@@ -114,7 +115,7 @@ class _GuinjiLoadingScreenState extends State<GuinjiLoadingScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: GuinjiColors.backgroundDeep,
+      backgroundColor: AppBackground.base,
       body: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {

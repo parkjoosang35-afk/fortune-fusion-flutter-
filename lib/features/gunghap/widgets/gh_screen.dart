@@ -11,6 +11,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../theme/gh_tokens.dart';
 import '../theme/gh_typography.dart';
+import '../../../theme/app_background.dart';
 
 class GHScreen extends StatelessWidget {
   const GHScreen({
@@ -77,7 +78,7 @@ class GHScreen extends StatelessWidget {
           );
 
     final body = Scaffold(
-      backgroundColor: GHColors.bg2,
+      backgroundColor: AppBackground.base,
       resizeToAvoidBottomInset: true,
       body: Stack(
         children: [

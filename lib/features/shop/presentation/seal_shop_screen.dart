@@ -13,6 +13,7 @@ import '../widgets/shop_purchase_effect.dart';
 import '../widgets/shop_widgets.dart';
 import '../../pouch_pay/presentation/shortage_quick_sheet.dart';
 import '../../wishroom/features/wallet/wallet_sheet.dart';
+import '../../../theme/app_background.dart';
 
 const String _sealShopGuideSeenKey = 'shop_guide_seen_seal';
 
@@ -90,7 +91,7 @@ class _SealShopScreenState extends State<SealShopScreen> {
     final pouch = context.watch<LuckPouchProvider>();
 
     return Scaffold(
-      backgroundColor: WishRoomColors.backgroundDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           const Positioned.fill(

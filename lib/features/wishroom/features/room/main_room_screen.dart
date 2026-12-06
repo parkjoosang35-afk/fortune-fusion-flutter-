@@ -55,6 +55,7 @@ import 'care_menu_info_sheet.dart';
 import '../entrust/entrust_sheet.dart';
 import '../entrust/received_sheet.dart';
 import 'wish_edit_sheet.dart';
+import '../../../../theme/app_background.dart';
 
 // [v5 S2 — CHECKLIST.md "기도 버튼 2상태 (Ø96 분홍 → Ø76 보라 「✓ 기도 완료」)"]
 // app3/home.jsx 7줄 BTN3 1:1 — 둥근 기도 버튼에만 쓰는 (라벨, 아이콘) 쌍.
@@ -683,7 +684,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
     return Theme(
       data: wrThemeData(),
       child: Scaffold(
-        backgroundColor: WrC.bg2,
+        backgroundColor: AppBackground.base,
         body: Consumer<WishRoomProvider>(
           builder: (context, p, __) {
             final room = p.room;

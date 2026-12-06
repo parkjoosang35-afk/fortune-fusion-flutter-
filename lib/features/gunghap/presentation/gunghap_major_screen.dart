@@ -15,6 +15,7 @@ import '../widgets/gh_screen.dart';
 import '../widgets/cat_icon.dart';
 import '../domain/gunghap_data.dart';
 import 'gunghap_sub_screen.dart';
+import '../../../theme/app_background.dart';
 
 class GunghapMajorScreen extends StatefulWidget {
   const GunghapMajorScreen({
@@ -74,7 +75,7 @@ class _GunghapMajorScreenState extends State<GunghapMajorScreen> {
   Widget build(BuildContext context) {
     if (widget.skipToSub) {
       // 전환 애니메이션 대기 중 — 빈 배경만 보여준다(깜빡임 방지).
-      return const Scaffold(backgroundColor: GHColors.bg2, body: SizedBox.shrink());
+      return const Scaffold(backgroundColor: AppBackground.base, body: SizedBox.shrink());
     }
     return GHScreen(
       // [하단바 누락 수정] 기존 공용 하단바 재사용(currentIndex: 0=홈).

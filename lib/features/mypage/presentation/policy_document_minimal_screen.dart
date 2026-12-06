@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/config/env_config.dart';
 import '../../guinji/presentation/guinji_policy_webview.dart';
 import 'theme/mypage_minimal_theme.dart';
+import '../../../theme/app_background.dart';
 
 /// [마이페이지 리뉴얼 · DEV 2026-11-06 §S15] "약관 및 정책" 문서 화면.
 ///
@@ -42,7 +43,7 @@ class PolicyDocumentMinimalScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = '${EnvConfig.adminApiBaseUrl}$path';
     return Scaffold(
-      backgroundColor: MyPageColors.paper,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: Column(
           children: [

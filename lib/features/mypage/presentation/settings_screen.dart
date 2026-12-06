@@ -16,6 +16,7 @@ import '../../ads_test/presentation/admob_test_rewarded_ad.dart';
 import '../../notification/data/notification_preference_repository.dart';
 import '../../saju_renewal/screens/birth_input_screen.dart';
 import '../../../core/theme/dark_page_theme.dart';
+import '../../../theme/app_background.dart';
 
 /// [Sowoon.kr 리디자인 프롬프트] 다크모드 토글 UI 완전 제거.
 /// 앱은 항상 화이트/골드 라이트 테마로만 동작한다(ThemeProvider는 ThemeMode.light 고정).
@@ -167,7 +168,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
     return DarkPage(
       child: Scaffold(
-      backgroundColor: UnifiedColors.bg,
+      backgroundColor: AppBackground.base,
       appBar: AppBar(
         backgroundColor: UnifiedColors.bg,
         elevation: 0,

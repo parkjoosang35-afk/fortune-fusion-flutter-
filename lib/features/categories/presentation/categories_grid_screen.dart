@@ -6,6 +6,7 @@ import '../../../core/widgets/premium_graphics.dart';
 import '../../home/application/fortune_category_provider.dart';
 import '../../home/domain/fortune_matrix.dart';
 import '../../pass/application/pass_provider.dart';
+import '../../../theme/app_background.dart';
 
 // 2026-08-13 -- 톤 일관화 토큰. 신 클래스/신 색상 정의 0.
 class _Tone {
@@ -103,7 +104,7 @@ class _CategoriesGridScreenState extends State<CategoriesGridScreen> {
     final allEntries = visibleGroups.expand((g) => g.items).toList();
 
     return Scaffold(
-      backgroundColor: UnifiedColors.bg,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: Stack(
           children: [

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../character/guinji_character.dart';
 import '../theme/guinji_map_theme.dart';
 import '../widgets/guinji_map_widgets.dart';
+import '../../../theme/app_background.dart';
 
 /// C · Calculating — `/guinji-map/calc` (호스트) / 게스트 참여 계산 화면.
 ///
@@ -93,7 +94,7 @@ class _GuinjiCalculatingScreenState extends State<GuinjiCalculatingScreen>
     // 단색이 아니라는 근거가 명확하므로 공용 전역배경([GmTempleBg])을
     // 적용한다.
     return Scaffold(
-      backgroundColor: GmColors.bg,
+      backgroundColor: AppBackground.base,
       body: GmTempleBg(
         child: Center(
           child: Column(

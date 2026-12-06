@@ -15,6 +15,7 @@ import '../review/review_write_screen.dart';
 import 'other_room_screen.dart';
 import '../../core/wr_toast.dart';
 import '../guide/guide3_sheet.dart';
+import '../../../../theme/app_background.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key, this.initialTab = 'rooms'});
@@ -82,7 +83,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     return Theme(
       data: wrThemeData(),
       child: Scaffold(
-        backgroundColor: WrC.bg2,
+        backgroundColor: AppBackground.base,
         body: Consumer<WishRoomProvider>(
           builder: (context, p, __) {
             List<WishRoom>? sorted;

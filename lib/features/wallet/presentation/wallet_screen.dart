@@ -5,6 +5,7 @@ import '../application/wallet_provider.dart';
 import '../../fortune_ad/application/fortune_ad_provider.dart';
 import 'wallet_content.dart';
 import '../../../core/theme/dark_page_theme.dart';
+import '../../../theme/app_background.dart';
 
 /// 03단계 §3.3 리워드 탭 - WalletScreen(복주머니 잔액/적립·차감 내역)
 ///
@@ -37,7 +38,7 @@ class _WalletScreenState extends State<WalletScreen> {
 
     return DarkPage(
       child: Scaffold(
-      backgroundColor: UnifiedColors.bg,
+      backgroundColor: AppBackground.base,
       appBar: AppBar(title: const Text('복주머니 지갑')),
       body: SafeArea(
         child: RefreshIndicator(

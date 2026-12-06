@@ -19,6 +19,7 @@ import '../theme/fortune_period_theme.dart';
 import '../widgets/fortune_common_widgets.dart';
 import '../widgets/fortune_seal.dart';
 import 'saju_input_screen.dart';
+import '../../../theme/app_background.dart';
 
 class MySajuInfoScreen extends StatelessWidget {
   const MySajuInfoScreen({super.key});
@@ -29,7 +30,7 @@ class MySajuInfoScreen extends StatelessWidget {
     final hasSaju = isFortuneSajuComplete(user);
 
     return Scaffold(
-      backgroundColor: FortunePeriodColors.bg1,
+      backgroundColor: AppBackground.base,
       appBar: AppBar(
         backgroundColor: FortunePeriodColors.bg1,
         elevation: 0,

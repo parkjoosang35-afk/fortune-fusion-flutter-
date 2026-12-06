@@ -23,6 +23,7 @@ import 'wish_light_screen.dart';
 import '../../core/wr_toast.dart';
 import '../../../fortune/shared/domain/reading_artifact.dart';
 import '../../../fortune/shared/data/reading_wish_link_store.dart';
+import '../../../../theme/app_background.dart';
 
 /// app3/start.jsx `WC_ORDER` 1:1 — 갈래 인장 UI 표시 순서(바람이 맨 앞).
 const _wcOrder = [
@@ -292,7 +293,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
     return Theme(
       data: wrThemeData(),
       child: Scaffold(
-        backgroundColor: WrC.bg2,
+        backgroundColor: AppBackground.base,
         // [버그수정 — 사용자 리포트] 기본값(true)이면 키보드가 열릴 때 Scaffold
         // body 전체(배경 이미지 포함)가 키보드 높이만큼 눌려 찌그러지고, 하단
         // Positioned(bottom:0) 제출 버튼도 함께 밀려 올라와 입력창 바로 위

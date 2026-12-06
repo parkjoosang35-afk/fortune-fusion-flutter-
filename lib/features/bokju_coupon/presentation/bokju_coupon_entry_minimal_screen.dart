@@ -5,6 +5,7 @@ import '../../mypage/presentation/theme/mypage_minimal_theme.dart';
 import '../application/bokju_coupon_provider.dart';
 import 'bokju_coupon_resolve_screen.dart';
 import 'bokju_coupon_scan_screen.dart';
+import '../../../theme/app_background.dart';
 
 /// [마이페이지 리뉴얼 · DEV 2026-11-06 §S05] "쿠폰 등록" 화면.
 ///
@@ -142,7 +143,7 @@ class _BokjuCouponEntryMinimalScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: MyPageColors.paper,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: Column(
           children: [

@@ -8,6 +8,7 @@ import '../../widgets/result_text_scale_overlay.dart';
 import '../cross_check_engine.dart';
 import '../interpretation_narrator.dart';
 import '../orchestrator_provider.dart';
+import '../../../theme/app_background.dart';
 
 /// [엔진 통합 지시문 STEP 3 §6 "2탭/3탭 도달성"] 교차검증 결과를 보여주는
 /// 공용 화면. 각 운세 결과화면(사주/타로/관상/손금/궁합)에서 CTA 1번
@@ -44,7 +45,7 @@ class _CrossCheckResultScreenState extends State<CrossCheckResultScreen> {
 
     return ResultTextScaleOverlay(
       child: Scaffold(
-        backgroundColor: UnifiedColors.bg,
+        backgroundColor: AppBackground.base,
         appBar: AppBar(
           backgroundColor: UnifiedColors.bg,
           elevation: 0,

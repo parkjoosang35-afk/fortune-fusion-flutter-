@@ -7,6 +7,7 @@ import '../theme/shrine_v3_theme.dart';
 import '../widgets/shrine_asset_path.dart';
 import '../widgets/unique_talisman_overlay.dart';
 import 'shrine_v3_result_screen.dart';
+import '../../../../theme/app_background.dart';
 
 /// 신당(THE SHRINE) v3 — 07 부탁 연출.
 ///
@@ -138,7 +139,7 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
   Widget build(BuildContext context) {
     final t = widget.order.talisman;
     return Scaffold(
-      backgroundColor: ShrineV3Colors.ink,
+      backgroundColor: AppBackground.base,
       body: GestureDetector(
         onTap: _onTap,
         child: Stack(

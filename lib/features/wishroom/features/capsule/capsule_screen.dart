@@ -16,6 +16,7 @@ import '../explore/explore_screen.dart';
 import '../compose/compose_screen.dart' show WrSealDatePicker, WrSealConfirm;
 import '../compose/sealed_done_screen.dart';
 import '../../core/wr_toast.dart';
+import '../../../../theme/app_background.dart';
 
 Color _hex(String h) => Color(int.parse('FF${h.replaceFirst('#', '')}', radix: 16));
 String _fmtDot(String? d) => d == null ? '' : d.replaceAll('-', '.');
@@ -210,7 +211,7 @@ class _CapsuleOpenScreenState extends State<CapsuleOpenScreen> {
       return SealedDoneScreen(date: _date!, text: _text, wishColor: room.wishColor, onGo: () => Navigator.of(context).pop());
     }
     if (_step == _CapStep.ongoing) {
-      return Theme(data: wrThemeData(), child: Scaffold(backgroundColor: const Color(0xFF0C0408), body: Stack(children: [
+      return Theme(data: wrThemeData(), child: Scaffold(backgroundColor: AppBackground.base, body: Stack(children: [
         Container(decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.45), radius: 1.1, colors: [Color(0xFF3A1A34), Color(0xFF0C0408)], stops: [0, .78]))),
         const WrPetalRain(n: 6, dur: (9, 13), spread: 8),
         Positioned(left: 26, right: 26, top: 240, child: Column(children: [
@@ -229,7 +230,7 @@ class _CapsuleOpenScreenState extends State<CapsuleOpenScreen> {
       ])));
     }
 
-    return Theme(data: wrThemeData(), child: Scaffold(backgroundColor: const Color(0xFF0C0408), body: Stack(children: [
+    return Theme(data: wrThemeData(), child: Scaffold(backgroundColor: AppBackground.base, body: Stack(children: [
       Container(decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.5), radius: 1.1, colors: [Color(0xFF4A2040), Color(0xFF0C0408)], stops: [0, .78]))),
       const WrPetalRain(n: 7, dur: (8, 12), spread: 8),
       const WrPetalRain(n: 10, dur: (9, 13), spread: 8),
@@ -455,7 +456,7 @@ class _AchieveCinematicScreenState extends State<AchieveCinematicScreen> with Si
     final color = _hex(w['color'] as String), deep = _hex(w['deep'] as String), hanja = w['hanja'] as String;
     return GestureDetector(
       onTap: () { if (_t >= 4) widget.onDone(); },
-      child: Theme(data: wrThemeData(), child: Scaffold(backgroundColor: const Color(0xFF080306), body: Stack(children: [
+      child: Theme(data: wrThemeData(), child: Scaffold(backgroundColor: AppBackground.base, body: Stack(children: [
         AnimatedContainer(duration: const Duration(milliseconds: 1600), decoration: BoxDecoration(gradient: RadialGradient(
           center: const Alignment(0, -.56), radius: 1.1, colors: [_t >= 2 ? const Color(0xFF5A3040) : const Color(0xFF2A1020), const Color(0xFF080306)], stops: const [0, .76]))),
         AnimatedOpacity(duration: const Duration(milliseconds: 1400), opacity: _t >= 2 ? 1 : 0, child: Container(decoration: const BoxDecoration(

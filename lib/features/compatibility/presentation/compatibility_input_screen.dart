@@ -11,6 +11,7 @@ import '../../pass/application/pass_provider.dart';
 import '../../result_access/domain/result_access_model.dart';
 import '../../result_access/domain/pending_result_access_return.dart';
 import '../../../core/auth/auth_token_store.dart';
+import '../../../theme/app_background.dart';
 
 /// [궁합(C그룹) 신규 구현] CompatibilityInputScreen (입력형 패턴)
 /// 나(이름+생년월일)와 상대방(이름+생년월일) + 궁합 유형(애정/우정/사업/가족)을
@@ -240,7 +241,7 @@ class _CompatibilityInputScreenState extends State<CompatibilityInputScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: UnifiedColors.bg,
+      backgroundColor: AppBackground.base,
       appBar: AppBar(
         backgroundColor: UnifiedColors.bg,
         elevation: 0,

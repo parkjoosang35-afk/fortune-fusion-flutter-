@@ -11,6 +11,7 @@ import '../../core/fx/wr_fx.dart';
 import '../../core/wr_canvas.dart';
 import '../room/room_scene.dart';
 import '../explore/other_room_screen.dart';
+import '../../../../theme/app_background.dart';
 
 Color _hex(String h) => Color(int.parse('FF${h.replaceFirst('#', '')}', radix: 16));
 
@@ -52,7 +53,7 @@ class _LinkInviteScreenState extends State<LinkInviteScreen> {
     // 가려지거나 탭하기 어려워졌다. WrCanvasScaler로 감싸 다른 화면들과
     // 동일하게 화면에 맞춰 축소 배치되도록 한다(디자인·좌표·애니메이션은
     // 그대로, "화면에 맞추는 비율 계산"만 공통 규칙에 맞춘다).
-    return Theme(data: wrThemeData(), child: Scaffold(backgroundColor: const Color(0xFF0C0408), body: WrCanvasScaler(child: Stack(children: [
+    return Theme(data: wrThemeData(), child: Scaffold(backgroundColor: AppBackground.base, body: WrCanvasScaler(child: Stack(children: [
       Container(decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.2), radius: 1.1, colors: [Color(0xFF4A2040), Color(0xFF0C0408)], stops: [0, .78]))),
       const WrPetalRain(n: 10, dur: (8, 12), spread: 8),
       if (_err != null) Positioned(left: 24, right: 24, top: 300, child: Column(children: [

@@ -5,6 +5,7 @@ import '../../auth/application/auth_provider.dart';
 import '../data/real_name_hanja_store.dart';
 import 'theme/mypage_minimal_theme.dart';
 import 'theme/mypage_toast.dart';
+import '../../../theme/app_background.dart';
 
 /// [마이페이지 리뉴얼 · DEV 2026-11-06 §S14] "실명 등록" 화면.
 ///
@@ -110,7 +111,7 @@ class _RealNameMinimalScreenState extends State<RealNameMinimalScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: MyPageColors.paper,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: Stack(
           children: [

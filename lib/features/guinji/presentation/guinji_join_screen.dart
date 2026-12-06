@@ -10,6 +10,7 @@ import '../theme/guinji_theme.dart';
 import '../widgets/guinji_bg_atmosphere.dart';
 import 'guinji_onboarding_screen.dart';
 import '../navigation/guinji_page_route.dart';
+import '../../../theme/app_background.dart';
 
 /// [버그 수정 — 딥링크 비로그인 진입] 로그인 완료 후 저장된 귀인지도 참여
 /// 요청(공유 링크 토큰)이 있으면, 원래 열려던 참여 화면([GuinjiJoinScreen])
@@ -221,7 +222,7 @@ class _GuinjiJoinScreenState extends State<GuinjiJoinScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: GuinjiColors.backgroundDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           const Positioned.fill(child: GuinjiBgAtmosphere()),

@@ -9,6 +9,7 @@ import '../theme/shrine_v3_theme.dart';
 import '../widgets/talisman_save_image.dart';
 import '../widgets/unique_talisman_overlay.dart';
 import 'shrine_v3_box_screen.dart';
+import '../../../../theme/app_background.dart';
 
 /// 신당(THE SHRINE) v3 — 08 결과. [order]는 서버가 이미 계산한 唯一
 /// 값(일련번호/사주/만료일/남은일수)을 그대로 표시만 한다.
@@ -61,7 +62,7 @@ class _ShrineV3ResultScreenState extends State<ShrineV3ResultScreen> {
     final t = order.talisman;
     return ResultTextScaleOverlay(
       child: Scaffold(
-        backgroundColor: ShrineV3Colors.paper,
+        backgroundColor: AppBackground.base,
         bottomNavigationBar: const MainBottomNavBar(currentIndex: 1),
         body: SafeArea(
           child: Center(

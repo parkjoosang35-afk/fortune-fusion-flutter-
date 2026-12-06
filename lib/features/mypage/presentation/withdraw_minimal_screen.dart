@@ -10,6 +10,7 @@ import '../../wishroom/application/wishroom_provider.dart';
 import '../../wishroom/data/models.dart';
 import 'theme/mypage_minimal_theme.dart';
 import 'theme/mypage_toast.dart';
+import '../../../theme/app_background.dart';
 
 /// [마이페이지 리뉴얼 · DEV 2026-11-06 §S17] "회원탈퇴" 화면.
 ///
@@ -246,7 +247,7 @@ class _WithdrawMinimalScreenState extends State<WithdrawMinimalScreen> {
     final streakCount = attendance.streak;
 
     return Scaffold(
-      backgroundColor: MyPageColors.paper,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: Stack(
           children: [

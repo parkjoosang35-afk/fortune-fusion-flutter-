@@ -37,6 +37,7 @@ import 'fortune_engine/sections/fe_section_journey_tone_closing.dart';
 import 'fortune_engine/sections/fe_section_saju_deep.dart';
 import 'fortune_engine/sections/fe_section_seed_demo.dart';
 import 'fortune_engine/sections/fe_section_why_principles.dart';
+import '../../../../theme/app_background.dart';
 
 class FortuneEngineIntroScreen extends StatelessWidget {
   const FortuneEngineIntroScreen({super.key});
@@ -44,7 +45,7 @@ class FortuneEngineIntroScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: FeColors.bgDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           Positioned.fill(child: DecoratedBox(decoration: fePageBackground())),

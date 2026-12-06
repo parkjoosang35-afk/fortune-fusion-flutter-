@@ -14,6 +14,7 @@ import '../theme/guinji_type_spec.dart' show gradeOf;
 import '../widgets/guinji_animated_graph.dart';
 import '../widgets/guinji_map_widgets.dart';
 import 'guinji_host_welcome_screen.dart';
+import '../../../theme/app_background.dart';
 
 /// Y · Guest Result — 바이럴 링크로 들어온 게스트가 자신의 사주를 입력한 뒤,
 /// 호스트와의 관계 판정 결과를 확인하는 화면.
@@ -151,7 +152,7 @@ class GuinjiGuestResultScreen extends StatelessWidget {
 
     return ResultTextScaleOverlay(
       child: Scaffold(
-        backgroundColor: GmColors.bg,
+        backgroundColor: AppBackground.base,
         // [2026-12 보강 — COPY.md G2 "bar.title (앱) = 관계 결과" 대조]
         // 기존 "게스트 결과"는 COPY.md와 다른 문구였다.
         appBar: GmTopBar(

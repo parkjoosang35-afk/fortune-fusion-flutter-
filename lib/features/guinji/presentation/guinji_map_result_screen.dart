@@ -22,6 +22,7 @@ import '../widgets/guinji_map_widgets.dart';
 import 'guinji_h4_sheets.dart';
 import 'guinji_map_relation_detail_screen.dart';
 import 'guinji_node_sheet.dart';
+import '../../../theme/app_background.dart';
 
 /// M · My Map — `/guinji-map/m`
 ///
@@ -443,7 +444,7 @@ class _GuinjiMapResultScreenState extends State<GuinjiMapResultScreen> {
 
     return ResultTextScaleOverlay(
       child: Scaffold(
-        backgroundColor: GmColors.bgBottom,
+        backgroundColor: AppBackground.base,
         extendBodyBehindAppBar: true,
         appBar: AppBar(
           backgroundColor: Colors.transparent,

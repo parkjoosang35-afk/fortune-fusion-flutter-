@@ -7,6 +7,7 @@ import '../application/guinji_provider.dart';
 import '../theme/guinji_theme.dart';
 import '../widgets/guinji_bg_atmosphere.dart';
 import 'guinji_share_screen.dart';
+import '../../../theme/app_background.dart';
 
 /// 귀인지도(Guinji Map) — 04. 빈 지도 화면(🔴 바이럴의 첫 화면).
 ///
@@ -34,7 +35,7 @@ class GuinjiEmptyMapScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: GuinjiColors.backgroundDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           const Positioned.fill(child: GuinjiBgAtmosphere()),

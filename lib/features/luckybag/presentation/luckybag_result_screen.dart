@@ -4,6 +4,7 @@ import '../../../core/theme/app_unified_style.dart';
 import '../../../core/widgets/result_text_scale_overlay.dart';
 import '../domain/luckybag_product_model.dart';
 import '../domain/luckybag_reward_model.dart';
+import '../../../theme/app_background.dart';
 
 /// 03단계 §10.2 "복주머니 열기" 결과화면 - 결과 카드 페이드인.
 /// 등급별 반짝임 강도 차등(best > rare > common > none, 03§10.2 가이드).
@@ -90,7 +91,7 @@ class _LuckyBagResultScreenState extends State<LuckyBagResultScreen>
 
     return ResultTextScaleOverlay(
       child: Scaffold(
-        backgroundColor: UnifiedColors.bg,
+        backgroundColor: AppBackground.base,
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(

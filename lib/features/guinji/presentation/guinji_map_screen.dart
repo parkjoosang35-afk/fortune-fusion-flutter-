@@ -9,6 +9,7 @@ import '../widgets/guinji_orbit_map.dart';
 import 'guinji_ranking_screen.dart';
 import 'guinji_relation_detail_screen.dart';
 import 'guinji_share_screen.dart';
+import '../../../theme/app_background.dart';
 
 /// 귀인지도(Guinji Map) — 05. 지도 메인 화면.
 ///
@@ -44,7 +45,7 @@ class _GuinjiMapScreenState extends State<GuinjiMapScreen> {
         .length;
 
     return Scaffold(
-      backgroundColor: GuinjiColors.backgroundDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           const Positioned.fill(child: GuinjiBgAtmosphere()),

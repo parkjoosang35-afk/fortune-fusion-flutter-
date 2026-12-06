@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/saju_dark_tokens.dart';
 import '../widgets/saju_visual_widgets.dart';
 import 'saju_renewal_home_screen.dart';
+import '../../../theme/app_background.dart';
 
 /// [귀인지도 정통사주 리뉴얼 — 다크 핸드오프 v4 신규] 화면 00-I ·
 /// 정통사주 인트로(섹션 진입 의식).
@@ -172,7 +173,7 @@ class _SajuIntroScreenState extends State<SajuIntroScreen> {
         if (!didPop) _skip();
       },
       child: Scaffold(
-        backgroundColor: SajuInk.i900,
+        backgroundColor: AppBackground.base,
         body: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _skip,

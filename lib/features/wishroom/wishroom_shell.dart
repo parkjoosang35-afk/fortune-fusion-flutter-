@@ -33,6 +33,7 @@ import 'features/vault/vault_screen.dart';
 import 'features/guide/guide_prefs.dart';
 import 'features/guide/guide3_data.dart';
 import 'features/guide/guide3_sheet.dart';
+import '../../theme/app_background.dart';
 
 class WishRoomShell extends StatefulWidget {
   const WishRoomShell({super.key, this.initialIndex = 0});
@@ -133,7 +134,7 @@ class _WishRoomShellState extends State<WishRoomShell> {
       child: Theme(
         data: wrThemeData(),
         child: Scaffold(
-          backgroundColor: WrC.bg2,
+          backgroundColor: AppBackground.base,
           body: SafeArea(
             top: false,
             // [v2.1 §14.3 "탭 숨김·재개"/"소원방이 화면 밖으로 나가면"] IndexedStack은

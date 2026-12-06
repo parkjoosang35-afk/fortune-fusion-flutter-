@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../theme/app_unified_style.dart';
+import '../../../theme/app_background.dart';
 
 /// 재사용 위젯 ⑫ FortuneLoadingScreen — "문구 배열 주입형" 로딩 화면.
 ///
@@ -93,7 +94,7 @@ class _FortuneLoadingScreenState<T> extends State<FortuneLoadingScreen<T>>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: UnifiedColors.bg,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: Center(
           child: Column(

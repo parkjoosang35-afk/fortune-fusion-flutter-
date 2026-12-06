@@ -10,6 +10,7 @@ import 'oz/widgets/oz_category_detail_hero.dart';
 import 'oz/widgets/oz_primary_button.dart';
 import 'oz/widgets/oz_spread_option.dart';
 import 'oz/widgets/oz_topbar.dart';
+import '../../../../theme/app_background.dart';
 
 /// [타로 오즈 리스킨 · 화면03 CATEGORY DETAIL] 카테고리 상세 진입 화면.
 ///
@@ -77,7 +78,7 @@ class _TarotCategoryDetailScreenState extends State<TarotCategoryDetailScreen>
         : TarotCategoryData.byId(widget.categoryId!);
 
     return Scaffold(
-      backgroundColor: OzColors.bgDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           const OzBackground(),

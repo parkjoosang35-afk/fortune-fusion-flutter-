@@ -26,6 +26,7 @@ import '../theme/fortune_period_theme.dart';
 import '../widgets/fortune_common_widgets.dart';
 import '../widgets/fortune_sigil.dart';
 import 'saju_input_screen.dart';
+import '../../../theme/app_background.dart';
 
 class FortunePeriodScreen extends StatefulWidget {
   const FortunePeriodScreen({super.key});
@@ -151,7 +152,7 @@ class _FortunePeriodScreenState extends State<FortunePeriodScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: FortunePeriodColors.bg1,
+      backgroundColor: AppBackground.base,
       appBar: AppBar(
         backgroundColor: FortunePeriodColors.bg1,
         elevation: 0,

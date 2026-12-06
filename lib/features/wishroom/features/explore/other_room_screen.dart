@@ -15,6 +15,7 @@ import '../room/room_scene.dart';
 import '../room/room_visual.dart';
 import '../../core/wr_nav_pill.dart';
 import '../../core/wr_toast.dart';
+import '../../../../theme/app_background.dart';
 
 class OtherRoomScreen extends StatefulWidget {
   const OtherRoomScreen({super.key, required this.roomId});
@@ -191,7 +192,7 @@ class _OtherRoomScreenState extends State<OtherRoomScreen> {
         // 채워진다. 순수 검정(#000000)은 방 아트 가장자리(실측 평균 #220d0f,
         // 짙은 적갈/보랏빛)와 눈에 띄게 달라 이음새가 보인다. 다른 모든
         // wishroom 화면이 쓰는 WrC.bg2(#12060e, 방 아트와 근접)로 통일한다.
-        backgroundColor: WrC.bg2,
+        backgroundColor: AppBackground.base,
         body: Consumer<WishRoomProvider>(
           builder: (context, p, __) {
             final room = p.viewedRoom;

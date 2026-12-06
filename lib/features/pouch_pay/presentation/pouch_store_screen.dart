@@ -39,6 +39,7 @@ import '../domain/pouch_pay_catalog.dart';
 import '../domain/pouch_pay_models.dart';
 import 'pouch_checkout_screen.dart';
 import 'pouch_navy_theme.dart';
+import '../../../theme/app_background.dart';
 
 final NumberFormat _krNumber = NumberFormat('#,###');
 
@@ -83,7 +84,7 @@ class _PouchStoreScreenState extends State<PouchStoreScreen> {
     final activeSub = pay.activeSubscription;
 
     return Scaffold(
-      backgroundColor: PouchNavy.bg2,
+      backgroundColor: AppBackground.base,
       body: PouchResponsiveShell(
         child: Stack(
           children: [

@@ -27,6 +27,7 @@ import '../../core/wr_item_icon.dart';
 import '../shop/shop_screen.dart';
 import '../guide/guide3_sheet.dart';
 import '../guide/guide3_data.dart';
+import '../../../../theme/app_background.dart';
 
 class DecorScreen extends StatefulWidget {
   const DecorScreen({super.key});
@@ -212,7 +213,7 @@ class _DecorScreenState extends State<DecorScreen> {
     return Theme(
       data: wrThemeData(),
       child: Scaffold(
-        backgroundColor: WrC.bg2,
+        backgroundColor: AppBackground.base,
         body: Consumer<WishRoomProvider>(
           builder: (context, p, __) {
             final room = p.room;

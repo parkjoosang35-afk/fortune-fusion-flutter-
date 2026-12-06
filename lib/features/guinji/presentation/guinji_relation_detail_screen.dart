@@ -8,6 +8,7 @@ import '../domain/guinji_relation_meta.dart';
 import '../theme/guinji_theme.dart';
 import '../widgets/guinji_bg_atmosphere.dart';
 import '../widgets/guinji_chemistry_candle.dart';
+import '../../../theme/app_background.dart';
 
 /// 귀인지도(Guinji Map) — 06. 관계 상세 화면.
 ///
@@ -91,7 +92,7 @@ class _GuinjiRelationDetailScreenState
     final ohaeng = guinjiOhaengTypes[person.ohaeng] ?? guinjiOhaengTypes['to']!;
 
     return Scaffold(
-      backgroundColor: GuinjiColors.backgroundDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           const Positioned.fill(child: GuinjiBgAtmosphere()),

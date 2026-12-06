@@ -10,6 +10,7 @@ import '../widgets/guinji_bg_atmosphere.dart';
 import 'guinji_loading_screen.dart';
 import '../navigation/guinji_page_route.dart';
 import '../../../core/sound/sound_route_trigger.dart';
+import '../../../theme/app_background.dart';
 
 /// [버그 수정 — 온보딩 비로그인/프로필 미완성 진입] 로그인 완료 후(또는
 /// 프로필 완성 후) 저장된 "귀인지도 지도 만들기 재시도" 요청이 있으면,
@@ -171,7 +172,7 @@ class _GuinjiOnboardingScreenState extends State<GuinjiOnboardingScreen> {
     return SoundRouteTrigger(
       routeKey: 'guide',
       child: Scaffold(
-      backgroundColor: GuinjiColors.backgroundDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           const Positioned.fill(child: GuinjiBgAtmosphere()),

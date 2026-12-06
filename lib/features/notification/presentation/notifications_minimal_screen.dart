@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../mypage/presentation/theme/mypage_minimal_theme.dart';
 import '../../wishroom/features/explore/other_room_screen.dart';
 import '../notification_provider.dart';
+import '../../../theme/app_background.dart';
 
 /// [마이페이지 리뉴얼 · DEV 2026-11-06 §S11] "알림" 목록 화면.
 ///
@@ -93,7 +94,7 @@ class _NotificationsMinimalScreenState
     final isLoading = notification.isLoading && items.isEmpty;
 
     return Scaffold(
-      backgroundColor: MyPageColors.paper,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: RefreshIndicator(
           color: MyPageColors.red,

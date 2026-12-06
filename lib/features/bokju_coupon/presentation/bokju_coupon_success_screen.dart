@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_unified_style.dart';
 import '../../../core/theme/dark_page_theme.dart';
 import '../domain/bokju_coupon_model.dart';
+import '../../../theme/app_background.dart';
 
 /// [복주머니 마케팅 쿠폰] 등록 성공 화면 — 지급된 복주머니 수량과 등록 후
 /// 잔액을 보여주는 축하 화면. "완료" 버튼으로 홈(AppShell)으로 돌아간다.
@@ -14,7 +15,7 @@ class BokjuCouponSuccessScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return DarkPage(
       child: Scaffold(
-        backgroundColor: UnifiedColors.bg,
+        backgroundColor: AppBackground.base,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(UnifiedTokens.spaceXl),

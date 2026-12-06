@@ -7,6 +7,7 @@ import '../../../core/widgets/premium_card.dart';
 import '../../wallet/application/wallet_provider.dart';
 import '../application/attendance_provider.dart';
 import '../domain/attendance_calendar_model.dart';
+import '../../../theme/app_background.dart';
 
 /// [복주머니 화면 재구성] 미션/복주머니열기/개봉이력 3가지 기능을 삭제하고
 /// "출석체크"만 남기면서, 사용자 요청("30일동안 출석 달력창이 떠서 출석을
@@ -69,7 +70,7 @@ class _AttendanceCalendarScreenState extends State<AttendanceCalendarScreen> {
     final calendar = attendance.calendar;
 
     return Scaffold(
-      backgroundColor: UnifiedColors.bg,
+      backgroundColor: AppBackground.base,
       appBar: AppBar(title: const Text('출석체크')),
       body: SafeArea(
         child: RefreshIndicator(

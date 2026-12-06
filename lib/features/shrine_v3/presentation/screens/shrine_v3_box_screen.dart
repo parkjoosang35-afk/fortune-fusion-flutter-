@@ -8,6 +8,7 @@ import '../../domain/shrine_order.dart';
 import '../theme/shrine_v3_theme.dart';
 import '../widgets/incense_rite_overlay.dart';
 import 'shrine_v3_owned_screen.dart';
+import '../../../../theme/app_background.dart';
 
 /// 신당(THE SHRINE) v3 — 09 부적함. 서버가 계산한 daysRemaining/
 /// displayStatus/incenseLitToday를 그대로 표시만 한다(클라이언트 재계산
@@ -36,7 +37,7 @@ class _ShrineV3BoxScreenState extends State<ShrineV3BoxScreen> {
     final summary = provider.boxSummary;
 
     return Scaffold(
-      backgroundColor: ShrineV3Colors.paper,
+      backgroundColor: AppBackground.base,
       appBar: AppBar(
         backgroundColor: ShrineV3Colors.paper,
         foregroundColor: ShrineV3Colors.ink,

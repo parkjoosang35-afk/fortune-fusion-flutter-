@@ -10,6 +10,7 @@ import 'real_name_minimal_screen.dart';
 import 'theme/mypage_minimal_theme.dart';
 import 'theme/mypage_toast.dart';
 import 'withdraw_minimal_screen.dart';
+import '../../../theme/app_background.dart';
 
 /// [마이페이지 리뉴얼 · DEV 2026-11-06 §S12] "설정" 화면.
 ///
@@ -180,7 +181,7 @@ class _SettingsMinimalScreenState extends State<SettingsMinimalScreen> {
     final user = auth.currentUser;
 
     return Scaffold(
-      backgroundColor: MyPageColors.paper,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: CustomScrollView(
           slivers: [

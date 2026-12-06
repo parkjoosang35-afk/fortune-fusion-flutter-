@@ -9,6 +9,7 @@ import '../../attendance/presentation/attendance_calendar_screen.dart';
 import '../../wallet/application/wallet_provider.dart';
 import '../../wallet/presentation/wallet_content.dart';
 import '../../fortune_ad/application/fortune_ad_provider.dart';
+import '../../../theme/app_background.dart';
 
 /// [복주머니 화면 재구성 - 2차] 사용자 요청("하단바 복주머니를 누르면 나오는
 /// 화면의 내용을 다 삭제하고 지갑 화면 내용만 남긴다" + "미션/복주머니열기/
@@ -45,7 +46,7 @@ class _LuckyBagScreenState extends State<LuckyBagScreen> {
     final attendance = context.watch<AttendanceProvider>();
 
     return Scaffold(
-      backgroundColor: UnifiedColors.bg,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(

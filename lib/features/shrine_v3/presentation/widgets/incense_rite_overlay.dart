@@ -6,6 +6,7 @@ import '../../application/shrine_v3_provider.dart';
 import '../../domain/shrine_order.dart';
 import '../theme/shrine_v3_theme.dart';
 import 'shrine_asset_path.dart';
+import '../../../../theme/app_background.dart';
 
 /// README/HTML 프로토타입 `IncenseRite3` — 향 올리기 6단계 연출을 그대로
 /// 옮긴 전체화면 다이얼로그. 실제 "+3일" 계산은 전혀 하지 않는다 — 연출이
@@ -139,7 +140,7 @@ class _IncenseRiteDialogState extends State<_IncenseRiteDialog> {
         if (_ph >= 6) _close();
       },
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppBackground.base,
         body: Stack(
           fit: StackFit.expand,
           children: [

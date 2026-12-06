@@ -19,6 +19,7 @@ import 'oz/widgets/oz_primary_button.dart';
 import 'oz/widgets/oz_reset_confirm_dialog.dart';
 import 'oz/widgets/oz_reveal_ritual_overlay.dart';
 import 'oz/widgets/oz_topbar.dart';
+import '../../../../theme/app_background.dart';
 
 /// 선택 가능 장수에 따른 한글 수량 표현(1→'한 장', 3→'세 장', 5→'다섯 장').
 /// 헤더 블록/하단 독 양쪽에서 공유하는 순수 유틸 함수.
@@ -290,7 +291,7 @@ class _TarotCardSelectScreenState extends State<TarotCardSelectScreen> {
     final topInset = MediaQuery.of(context).padding.top;
 
     return Scaffold(
-      backgroundColor: OzColors.bgDeep,
+      backgroundColor: AppBackground.base,
       body: Stack(
         children: [
           const OzBackground(),

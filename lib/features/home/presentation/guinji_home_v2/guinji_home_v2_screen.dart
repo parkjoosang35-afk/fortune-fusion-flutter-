@@ -46,6 +46,7 @@ import '../../../../core/sound/sound_route_trigger.dart';
 import 'widgets/guinji_v2_topbar.dart';
 import 'widgets/guinji_chip_row.dart';
 import 'widgets/guinji_v2_sheet.dart';
+import '../../../../theme/app_background.dart';
 
 /// [§6.1 히어로 영역 스펙] 영상/포스터와 동일한 9:16 비율. REQ-06
 /// (CLS 방지)을 Flutter에서는 AspectRatio 위젯이 그대로 보장한다 —
@@ -112,7 +113,7 @@ class _GuinjiHomeV2ScreenState extends State<GuinjiHomeV2Screen> {
       child: Scaffold(
       // 하단 여백(시트를 히어로 위로 20px 겹치게 올리며 생기는 화면
       // 최하단 틈)도 시트와 동일한 다크 톤으로 채워 이질감이 없게 한다.
-      backgroundColor: GHomeV2Colors.sheetBg,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         bottom: false,
         // [스크롤 버그 수정] 기존 Column+Expanded 구조는 시트/광고 등

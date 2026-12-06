@@ -11,6 +11,7 @@ import '../application/guinji_provider.dart';
 import '../share/guinji_share_kakao.dart' show guinjiInviteTemplate;
 import '../theme/guinji_map_theme.dart';
 import 'guinji_share_screen.dart' show buildGuinjiInviteLink;
+import '../../../theme/app_background.dart';
 
 /// [2026-09 버그수정] 공유 대상(카톡/SMS/더보기) 식별자.
 ///
@@ -358,7 +359,7 @@ class _GuinjiMapShareScreenState extends State<GuinjiMapShareScreen> {
     // 닫히고, 카드 자체를 탭해도 그 탭이 배경까지 전달되지 않도록
     // 안쪽 GestureDetector가 흡수한다.
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppBackground.base,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => Navigator.of(context).maybePop(),

@@ -5,6 +5,7 @@ import '../../../core/telemetry/feature_flag_counter.dart';
 import '../../../core/theme/app_unified_style.dart';
 import '../../../core/widgets/premium_button.dart';
 import '../../../core/widgets/premium_card.dart';
+import '../../../theme/app_background.dart';
 
 /// [AI 사주 호출 점진 전환 - 운영 디버그 메뉴] 현재 feature flag 값과
 /// 카운터(누적/오늘)를 확인하고, 필요 시 카운터를 초기화하는 전용 화면.
@@ -69,7 +70,7 @@ class _FeatureFlagDebugScreenState extends State<FeatureFlagDebugScreen> {
       // [노출 절대 금지] 빌드 스위치가 꺼져 있으면 일반 안내만 보여주고
       // 어떤 flag/카운터 값도 노출하지 않는다.
       return Scaffold(
-        backgroundColor: UnifiedColors.bg,
+        backgroundColor: AppBackground.base,
         body: SafeArea(
           child: Center(
             child: Text('디버그 메뉴가 비활성화되어 있어요.', style: UnifiedText.body()),
@@ -79,7 +80,7 @@ class _FeatureFlagDebugScreenState extends State<FeatureFlagDebugScreen> {
     }
 
     return Scaffold(
-      backgroundColor: UnifiedColors.bg,
+      backgroundColor: AppBackground.base,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(UnifiedTokens.spaceXl),

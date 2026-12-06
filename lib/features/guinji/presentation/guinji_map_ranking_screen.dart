@@ -9,6 +9,7 @@ import '../widgets/guinji_map_widgets.dart';
 import 'guinji_map_relation_detail_screen.dart';
 import 'guinji_result_card_screen.dart';
 import '../navigation/guinji_page_route.dart';
+import '../../../theme/app_background.dart';
 
 /// 랭킹 · 유형별 목록 — `/guinji-map/m/ranking` (`/guinji-map/*` 신규 디자인).
 ///
@@ -215,7 +216,7 @@ class _GuinjiMapRankingScreenState extends State<GuinjiMapRankingScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: GmColors.bg,
+        backgroundColor: AppBackground.base,
         appBar: GmTopBar(
           back: true,
           title: title,

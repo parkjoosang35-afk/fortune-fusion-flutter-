@@ -16,6 +16,7 @@ import '../widgets/shrine_asset_path.dart';
 import '../widgets/talisman_thumb.dart';
 import 'shrine_v3_detail_screen.dart';
 import 'shrine_v3_pick_screen.dart';
+import '../../../../theme/app_background.dart';
 
 /// 신당(THE SHRINE) v3 — 06 추천받기.
 ///
@@ -115,7 +116,7 @@ class _ShrineV3RecScreenState extends State<ShrineV3RecScreen> {
         : const <TalismanItem>[];
 
     return Scaffold(
-      backgroundColor: ShrineV3Colors.paper,
+      backgroundColor: AppBackground.base,
       appBar: AppBar(
         backgroundColor: ShrineV3Colors.paper,
         foregroundColor: ShrineV3Colors.ink,
