@@ -201,7 +201,9 @@ class _SettingsMinimalScreenState extends State<SettingsMinimalScreen> {
                         icon: const Icon(
                           Icons.arrow_back_ios_new_rounded,
                           size: 18,
-                          color: MyPageColors.ink,
+                          // [2026-12 전역 배경 통일] 다크 Scaffold 위라서
+                          // 라이트용 ink 대신 화이트 톤 사용.
+                          color: Colors.white,
                         ),
                       ),
                     ),
@@ -209,7 +211,13 @@ class _SettingsMinimalScreenState extends State<SettingsMinimalScreen> {
                       child: Text(
                         '설정',
                         textAlign: TextAlign.center,
-                        style: MyPageTextStyles.header,
+                        style: TextStyle(
+                          fontFamily: MyPageFonts.ui,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 17,
+                          height: 1.2,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 44),
@@ -342,7 +350,8 @@ class _GroupLabel extends StatelessWidget {
           fontFamily: MyPageFonts.ui,
           fontWeight: FontWeight.w600,
           fontSize: 13,
-          color: MyPageColors.ink3,
+          // [2026-12 전역 배경 통일] 다크 배경용 옅은 화이트 톤.
+          color: Color(0x99FFFFFF),
         ),
       ),
     );
@@ -369,7 +378,7 @@ class _SettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleColor = isDanger ? MyPageColors.red2 : MyPageColors.ink;
+    final titleColor = isDanger ? MyPageColors.red2 : Colors.white;
 
     return InkWell(
       onTap: onTap,
@@ -378,7 +387,7 @@ class _SettingsRow extends StatelessWidget {
         decoration: BoxDecoration(
           border: showDivider
               ? const Border(
-                  bottom: BorderSide(color: MyPageColors.hair, width: 1),
+                  bottom: BorderSide(color: Color(0x29FFFFFF), width: 1),
                 )
               : null,
         ),
@@ -407,7 +416,7 @@ class _SettingsRow extends StatelessWidget {
                           fontFamily: MyPageFonts.ui,
                           fontWeight: FontWeight.w600,
                           fontSize: 12,
-                          color: MyPageColors.ink3,
+                          color: Color(0x99FFFFFF),
                         ),
                       ),
                     ),
@@ -421,13 +430,13 @@ class _SettingsRow extends StatelessWidget {
                   fontFamily: MyPageFonts.ui,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
-                  color: MyPageColors.ink3,
+                  color: Color(0x99FFFFFF),
                 ),
               )
             else if (!isDanger)
               const Icon(
                 Icons.chevron_right_rounded,
-                color: MyPageColors.ink3,
+                color: Color(0x99FFFFFF),
               ),
           ],
         ),
@@ -453,7 +462,7 @@ class _SettingsToggleRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 13),
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: MyPageColors.hair, width: 1)),
+        border: Border(bottom: BorderSide(color: Color(0x29FFFFFF), width: 1)),
       ),
       child: Row(
         children: [
@@ -464,7 +473,7 @@ class _SettingsToggleRow extends StatelessWidget {
                 fontFamily: MyPageFonts.ui,
                 fontWeight: FontWeight.w600,
                 fontSize: 15,
-                color: MyPageColors.ink,
+                color: Colors.white,
               ),
             ),
           ),
