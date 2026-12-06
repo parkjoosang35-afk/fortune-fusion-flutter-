@@ -3,14 +3,14 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../notification/data/notification_preference_repository.dart';
-import 'app_info_minimal_screen.dart';
+import 'app_info_screen_v3.dart';
 import 'birth_info_screen_v3.dart';
-import 'policy_document_minimal_screen.dart';
-import 'real_name_minimal_screen.dart';
+import 'policy_document_screen_v3.dart';
+import 'real_name_screen_v3.dart';
 import 'theme/mypage_v3_icons.dart';
 import 'theme/mypage_v3_theme.dart';
 import 'theme/mypage_v3_widgets.dart';
-import 'withdraw_minimal_screen.dart';
+import 'withdraw_screen_v3.dart';
 
 /// [마이페이지 v3 리뉴얼 — S12 설정]
 ///
@@ -31,10 +31,11 @@ import 'withdraw_minimal_screen.dart';
 ///   없다 — README §11 "기획 확인 필요" 항목과 같은 open item이라 새 서버
 ///   필드를 임의로 만들지 않는다.
 /// - "실명 등록·수정"/"이용약관"/"개인정보처리방침"/"계정삭제 안내"/
-///   "앱 정보"/"회원탈퇴" 전부 기존 서브 화면([RealNameMinimalScreen]/
-///   [PolicyDocumentMinimalScreen]/[AppInfoMinimalScreen]/
-///   [WithdrawMinimalScreen])을 그대로 재사용한다(로직 변경 없음).
-/// - "출생정보 수정"만 README S13 전용 v3 신규 화면 [BirthInfoScreenV3]
+///   "앱 정보"/"회원탈퇴" 전부 README §4 S14~S17 전용 v3 신규 화면
+///   ([RealNameScreenV3]/[PolicyDocumentScreenV3]/[AppInfoScreenV3]/
+///   [WithdrawScreenV3])으로 연결한다(기존 미니멀 버전 파일은 삭제하지
+///   않고 유지, 호출부만 교체 — 로직은 전부 그대로 재사용).
+/// - "출생정보 수정"은 README S13 전용 v3 신규 화면 [BirthInfoScreenV3]
 ///   (`birth_info_screen_v3.dart`)로 연결한다 — README가 v3에서 유일하게
 ///   "한자를 모두 한글로" 바꾸라 명시한 화면이라 신규 작성했다.
 class SettingsScreenV3 extends StatefulWidget {
@@ -163,7 +164,7 @@ class _SettingsScreenV3State extends State<SettingsScreenV3> {
   void _openPolicyDocument(BuildContext context, String title, String path) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => PolicyDocumentMinimalScreen(title: title, path: path),
+        builder: (_) => PolicyDocumentScreenV3(title: title, path: path),
       ),
     );
   }
@@ -209,8 +210,7 @@ class _SettingsScreenV3State extends State<SettingsScreenV3> {
                                   : user.realName,
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute(
-                                  builder: (_) =>
-                                      const RealNameMinimalScreen(),
+                                  builder: (_) => const RealNameScreenV3(),
                                 ),
                               ),
                             ),
@@ -309,7 +309,7 @@ class _SettingsScreenV3State extends State<SettingsScreenV3> {
                         showDivider: false,
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => const AppInfoMinimalScreen(),
+                            builder: (_) => const AppInfoScreenV3(),
                           ),
                         ),
                       ),
@@ -324,7 +324,7 @@ class _SettingsScreenV3State extends State<SettingsScreenV3> {
                           showDivider: false,
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) => const WithdrawMinimalScreen(),
+                              builder: (_) => const WithdrawScreenV3(),
                             ),
                           ),
                         ),
