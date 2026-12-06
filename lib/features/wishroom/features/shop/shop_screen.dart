@@ -34,11 +34,22 @@ const List<(Slot, String, String)> _kItemTabs = [
 ];
 
 class ShopScreen extends StatefulWidget {
-  const ShopScreen({super.key, this.initialTab});
+  const ShopScreen({super.key, this.initialTab, this.embedded = false});
   // [Stage 3-A — 옷장 「상점에서 보기」 딥링크] 옷장 화면에서 미보유 의상을
   // 눌렀을 때 '옷' 탭을 바로 펼친 채로 이 화면을 열기 위한 진입 탭 지정.
   // null이면 기존처럼 '수호자' 탭(_tab 기본값 'char')으로 시작한다.
   final String? initialTab;
+  // [버그수정 — 사용자 리포트: "소원방 하단바 겹쳐있네"] 이 화면도
+  // character_shop_screen.dart의 [CharacterShopScreen.embedded]와 동일한
+  // 문제를 갖고 있었다: wishroom_shell.dart의 IndexedStack 탭(인덱스3,
+  // '상점')으로 내장될 때 바깥 WishRoomShell이 이미 하단바를 그리고
+  // 있는데, 이 화면도 자신의 bottomNavigationBar(wrBottomNavBar)를 그려
+  // 두 하단바가 겹쳐 두 줄로 보였다(WISH SHOP 스크린샷에서 실측 확인됨).
+  // [embedded]=true일 때는 이 화면 자신의 bottomNavigationBar를 생략해
+  // 바깥 셸의 하단바 하나만 보이게 한다(wishroom_shell.dart에서만 true로
+  // 전달 — decor_screen.dart/wardrobe_screen.dart처럼 Navigator.push로
+  // 독립 진입하는 경로는 기존처럼 기본값 false로 자신의 하단바를 유지).
+  final bool embedded;
   @override
   State<ShopScreen> createState() => _ShopScreenState();
 }
@@ -89,11 +100,13 @@ class _ShopScreenState extends State<ShopScreen> {
       data: wrThemeData(),
       child: Scaffold(
         backgroundColor: AppBackground.base,
-        bottomNavigationBar: wrBottomNavBar(
-          context,
-          currentIndex: 3,
-          onTabTap: (i) => wrReturnToTab(context, i),
-        ),
+        bottomNavigationBar: widget.embedded
+            ? null
+            : wrBottomNavBar(
+                context,
+                currentIndex: 3,
+                onTabTap: (i) => wrReturnToTab(context, i),
+              ),
         body: Consumer<WishRoomProvider>(
           builder: (context, p, __) {
             final room = p.room;

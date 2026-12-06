@@ -57,7 +57,11 @@ class _WishRoomShellState extends State<WishRoomShell> {
     // 겹쳐 두 줄로 보이는 문제 수정 — character_shop_screen.dart 주석 참고).
     CharacterShopScreen(embedded: true),
     ExploreScreen(),
-    ShopScreen(),
+    // [버그수정 — "소원방 하단바 겹쳐있네"] CharacterShopScreen과 동일하게
+    // embedded:true를 줘서 이 화면 자신의 bottomNavigationBar를 생략한다
+    // (바로 아래 바깥 Scaffold의 하단바와 겹쳐 두 줄로 보이는 문제 수정 —
+    // shop_screen.dart 주석 참고).
+    ShopScreen(embedded: true),
     VaultScreen(),
   ];
 
