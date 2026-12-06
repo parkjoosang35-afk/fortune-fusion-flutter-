@@ -61,7 +61,6 @@ class _PouchResultViewState extends State<PouchResultView>
   @override
   Widget build(BuildContext context) {
     final message = RewardConfig.rewardMessage(widget.rewardAmount);
-    final ordinal = widget.openedOrdinal.toString().padLeft(2, '0');
 
     return Stack(
       children: [
@@ -94,10 +93,13 @@ class _PouchResultViewState extends State<PouchResultView>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          '◇ FORTUNE · $ordinal ◇',
-                          style: LuckyBoxTokens.monoLabel.copyWith(
+                          '◇ 오늘 ${widget.openedOrdinal}번째 복주머니 ◇',
+                          style: const TextStyle(
+                            fontFamily: LuckyBoxTokens.fontBody,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                            letterSpacing: 0.2,
                             color: LuckyBoxTokens.goldLight,
-                            fontSize: 12,
                           ),
                         ),
                         const SizedBox(height: 10),

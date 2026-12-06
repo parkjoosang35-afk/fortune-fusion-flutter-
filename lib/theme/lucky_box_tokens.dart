@@ -1,11 +1,13 @@
 // ============================================================
-//  복주머니 탭 V2 · Design Tokens (Flutter)
-//  [복주머니 탭 V2 — design_handoff_pouch_update_1206(project2) 매핑]
-//  handoff/tokens.dart의 `LB`/`PouchRule` 값을 그대로 가져와 기존
-//  `LuckyBoxTokens`/`RewardConfig` 클래스 "안"에 덮어썼다 — 클래스 이름과
-//  필드 이름은 그대로 두어(9개 기존 파일의 import가 전부 그대로 컴파일되게)
-//  값(색/그라디언트/그림자)만 라이트 라벤더 → 네이비+골드로 교체한다
-//  (dev-spec.md §0 매핑표 #1 "배경: 연보라/흰색 → 네이비 그라디언트").
+//  복주머니 탭 V3 · Design Tokens (Flutter)
+//  [복주머니 탭 V3 — project(3).zip "지금 개발된 화면 → V3로 바꿀 것
+//  15가지" 핸드오프 매핑] handoff/tokens.dart의 `LB` 값을 그대로 가져와
+//  기존 `LuckyBoxTokens`/`RewardConfig` 클래스 "안"에 덮어썼다 — 클래스
+//  이름과 필드 이름은 그대로 두어(여러 기존 파일의 import가 전부 그대로
+//  컴파일되게) 값(색/그라디언트)만 V2(네이비 그라디언트 bg1≠bg2) →
+//  V3(배경·하단바·헤더·CTA 페이드 전부 동일한 단색 #111C33)로 교체한다
+//  (dev-spec.md §0 매핑표 #1 "배경: 그라디언트 → 단색 #111c33" — 이전 턴의
+//  "배경색이 안 맞았던" 버그 원인이 bg1≠bg2 그라디언트였다).
 //  fontDisplay/fontBody/fontMono family 이름은 변경 없음(기존 폰트 3종 재사용).
 // ============================================================
 
@@ -14,11 +16,12 @@ import 'package:flutter/material.dart';
 class LuckyBoxTokens {
   LuckyBoxTokens._();
 
-  // ─── Colors (네이비 + 골드, 운세 엔진 메인과 동일 톤) ────────
-  static const bg1 = Color(0xFF16223D); // 화면 위쪽
-  static const bg2 = Color(0xFF0C1426); // 화면 아래쪽
-  static const navBg = Color(0xFF0F1A2E); // 하단바 배경(참고용 — 실제 하단바는 MidnightBottomNavBar가 담당)
-  static const headerScrolled = Color(0xD1121C33); // 스크롤 시 헤더 블러 배경(82%)
+  // ─── Colors (V3: 배경=하단바=헤더=CTA페이드 전부 단일 #111C33) ──
+  static const base = Color(0xFF111C33); // V3 유일 기준색
+  static const bg1 = base; // 화면 위쪽(V3: bg2와 동일)
+  static const bg2 = base; // 화면 아래쪽(V3: bg1과 동일)
+  static const navBg = base; // 하단바 배경(참고용 — 실제 하단바는 MidnightBottomNavBar가 담당, app_shell.dart에서 복주머니 탭일 때만 이 색으로 오버라이드)
+  static const headerScrolled = Color(0xE0111C33); // 스크롤 시 헤더 블러 배경(88%, base 기준)
 
   static const gold = Color(0xFFE2BF6A);
   static const goldLight = Color(0xFFF3DC9C);
@@ -54,7 +57,23 @@ class LuckyBoxTokens {
   static const resultDim = Color(0xE6080D1A);
   static const sheetDim = Color(0x99050912);
 
+  /// V3 신규 — dev-spec.md §3-4 "idle: 세로 그라디언트 7.5% → 2%".
+  /// idle 타일 배경에 쓰는 은은한 위→아래 골드 그라디언트.
+  static const tileIdleGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x13FFF0C8), Color(0x05FFF0C8)], // 7.5% → 2%
+  );
+
+  /// V3: CTA 미선택 상태에서도 항상 골드 그라디언트를 쓰되 이 투명도만
+  /// 낮춘다(dev-spec.md §3-5 "unselected: 골드그라디언트 88% opacity") —
+  /// 더 이상 ctaOn==false일 때 disabledBg로 완전히 바꾸지 않는다.
+  static const double ctaIdleOpacity = 0.88;
+
   // Gradients
+  // V3: bg1==bg2라 사실상 단색이지만, 기존 호출부(PouchNavyBackground
+  // 등)가 `gradient: LuckyBoxTokens.background`를 그대로 참조하므로 필드는
+  // 유지한다 — 시각 결과는 완전한 단색 #111C33과 동일하다.
   static const background = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
@@ -96,6 +115,20 @@ class LuckyBoxTokens {
     end: Alignment.bottomCenter,
     colors: [Color(0xFF1C2A49), bg2],
   );
+
+  /// V3 신규 — "복주머니 판"(AltarPanel) 배경 그라디언트.
+  /// dev-spec.md §3-3 "vertical gradient rgba(255,240,200,.06)→.015".
+  static const panelBg = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x0FFFF0C8), Color(0x04FFF0C8)],
+  );
+
+  /// V3 신규 — AltarPanel 테두리(골드 22%).
+  static const panelBorder = Color(0x38E2BF6A);
+
+  /// V3 신규 — 타일 4-귀퉁이 장식 기본 색(골드 45%, 선택 시 goldLight로 교체).
+  static const cornerIdle = Color(0x73E2BF6A);
 
   // Shadows
   static final cardShadow = [

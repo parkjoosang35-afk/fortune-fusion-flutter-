@@ -25,6 +25,7 @@ import '../../features/auth/application/auth_provider.dart';
 // LuckyBagScreen 파일 자체는 프로젝트 관례에 따라 삭제하지 않고 보존한다.
 import '../../features/pouch_box/presentation/pouch_box_tab_screen.dart';
 import '../../features/mypage/presentation/my_screen.dart';
+import '../../theme/lucky_box_tokens.dart';
 
 /// 03단계 §3.1 4탭 하단내비게이션 + IndexedStack 앱쉘
 /// 홈 / 신당부적 / 복주머니 / 마이
@@ -177,12 +178,19 @@ class _AppShellState extends State<AppShell> {
     // shrine_v3 모듈 생성 시 함께 정의해야 한다 — 현재는 모듈 자체가
     // 없어 아래 참조가 임시로 컴파일 에러 상태다.)
     final kept = context.watch<ShrineV3Provider>().hasOwnedTalismans;
+    // [복주머니 탭 V3] dev-spec.md §0 항목2 "하단바: #111c33 단색" — 복주머니
+    // 탭(nav index 2)이 활성화된 동안만 공용 하단바 배경을 화면과 동일한
+    // 단색으로 덮어쓴다. 다른 탭에서는 기존 Midnight Navy 그라디언트 그대로.
+    const pouchNavIndex = 2;
     return Scaffold(
       body: IndexedStack(index: _navToTab(_index), children: _tabs),
       bottomNavigationBar: MidnightBottomNavBar(
         currentIndex: _index,
         onTap: _onTapNav,
         badgedIndices: kept ? const {_shrineNavIndex} : const {},
+        backgroundOverride: _index == pouchNavIndex
+            ? LuckyBoxTokens.base
+            : null,
         // README "같은 탭 다시 탭" 규칙: 현재 탭을 다시 누르면 스크롤을
         // 맨 위로. 현재 IndexedStack 탭 콘텐츠들은 전용 스크롤-투-탑 훅을
         // 노출하지 않아(화면별 ScrollController 비공개) 당장은 no-op으로

@@ -143,12 +143,21 @@ class MidnightBottomNavBar extends StatelessWidget {
     this.onReselected,
     this.tabs = kMidnightNavTabs,
     this.badgedIndices = const <int>{},
+    this.backgroundOverride,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTap;
   final ValueChanged<int>? onReselected;
   final List<MidnightNavTabData> tabs;
+
+  /// [복주머니 탭 V3] dev-spec.md §0 항목2 "하단바: 배경 보정 navy →
+  /// `#111c33`(화면 배경·헤더·CTA 페이드와 완전히 동일한 단색)". 이
+  /// 위젯은 앱 전역에서 공유되므로 기본 그라디언트(bgBottom)는 그대로
+  /// 두고, 복주머니 탭이 활성화된 순간에만 [AppShell]이 이 색을 넘겨
+  /// 그라디언트 대신 단색으로 덮어쓴다 — 다른 탭(홈/신당/마이)의 외형은
+  /// 전혀 바뀌지 않는다.
+  final Color? backgroundOverride;
 
   /// [신당(神堂) 통합 — A안 §3.2 "배지"] 보관 중인 소지부가 있을 때만
   /// 신당 탭 아이콘 오른쪽 위에 금색 점(6px)을 표시한다. 호출부
@@ -197,23 +206,29 @@ class MidnightBottomNavBar extends StatelessWidget {
                 MidnightNavTokens.barSidePad,
                 bottomInset,
               ),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 // [2차 보정] README 원본은 navy-2(#070D1B) 기준
                 // `linear-gradient(180deg, rgba(7,13,27,0),
                 // rgba(7,13,27,.94) 30%)`였으나, 위 [MidnightNavTokens.
                 // bgBottom] 명도 보정과 동일한 이유로 보정 navy(#162544)
                 // 기준으로 맞춘다 — 그라데이션 형태(0%→30%→100%)는 그대로.
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0x00162544), // 0%
-                    Color(0xF0162544), // 30%
-                    Color(0xF0162544), // 100%까지 동일 톤 유지
-                  ],
-                  stops: [0, 0.30, 1.0],
-                ),
-                border: Border(
+                // [복주머니 탭 V3] backgroundOverride가 있으면(복주머니
+                // 탭일 때) 그라디언트 대신 그 단색으로 완전히 덮어써
+                // 화면 배경·헤더·CTA 페이드와 이음매 없이 맞춘다.
+                color: backgroundOverride,
+                gradient: backgroundOverride != null
+                    ? null
+                    : const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0x00162544), // 0%
+                          Color(0xF0162544), // 30%
+                          Color(0xF0162544), // 100%까지 동일 톤 유지
+                        ],
+                        stops: [0, 0.30, 1.0],
+                      ),
+                border: const Border(
                   top: BorderSide(color: MidnightNavTokens.line, width: 1),
                 ),
               ),

@@ -14,6 +14,7 @@ import 'widgets/pouch_ad_overlay.dart';
 import 'widgets/pouch_opening_view.dart';
 import 'widgets/pouch_burst_view.dart';
 import 'widgets/pouch_result_view.dart';
+import 'widgets/gotgan_sheet.dart';
 
 /// [복주머니 탭 V2] dev-spec.md §1~§3 상태 머신 + 화면 구조를 그대로 구현한
 /// 하단바 "복주머니" 탭 메인 화면(PouchBoxTabScreen).
@@ -361,7 +362,14 @@ class _PouchBoxTabScreenState extends State<PouchBoxTabScreen> {
               top: 0,
               left: 0,
               right: 0,
-              child: PouchHeader(scrolled: _scrolled, onBack: _handleBack),
+              child: PouchHeader(
+                scrolled: _scrolled,
+                onBack: _handleBack,
+                // [복주머니 탭 V3] dev-spec.md §0 항목3(P0) "곳간 배너 삭제 →
+                // 잔액 pill 탭 시 곳간 바텀시트" — 삭제된 _GotganBanner의
+                // onTap을 여기로 옮겨 연결한다.
+                onBalanceTap: () => showGotganSheet(context),
+              ),
             ),
             if (_phase == _Phase.grid)
               Positioned(

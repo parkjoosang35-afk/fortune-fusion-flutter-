@@ -188,12 +188,13 @@ class _PouchAdOverlayState extends State<PouchAdOverlay> {
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: const Text(
-                      'AD',
+                      '광고',
                       style: TextStyle(
-                        fontFamily: LuckyBoxTokens.fontMono,
+                        fontFamily: LuckyBoxTokens.fontUi,
+                        fontWeight: FontWeight.w700,
                         fontSize: 11,
                         color: Colors.white,
-                        letterSpacing: 1.5,
+                        letterSpacing: 0.2,
                       ),
                     ),
                   ),

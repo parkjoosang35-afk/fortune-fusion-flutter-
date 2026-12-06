@@ -131,11 +131,12 @@ class _GotganSheetState extends State<GotganSheet> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'GOTGAN · 庫',
+                              '庫 · 복을 담아두는 곳',
                               style: TextStyle(
-                                fontFamily: LuckyBoxTokens.fontMono,
-                                fontSize: 9.5,
-                                letterSpacing: 2.5,
+                                fontFamily: LuckyBoxTokens.fontUi,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 10.5,
+                                letterSpacing: 0.2,
                                 color: LuckyBoxTokens.gold,
                               ),
                             ),

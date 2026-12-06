@@ -104,11 +104,11 @@ class _LuckyBoxTileState extends State<LuckyBoxTile>
             : Matrix4.identity(),
         transformAlignment: Alignment.center,
         decoration: BoxDecoration(
+          // dev-spec.md §3-4: idle만 세로 그라디언트(7.5%→2%), opened·locked는
+          // 평평한 2% 골드 틴트, selected·opening은 아래 골드 라디얼.
           color: selectedLike
               ? null
-              : (opened
-                    ? Colors.white.withValues(alpha: 0.015)
-                    : LuckyBoxTokens.cardTint),
+              : ((opened || locked) ? LuckyBoxTokens.gold.withValues(alpha: 0.02) : null),
           gradient: selectedLike
               ? RadialGradient(
                   center: const Alignment(0, -0.2),
@@ -117,7 +117,7 @@ class _LuckyBoxTileState extends State<LuckyBoxTile>
                     LuckyBoxTokens.gold.withValues(alpha: 0.06),
                   ],
                 )
-              : null,
+              : ((opened || locked) ? null : LuckyBoxTokens.tileIdleGradient),
           borderRadius: BorderRadius.circular(LuckyBoxTokens.rTile),
           border: Border.all(
             color: borderColor,
@@ -160,12 +160,12 @@ class _LuckyBoxTileState extends State<LuckyBoxTile>
                       right: 0,
                       child: Center(
                         child: Text(
-                          'PICKED',
+                          '선택',
                           style: TextStyle(
-                            fontFamily: LuckyBoxTokens.fontMono,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 8.5,
-                            letterSpacing: 1.9,
+                            fontFamily: LuckyBoxTokens.fontUi,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11,
+                            letterSpacing: 0.2,
                             color: LuckyBoxTokens.goldLight,
                           ),
                         ),
@@ -191,16 +191,27 @@ class _LuckyBoxTileState extends State<LuckyBoxTile>
                           ),
                           const SizedBox(height: 1),
                           const Text(
-                            'OPENED',
+                            '열림',
                             style: TextStyle(
-                              fontFamily: LuckyBoxTokens.fontMono,
+                              fontFamily: LuckyBoxTokens.fontUi,
                               fontWeight: FontWeight.w600,
-                              fontSize: 9,
-                              letterSpacing: 1.6,
+                              fontSize: 10.5,
+                              letterSpacing: 0.1,
                               color: LuckyBoxTokens.fgMuted,
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  // [복주머니 탭 V3] dev-spec.md §3-4 항목6(P1) "4-귀퉁이
+                  // 금색 장식" — idle은 45% 골드, selected/opening은 더
+                  // 밝은 goldLight로 교체(opened/locked에서는 표시 안 함).
+                  if (!opened && !locked)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: _TileCornerPainter(bright: selectedLike),
+                        ),
                       ),
                     ),
                 ],
@@ -211,6 +222,63 @@ class _LuckyBoxTileState extends State<LuckyBoxTile>
       ),
     );
   }
+}
+
+/// [복주머니 탭 V3] dev-spec.md §3-4 "4-corner L자 금색 장식(9x9, stroke
+/// 1.2px, 7px inset, 코너 radius 3px)". 타일 네 귀퉁이에 작은 L자 선을
+/// 그린다 — idle은 cornerIdle(45%), selected/opening은 goldLight.
+class _TileCornerPainter extends CustomPainter {
+  final bool bright;
+  const _TileCornerPainter({required this.bright});
+
+  static const double _len = 9;
+  static const double _inset = 7;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round
+      ..color = bright ? LuckyBoxTokens.goldLight : LuckyBoxTokens.cornerIdle;
+
+    // top-left
+    canvas.drawPath(
+      Path()
+        ..moveTo(_inset, _inset + _len)
+        ..lineTo(_inset, _inset)
+        ..lineTo(_inset + _len, _inset),
+      paint,
+    );
+    // top-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width - _inset - _len, _inset)
+        ..lineTo(size.width - _inset, _inset)
+        ..lineTo(size.width - _inset, _inset + _len),
+      paint,
+    );
+    // bottom-left
+    canvas.drawPath(
+      Path()
+        ..moveTo(_inset, size.height - _inset - _len)
+        ..lineTo(_inset, size.height - _inset)
+        ..lineTo(_inset + _len, size.height - _inset),
+      paint,
+    );
+    // bottom-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width - _inset - _len, size.height - _inset)
+        ..lineTo(size.width - _inset, size.height - _inset)
+        ..lineTo(size.width - _inset, size.height - _inset - _len),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _TileCornerPainter oldDelegate) =>
+      oldDelegate.bright != bright;
 }
 
 class _CheckBadge extends StatefulWidget {
