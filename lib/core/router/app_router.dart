@@ -47,12 +47,12 @@ import '../orchestrator/presentation/cross_check_result_screen.dart';
 // 신규 WalletMinimalScreen으로 교체. WalletScreen 파일 자체는 프로젝트 관례에
 // 따라 삭제하지 않고 코드베이스에 유지하되, 더 이상 라우팅되지 않으므로
 // import는 제거한다.
-import '../../features/wallet/presentation/wallet_minimal_screen.dart';
-import '../../features/attendance/presentation/attendance_minimal_screen.dart';
+import '../../features/wallet/presentation/wallet_screen_v3.dart';
+import '../../features/attendance/presentation/attendance_screen_v3.dart';
 import '../../features/mission/presentation/mission_screen.dart';
 import '../../features/ranking/presentation/ranking_screen.dart';
 import '../../features/notification/presentation/notifications_minimal_screen.dart';
-import '../../features/mypage/presentation/settings_minimal_screen.dart';
+import '../../features/mypage/presentation/settings_screen_v3.dart';
 import '../../features/luckybag/domain/luckybag_product_model.dart';
 import '../../features/luckybag/domain/luckybag_reward_model.dart';
 import '../../features/luckybag/presentation/luckybag_open_animation_screen.dart';
@@ -881,17 +881,19 @@ class AppRouter {
 
       // ── 리워드 ──
       case '/reward/wallet':
-        // [마이페이지 리뉴얼 · DEV 2026-11-06 §S03] 구 WalletScreen(다크 테마) →
-        // 신규 WalletMinimalScreen으로 교체. 기존 WalletScreen/WalletContent
-        // 파일 자체는 프로젝트 관례에 따라 삭제하지 않고 코드베이스에 유지한다.
-        return _pageNamed('/reward/wallet', const WalletMinimalScreen());
+        // [마이페이지 v3 리뉴얼 · Midnight Navy+Gold] 구 WalletMinimalScreen
+        // (한지 크림 테마) → 신규 WalletScreenV3로 교체. 기존
+        // WalletScreen/WalletContent/WalletMinimalScreen 파일은 프로젝트
+        // 관례에 따라 삭제하지 않고 코드베이스에 유지한다.
+        return _pageNamed('/reward/wallet', const WalletScreenV3());
       case '/reward/attendance':
-        // [마이페이지 미니멀 리뉴얼 S09] 기존 AttendanceCalendarScreen(다크 테마)을
-        // AttendanceMinimalScreen으로 교체. 기존 파일은 프로젝트 관례에 따라
-        // 삭제하지 않고 코드베이스에 유지한다.
+        // [마이페이지 v3 리뉴얼 · Midnight Navy+Gold] 구 AttendanceMinimalScreen
+        // (한지 크림 테마)을 AttendanceScreenV3로 교체. 기존 파일들(다크
+        // AttendanceCalendarScreen 포함)은 프로젝트 관례에 따라 삭제하지
+        // 않고 코드베이스에 유지한다.
         return _pageNamed(
           '/reward/attendance',
-          const AttendanceMinimalScreen(),
+          const AttendanceScreenV3(),
         );
       case '/reward/missions':
         return _pageNamed('/reward/missions', const MissionScreen());
@@ -962,10 +964,10 @@ class AppRouter {
           const NotificationsMinimalScreen(),
         );
       case '/my/settings':
-        // [마이페이지 미니멀 리뉴얼 S12] 기존 SettingsScreen(다크 테마)을
-        // SettingsMinimalScreen으로 교체. 기존 파일은 프로젝트
-        // 관례에 따라 삭제하지 않고 코드베이스에 유지한다.
-        return _pageNamed('/my/settings', const SettingsMinimalScreen());
+        // [마이페이지 v3 리뉴얼 S12] 기존 SettingsMinimalScreen(한지 크림)을
+        // SettingsScreenV3(Midnight Navy + Gold)로 교체. 기존 파일은
+        // 프로젝트 관례에 따라 삭제하지 않고 코드베이스에 유지한다.
+        return _pageNamed('/my/settings', const SettingsScreenV3());
       case '/my/subscription/plans':
         return _pageNamed(
           '/my/subscription/plans',
