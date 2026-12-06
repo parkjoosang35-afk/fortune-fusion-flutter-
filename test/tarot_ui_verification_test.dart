@@ -443,17 +443,19 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(seconds: 2));
 
-        // [2026.12.06 핸드오프 - 반응형 스크롤 레이아웃] 진열대가
-        // OzCardSpread(Stack 기반, 78장 전부를 즉시 렌더)에서
-        // OzCardSpreadScroll(GridView.builder 기반, 5열 세로 스크롤)로
-        // 교체되었다. GridView.builder는 뷰포트에 보이는 항목만 지연
-        // 렌더링(lazy-build)하므로, 78개 전부가 동시에 위젯 트리에
-        // 존재하는지가 아니라 (1) 데이터 레벨에서 deckSlots가 78개이고,
-        // (2) 최초 뷰포트에 실제로 카드 뒷면 타일이 렌더되는지를
-        // 검증한다 — 스크롤 가능한 리스트/그리드에서의 표준적인 검증
-        // 방식이며, "78장 전부 존재"라는 요구사항은 스크롤하면 전부
-        // 접근 가능하다는 의미로 데이터 레벨(deckSlots.length==78,
-        // 위에서 이미 검증됨)에서 보장된다.
+        // [2026.12 핸드오프 재이식 - 스티키 헤더 + CustomScrollView 그리드]
+        // 진열대가 OzCardSpread(Stack 기반, 78장 전부를 즉시 렌더) →
+        // OzCardSpreadScroll(GridView.builder) → OzCardGridSliver
+        // (SliverList/SliverLayoutBuilder 기반, CustomScrollView 안에 직접
+        // 들어가는 sliver)로 교체되었다. sliver 기반 리스트는 뷰포트에
+        // 보이는 항목만 지연 렌더링(lazy-build)하므로, 78개 전부가 동시에
+        // 위젯 트리에 존재하는지가 아니라 (1) 데이터 레벨에서 deckSlots가
+        // 78개이고, (2) 최초 뷰포트에 실제로 카드 뒷면 타일이 렌더되는지,
+        // (3) 그 그리드가 CustomScrollView(스크롤 가능한 컨테이너) 안에
+        // 있는지를 검증한다 — 스크롤 가능한 리스트/그리드에서의 표준적인
+        // 검증 방식이며, "78장 전부 존재"라는 요구사항은 스크롤하면 전부
+        // 접근 가능하다는 의미로 데이터 레벨(deckSlots.length==78, 위에서
+        // 이미 검증됨)에서 보장된다.
         final faceDownFinder = find.byWidgetPredicate(
           (widget) =>
               widget.runtimeType.toString() == 'OzFaceDownCard' ||
@@ -461,8 +463,9 @@ void main() {
         );
         expect(faceDownFinder, findsWidgets);
 
-        // 그리드 자체가 스크롤 가능한 형태로 렌더되는지도 확인한다.
-        expect(find.byType(GridView), findsOneWidget);
+        // 그리드 자체가 스크롤 가능한 CustomScrollView 안에 렌더되는지도
+        // 확인한다(스티키 헤더 + sliver 그리드 아키텍처).
+        expect(find.byType(CustomScrollView), findsOneWidget);
       },
     );
   });
