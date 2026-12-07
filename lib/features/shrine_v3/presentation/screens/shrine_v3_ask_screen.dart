@@ -229,48 +229,21 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
             // 버튼 위치가 이상하게 바뀌었어요" — 원인은 부적 자체가 HTML
             // `.recv3`(top:150px, 화면 상단 고정)와 달리 `Center`로 화면
             // 수직 중앙에 떠 있었기 때문(그 아래 캡션/스테퍼/버튼까지 전부
-            // 밀려 보임). `top: 150`에 가깝게 비율로 고정하고, HTML
-            // `.seal3`(부적 우측하단에 겹치는 44×44px, -8deg 회전, 글자
-            // 1자 배지 — 재물부 계열이면 '財')도 추가로 재현한다.
+            // 밀려 보임). `top: 150`에 가깝게 비율로 고정한다.
+            // [v5 디자인 교체 — README §9-5] 이전 버전(신당 v3/v4)에서
+            // 남아 있던 `.seal3`(부적 우측하단 한자 1자 배지)는 현재
+            // app.jsx `Ask` 컴포넌트에 더 이상 존재하지 않고, README
+            // "화면에 한자 표기가 없다" 점검 항목에도 위배되므로 제거한다.
             if (_p >= 4)
               Positioned(
                 top: 150,
                 left: 0,
                 right: 0,
                 child: Center(
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      UniqueTalismanOverlay(
-                        order: widget.order,
-                        width: 110,
-                        useThumb: true,
-                      ),
-                      Positioned(
-                        right: -16,
-                        bottom: -12,
-                        child: Transform.rotate(
-                          angle: -8 * 3.1415926535 / 180,
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: ShrineV3Colors.seal,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              t.hanja.isNotEmpty ? t.hanja.characters.first : '符',
-                              style: ShrineV3TextStyles.title.copyWith(
-                                color: const Color(0xFFFFF8EC),
-                                fontSize: 21,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: UniqueTalismanOverlay(
+                    order: widget.order,
+                    width: 110,
+                    useThumb: true,
                   ),
                 ),
               ),
@@ -292,14 +265,45 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '도완녀 선생님',
-                      style: ShrineV3TextStyles.ui.copyWith(
-                        color: ShrineV3Colors.gold,
-                        fontSize: 12,
-                      ),
+                    // README S4: "선생님 사진 64×64(radius 16, 금색
+                    // 테두리) + 「도완녀 선생님」 이름표"
+                    // — 사진은 이 대사 칸에만 두고, 부적 뒤(위 Stack)에는
+                    // 깔지 않는다(README "사진은 대사 칸에만 두고, 부적
+                    // 뒤에는 깔지 않습니다").
+                    Row(
+                      children: [
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: ShrineV3Colors.gold,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(14.5),
+                            child: Image.asset(
+                              shrineSceneImage('dowannyeo'),
+                              fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
+                              errorBuilder: (_, __, ___) =>
+                                  Container(color: ShrineV3Colors.paperDark),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          '도완녀 선생님',
+                          style: ShrineV3TextStyles.ui.copyWith(
+                            color: ShrineV3Colors.gold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 8),
                     Text(
                       _say[_p],
                       style: ShrineV3TextStyles.body.copyWith(

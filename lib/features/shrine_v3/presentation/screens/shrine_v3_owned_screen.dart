@@ -148,7 +148,13 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
                 child: UniqueTalismanOverlay(order: o, width: 112, height: 258),
               ),
               const SizedBox(height: 10),
-              Text('${o.talisman.hanja} · 내 부적', style: ShrineV3TextStyles.mono.copyWith(fontSize: 11)),
+              // [v5 디자인 교체] README §9-5 "화면에 한자 표기가 없다"에
+              // 따라 대표 한자(hanja) 노출을 분류 라벨로 교체한다(S3
+              // 상세화면과 동일한 처리 — 데이터에는 그대로 남아 있다).
+              Text(
+                '${kShrineCategoryLabels[o.talisman.category] ?? o.talisman.category} · 내 부적',
+                style: ShrineV3TextStyles.mono.copyWith(fontSize: 11),
+              ),
               Text(o.talisman.name, style: ShrineV3TextStyles.title.copyWith(fontSize: 22)),
               const SizedBox(height: 6),
               Text(

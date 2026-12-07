@@ -24,12 +24,14 @@ Future<Uint8List> buildTalismanSaveImageBytes(ShrineOrder order) async {
     const ui.Rect.fromLTWH(0, 0, width, height),
   );
 
-  // 배경 그라디언트(#faf3e0 → #efe4c8, 세로).
+  // 배경 그라디언트(네이비 테마: #101B3D → #0B1330, 세로) — "도완녀의
+  // 부적" 네이비/골드 팔레트(ShrineV3Colors)로 교체. 기존 한지색
+  // (#faf3e0→#efe4c8)은 더 이상 사용하지 않는다.
   final bgPaint = ui.Paint()
     ..shader = ui.Gradient.linear(
       const ui.Offset(0, 0),
       const ui.Offset(0, height),
-      [const ui.Color(0xFFFAF3E0), const ui.Color(0xFFEFE4C8)],
+      [const ui.Color(0xFF101B3D), const ui.Color(0xFF0B1330)],
     );
   canvas.drawRect(const ui.Rect.fromLTWH(0, 0, width, height), bgPaint);
 
@@ -168,6 +170,9 @@ Future<Uint8List> buildTalismanSaveImageBytes(ShrineOrder order) async {
   canvas.restore();
 
   // 하단 footer: 부적 이름 / 소망 / 날짜+일련번호.
+  // [네이비 테마] 배경이 어두운 남색으로 바뀌었으므로, 그 위에 직접
+  // 놓이는 하단 footer 텍스트 3종은 밝은 금색/아이보리 계열로 바꾼다
+  // (원래의 어두운 갈색 계열은 네이비 배경에서 거의 보이지 않는다).
   drawCenteredText(
     order.talisman.name,
     x: width / 2,
@@ -175,7 +180,7 @@ Future<Uint8List> buildTalismanSaveImageBytes(ShrineOrder order) async {
     fontFamily: 'NotoSerifKR',
     fontSize: 54,
     weight: ui.FontWeight.w900,
-    color: const ui.Color(0xFF1F150C),
+    color: const ui.Color(0xFFF0D595), // ShrineV3Colors.gold2
   );
   drawCenteredText(
     '"${order.wish}"',
@@ -184,7 +189,7 @@ Future<Uint8List> buildTalismanSaveImageBytes(ShrineOrder order) async {
     fontFamily: 'Pretendard',
     fontSize: 30,
     weight: ui.FontWeight.w700,
-    color: const ui.Color(0xFF4A3A2A),
+    color: const ui.Color(0xFFF3EAD7), // ShrineV3Colors.ink
   );
   drawCenteredText(
     '${order.issuedDateKey} · 神堂 ${order.serial.replaceFirst('神堂 ', '')} · 세상에 한 장뿐인 부적',
@@ -193,7 +198,7 @@ Future<Uint8List> buildTalismanSaveImageBytes(ShrineOrder order) async {
     fontFamily: 'IBMPlexMono',
     fontSize: 22,
     weight: ui.FontWeight.w600,
-    color: const ui.Color(0xFF7A6852),
+    color: const ui.Color(0xB8F3EAD7), // ShrineV3Colors.ink2
   );
 
   final picture = recorder.endRecording();
