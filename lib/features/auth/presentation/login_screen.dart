@@ -224,7 +224,11 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       setState(() => _isSubmitting = false);
       if (!mounted) return;
-      AppToast.show(context, '$label 로그인 중 오류가 발생했습니다.', isError: true);
+      // [임시 디버깅 — 소셜로그인 실패 원인 진단용, 추후 원복 예정]
+      // 원인 파악이 끝나면 아래 한 줄을 다시
+      // AppToast.show(context, '$label 로그인 중 오류가 발생했습니다.', isError: true);
+      // 로 되돌릴 것.
+      AppToast.show(context, '[$label] $e', isError: true);
     }
   }
 
