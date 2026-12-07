@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/router/main_bottom_nav_bar.dart';
 import '../../../auth/application/auth_provider.dart';
 import '../../application/shrine_v3_provider.dart';
 import '../../domain/shrine_categories.dart';
@@ -9,6 +8,7 @@ import '../../domain/talisman_item.dart';
 import '../theme/shrine_v3_theme.dart';
 import '../widgets/dowannyeo_intro_sheet.dart';
 import '../widgets/shrine_asset_path.dart';
+import '../widgets/shrine_v3_bottom_nav_bar.dart';
 import '../widgets/talisman_thumb.dart';
 import 'shrine_v3_box_screen.dart';
 import 'shrine_v3_detail_screen.dart';
@@ -59,10 +59,11 @@ class _ShrineV3MainScreenState extends State<ShrineV3MainScreen> {
 
     return Scaffold(
       backgroundColor: AppBackground.base,
-      // [사용자 버그 리포트 — 디자인 핸드오프 불일치 #1] 03 메인은
-      // 프로토타입 <Nav/> 포함 화면이다 — MainBottomNavBar(신당부적=1번
-      // 인덱스, app_shell.dart `_shrineNavIndex`와 동일한 의미)를 달아준다.
-      bottomNavigationBar: const MainBottomNavBar(currentIndex: 1),
+      // [v5 디자인 교체] README §1/§2가 요구하는 전용 4탭 하단바(홈/
+      // 도완녀의 부적/부적함/선생님)로 교체한다 — "선생님" 탭은 화면
+      // 전환이 아니라 M1 바텀시트를 연다(전역 MainBottomNavBar에는 이
+      // 개념이 없어 재사용할 수 없었다).
+      bottomNavigationBar: const ShrineV3BottomNavBar(currentIndex: 1),
       body: SafeArea(
         child: provider.isLoading && catalog.isEmpty
             ? const Center(child: CircularProgressIndicator())

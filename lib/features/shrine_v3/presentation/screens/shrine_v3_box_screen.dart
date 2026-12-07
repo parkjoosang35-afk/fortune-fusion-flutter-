@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/router/main_bottom_nav_bar.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../application/shrine_v3_provider.dart';
 import '../../domain/shrine_order.dart';
 import '../theme/shrine_v3_theme.dart';
 import '../widgets/incense_rite_overlay.dart';
+import '../widgets/shrine_v3_bottom_nav_bar.dart';
+import '../widgets/shrine_v3_top_bar.dart';
 import 'shrine_v3_owned_screen.dart';
 import '../../../../theme/app_background.dart';
 
-/// 신당(THE SHRINE) v3 — 09 부적함. 서버가 계산한 daysRemaining/
+/// 도완녀의 부적 — S6 내 부적함. 서버가 계산한 daysRemaining/
 /// displayStatus/incenseLitToday를 그대로 표시만 한다(클라이언트 재계산
 /// 없음 — §8 서버 전담 원칙).
+/// [v5 디자인 교체] 화면 제목을 기존 "신당 부적함"에서 README 스펙의
+/// "내 부적함"으로 변경한다.
 class ShrineV3BoxScreen extends StatefulWidget {
   const ShrineV3BoxScreen({super.key});
 
@@ -38,15 +41,10 @@ class _ShrineV3BoxScreenState extends State<ShrineV3BoxScreen> {
 
     return Scaffold(
       backgroundColor: AppBackground.base,
-      appBar: AppBar(
-        backgroundColor: ShrineV3Colors.paper,
-        foregroundColor: ShrineV3Colors.ink,
-        elevation: 0,
-        title: const Text('신당 부적함'),
-      ),
-      // [사용자 버그 리포트 — 디자인 핸드오프 불일치 #1] 09 부적함은
-      // 프로토타입 <Nav/> 포함 화면.
-      bottomNavigationBar: const MainBottomNavBar(currentIndex: 1),
+      appBar: const ShrineV3TopBar(),
+      // [v5 디자인 교체] S6도 README §1/§2 전용 4탭 하단바를 쓴다
+      // (부적함 탭 인덱스 2가 활성 상태로 보이도록 표시).
+      bottomNavigationBar: const ShrineV3BottomNavBar(currentIndex: 2),
       body: SafeArea(
         child: provider.isLoading && items.isEmpty
             ? const Center(child: CircularProgressIndicator())
@@ -55,7 +53,14 @@ class _ShrineV3BoxScreenState extends State<ShrineV3BoxScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                   children: [
-                    Text('기간이 끝나도 부적은 지워지지 않아요.', style: ShrineV3TextStyles.ui.copyWith(fontSize: 12)),
+                    Text(
+                      '내 부적함',
+                      style: ShrineV3TextStyles.title.copyWith(fontSize: 22),
+                    ),
+                    const SizedBox(height: 6),
+                    // README S6: "하루 한 번 향을 올리면 기운이 3일
+                    // 이어져요"
+                    Text('하루 한 번 향을 올리면 기운이 3일 이어져요', style: ShrineV3TextStyles.ui.copyWith(fontSize: 12)),
                     const SizedBox(height: 12),
                     if (summary != null)
                       Row(
@@ -145,6 +150,27 @@ class _BoxItemTile extends StatelessWidget {
                         : '보관 중 · ${order.issuedDateKey} 제작',
                     style: ShrineV3TextStyles.ui.copyWith(fontSize: 11),
                   ),
+                  // README S6: "남은 기간 막대" — 서버가 내려준
+                  // daysRemaining/kShrineLifeDays 비율만 그대로 표시한다
+                  // (클라이언트는 어떤 값도 재계산하지 않는다 — §8 서버
+                  // 전담 원칙).
+                  if (order.isActive) ...[
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: (order.daysRemaining / kShrineLifeDays).clamp(
+                          0.0,
+                          1.0,
+                        ),
+                        minHeight: 4,
+                        backgroundColor: ShrineV3Colors.line,
+                        valueColor: const AlwaysStoppedAnimation(
+                          ShrineV3Colors.gold,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

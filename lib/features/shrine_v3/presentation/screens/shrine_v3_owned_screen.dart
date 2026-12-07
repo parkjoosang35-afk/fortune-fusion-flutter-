@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/router/main_bottom_nav_bar.dart';
 import '../../../../core/util/image_gallery_saver.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../application/shrine_v3_provider.dart';
 import '../../domain/shrine_order.dart';
 import '../theme/shrine_v3_theme.dart';
 import '../widgets/incense_rite_overlay.dart';
+import '../widgets/shrine_v3_bottom_nav_bar.dart';
+import '../widgets/shrine_v3_top_bar.dart';
 import '../widgets/talisman_save_image.dart';
 import '../widgets/talisman_zoom_overlay.dart';
 import '../widgets/unique_talisman_overlay.dart';
@@ -111,14 +112,9 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppBackground.base,
-      appBar: AppBar(
-        backgroundColor: ShrineV3Colors.paper,
-        foregroundColor: ShrineV3Colors.ink,
-        elevation: 0,
-      ),
-      // [사용자 버그 리포트 — 디자인 핸드오프 불일치 #1] 10 부적함 상세는
-      // 프로토타입 <Nav/> 포함 화면.
-      bottomNavigationBar: const MainBottomNavBar(currentIndex: 1),
+      appBar: const ShrineV3TopBar(),
+      // [v5 디자인 교체] 10 부적함 상세도 전용 4탭 하단바(부적함=2)를 쓴다.
+      bottomNavigationBar: const ShrineV3BottomNavBar(currentIndex: 2),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())

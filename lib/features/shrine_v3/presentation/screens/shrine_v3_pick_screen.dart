@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/router/main_bottom_nav_bar.dart';
 import '../../application/shrine_v3_provider.dart';
 import '../../domain/shrine_categories.dart';
 import '../theme/shrine_v3_theme.dart';
+import '../widgets/shrine_v3_bottom_nav_bar.dart';
+import '../widgets/shrine_v3_top_bar.dart';
 import '../widgets/talisman_thumb.dart';
 import 'shrine_v3_detail_screen.dart';
 import '../../../../theme/app_background.dart';
 
-/// 신당(THE SHRINE) v3 — 04 직접 고르기. 카테고리 필터 + 2열 그리드.
+/// 도완녀의 부적 — S2 부적 고르기. 카테고리 필터 + README 스펙의
+/// 3열 그리드(카드 비율 1:2.2).
+/// [v5 디자인 교체] 기존 2열 그리드를 README §3 S2 스펙("3열 그리드")에
+/// 맞게 교체한다.
 class ShrineV3PickScreen extends StatefulWidget {
   const ShrineV3PickScreen({super.key});
 
@@ -32,15 +36,10 @@ class _ShrineV3PickScreenState extends State<ShrineV3PickScreen> {
 
     return Scaffold(
       backgroundColor: AppBackground.base,
-      appBar: AppBar(
-        backgroundColor: ShrineV3Colors.paper,
-        foregroundColor: ShrineV3Colors.ink,
-        elevation: 0,
-        title: const Text('직접 고르기'),
-      ),
-      // [사용자 버그 리포트 — 디자인 핸드오프 불일치 #1] 04 직접 고르기는
-      // 프로토타입 <Nav/> 포함 화면.
-      bottomNavigationBar: const MainBottomNavBar(currentIndex: 1),
+      appBar: const ShrineV3TopBar(),
+      // [v5 디자인 교체] S2는 README §1/§2 전용 4탭 하단바를 쓴다(S1과
+      // 동일 탭 인덱스 1 = "도완녀의 부적").
+      bottomNavigationBar: const ShrineV3BottomNavBar(currentIndex: 1),
       body: provider.isLoading && catalog.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : Column(
@@ -96,13 +95,15 @@ class _ShrineV3PickScreenState extends State<ShrineV3PickScreen> {
                 ),
                 const SizedBox(height: 10),
                 Expanded(
+                  // README S2: "3열 그리드 카드. 카드: 그림 비율 1:2.2
+                  // (cover) + 이름 + 한 줄 설명(2줄 말줄임), radius 16."
                   child: GridView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 14,
-                      crossAxisSpacing: 14,
-                      childAspectRatio: 0.62,
+                      crossAxisCount: 3,
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 0.56,
                     ),
                     itemCount: list.length,
                     itemBuilder: (context, i) {
@@ -114,32 +115,42 @@ class _ShrineV3PickScreenState extends State<ShrineV3PickScreen> {
                           ),
                         ),
                         child: Container(
-                          padding: const EdgeInsets.all(8),
+                          padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
                             color: ShrineV3Colors.card,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: ShrineV3Colors.line),
                           ),
                           child: Column(
                             children: [
                               Expanded(
-                                child: TalismanThumb(
-                                  talisman: k,
-                                  width: 100,
-                                  height: double.infinity,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: AspectRatio(
+                                    aspectRatio: 1 / 2.2,
+                                    child: TalismanThumb(
+                                      talisman: k,
+                                      width: double.infinity,
+                                      height: double.infinity,
+                                      borderRadius: 0,
+                                    ),
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 6),
                               Text(
                                 k.name,
-                                style: ShrineV3TextStyles.body.copyWith(fontSize: 13),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: ShrineV3TextStyles.body.copyWith(fontSize: 12),
                               ),
                               Text(
                                 k.aim,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
                                 style: ShrineV3TextStyles.ui.copyWith(
-                                  fontSize: 10,
+                                  fontSize: 9.5,
                                   color: ShrineV3Colors.ink3,
                                 ),
                               ),

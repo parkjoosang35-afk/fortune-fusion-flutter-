@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/router/app_navigator_key.dart';
-import '../../../../core/router/main_bottom_nav_bar.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../auth/application/auth_provider.dart';
 import '../../../mypage/presentation/settings_screen.dart';
@@ -12,6 +11,9 @@ import '../../application/shrine_v3_provider.dart';
 import '../../domain/pending_shrine_order.dart';
 import '../../domain/talisman_item.dart';
 import '../theme/shrine_v3_theme.dart';
+import '../widgets/shrine_teacher_box.dart';
+import '../widgets/shrine_v3_bottom_nav_bar.dart';
+import '../widgets/shrine_v3_top_bar.dart';
 import '../widgets/talisman_thumb.dart';
 import '../widgets/talisman_zoom_overlay.dart';
 import 'shrine_v3_ask_screen.dart';
@@ -246,71 +248,82 @@ class _ShrineV3DetailScreenState extends State<ShrineV3DetailScreen> {
     if (k == null) {
       return Scaffold(
         backgroundColor: AppBackground.base,
-        appBar: AppBar(backgroundColor: ShrineV3Colors.paper),
-        bottomNavigationBar: const MainBottomNavBar(currentIndex: 1),
+        appBar: const ShrineV3TopBar(),
+        bottomNavigationBar: const ShrineV3BottomNavBar(currentIndex: 1),
         body: provider.isLoading
             ? const Center(child: CircularProgressIndicator())
             : const Center(child: Text('부적 정보를 찾을 수 없습니다.')),
       );
     }
 
-    final tint = kShrineCategoryTints[k.category] ?? ShrineV3Colors.seal;
     final user = context.watch<AuthProvider>().currentUser;
 
     return Scaffold(
       backgroundColor: AppBackground.base,
-      appBar: AppBar(
-        backgroundColor: ShrineV3Colors.paper,
-        foregroundColor: ShrineV3Colors.ink,
-        elevation: 0,
-      ),
+      appBar: const ShrineV3TopBar(),
       // [사용자 버그 리포트 — 디자인 핸드오프 불일치 #1] 05 상세·소망은
       // 프로토타입 <Nav/> 포함 화면("부탁하기" 버튼이 있는 화면 자체는
       // 바가 있어야 함 — 사용자 규칙의 "바 없음" 구간은 결제 게이트
       // 시트+07 의식 단계만 해당).
-      bottomNavigationBar: const MainBottomNavBar(currentIndex: 1),
+      bottomNavigationBar: const ShrineV3BottomNavBar(currentIndex: 1),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
+            // README S3-1: "부적 그림 칸 — 남색 카드 안에 부적 그림만
+            // 둡니다(폭 150, 금빛 그림자). 뒤에 사람 사진을 깔지 않습니다."
             Center(
-              child: Column(
-                children: [
-                  GestureDetector(
-                    onTap: () => showTalismanZoomOverlay(context, talisman: k),
-                    child: TalismanThumb(
-                      talisman: k,
-                      width: 92,
-                      useThumb: false,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: tint.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      '${k.hanja} · ${k.name}',
-                      style: TextStyle(
-                        color: tint,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+              child: GestureDetector(
+                onTap: () => showTalismanZoomOverlay(context, talisman: k),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: ShrineV3Colors.paperDark,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: ShrineV3Colors.gold.withValues(alpha: 0.28),
+                        blurRadius: 24,
+                        spreadRadius: 1,
                       ),
-                    ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    k.name,
-                    style: ShrineV3TextStyles.title.copyWith(fontSize: 22),
+                  child: TalismanThumb(
+                    talisman: k,
+                    width: 150,
+                    useThumb: false,
                   ),
-                ],
+                ),
               ),
             ),
+            const SizedBox(height: 16),
+            // README S3-2: "선생님 박스(크게)" — 사진 + 소개 + M1 진입.
+            ShrineTeacherBox(
+              title: '도완녀 선생님이 직접 써 드려요',
+              subtitle: '첼리스트 · 무속인 · 문학박사',
+            ),
+            const SizedBox(height: 18),
+            // README S3-3: 분류명 · 부적 이름(30px) · 한 줄 설명.
+            // [v5 디자인 교체] 대표 한자(hanja)는 README "화면 내 한자
+            // 표기" 삭제 목록에 따라 더 이상 화면에 보여주지 않는다
+            // (데이터에는 그대로 남아 있다 — README §4 "대표 한자는
+            // 데이터에만 남아 있고 화면에는 표시하지 않습니다").
+            Text(
+              kShrineCategoryLabels[k.category] ?? k.category,
+              style: ShrineV3TextStyles.mono.copyWith(fontSize: 12),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              k.name,
+              style: ShrineV3TextStyles.title.copyWith(fontSize: 30),
+            ),
+            if (k.sub != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                k.sub!,
+                style: ShrineV3TextStyles.body.copyWith(fontSize: 13),
+              ),
+            ],
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(16),

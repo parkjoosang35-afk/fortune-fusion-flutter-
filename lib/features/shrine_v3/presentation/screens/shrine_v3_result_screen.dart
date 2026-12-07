@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/router/main_bottom_nav_bar.dart';
 import '../../../../core/util/image_gallery_saver.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/result_text_scale_overlay.dart';
 import '../../domain/shrine_order.dart';
 import '../theme/shrine_v3_theme.dart';
+import '../widgets/shrine_teacher_box.dart';
+import '../widgets/shrine_v3_bottom_nav_bar.dart';
+import '../widgets/shrine_v3_top_bar.dart';
 import '../widgets/talisman_save_image.dart';
 import '../widgets/unique_talisman_overlay.dart';
 import 'shrine_v3_box_screen.dart';
@@ -63,7 +65,10 @@ class _ShrineV3ResultScreenState extends State<ShrineV3ResultScreen> {
     return ResultTextScaleOverlay(
       child: Scaffold(
         backgroundColor: AppBackground.base,
-        bottomNavigationBar: const MainBottomNavBar(currentIndex: 1),
+        appBar: const ShrineV3TopBar(),
+        // README §1: S5의 상단 뒤로가기는 부적함으로 이동 — 하단바도
+        // 부적함(인덱스 2)이 활성으로 보이게 한다.
+        bottomNavigationBar: const ShrineV3BottomNavBar(currentIndex: 2),
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -85,6 +90,14 @@ class _ShrineV3ResultScreenState extends State<ShrineV3ResultScreen> {
                   Text(
                     '唯一 · 세상에 한 장뿐인 부적',
                     style: ShrineV3TextStyles.ui.copyWith(fontSize: 12),
+                  ),
+                  const SizedBox(height: 16),
+                  // README S5: "선생님 박스(크게) — 도완녀 선생님이 직접
+                  // 써 드린 부적이에요 / 서연님의 소망이 닿기를 정성껏
+                  // 빌었습니다."
+                  ShrineTeacherBox(
+                    title: '도완녀 선생님이 직접 써 드린 부적이에요',
+                    subtitle: '"서연님의 소망이 닿기를 정성껏 빌었습니다."',
                   ),
                   const SizedBox(height: 16),
                   UniqueRecordCard(order: order),
