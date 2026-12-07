@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../auth/application/auth_provider.dart';
 import '../../application/shrine_v3_provider.dart';
 import '../../domain/shrine_categories.dart';
 import '../../domain/talisman_item.dart';
@@ -10,15 +9,23 @@ import '../widgets/dowannyeo_intro_sheet.dart';
 import '../widgets/shrine_asset_path.dart';
 import '../widgets/shrine_v3_bottom_nav_bar.dart';
 import '../widgets/talisman_thumb.dart';
-import 'shrine_v3_box_screen.dart';
 import 'shrine_v3_detail_screen.dart';
 import 'shrine_v3_pick_screen.dart';
-import '../../../../theme/app_background.dart';
 
-/// 도완녀의 부적 — S1 메인 화면. 도완녀 선생님 인사말 + 부적 고르기
-/// 버튼 + 부적 종류 미리보기(첫 카테고리 7종).
-/// [v5 디자인 교체] 추천받기 · 사주 연동 · 민세레나 캐릭터는
-/// 개발팀_전달문.md의 명시적 삭제 목록에 따라 완전히 제거된다.
+/// 도완녀의 부적 — S1 메인 화면.
+///
+/// [v5 디자인 교체 — 전면 재구성] README §3 S1 스펙대로 새로 작성한다:
+/// 1) 히어로(가운데 정렬, 도완녀 사진 330 + 마스크, 제목/설명/2버튼)
+/// 2) 분류 칩 바(고정)
+/// 3) 수능·합격 대표 카드(금색 테두리, 배지+사진 윗칸 / 설명+가로넘김
+///    아랫칸 — 사진과 부적은 서로 다른 칸)
+/// 4) 학업·목표 레일
+/// 5) 선생님 소개 칸(110×130 사진 + 약력 + 소개 보기 → M1)
+/// 6) 나머지 7개 분류 레일
+/// 7) 하단 고지
+///
+/// 추천받기 · 사주 연동 · 민세레나 캐릭터는 개발팀_전달문.md의 명시적
+/// 삭제 목록에 따라 완전히 제거되어 있다(이전 세션에서 이미 처리).
 class ShrineV3MainScreen extends StatefulWidget {
   const ShrineV3MainScreen({super.key});
 
@@ -27,8 +34,6 @@ class ShrineV3MainScreen extends StatefulWidget {
 }
 
 class _ShrineV3MainScreenState extends State<ShrineV3MainScreen> {
-  int _filterIndex = 0;
-
   @override
   void initState() {
     super.initState();
@@ -45,328 +50,448 @@ class _ShrineV3MainScreenState extends State<ShrineV3MainScreen> {
     );
   }
 
+  void _openPick({String? category}) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ShrineV3PickScreen(initialCategory: category),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ShrineV3Provider>();
-    final nickname =
-        context.watch<AuthProvider>().currentUser?.nickname ?? '손님';
     final catalog = provider.catalog;
-    final category = kShrineCategoryOrder[_filterIndex];
-    final preview = catalog
-        .where((k) => k.category == category)
-        .take(7)
+
+    final suneung = catalog.where((k) => k.category == 'suneung').toList();
+    final exam = catalog.where((k) => k.category == 'exam').toList();
+    final restCats = kShrineCategoryOrder
+        .where((c) => c != 'suneung' && c != 'exam')
         .toList();
 
     return Scaffold(
-      backgroundColor: AppBackground.base,
-      // [v5 디자인 교체] README §1/§2가 요구하는 전용 4탭 하단바(홈/
-      // 도완녀의 부적/부적함/선생님)로 교체한다 — "선생님" 탭은 화면
-      // 전환이 아니라 M1 바텀시트를 연다(전역 MainBottomNavBar에는 이
-      // 개념이 없어 재사용할 수 없었다).
+      backgroundColor: ShrineV3Colors.paper,
+      extendBodyBehindAppBar: true,
+      // [v5 디자인 교체] README §1/§2 전용 4탭 하단바(홈/도완녀의 부적/
+      // 부적함/선생님) — "선생님" 탭은 화면 전환이 아니라 M1 바텀시트를
+      // 연다(전역 MainBottomNavBar에는 이 개념이 없어 재사용할 수 없었다).
       bottomNavigationBar: const ShrineV3BottomNavBar(currentIndex: 1),
-      body: SafeArea(
-        child: provider.isLoading && catalog.isEmpty
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      body: provider.isLoading && catalog.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : DecoratedBox(
+              // README §2: "배경은 남색 한 가지 + 위쪽 은은한 빛".
+              decoration: const BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(0, -0.9),
+                  radius: 1.1,
+                  colors: [Color(0xFF1C2C5E), ShrineV3Colors.paper],
+                  stops: [0.0, 0.7],
+                ),
+              ),
+              child: ListView(
+                padding: EdgeInsets.zero,
                 children: [
-                  _HelloCard(nickname: nickname),
-                  const SizedBox(height: 16),
-                  // [v5 디자인 교체] 推(추천받기) 버튼은 개발팀_전달문.md의
-                  // 명시적 삭제 목록(추천받기 · 사주 연동)에 따라 제거했다 —
-                  // "부적 고르기" 단일 버튼만 남긴다.
-                  SizedBox(
-                    width: double.infinity,
-                    child: _BigButton(
-                      hanja: '符',
-                      label: '부적 고르기',
-                      desc: '원하는 부적을\n바로 써요',
-                      color: ShrineV3Colors.gold,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const ShrineV3PickScreen(),
+                  _HeroSection(onPick: () => _openPick(), onIntro: () => showDowannyeoIntroSheet(context)),
+                  const SizedBox(height: 4),
+                  _CategoryChipBar(onSelect: (c) => _openPick(category: c)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // README S1-3: 수능·합격 대표 카드.
+                        if (suneung.isNotEmpty)
+                          _SuneungFeatureCard(
+                            items: suneung,
+                            onOpen: _openDetail,
+                            onSeeAll: () => _openPick(category: 'suneung'),
+                          ),
+                        const SizedBox(height: 30),
+                        // README S1-4: 학업·목표 레일.
+                        if (exam.isNotEmpty)
+                          _CategoryRail(
+                            title: '학업 · 목표 부적',
+                            subtitle: '시험 · 집중 · 결심을 돕는 부적',
+                            items: exam,
+                            onOpen: _openDetail,
+                            onSeeAll: () => _openPick(category: 'exam'),
+                          ),
+                        const SizedBox(height: 22),
+                        // README S1-5: 선생님 소개 칸.
+                        _TeacherIntroBand(
+                          onTap: () => showDowannyeoIntroSheet(context),
                         ),
-                      ),
+                        const SizedBox(height: 22),
+                        // README S1-6: 나머지 7개 분류.
+                        for (final c in restCats) ...[
+                          _CategoryRail(
+                            title: kShrineCategoryLabels[c] ?? c,
+                            items: catalog.where((k) => k.category == c).toList(),
+                            onOpen: _openDetail,
+                            onSeeAll: () => _openPick(category: c),
+                          ),
+                          const SizedBox(height: 22),
+                        ],
+                        // README S1-7: 하단 고지.
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            '부적은 창작 연출물이며 효험을 보증하지 않아요.',
+                            textAlign: TextAlign.center,
+                            style: ShrineV3TextStyles.ui.copyWith(
+                              fontSize: 11,
+                              color: ShrineV3Colors.ink3,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '부적 종류 ${catalog.length}',
-                        style: ShrineV3TextStyles.body.copyWith(fontSize: 16),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const ShrineV3PickScreen(),
-                          ),
-                        ),
-                        child: const Text('전체 ›'),
-                      ),
-                    ],
-                  ),
-                  SizedBox(
-                    height: 34,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: kShrineCategoryOrder.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 6),
-                      itemBuilder: (context, i) {
-                        final cat = kShrineCategoryOrder[i];
-                        final on = i == _filterIndex;
-                        return ChoiceChip(
-                          label: Text(kShrineCategoryLabels[cat] ?? cat),
-                          selected: on,
-                          onSelected: (_) => setState(() => _filterIndex = i),
-                          labelStyle: ShrineV3TextStyles.ui.copyWith(
-                            fontSize: 12,
-                            color: on
-                                ? ShrineV3Colors.paper
-                                : ShrineV3Colors.ink2,
-                          ),
-                          selectedColor: ShrineV3Colors.ink,
-                          backgroundColor: ShrineV3Colors.card,
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  // [부적 종류 배치 수정] 프로토타입(신당 v3.html)의
-                  // `KindsMain`/`.kinds`/`.kd` 컴포넌트는 가로 스크롤이
-                  // 아니라 4열 그리드이며, 각 칸은 카테고리별 틴트 배경
-                  // (`--kb`) 위에 실제 부적 이미지(44×92, `PH`)를 올린다.
-                  // 기존 `TalismanThumb` 이미지 위젯은 그대로 쓰고
-                  // 레이아웃만 가로 스크롤 → 4열 그리드로 교체한다.
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    // [사용자 버그 리포트 — 디자인 핸드오프 신규 요청 #3]
-                    // "황재부 옆에 내 부적함을 넣어줘 이쁘게 박스 넣어서"
-                    // (2번째 첨부 이미지 참고 — 재물 7종 미리보기 뒤 빈
-                    // 8번째 칸). 원본 프로토타입(신당 v3.html)에는 이
-                    // 타일이 없었다 — 이번에 신규로 추가하는 UI다. 미리보기
-                    // 목록 맨 끝에 '내 부적함' 숏컷 타일을 1개 덧붙여 09
-                    // 부적함으로 바로 이동하게 한다(결제 게이트를 우회하지
-                    // 않음 — README §2 "07로 가는 길은 결제 게이트뿐" 규칙은
-                    // 그대로 유지, 이 타일은 09만 연다).
-                    itemCount: preview.length + 1,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 4,
-                          mainAxisSpacing: 10,
-                          crossAxisSpacing: 8,
-                          childAspectRatio: 0.62,
-                        ),
-                    itemBuilder: (context, i) {
-                      if (i == preview.length) {
-                        return _MyBoxTile(
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const ShrineV3BoxScreen(),
-                            ),
-                          ),
-                        );
-                      }
-                      final k = preview[i];
-                      final tint =
-                          kShrineCategoryTints[k.category] ??
-                          ShrineV3Colors.paperDark;
-                      return GestureDetector(
-                        onTap: () => _openDetail(k),
-                        child: Column(
-                          children: [
-                            Expanded(
-                              child: Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: tint.withValues(alpha: 0.18),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                alignment: Alignment.center,
-                                child: TalismanThumb(
-                                  talisman: k,
-                                  width: 44,
-                                  height: 92,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              k.name.length > 5
-                                  ? k.name.substring(0, 4)
-                                  : k.name,
-                              style: const TextStyle(fontSize: 10),
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        ),
-                      );
-                    },
                   ),
                 ],
               ),
-      ),
+            ),
     );
   }
 }
 
-/// [사용자 버그 리포트 — 디자인 핸드오프 신규 요청 #3] "내 부적함" 숏컷
-/// 타일. "이쁘게 박스 넣어서"라는 요청에 맞춰 일반 부적 타일(종이질감
-/// 틴트 배경 + 부적 이미지)과는 다른, 금빛 테두리 + 그라데이션의 카드형
-/// 박스로 시각적으로 구분한다. 색은 README §9 디자인 토큰(gold/goldDeep)
-/// 그대로 사용해 기존 팔레트와 어긋나지 않게 한다.
-class _MyBoxTile extends StatelessWidget {
-  const _MyBoxTile({required this.onTap});
+/// README S1-1 히어로 — 상단 가운데 도완녀 사진(330, 아래로 흐려지는
+/// 마스크) + 알약 + 제목 + 설명 2줄 + 버튼 2개.
+class _HeroSection extends StatelessWidget {
+  const _HeroSection({required this.onPick, required this.onIntro});
 
-  final VoidCallback onTap;
+  final VoidCallback onPick;
+  final VoidCallback onIntro;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        children: [
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    ShrineV3Colors.gold.withValues(alpha: 0.35),
-                    ShrineV3Colors.goldDeep.withValues(alpha: 0.22),
-                  ],
+    final topPad = MediaQuery.of(context).padding.top;
+    return Stack(
+      children: [
+        // 도완녀 사진 — 상단 정렬, 높이 330, 아래쪽으로 갈수록 투명해지는
+        // 마스크(README: "아래로 흐려지는 마스크").
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 330 + topPad,
+          child: ShaderMask(
+            shaderCallback: (rect) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.black, Colors.black, Colors.transparent],
+              stops: [0.0, 0.62, 1.0],
+            ).createShader(rect),
+            blendMode: BlendMode.dstIn,
+            child: Image.asset(
+              shrineSceneImage('dowannyeo'),
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              errorBuilder: (_, __, ___) => Container(
+                color: ShrineV3Colors.paperDark,
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(20, 230 + topPad, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
                 ),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: ShrineV3Colors.goldDeep,
-                  width: 1.2,
+                decoration: BoxDecoration(
+                  color: ShrineV3Colors.card2,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: ShrineV3Colors.line),
+                ),
+                child: Text(
+                  '도완녀의 부적',
+                  style: ShrineV3TextStyles.ui.copyWith(
+                    fontSize: 12,
+                    color: ShrineV3Colors.gold2,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-              alignment: Alignment.center,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+              const SizedBox(height: 12),
+              Text(
+                '서연님의 소망을\n정성껏 써 올립니다',
+                textAlign: TextAlign.center,
+                style: ShrineV3TextStyles.title.copyWith(fontSize: 28),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '첼리스트에서 무속인이 된 도완녀 선생님이\n고르신 부적을 직접 써서 태워 올려 드려요.',
+                textAlign: TextAlign.center,
+                style: ShrineV3TextStyles.body.copyWith(
+                  fontSize: 13.5,
+                  color: ShrineV3Colors.ink2,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 10,
+                runSpacing: 10,
                 children: [
-                  Icon(
-                    Icons.inventory_2_outlined,
-                    color: ShrineV3Colors.ink2,
-                    size: 26,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '囊',
-                    style: ShrineV3TextStyles.title.copyWith(
-                      fontSize: 16,
-                      color: ShrineV3Colors.ink2,
+                  ElevatedButton(
+                    onPressed: onPick,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ShrineV3Colors.gold,
+                      foregroundColor: const Color(0xFF1A1408),
+                      minimumSize: const Size(0, 52),
+                      padding: const EdgeInsets.symmetric(horizontal: 22),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      textStyle: const TextStyle(
+                        fontFamily: 'GowunBatang',
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
                     ),
+                    child: const Text('부적 고르기 ›'),
+                  ),
+                  OutlinedButton(
+                    onPressed: onIntro,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: ShrineV3Colors.ink,
+                      side: const BorderSide(color: ShrineV3Colors.line),
+                      minimumSize: const Size(0, 52),
+                      padding: const EdgeInsets.symmetric(horizontal: 22),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text('선생님 소개'),
                   ),
                 ],
               ),
-            ),
+              const SizedBox(height: 18),
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            '내 부적함',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: ShrineV3Colors.goldDeep,
-            ),
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
+
+/// README S1-2 분류 칩 바 — 10개(전체 + 9개) 모두 보이도록 줄바꿈
+/// (가로 스크롤로 숨기지 않음). "수능·합격"/"학업·목표"는 금색 테두리로
+/// 강조한다.
+class _CategoryChipBar extends StatelessWidget {
+  const _CategoryChipBar({required this.onSelect});
+
+  /// null이면 "전체".
+  final ValueChanged<String?> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<ShrineV3Provider>();
+    final total = provider.catalog.length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          _chip(
+            label: '전체',
+            count: total,
+            hot: false,
+            onTap: () => onSelect(null),
           ),
+          for (final c in kShrineCategoryOrder)
+            _chip(
+              label: kShrineCategoryLabels[c] ?? c,
+              count: provider.catalog.where((k) => k.category == c).length,
+              hot: c == 'suneung' || c == 'exam',
+              onTap: () => onSelect(c),
+            ),
         ],
       ),
     );
   }
-}
 
-class _HelloCard extends StatelessWidget {
-  const _HelloCard({required this.nickname});
-  final String nickname;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: ShrineV3Colors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ShrineV3Colors.line),
-      ),
-      child: Row(
-        children: [
-          Stack(
+  Widget _chip({
+    required String label,
+    required int count,
+    required bool hot,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 13),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: ShrineV3Colors.card,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: hot ? ShrineV3Colors.gold : ShrineV3Colors.line,
+          ),
+        ),
+        child: Text.rich(
+          TextSpan(
+            text: label,
+            style: ShrineV3TextStyles.ui.copyWith(
+              fontSize: 12.5,
+              color: hot ? ShrineV3Colors.gold2 : ShrineV3Colors.ink2,
+            ),
             children: [
-              ClipOval(
-                child: Image.asset(
-                  shrineSceneImage('talk'),
-                  width: 52,
-                  height: 52,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    width: 52,
-                    height: 52,
-                    color: ShrineV3Colors.paperDark,
-                  ),
-                ),
-              ),
-              Positioned(
-                right: -2,
-                bottom: -2,
-                child: GestureDetector(
-                  onTap: () => showDowannyeoIntroSheet(context),
-                  child: Container(
-                    width: 22,
-                    height: 22,
-                    decoration: const BoxDecoration(
-                      color: ShrineV3Colors.gold,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: const Text(
-                      '符',
-                      style: TextStyle(color: ShrineV3Colors.paper, fontSize: 11),
-                    ),
-                  ),
+              TextSpan(
+                text: ' $count',
+                style: const TextStyle(
+                  color: ShrineV3Colors.gold,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+      ),
+    );
+  }
+}
+
+/// README S1-3 수능·합격 대표 카드. "사진과 부적은 서로 다른 칸에 있어
+/// 겹치지 않습니다" — 윗칸(150px, 배지+제목+선생님사진), 아랫칸(설명+
+/// 가로 넘김+모두 보기)으로 분리한다.
+class _SuneungFeatureCard extends StatelessWidget {
+  const _SuneungFeatureCard({
+    required this.items,
+    required this.onOpen,
+    required this.onSeeAll,
+  });
+
+  final List<TalismanItem> items;
+  final ValueChanged<TalismanItem> onOpen;
+  final VoidCallback onSeeAll;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: ShrineV3Colors.gold, width: 1.2),
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF17255A), Color(0xFF0F1838)],
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(18, 18, 0, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 윗칸: 배지 + 제목 + 오른쪽 선생님 사진.
+          SizedBox(
+            height: 150,
+            child: Stack(
+              clipBehavior: Clip.none,
               children: [
-                Row(
-                  children: [
-                    Text(
-                      '도완녀 선생님',
-                      style: ShrineV3TextStyles.ui.copyWith(fontSize: 12),
+                Positioned(
+                  right: -16,
+                  bottom: -16,
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(24),
                     ),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 0),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    child: ShaderMask(
+                      shaderCallback: (rect) => const LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [Colors.transparent, Colors.black],
+                        stops: [0.0, 0.45],
+                      ).createShader(rect),
+                      blendMode: BlendMode.dstIn,
+                      child: Image.asset(
+                        shrineSceneImage('dowannyeo'),
+                        height: 140,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                        errorBuilder: (_, __, ___) => const SizedBox(),
                       ),
-                      onPressed: () => showDowannyeoIntroSheet(context),
-                      child: const Text('소개 ›', style: TextStyle(fontSize: 12)),
+                    ),
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      height: 24,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: ShrineV3Colors.seal,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Text(
+                        '2027 수능 시즌',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      '수능 · 합격 부적',
+                      style: ShrineV3TextStyles.title.copyWith(fontSize: 26),
                     ),
                   ],
                 ),
-                Text(
-                  '$nickname님, 오늘은 어떤 소망을\n담아 드릴까요?',
-                  style: ShrineV3TextStyles.body.copyWith(fontSize: 14),
-                ),
               ],
+            ),
+          ),
+          // 아랫칸: 설명 + 부적 가로 넘김 + 모두 보기.
+          Padding(
+            padding: const EdgeInsets.only(right: 18),
+            child: Text(
+              '수험생의 집중과 실력 발휘를 비는 부적 10종. 도완녀 선생님이 한 장 한 장 써 올려 드려요.',
+              style: ShrineV3TextStyles.body.copyWith(
+                fontSize: 13.5,
+                color: ShrineV3Colors.ink2,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 196,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(right: 18),
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (context, i) => _TalismanCard(
+                talisman: items[i],
+                width: 132,
+                onTap: () => onOpen(items[i]),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.only(right: 18, bottom: 2),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: onSeeAll,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: ShrineV3Colors.gold,
+                  foregroundColor: const Color(0xFF1A1408),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text('수능 부적 모두 보기 ›'),
+              ),
             ),
           ),
         ],
@@ -375,67 +500,210 @@ class _HelloCard extends StatelessWidget {
   }
 }
 
-class _BigButton extends StatelessWidget {
-  const _BigButton({
-    required this.hanja,
-    required this.label,
-    required this.desc,
-    required this.color,
+/// README S1-4/6 일반 분류 레일 — 제목(+부제) + 모두 보기 + 가로 넘김.
+class _CategoryRail extends StatelessWidget {
+  const _CategoryRail({
+    required this.title,
+    this.subtitle,
+    required this.items,
+    required this.onOpen,
+    required this.onSeeAll,
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<TalismanItem> items;
+  final ValueChanged<TalismanItem> onOpen;
+  final VoidCallback onSeeAll;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: ShrineV3TextStyles.title.copyWith(fontSize: 20),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle!,
+                      style: ShrineV3TextStyles.ui.copyWith(
+                        fontSize: 12.5,
+                        color: ShrineV3Colors.ink3,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: onSeeAll,
+              child: Text(
+                '모두 보기 ›',
+                style: ShrineV3TextStyles.ui.copyWith(
+                  fontSize: 12.5,
+                  color: ShrineV3Colors.ink2,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 196,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (context, i) => _TalismanCard(
+              talisman: items[i],
+              width: 132,
+              onTap: () => onOpen(items[i]),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// README/HTML `Card` 컴포넌트 — 부적 이미지(1:2.2) + 이름 + 한 줄 설명.
+class _TalismanCard extends StatelessWidget {
+  const _TalismanCard({
+    required this.talisman,
+    required this.width,
     required this.onTap,
   });
 
-  final String hanja;
-  final String label;
-  final String desc;
-  final Color color;
+  final TalismanItem talisman;
+  final double width;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = talisman;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: width,
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+        decoration: BoxDecoration(
+          color: ShrineV3Colors.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: ShrineV3Colors.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: AspectRatio(
+                aspectRatio: 1 / 2.2,
+                child: TalismanThumb(
+                  talisman: k,
+                  width: width - 16,
+                  height: double.infinity,
+                  borderRadius: 0,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              k.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: ShrineV3TextStyles.body.copyWith(fontSize: 13.5),
+            ),
+            Text(
+              k.sub?.isNotEmpty == true ? k.sub! : k.aim,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: ShrineV3TextStyles.ui.copyWith(
+                fontSize: 11,
+                color: ShrineV3Colors.ink3,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// README S1-5 선생님 소개 칸 — 사진 110×130 + 약력 한 줄 + "소개 보기 ›".
+class _TeacherIntroBand extends StatelessWidget {
+  const _TeacherIntroBand({required this.onTap});
+
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       child: Container(
-        height: 150,
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(16),
+          color: ShrineV3Colors.card,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: ShrineV3Colors.line),
         ),
-        child: Stack(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Positioned(
-              right: -6,
-              top: -10,
-              child: Text(
-                hanja,
-                style: TextStyle(
-                  fontSize: 72,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white.withValues(alpha: 0.18),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.asset(
+                shrineSceneImage('dowannyeo'),
+                width: 110,
+                height: 130,
+                fit: BoxFit.cover,
+                alignment: const Alignment(0, -0.85),
+                errorBuilder: (_, __, ___) => Container(
+                  width: 110,
+                  height: 130,
+                  color: ShrineV3Colors.paperDark,
                 ),
               ),
             ),
-            Align(
-              alignment: Alignment.bottomLeft,
+            const SizedBox(width: 16),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    label,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    '선생님 소개',
+                    style: ShrineV3TextStyles.mono.copyWith(fontSize: 11),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    desc,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      fontSize: 11,
+                    '도완녀 선생님',
+                    style: ShrineV3TextStyles.title.copyWith(fontSize: 18),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '서울대 음대 첼리스트 · 「메주와 첼리스트」 대표 · 2010년 신내림 · 서울굿 연구 문학박사',
+                    style: ShrineV3TextStyles.body.copyWith(
+                      fontSize: 12.5,
+                      color: ShrineV3Colors.ink2,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '소개 보기 ›',
+                    style: ShrineV3TextStyles.ui.copyWith(
+                      fontSize: 12.5,
+                      color: ShrineV3Colors.gold2,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ],

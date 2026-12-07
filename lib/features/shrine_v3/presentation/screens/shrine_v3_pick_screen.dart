@@ -15,14 +15,20 @@ import '../../../../theme/app_background.dart';
 /// [v5 디자인 교체] 기존 2열 그리드를 README §3 S2 스펙("3열 그리드")에
 /// 맞게 교체한다.
 class ShrineV3PickScreen extends StatefulWidget {
-  const ShrineV3PickScreen({super.key});
+  const ShrineV3PickScreen({super.key, this.initialCategory});
+
+  /// S1 메인의 각 섹션 "모두 보기 ›"에서 넘어올 때 처음부터 선택돼
+  /// 있을 카테고리(kShrineCategoryOrder의 값). null이면 "전체".
+  final String? initialCategory;
 
   @override
   State<ShrineV3PickScreen> createState() => _ShrineV3PickScreenState();
 }
 
 class _ShrineV3PickScreenState extends State<ShrineV3PickScreen> {
-  int _filter = -1; // -1 = 전체
+  late int _filter = widget.initialCategory == null
+      ? -1
+      : kShrineCategoryOrder.indexOf(widget.initialCategory!);
 
   @override
   Widget build(BuildContext context) {
