@@ -32,6 +32,11 @@ class UserModel {
   // WelcomeRewardModal(회원가입 웰컴 리워드 팝업) CTA를 이미 탭했는지 여부를
   // 서버 기준으로 판별하기 위한 필드(클라이언트 로컬 저장소 대체).
   final bool welcomeGiftClaimed;
+  // [마이페이지 — 가입 경로 표시, 2026-12] 서버 users.signup_channel 원본값.
+  // "app"(이메일 가입)/"kakao"/"google". 과거 내부 점검용으로 생성된 계정 등
+  // 알 수 없는 값이 올 수 있어 화면 표시는 signupChannelLabel 게터를 통해
+  // 방어적으로 처리한다(원본 문자열은 그대로 보존).
+  final String signupChannel;
 
   const UserModel({
     required this.id,
@@ -47,7 +52,24 @@ class UserModel {
     this.gender,
     this.grade = 'normal',
     this.welcomeGiftClaimed = false,
+    this.signupChannel = 'app',
   });
+
+  /// 가입 경로 원본값("app"/"kakao"/"google")을 마이페이지 표시용 한글
+  /// 라벨로 변환한다. 알 수 없는 값(레거시 내부 점검 계정 등)은 "기타"로
+  /// 방어적으로 표기한다.
+  String get signupChannelLabel {
+    switch (signupChannel) {
+      case 'kakao':
+        return '카카오 로그인';
+      case 'google':
+        return '구글 로그인';
+      case 'app':
+        return '이메일 가입';
+      default:
+        return '기타';
+    }
+  }
 
   UserModel copyWith({
     String? nickname,
@@ -76,6 +98,7 @@ class UserModel {
       gender: gender ?? this.gender,
       grade: grade,
       welcomeGiftClaimed: welcomeGiftClaimed ?? this.welcomeGiftClaimed,
+      signupChannel: signupChannel,
     );
   }
 
@@ -93,6 +116,7 @@ class UserModel {
     'gender': gender,
     'grade': grade,
     'welcome_gift_claimed': welcomeGiftClaimed,
+    'signup_channel': signupChannel,
   };
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
@@ -109,5 +133,6 @@ class UserModel {
     gender: json['gender'] as String?,
     grade: json['grade'] as String? ?? 'normal',
     welcomeGiftClaimed: json['welcome_gift_claimed'] as bool? ?? false,
+    signupChannel: json['signup_channel'] as String? ?? 'app',
   );
 }

@@ -201,6 +201,19 @@ class _SettingsScreenV3State extends State<SettingsScreenV3> {
                       MpV3Panel(
                         child: Column(
                           children: [
+                            // [마이페이지 — 가입 경로 표시, 2026-12] 카카오/
+                            // 구글/이메일 중 어떤 방법으로 가입했는지는
+                            // 사용자가 임의로 바꿀 수 있는 값이 아니므로
+                            // (탭해도 이동할 화면이 없음) chevron 없는 순수
+                            // 정보 표시 행으로 둔다. onTap은 UI 패턴 유지를
+                            // 위해 빈 콜백을 넘긴다.
+                            _SettingsRow(
+                              icon: 'idcard',
+                              title: '가입 방법',
+                              valueLabel: user?.signupChannelLabel ?? '-',
+                              onTap: () {},
+                            ),
+                            const _RowDivider(),
                             _SettingsRow(
                               icon: 'idcard',
                               title: '실명 등록 · 수정',
