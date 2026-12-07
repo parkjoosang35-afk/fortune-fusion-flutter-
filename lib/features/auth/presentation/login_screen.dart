@@ -232,6 +232,14 @@ class _LoginScreenState extends State<LoginScreen> {
   // [로그인 화면 "아이디/비밀번호 찾기" 버그수정 — 2026-09] 기존에는 서버
   // API가 없어 "추후 지원 예정" 안내만 띄웠으나, find_email_screen.dart /
   // reset_password_screen.dart 신설로 실제 동작하는 화면으로 연결한다.
+  /// [귀인지도 UI 리디자인 — 2026-12, 네이버 박스 추가] signup_choice_screen.
+  /// dart의 `_naverComingSoon()`과 동일한 사유/원칙 — Naver Developers
+  /// Client ID/Secret 발급이 보류된 상태라 실제 로그인 대신 "준비 중"
+  /// 안내만 한다(가짜 성공 처리 금지).
+  void _naverComingSoon() {
+    AppToast.show(context, '네이버 로그인은 아직 준비 중이에요', isError: false);
+  }
+
   void _findEmail() {
     Navigator.of(
       context,
@@ -441,6 +449,16 @@ class _LoginScreenState extends State<LoginScreen> {
                     onTap: _isSubmitting
                         ? null
                         : () => _socialLogin('구글', 'google'),
+                  ),
+                  const SizedBox(height: 10),
+                  // [귀인지도 UI 리디자인 — 2026-12, "네이버로 로그인 삽입"
+                  // 요청 반영] Client ID/Secret 발급 전이라 탭 시
+                  // `_naverComingSoon()`으로 "준비 중" 안내만 한다(가짜
+                  // 성공 처리 금지).
+                  _SocialButton(
+                    icon: Icons.near_me_rounded,
+                    label: '네이버로 계속하기',
+                    onTap: _isSubmitting ? null : _naverComingSoon,
                   ),
                   const SizedBox(height: 18),
                   // `.bottom-link`
