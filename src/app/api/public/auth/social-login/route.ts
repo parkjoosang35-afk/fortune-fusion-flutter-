@@ -96,13 +96,46 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const existing = await prisma.user.findUnique({
+    let existing = await prisma.user.findUnique({
       where:
         provider === "kakao"
           ? { kakaoId: verified.socialId }
           : { googleId: verified.socialId },
       include: { grade: true, profile: true },
     });
+
+    // [계정 자동 연동 — 2026-12 소셜로그인 이메일 충돌 버그 수정]
+    // provider 고유 ID(kakaoId/googleId)로 기존 회원을 못 찾았더라도, 검증된
+    // 이메일(verified.email)과 일치하는 기존 계정(이메일 가입 회원 또는 다른
+    // 소셜 제공자로 먼저 가입한 회원)이 있으면 그 계정에 이번 제공자의 ID를
+    // 추가로 연결해 "로그인"으로 처리한다(신규 계정 중복 생성 금지).
+    // 이메일 소유권은 바로 위 verifySocialToken()이 카카오/구글 공식 서버에
+    // 재확인을 마친 뒤이므로, 이 시점의 verified.email을 신뢰해 자동 연동해도
+    // 안전하다(가짜 성공 처리 금지 원칙과 상충하지 않음 — 토큰 위조로는 이
+    // 분기에 도달할 수 없다).
+    // 단, 그 계정에 이미 같은 provider 필드가 다른 값으로 채워져 있는 극히
+    // 드문 충돌(예: 동일 이메일로 과거/현재 서로 다른 구글 계정을 사용한 경우)
+    // 에는 자동 연동하지 않고 기존 로직(아래 "신규 가입" 분기 → 이메일 UNIQUE
+    // 충돌 시 DUPLICATE 응답)을 그대로 따른다 — 데이터 무결성 보호.
+    if (!existing && verified.email) {
+      const byEmail = await prisma.user.findUnique({
+        where: { email: verified.email },
+        include: { grade: true, profile: true },
+      });
+      const alreadyLinkedToOtherAccount =
+        byEmail != null &&
+        (provider === "kakao" ? byEmail.kakaoId != null : byEmail.googleId != null);
+      if (byEmail && !alreadyLinkedToOtherAccount) {
+        existing = await prisma.user.update({
+          where: { id: byEmail.id },
+          data:
+            provider === "kakao"
+              ? { kakaoId: verified.socialId }
+              : { googleId: verified.socialId },
+          include: { grade: true, profile: true },
+        });
+      }
+    }
 
     if (existing) {
       // ── 기존 회원: 로그인 처리 ─────────────────────────────────────────
