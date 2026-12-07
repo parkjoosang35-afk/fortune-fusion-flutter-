@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show ValueListenable, kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_svg/flutter_svg.dart';
@@ -15,38 +15,34 @@ import '../../../core/router/web_share_entry.dart';
 import '../application/auth_provider.dart';
 import '../../../theme/app_background.dart';
 
-/// [스플래시 디자인 교체 — "귀인지도" 브랜드 심볼+워드마크 애니메이션]
-/// `design_handoff_gwiinjido_splash` 핸드오프(README.md +
-/// reference/Splash.html + reference/gwiin-mark.jsx +
-/// assets/gwiinjido-symbol.svg / gwiinjido-wordmark.svg)를 그대로 이식한다.
+/// [스플래시 디자인 전면 교체 — "서울대 무당 도완녀의 귀인지도", 2026-12]
+/// `design_handoff_dowannyeo_splash` 핸드오프(README.md +
+/// reference/Splash.html + assets/dowannyeo.png·symbol-path.svg·star.svg)를
+/// 그대로 이식한다. 이전 버전(`gwiinjido_symbol.svg` + 코드로 그린 워드마크,
+/// 4.4+1.3s 등장/퇴장 구조)을 완전히 대체한다.
 ///
-/// [구성 — 핸드오프 §레이아웃] 남색 밤하늘 배경(3겹 그라데이션) 위에 별
-/// 44개가 반짝이고, 가운데에 "길을 걷는 5인 + 2명의 귀인(금빛 별) + 정상의
-/// 큰 별" 심볼(SVG 원본 그대로 사용)이 위로 살짝 솟아오르며 나타난 뒤,
-/// 그 아래 "귀인지도" 워드마크(송명체, '인' 위 작은 금별)가 블러와 함께
-/// 페이드인한다. 전체가 완성된 상태로 잠시 머물다 축소스케일+페이드아웃
-/// 되며 다음 화면과 같은 색(#0b1532)의 오버레이로 전환된다.
+/// [메시지] "인생의 길 위에서, 하늘의 별(귀인의 인연)이 도완녀의 손을 통해
+/// 당신에게 온다." — 1막의 길잡이 별이 사라지지 않고 2막에서 도완녀님의
+/// 손바닥으로 내려앉는 것이 핵심 연출이다.
+///
+/// | 막 | 구간 | 장면 |
+/// |---|---|---|
+/// | 1막·길 | 0.00–1.90s | 길+사람 5명이 아래→위로 그려지고 길잡이 별 점등 |
+/// | 2막·귀인 | 1.95–2.75s | 길이 완전히 사라진 뒤 도완녀 실사가 떠오르고, 길잡이 별이 손바닥으로 내려옴 |
+/// | 3막·말씀 | 2.75–4.70s | 핵심 문구 2줄 → "서울대 무당 도완녀의" → "귀인지도" → '인' 위 작은 별 |
+/// | 전환 | 4.70–5.30s | 화면 전체 `#0b1532`로 페이드 → 메인 이동 |
 ///
 /// [기존 구조 재사용 원칙 유지] 부트스트랩 로직(`_bootstrap` — 세션 복원,
 /// 인트로 설정 로드, pending result-access 복원, 웹 공유 진입점 분기,
 /// introSeen 분기)은 과거 여러 차례 버그 수정을 거쳐 안정화된 코드이므로
-/// 전혀 손대지 않는다. 오직 `build()`의 시각적 내용과 애니메이션 타이밍만
-/// 교체한다.
-///
-/// [고정 4.4초 등장과 가변 부트스트랩 시간의 통합] 핸드오프 §로딩 관계는
-/// "앱 초기화는 스플래시와 병렬 진행. 4.4초 전에 끝나도 애니메이션은 끝까지
-/// 재생(브랜드 노출 보장). 초기화가 더 길면 등장 완료 상태에서 대기 후
-/// 완료 시 퇴장 실행"을 명시한다. 이를 그대로 구현하기 위해 메인 타임라인을
-/// "등장(0~4.4s, 심볼 솟아오름→워드마크 블러인)"과 "퇴장(1.3s, 그룹
-/// 페이드아웃+스케일→전환 오버레이)" 두 구간으로 분리했다: 등장 애니메이션은
-/// 즉시 재생을 시작해 4.4s 지점(완성된 심볼+워드마크 상태)에서 자동으로
-/// 멈추고, 부트스트랩이 끝나는 시점에만 명시적으로 퇴장을 재생한 뒤
-/// 네비게이션한다.
-///
-/// [접근성] `MediaQuery.disableAnimations`(OS의 "모션 줄이기" 설정)가 켜져
-/// 있으면 핸드오프 §접근성 "translate/blur/scale 생략, opacity만 사용,
-/// 총 길이 약 2초"를 따른다 — 별 반짝임은 이동/확대가 아닌 은은한 투명도
-/// 변화뿐이라 모션 줄이기 대상에서 제외하고 그대로 유지한다.
+/// 전혀 손대지 않는다(이전 버전에서 그대로 복사). "앱 초기화가 일찍
+/// 끝나도 5.3s 전체를 재생하고, 더 오래 걸리면 4.70s 전환을 보류하고
+/// 완성 화면(손바닥 별 숨쉬기 유지)에서 대기 → 완료 시 전환" 요구사항도
+/// 이전과 동일한 2-컨트롤러(등장/퇴장) 구조로 구현한다 — 등장 구간 길이만
+/// 4.4s→4.7s로, 퇴장 구간은 "그룹 페이드아웃+전환 오버레이"(1.3s)에서
+/// "전환 오버레이 단독"(0.6s)으로 단순화됐다(새 핸드오프 모션 타임라인에
+/// 콘텐츠 자체의 별도 축소·페이드아웃 단계가 없고, 오버레이가 그 위를
+/// 그대로 덮기 때문).
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -54,59 +50,76 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-/// 핸드오프 §모션 타임라인의 각 요소 시작 시각(초). 문서의 표를 그대로
-/// 상수화했다 — 값 자체를 바꾸지 않아야 "픽셀/시간 단위로 동일하게 구현"
-/// 요구사항을 지킬 수 있다.
+/// 핸드오프 §모션 타임라인(총 5.3s)의 각 요소 시작 시각/길이(초)를 표의
+/// 값 그대로 상수화했다.
 class _SplashTiming {
   _SplashTiming._();
 
-  static const double symbolStart = 0.2;
-  static const double symbolDuration = 1.6;
+  // 1막 · 길 (0.00–1.90s)
+  static const double pathDrawStart = 0.10;
+  static const double pathDrawDuration = 1.3; // cubic(.4,0,.2,1)
+  static const double skyStarInStart = 0.45;
+  static const double skyStarInDuration = 0.9; // ease-out
+  static const double pathFadeOutStart = 1.40;
+  static const double pathFadeOutDuration = 0.5; // ease-in → 1.9s에 완전히 사라짐
 
-  static const double wordmarkStart = 1.6;
-  static const double wordmarkDuration = 1.6;
+  // 2막 · 귀인 (1.95–2.75s)
+  static const double actTwoStart = 1.95;
+  static const double haloDuration = 1.1; // ease-out
+  static const double portraitDuration = 1.1; // cubic(.22,1,.36,1)
+  static const double starMoveDuration = 0.8; // 하늘 → 손바닥
 
-  /// 등장 시퀀스가 "완성된 상태"로 멈추는 지점 = 퇴장 시작 지점.
-  /// (핸드오프 §모션 타임라인 "4.4s 그룹 페이드아웃 시작").
-  static const double introBoundary = 4.4;
+  // 3막 · 말씀 (2.75–4.70s)
+  static const double breatheStart = 2.75;
+  static const double breathePeriod = 1.6; // ease-in-out infinite
+  static const double line1Start = 2.75;
+  static const double line1Duration = 1.0; // cubic(.22,1,.36,1)
+  static const double line2Start = 3.05;
+  static const double line2Duration = 1.0;
+  static const double ownerStart = 3.35;
+  static const double ownerDuration = 0.9; // ease-out
+  static const double titleStart = 3.55;
+  static const double titleDuration = 1.0; // cubic(.22,1,.36,1)
+  static const double starPopStart = 3.95;
+  static const double starPopDuration = 0.8; // ease-out
 
-  /// 퇴장(outro) 내부 상대 타이밍. 그룹 페이드아웃+스케일은 퇴장 시작과
-  /// 동시(상대 0s)에 1.0s간, 전환 오버레이는 상대 0.5s 지점(절대 4.9s =
-  /// 4.4+0.5)부터 0.8s간 — 즉 퇴장 컨트롤러 전체 길이는
-  /// max(1.0, 0.5+0.8) = 1.3s (절대 4.4~5.7s, 핸드오프 "총 길이 약 5.7초"와 일치).
-  static const double groupFadeDuration = 1.0;
-  static const double overlayDelay = 0.5;
-  static const double overlayDuration = 0.8;
-  static const double outroTotal = 1.3;
+  /// 등장(1~3막) 전체 고정 길이 — "앱 초기화가 일찍 끝나도 5.3s 전체를
+  /// 재생" 요구에 따라 항상 이 지점까지 재생한 뒤에만 전환을 고려한다.
+  static const double introBoundary = 4.70;
 
-  /// [접근성 §2초] 모션 줄이기 시 등장은 즉시 최종 상태로 점프하고,
-  /// 최소 체감 노출 시간만 대기한 뒤 opacity 전용 퇴장(0.6s)을 재생한다.
+  /// 전환 오버레이(퇴장) 길이. 핸드오프는 콘텐츠 자체의 별도 축소/
+  /// 페이드아웃 없이 오버레이가 그 위를 그대로 덮으므로, 퇴장 컨트롤러는
+  /// 오버레이 opacity 0→1 단독(0.6s)이다.
+  static const double outroTotal = 0.6;
+
+  /// [접근성 §동작 줄이기] 이동·블러·회전·곡선이동을 전부 생략하고 모든
+  /// 요소를 즉시 최종 상태로 표시한 뒤, 브랜드 노출을 위한 최소 유지
+  /// 시간만 대기하고 동일한 오버레이로 전환한다.
   static const int reduceMotionHoldMs = 1400;
   static const int reduceMotionOutroMs = 600;
 }
 
-/// 핸드오프 §모션 타임라인 이징 2종(CSS cubic-bezier 값 그대로).
+/// 핸드오프 §모션 타임라인 이징(CSS cubic-bezier 값 그대로).
 class _SplashEase {
   _SplashEase._();
 
-  /// 심볼 솟아오름 / 워드마크 블러인: cubic-bezier(.22,1,.36,1)
+  static const Cubic pathDraw = Cubic(.4, 0, .2, 1);
   static const Cubic riseIn = Cubic(.22, 1, .36, 1);
-
-  /// 그룹 페이드아웃: cubic-bezier(.4,0,.2,1)
-  static const Cubic fadeOut = Cubic(.4, 0, .2, 1);
+  static const Cubic starMoveX = Cubic(.45, 0, .55, 1);
+  static const Cubic starMoveY = Cubic(.55, 0, .75, 1);
 }
 
-/// 핸드오프 §디자인 토큰 그대로.
-class _GjColors {
-  _GjColors._();
+/// 핸드오프 §Design Tokens 그대로.
+class _DwColors {
+  _DwColors._();
 
   static const Color bgTop = Color(0xFF1D2C58);
   static const Color bgMid = Color(0xFF14214A);
   static const Color bgBottom = Color(0xFF0B1532);
   static const Color glowCool = Color(0x248CAAEB); // rgba(140,170,235,.14)
-  static const Color glowWarm = Color(0x12D4AF5F); // rgba(212,175,95,.07)
-  static const Color ink = Color(0xFFF4EFFF);
   static const Color gold = Color(0xFFF5CF6A);
+  static const Color ink = Color(0xFFF4EFFF);
+  static const Color inkMuted = Color(0xB3E8E2FA); // rgba(232,226,250,.7)
 }
 
 double _progress(double elapsed, double start, double duration) {
@@ -114,11 +127,10 @@ double _progress(double elapsed, double start, double duration) {
   return ((elapsed - start) / duration).clamp(0.0, 1.0);
 }
 
-/// 핸드오프 §별 필드 시드 랜덤(Lehmer/Park-Miller LCG, seed=11) — JS 원본
-/// (`let s=11; r=()=>((s=(s*16807)%2147483647)/2147483647)`)과 완전히
-/// 동일한 수열을 생성해, 매 실행마다 별 배치가 동일하게 유지된다.
-class _GjStar {
-  const _GjStar({
+/// 핸드오프 §별 필드: 흰 원 46개, seed=11 LCG(JS 원본과 동일 수열),
+/// x 0–100%·y 0–70%(화면 위쪽에만), 지름 0.8–2.4pt, delay 0–3s.
+class _DwStar {
+  const _DwStar({
     required this.xPct,
     required this.yPct,
     required this.diameter,
@@ -131,27 +143,27 @@ class _GjStar {
   final double delay;
 }
 
-List<_GjStar> _generateGjStars() {
+List<_DwStar> _generateStarField() {
   int seed = 11;
   double next() {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   }
 
-  return List.generate(44, (_) {
+  return List.generate(46, (_) {
     final x = next() * 100;
-    final y = next() * 95;
+    final y = next() * 70;
     final d = 0.8 + next() * 1.6;
-    final delay = next() * 4;
-    return _GjStar(xPct: x, yPct: y, diameter: d, delay: delay);
+    final delay = next() * 3;
+    return _DwStar(xPct: x, yPct: y, diameter: d, delay: delay);
   });
 }
 
-/// 핸드오프 §심볼 "작은 금별(귀인 표식)"과 동일한 4-point sparkle 패스
-/// (단위 크기, 중심 원점 기준). 원본 경로:
-/// `M0,-1 C0.1,-0.18 0.18,-0.1 1,0 C0.18,0.1 0.1,0.18 0,1
-///  C-0.1,0.18 -0.18,0.1 -1,0 C-0.18,-0.1 -0.1,-0.18 0,-1Z`
-Path _gjSparkleUnitPath() {
+/// 핸드오프 §날아가는 별 공통 4각 sparkle 패스(`assets/star.svg`와 동일
+/// 좌표, 단위 크기·중심 원점 기준). 원본: `M0,-1 C0.1,-0.18 0.18,-0.1 1,0
+/// C0.18,0.1 0.1,0.18 0,1 C-0.1,0.18 -0.18,0.1 -1,0
+/// C-0.18,-0.1 -0.1,-0.18 0,-1Z`
+Path _sparkleUnitPath() {
   return Path()
     ..moveTo(0, -1)
     ..cubicTo(0.1, -0.18, 0.18, -0.1, 1, 0)
@@ -163,31 +175,31 @@ Path _gjSparkleUnitPath() {
 
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
-  /// 등장 구간(0~4.4s) 전용 컨트롤러. 4.4s 지점에서 자동 정지한 채
-  /// "완성된 심볼+워드마크" 상태를 부트스트랩이 끝날 때까지 유지한다.
+  /// 등장 구간(0~4.70s) 전용 컨트롤러. 4.70s 지점에서 자동 정지한 채
+  /// "완성된 문구+타이틀+숨쉬는 손바닥 별" 상태를 부트스트랩이 끝날
+  /// 때까지 유지한다.
   late final AnimationController _introController;
 
-  /// 퇴장 구간(1.3s) 전용 컨트롤러. 부트스트랩 완료 직후에만 재생한다.
+  /// 전환 오버레이(0.6s) 전용 컨트롤러. 부트스트랩 완료 직후에만 재생한다.
   late final AnimationController _outroController;
 
-  /// 배경 별 반짝임 전용 컨트롤러. 등장/퇴장과 무관하게 화면이 떠 있는
-  /// 내내 4초 주기로 계속 순환한다(핸드오프 §배경 "즉시 표시, 4s 루프").
-  late final AnimationController _starController;
+  /// 배경 별 필드 반짝임 + 손바닥 별 숨쉬기를 구동하는 무한 루프
+  /// 컨트롤러. 등장/퇴장과 무관하게 화면이 떠 있는 내내 계속 돈다
+  /// (등장 컨트롤러는 4.70s에서 멈춰버려 숨쉬기 루프를 구동할 수 없다).
+  late final AnimationController _loopController;
 
-  final List<_GjStar> _stars = _generateGjStars();
+  final List<_DwStar> _stars = _generateStarField();
 
   /// OS 모션 줄이기 설정 여부. didChangeDependencies에서 확정한다.
   bool _reduceMotion = false;
   bool _reduceMotionResolved = false;
 
-  /// [폰트 tofu 박스 버그 수정] "귀인지도" 워드마크는 Song Myung
-  /// 구글폰트를 쓰는데, 웹에서는 폰트 파일이 네트워크로 비동기 로드된다.
-  /// 워드마크 등장 시점(1.6s)에 아직 폰트 다운로드가 끝나지 않으면
-  /// 시스템 fallback 글리프("□" tofu 박스, 과거 "정통사주 폰트 tofu"
-  /// 버그와 동일 계열)가 노출된다. 폰트 로딩 완료 신호를 별도로 추적해,
-  /// 로딩 전에는 워드마크를 아예 그리지 않고(투명) 로딩 완료 후에만
-  /// 정상 텍스트로 페이드인시킨다.
-  final ValueNotifier<bool> _wordmarkFontReady = ValueNotifier<bool>(false);
+  /// [폰트 tofu 박스 버그 방지] "귀인지도"(Song Myung)·문구/소제목(Gowun
+  /// Batang)은 웹에서 네트워크로 비동기 로드되는 구글폰트다. 등장 시점에
+  /// 아직 다운로드가 끝나지 않으면 fallback 글리프("□" tofu 박스)가
+  /// 노출될 수 있어, 로딩 완료 신호를 추적해 로딩 전에는 텍스트 레이어를
+  /// 아예 그리지 않는다(레이아웃 공간만 확보).
+  final ValueNotifier<bool> _fontReady = ValueNotifier<bool>(false);
 
   @override
   void initState() {
@@ -204,24 +216,29 @@ class _SplashScreenState extends State<SplashScreen>
         milliseconds: (_SplashTiming.outroTotal * 1000).round(),
       ),
     );
-    _starController = AnimationController(
+    // [핸드오프 §별 필드 3s 루프 + §손바닥 별 숨쉬기 1.6s 루프] 두 루프의
+    // 최소공배수(24s)를 컨트롤러 1주기로 삼아 하나의 컨트롤러로 두
+    // 애니메이션을 동시에 구동한다(각각 `t % (3/24)`, `t % (1.6/24)`로
+    // 위상을 분리해서 읽는다).
+    _loopController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 4000),
+      duration: const Duration(milliseconds: 24000),
     )..repeat();
 
-    // [폰트 tofu 박스 버그 수정] Song Myung 폰트 다운로드를 즉시
-    // 트리거하고(GoogleFonts.songMyung() 호출 자체가 로드를 시작시킴),
-    // 완료될 때까지 기다린 뒤에만 워드마크 렌더링을 허용한다.
     GoogleFonts.songMyung();
+    GoogleFonts.gowunBatang();
     GoogleFonts.pendingFonts().then((_) {
-      if (mounted) _wordmarkFontReady.value = true;
+      if (mounted) _fontReady.value = true;
     });
 
-    // [스플래시 심볼/워드마크 애니메이션 시작] 핸드오프는 이미지 에셋
-    // 대신 SVG(심볼) + 코드로 그린 워드마크를 쓰므로 별도 이미지 precache
-    // 로직이 필요 없다.
+    // 사진 에셋을 미리 디코드해, 2막 등장(1.95s) 시점에 디코딩 지연으로
+    // 인한 팝인이 생기지 않게 한다.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      precacheImage(
+        const AssetImage('assets/images/splash_v2/dowannyeo.png'),
+        context,
+      );
       _startSequence();
     });
 
@@ -247,7 +264,8 @@ class _SplashScreenState extends State<SplashScreen>
 
   void _startSequence() {
     if (_reduceMotion) {
-      // 핸드오프 §접근성: translate/blur/scale 생략, 최종 상태 즉시 표시.
+      // 핸드오프 §접근성: translate/blur/rotate/곡선이동을 생략하고
+      // 최종 상태를 즉시 표시한다.
       _introController.value = 1.0;
       return;
     }
@@ -258,8 +276,8 @@ class _SplashScreenState extends State<SplashScreen>
   void dispose() {
     _introController.dispose();
     _outroController.dispose();
-    _starController.dispose();
-    _wordmarkFontReady.dispose();
+    _loopController.dispose();
+    _fontReady.dispose();
     super.dispose();
   }
 
@@ -279,10 +297,10 @@ class _SplashScreenState extends State<SplashScreen>
 
     if (!mounted) return;
 
-    // [핸드오프 §로딩 관계 "애니메이션은 끝까지 재생 권장"] 부트스트랩이
-    // 등장 애니메이션(4.4s)보다 먼저 끝났다면, 등장 애니메이션이 완성
-    // 상태에 도달할 때까지 기다린다. reduceMotion이면 §접근성 "최소 체감
-    // 노출 시간"만 대기한다.
+    // [핸드오프 §로딩과의 관계 "5.3s 전체 재생"] 부트스트랩이 등장
+    // 애니메이션(4.70s)보다 먼저 끝났다면, 등장 애니메이션이 완성 상태에
+    // 도달할 때까지 기다린다. reduceMotion이면 §접근성 "최소 체감 노출
+    // 시간"만 대기한다.
     if (_reduceMotion) {
       await Future.delayed(
         const Duration(milliseconds: _SplashTiming.reduceMotionHoldMs),
@@ -309,9 +327,9 @@ class _SplashScreenState extends State<SplashScreen>
 
     if (!mounted) return;
 
-    // [핸드오프 §모션 타임라인 퇴장] 모든 부트스트랩이 끝난 "이 시점"에야
-    // 비로소 퇴장(그룹 페이드아웃+스케일 → 전환 오버레이)을 재생하고,
-    // 끝날 때까지 await한 뒤 네비게이션한다.
+    // [핸드오프 §모션 타임라인 전환] 모든 부트스트랩이 끝난 "이 시점"에야
+    // 비로소 전환 오버레이(0.6s)를 재생하고, 끝날 때까지 await한 뒤
+    // 네비게이션한다.
     if (_reduceMotion) {
       await _outroController
           .animateTo(
@@ -372,9 +390,14 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    // [핸드오프 §캔버스] 전체 화면 full-bleed(상태바 영역 포함), 상태바
-    // 콘텐츠 스타일 = light(밝은 아이콘) — 어두운 남색 배경 위에서 상태바
-    // 아이콘이 보이도록.
+    // [핸드오프 §기준 캔버스] 390×822pt(iPhone 14/15/16 논리 해상도) 기준
+    // 좌표를 실제 화면 너비 비율로 균일 스케일한다. 텍스트/1막 심볼은
+    // safe area top 기준, 인물 사진은 화면 하단 기준(풀블리드)으로 앵커한다
+    // (핸드오프 §다른 기기 권장사항).
+    final size = MediaQuery.of(context).size;
+    final safeTop = MediaQuery.of(context).padding.top;
+    final scale = size.width / 390.0;
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -382,57 +405,55 @@ class _SplashScreenState extends State<SplashScreen>
         body: Stack(
           fit: StackFit.expand,
           children: [
-            // 레이어 1: 기본 선형 그라데이션(위→아래: top 0% / mid 50% /
-            // bottom 100%).
+            // 1) 배경: 선형 그라데이션(위→아래) + 상단 쿨톤 radial 광.
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [_GjColors.bgTop, _GjColors.bgMid, _GjColors.bgBottom],
-                  stops: [0.0, 0.5, 1.0],
+                  colors: [_DwColors.bgTop, _DwColors.bgMid, _DwColors.bgBottom],
+                  stops: [0.0, 0.48, 1.0],
                 ),
               ),
             ),
-            // 레이어 2+3: 상단 푸른 글로우 + 하단 금빛 글로우(타원형 라디얼).
-            const Positioned.fill(child: CustomPaint(painter: _GjGlowPainter())),
-            // 별 필드(44개, 시드 고정, 4초 주기 반짝임).
+            Positioned.fill(child: CustomPaint(painter: _DwTopGlowPainter())),
+            // 2) 별 필드(46개, 화면 위쪽 70%에만, 3s 주기 반짝임).
             Positioned.fill(
               child: AnimatedBuilder(
-                animation: _starController,
+                animation: _loopController,
                 builder: (context, _) {
+                  final starPhase = (_loopController.value * 24000 / 3000) % 1.0;
                   return CustomPaint(
-                    painter: _GjStarFieldPainter(
-                      stars: _stars,
-                      t: _starController.value,
-                    ),
+                    painter: _DwStarFieldPainter(stars: _stars, t: starPhase),
                   );
                 },
               ),
             ),
-            // 중앙 콘텐츠(심볼 + 워드마크) + 퇴장 페이드/스케일.
-            Center(
-              child: Semantics(
-                label: '귀인지도',
-                child: ExcludeSemantics(child: _SplashMark(state: this)),
-              ),
+            // 3) 후광 + 4) 인물 사진 + 5) 1막 심볼 + 6) 날아가는 별 + 7) 텍스트.
+            AnimatedBuilder(
+              animation: _introController,
+              builder: (context, _) {
+                final elapsed = _introController.value * _SplashTiming.introBoundary;
+                return _DwSceneContent(
+                  elapsed: elapsed,
+                  reduceMotion: _reduceMotion,
+                  scale: scale,
+                  screenSize: size,
+                  safeTop: safeTop,
+                  loopController: _loopController,
+                  fontReady: _fontReady,
+                );
+              },
             ),
-            // 전환 오버레이(다음 화면과 동일 색 #0b1532로 덮어 색 끊김 없이 전환).
+            // 8) 전환 오버레이(다음 화면과 동일 색 #0b1532로 덮어 색 끊김 없이 전환).
             AnimatedBuilder(
               animation: _outroController,
               builder: (context, _) {
-                final outroElapsed =
-                    _outroController.value * _SplashTiming.outroTotal;
-                final overlayP = _progress(
-                  outroElapsed,
-                  _SplashTiming.overlayDelay,
-                  _SplashTiming.overlayDuration,
-                );
-                if (overlayP <= 0) return const SizedBox.shrink();
+                if (_outroController.value <= 0) return const SizedBox.shrink();
                 return IgnorePointer(
                   child: Opacity(
-                    opacity: overlayP,
-                    child: const ColoredBox(color: _GjColors.bgBottom),
+                    opacity: _outroController.value.clamp(0.0, 1.0),
+                    child: const ColoredBox(color: _DwColors.bgBottom),
                   ),
                 );
               },
@@ -444,60 +465,25 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-/// 핸드오프 §배경 레이어2/3: 타원형 라디얼 글로우 2개.
-/// Flutter의 `RadialGradient`는 x/y 반지름을 독립적으로 지정할 수 없어,
-/// `dart:ui`의 `Gradient.radial`에 비균등 스케일 행렬(matrix4)을 직접
-/// 전달해 CSS `radial-gradient(ellipse ...)`와 동일한 타원형 확산을
-/// 재현한다(원점에서 1.0 반경의 원을 (rx,ry)로 스케일하면 반장축이
-/// rx/ry인 타원이 된다).
-class _GjGlowPainter extends CustomPainter {
-  const _GjGlowPainter();
+/// 핸드오프 §배경 레이어2(상단 쿨톤 radial 광): ellipse 90%×45%,
+/// 중심(50%,18%), `rgba(140,170,235,.14)` → transparent 70%.
+class _DwTopGlowPainter extends CustomPainter {
+  const _DwTopGlowPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    _paintEllipseGlow(
-      canvas,
-      size,
-      centerFrac: const Offset(0.5, 0.22),
-      rxFrac: 0.45, // 90% width → 반장축(半長軸) = 45%
-      ryFrac: 0.25, // 50% height → 반장축 = 25%
-      color: _GjColors.glowCool,
-    );
-    _paintEllipseGlow(
-      canvas,
-      size,
-      centerFrac: const Offset(0.5, 1.0),
-      rxFrac: 0.35, // 70% width
-      ryFrac: 0.175, // 35% height
-      color: _GjColors.glowWarm,
-    );
-  }
-
-  void _paintEllipseGlow(
-    Canvas canvas,
-    Size size, {
-    required Offset centerFrac,
-    required double rxFrac,
-    required double ryFrac,
-    required Color color,
-  }) {
-    final center = Offset(
-      centerFrac.dx * size.width,
-      centerFrac.dy * size.height,
-    );
-    final rx = rxFrac * size.width;
-    final ry = ryFrac * size.height;
+    final center = Offset(size.width * 0.5, size.height * 0.18);
+    final rx = size.width * 0.45;
+    final ry = size.height * 0.225;
     if (rx <= 0 || ry <= 0) return;
-
     final matrix = Matrix4.identity()
       ..translateByDouble(center.dx, center.dy, 0, 1)
       ..scaleByDouble(rx, ry, 1, 1)
       ..translateByDouble(-center.dx, -center.dy, 0, 1);
-
     final shader = ui.Gradient.radial(
       center,
       1.0,
-      [color, color.withAlpha(0)],
+      [_DwColors.glowCool, _DwColors.glowCool.withAlpha(0)],
       const [0.0, 0.7],
       TileMode.clamp,
       matrix.storage,
@@ -509,27 +495,26 @@ class _GjGlowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _GjGlowPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _DwTopGlowPainter oldDelegate) => false;
 }
 
-/// 핸드오프 §별 필드: 44개 흰 점, seed=11 LCG로 고정 배치, 각각 4초 주기
-/// (0-4초 랜덤 delay) opacity 0.15↔0.8 ease-in-out 반짝임.
-class _GjStarFieldPainter extends CustomPainter {
-  const _GjStarFieldPainter({required this.stars, required this.t});
+/// 핸드오프 §별 필드: 46개 흰 점, seed=11 LCG 고정 배치, 3s 주기
+/// opacity 0.15↔0.75 ease-in-out 반짝임(별마다 0–3s 랜덤 위상차).
+class _DwStarFieldPainter extends CustomPainter {
+  const _DwStarFieldPainter({required this.stars, required this.t});
 
-  final List<_GjStar> stars;
+  final List<_DwStar> stars;
 
-  /// 0..1 (4초 주기 중 현재 위치).
+  /// 0..1 (3초 주기 중 현재 위치).
   final double t;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..color = Colors.white;
     for (final star in stars) {
-      final phase = ((t + star.delay / 4.0) % 1.0);
-      // CSS `0%,100%→.15 / 50%→.8` ease-in-out 키프레임과 동등한 코사인
-      // 보간: phase 0→opacity .15, phase .5→opacity .8, phase 1→opacity .15.
-      final opacity = 0.475 - 0.325 * math.cos(2 * math.pi * phase);
+      final phase = (t + star.delay / 3.0) % 1.0;
+      // CSS `0%,100%→.15 / 50%→.75` ease-in-out과 동등한 코사인 보간.
+      final opacity = 0.45 - 0.3 * math.cos(2 * math.pi * phase);
       paint.color = Colors.white.withValues(alpha: opacity.clamp(0.0, 1.0));
       final center = Offset(
         star.xPct / 100 * size.width,
@@ -540,109 +525,428 @@ class _GjStarFieldPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _GjStarFieldPainter oldDelegate) =>
+  bool shouldRepaint(covariant _DwStarFieldPainter oldDelegate) =>
       oldDelegate.t != t;
 }
 
-/// 중앙 콘텐츠(심볼 + 워드마크) 전체. `_SplashScreenState`가 들고 있는
-/// 두 컨트롤러를 생성자 주입으로 전달받는다(InheritedWidget 불필요).
-class _SplashMark extends StatelessWidget {
-  const _SplashMark({required this.state});
+/// 중앙 장면 전체(후광·인물·1막 심볼·날아가는 별·텍스트)를 한 번에 그린다.
+/// 모든 좌표는 핸드오프 §기준 캔버스(390×822pt)를 [scale]로 균일 스케일한
+/// 값이다.
+class _DwSceneContent extends StatelessWidget {
+  const _DwSceneContent({
+    required this.elapsed,
+    required this.reduceMotion,
+    required this.scale,
+    required this.screenSize,
+    required this.safeTop,
+    required this.loopController,
+    required this.fontReady,
+  });
 
-  final _SplashScreenState state;
+  final double elapsed;
+  final bool reduceMotion;
+  final double scale;
+  final Size screenSize;
+  final double safeTop;
+  final AnimationController loopController;
+  final ValueNotifier<bool> fontReady;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: Listenable.merge([state._introController, state._outroController]),
-      builder: (context, _) {
-        final introT = state._introController.value;
-        final outroT = state._outroController.value;
-        final elapsed = introT * _SplashTiming.introBoundary;
+    // [핸드오프 §1막 심볼] left 84, top 150(+safe area), 200×374.5pt.
+    final symbolLeft = 84 * scale;
+    final symbolTop = safeTop + 150 * scale;
+    final symbolW = 200 * scale;
+    final symbolH = 374.5 * scale;
+    // viewBox(220×412) → 렌더 박스(200×374.5) 스케일 계수.
+    final symbolK = symbolW / 220.0;
 
-        // 핸드오프 §레이아웃: Symbol(224×419.5) + gap(10) + Wordmark(216.6×47.5),
-        // flex-column, center 정렬 — 둘 다 동일한 가로 중심축을 공유한다.
-        Widget content = Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _GjSymbol(elapsed: elapsed, reduceMotion: state._reduceMotion),
-            const SizedBox(height: 10),
-            _GjWordmark(
-              elapsed: elapsed,
-              reduceMotion: state._reduceMotion,
-              fontReady: state._wordmarkFontReady,
+    // [핸드오프 §인물 사진] width 414pt, left -12, bottom -26(화면 풀블리드,
+    // safe area 미적용 — 화면 가장자리까지 번지는 레이아웃이므로).
+    final portraitW = 414 * scale;
+    final portraitH = portraitW * 1024 / 845;
+    final portraitLeft = -12 * scale;
+    final portraitBottom = -26 * scale;
+    final portraitTop = screenSize.height + portraitBottom - portraitH;
+
+    // [핸드오프 §후광] left:50% margin-left:-190px, top:330px, 420×420pt.
+    final haloLeft = screenSize.width / 2 - 190 * scale;
+    final haloTop = 330 * scale;
+    final haloSize = 420 * scale;
+
+    // [핸드오프 §날아가는 별] 시작점(하늘) = 1막 심볼 꼭대기 위치,
+    // 도착점(손바닥) = 사진 845×1024 기준 (318,452) 비율 환산.
+    final sky = Offset(
+      symbolLeft + (150 - 40) * symbolK,
+      symbolTop + 36.7 * symbolK,
+    );
+    final palm = Offset(
+      portraitLeft + 318 / 845 * portraitW,
+      portraitTop + 452 / 1024 * portraitH,
+    );
+
+    // [핸드오프 §텍스트 블록] top 118(+safe area), 가로 전체 중앙정렬.
+    final textTop = safeTop + 118 * scale;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // 3) 후광.
+        Positioned(
+          left: haloLeft,
+          top: haloTop,
+          width: haloSize,
+          height: haloSize,
+          child: _DwHalo(elapsed: elapsed, reduceMotion: reduceMotion),
+        ),
+        // 4) 인물 사진 + 하단 페이드.
+        Positioned(
+          left: portraitLeft,
+          top: portraitTop,
+          width: portraitW,
+          height: portraitH,
+          child: _DwPortrait(elapsed: elapsed, reduceMotion: reduceMotion),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 150 * scale,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Color(0xD90B1532)], // 85% 불투명
+              ),
             ),
-          ],
-        );
-
-        // 핸드오프 §모션 타임라인 퇴장: opacity 1→0, scale 1→1.02(모션
-        // 줄이기 시 scale은 생략하고 opacity만 적용).
-        if (outroT > 0) {
-          final outroElapsed = outroT * _SplashTiming.outroTotal;
-          final groupP = _progress(
-            outroElapsed,
-            0,
-            _SplashTiming.groupFadeDuration,
-          );
-          final curved = _SplashEase.fadeOut.transform(groupP);
-          final scale = state._reduceMotion ? 1.0 : 1 + 0.02 * curved;
-          content = Opacity(
-            opacity: (1 - curved).clamp(0.0, 1.0),
-            child: Transform.scale(scale: scale, child: content),
-          );
-        }
-        return content;
-      },
+          ),
+        ),
+        // 5) 1막 심볼(길+사람).
+        Positioned(
+          left: symbolLeft,
+          top: symbolTop,
+          width: symbolW,
+          height: symbolH,
+          child: _DwActOneSymbol(elapsed: elapsed, reduceMotion: reduceMotion),
+        ),
+        // 6) 날아가는 별(하늘 → 손바닥).
+        _DwFlyingStar(
+          elapsed: elapsed,
+          reduceMotion: reduceMotion,
+          sky: sky,
+          palm: palm,
+          loopController: loopController,
+        ),
+        // 7) 텍스트(문구 · 타이틀).
+        Positioned(
+          left: 0,
+          right: 0,
+          top: textTop,
+          child: _DwCopyBlock(
+            elapsed: elapsed,
+            reduceMotion: reduceMotion,
+            fontReady: fontReady,
+          ),
+        ),
+      ],
     );
   }
 }
 
-/// 핸드오프 §심볼: 제공된 벡터 에셋(`gwiinjido-symbol.svg`)을 그대로
-/// 렌더링한다(원·경로·라디얼 그라데이션만 사용돼 flutter_svg로 안전하게
-/// 지원됨). 0.2s 지연 후 1.6s간 opacity 0→1 + translateY 14→0,
-/// cubic-bezier(.22,1,.36,1)(핸드오프 §모션 타임라인 ①).
-class _GjSymbol extends StatelessWidget {
-  const _GjSymbol({required this.elapsed, required this.reduceMotion});
+/// 핸드오프 §후광: opacity 0→1, 1.95s 시작 1.1s ease-out.
+class _DwHalo extends StatelessWidget {
+  const _DwHalo({required this.elapsed, required this.reduceMotion});
+
+  final double elapsed;
+  final bool reduceMotion;
+
+  static const _halo = DecoratedBox(
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: RadialGradient(
+        colors: [
+          Color(0x38F5CF6A), // rgba(245,207,106,.22)
+          Color(0x14F5CF6A), // rgba(245,207,106,.08)
+          Colors.transparent,
+        ],
+        stops: [0.0, 0.38, 0.66],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (reduceMotion) return _halo;
+    final p = _progress(
+      elapsed,
+      _SplashTiming.actTwoStart,
+      _SplashTiming.haloDuration,
+    );
+    return Opacity(opacity: Curves.easeOut.transform(p), child: _halo);
+  }
+}
+
+/// 핸드오프 §인물 사진: 마스크(위 62%→98% 투명) + rise(opacity 0→1,
+/// translateY +24→0), 1.95s 시작 1.1s cubic(.22,1,.36,1).
+class _DwPortrait extends StatelessWidget {
+  const _DwPortrait({required this.elapsed, required this.reduceMotion});
 
   final double elapsed;
   final bool reduceMotion;
 
   @override
   Widget build(BuildContext context) {
-    final symbol = SizedBox(
-      width: 224,
-      height: 419.5,
-      child: SvgPicture.asset('assets/images/splash/gwiinjido_symbol.svg'),
+    final image = ShaderMask(
+      shaderCallback: (rect) => const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Colors.black, Colors.black, Colors.transparent],
+        stops: [0.0, 0.62, 0.98],
+      ).createShader(rect),
+      blendMode: BlendMode.dstIn,
+      child: Image.asset(
+        'assets/images/splash_v2/dowannyeo.png',
+        fit: BoxFit.fitWidth,
+        alignment: Alignment.topCenter,
+      ),
     );
 
-    if (reduceMotion) return symbol;
+    if (reduceMotion) return image;
 
     final p = _progress(
       elapsed,
-      _SplashTiming.symbolStart,
-      _SplashTiming.symbolDuration,
+      _SplashTiming.actTwoStart,
+      _SplashTiming.portraitDuration,
     );
     final eased = _SplashEase.riseIn.transform(p);
-    final opacity = eased.clamp(0.0, 1.0);
-    final translateY = 14 * (1 - eased);
-
+    final translateY = 24 * (1 - eased);
     return Opacity(
-      opacity: opacity,
-      child: Transform.translate(offset: Offset(0, translateY), child: symbol),
+      opacity: eased.clamp(0.0, 1.0),
+      child: Transform.translate(offset: Offset(0, translateY), child: image),
     );
   }
 }
 
-/// 핸드오프 §워드마크: "귀인지도" 4글자(Song Myung 400, 38pt, 센터 간격
-/// 49.4pt) + '인' 위 작은 금별(4-point sparkle). 원본 SVG는 `<text>`
-/// 엘리먼트를 쓰지만(폰트 의존), flutter_svg는 커스텀 웹폰트를 자동으로
-/// 로드하지 못하므로 동일한 좌표를 `CustomPainter`로 직접 재현한다(SVG
-/// viewBox `0 -4 216.6 51.5`의 좌표를 그대로 사용 — 캔버스를 (0,4)만큼
-/// 이동시켜 viewBox의 음수 y 오프셋을 보정한다).
-/// 1.6s 지연 후 1.6s간 opacity 0→1 + blur 8px→0,
-/// cubic-bezier(.22,1,.36,1)(핸드오프 §모션 타임라인 ②).
-class _GjWordmark extends StatelessWidget {
-  const _GjWordmark({
+/// 핸드오프 §1막 심볼: `assets/symbol-path.svg`를 그대로 렌더링한다
+/// (원·경로·라디얼 그라데이션만 사용돼 flutter_svg로 안전하게 지원됨).
+/// 0.10s 시작 1.3s "아래→위로 그려짐"(Align+heightFactor 리빌 +
+/// opacity .3→1, cubic(.4,0,.2,1)), 1.40s부터 0.5s에 걸쳐 opacity 1→0 +
+/// translateY 0→-10 + blur 0→3(ease-in) — 1.9s에 완전히 사라진다.
+class _DwActOneSymbol extends StatelessWidget {
+  const _DwActOneSymbol({required this.elapsed, required this.reduceMotion});
+
+  final double elapsed;
+  final bool reduceMotion;
+
+  static Widget _buildSvg() => SvgPicture.asset(
+    'assets/images/splash_v2/symbol_path.svg',
+    fit: BoxFit.fill,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (reduceMotion) return _buildSvg();
+
+    // 1.9s 이후(완전히 사라진 뒤)에는 아예 그리지 않는다 — 2막 콘텐츠와
+    // 동시에 보이는 "겹침 금지 규칙" 위반을 레이아웃 차원에서도 방지.
+    if (elapsed >= _SplashTiming.pathFadeOutStart +
+        _SplashTiming.pathFadeOutDuration) {
+      return const SizedBox.shrink();
+    }
+
+    final drawP = _progress(
+      elapsed,
+      _SplashTiming.pathDrawStart,
+      _SplashTiming.pathDrawDuration,
+    );
+    final drawEased = _SplashEase.pathDraw.transform(drawP);
+    final drawOpacity = 0.3 + 0.7 * drawEased;
+
+    Widget child = Align(
+      alignment: Alignment.bottomCenter,
+      heightFactor: drawEased.clamp(0.001, 1.0),
+      child: _buildSvg(),
+    );
+    child = Opacity(opacity: drawOpacity.clamp(0.0, 1.0), child: child);
+
+    final outP = _progress(
+      elapsed,
+      _SplashTiming.pathFadeOutStart,
+      _SplashTiming.pathFadeOutDuration,
+    );
+    if (outP > 0) {
+      final outEased = Curves.easeIn.transform(outP);
+      final blur = 3 * outEased;
+      child = Opacity(opacity: (1 - outEased).clamp(0.0, 1.0), child: child);
+      child = Transform.translate(
+        offset: Offset(0, -10 * outEased),
+        child: child,
+      );
+      if (blur > 0.01) {
+        child = ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          child: child,
+        );
+      }
+    }
+    return child;
+  }
+}
+
+/// 핸드오프 §날아가는 별: `assets/star.svg`(4각 별, #f5cf6a) 공용 패스.
+/// 0.45s에 하늘 위치에서 opacity 0→1·scale .3→1(ease-out)로 점등,
+/// 1.4~1.9s 동안 1막 심볼과 함께 하늘에 정지해 있다가, 1.95s부터 0.8s에
+/// 걸쳐 하늘→손바닥으로 곡선 이동(X/Y 이징 분리, 시작 scale 1.25→1),
+/// 2.75s 도착 후 숨쉬기(scale 1↔0.86, 1.6s 무한 반복)로 전환한다.
+class _DwFlyingStar extends StatelessWidget {
+  const _DwFlyingStar({
+    required this.elapsed,
+    required this.reduceMotion,
+    required this.sky,
+    required this.palm,
+    required this.loopController,
+  });
+
+  final double elapsed;
+  final bool reduceMotion;
+  final Offset sky;
+  final Offset palm;
+  final AnimationController loopController;
+
+  static const _coreSize = 30.0;
+  static const _glowSize = 98.0; // 반경 49pt → 지름
+
+  Widget _core() {
+    return SizedBox(
+      width: _coreSize,
+      height: _coreSize,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          // 뒤 radial glow(반경≈49pt).
+          Container(
+            width: _glowSize,
+            height: _glowSize,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  Color(0x99F5CF6A), // .6
+                  Color(0x1FF5CF6A), // .12 at 45%
+                  Colors.transparent,
+                ],
+                stops: [0.0, 0.45, 0.7],
+              ),
+            ),
+          ),
+          CustomPaint(
+            size: const Size(_coreSize, _coreSize),
+            painter: _SparklePainter(color: _DwColors.gold, glow: true),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (reduceMotion) {
+      // 핸드오프 §접근성: "별은 손바닥 위치에 바로 표시".
+      return Positioned(
+        left: palm.dx - _coreSize / 2,
+        top: palm.dy - _coreSize / 2,
+        child: _core(),
+      );
+    }
+
+    // 0.45s 전: 아직 보이지 않음.
+    if (elapsed < _SplashTiming.skyStarInStart) {
+      return const SizedBox.shrink();
+    }
+
+    // 점등(하늘 위치, opacity+scale).
+    final inP = _progress(
+      elapsed,
+      _SplashTiming.skyStarInStart,
+      _SplashTiming.skyStarInDuration,
+    );
+    final inEased = Curves.easeOut.transform(inP);
+
+    // 하늘→손바닥 곡선 이동(1.95~2.75s). X/Y 이징을 다르게 적용해
+    // 직선이 아닌 포물선처럼 떨어지는 느낌을 재현한다.
+    final moveXp = _progress(
+      elapsed,
+      _SplashTiming.actTwoStart,
+      _SplashTiming.starMoveDuration,
+    );
+    final moveYp = moveXp; // 동일 구간, 이징만 다르게 적용.
+    final exX = 1 - _SplashEase.starMoveX.transform(moveXp); // 1→0
+    final exY = 1 - _SplashEase.starMoveY.transform(moveYp); // 1→0
+    final dx = (sky.dx - palm.dx) * exX;
+    final dy = (sky.dy - palm.dy) * exY;
+    final moveScale = 1 + 0.25 * exY; // 시작 1.25 → 1
+
+    // 숨쉬기(2.75s~, 1.6s 무한 루프) — moveYp가 1.0에 도달(이동 완료)한
+    // 뒤에만 적용되도록 자연히 겹친다(이동 끝=scale 1, 숨쉬기 중심도 1).
+    double breatheScale = 1.0;
+    if (elapsed >= _SplashTiming.breatheStart) {
+      final phase =
+          (loopController.value * 24000 / (_SplashTiming.breathePeriod * 1000)) %
+              1.0;
+      // scale 1↔0.86 ease-in-out ≈ 코사인 보간(중심 0.93, 진폭 0.07).
+      breatheScale = 0.93 - 0.07 * math.cos(2 * math.pi * phase);
+    }
+
+    final finalScale = elapsed >= _SplashTiming.breatheStart
+        ? breatheScale
+        : moveScale;
+
+    return Positioned(
+      left: palm.dx - _coreSize / 2,
+      top: palm.dy - _coreSize / 2,
+      child: Opacity(
+        opacity: inEased.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(dx, dy),
+          child: Transform.scale(scale: finalScale, child: _core()),
+        ),
+      ),
+    );
+  }
+}
+
+/// `assets/star.svg`의 4각 sparkle 패스를 직접 그린다(색만 다르게 재사용
+/// 가능하도록 CustomPainter로 추출).
+class _SparklePainter extends CustomPainter {
+  const _SparklePainter({required this.color, this.glow = false});
+
+  final Color color;
+  final bool glow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(size.width / 2, size.height / 2);
+    final paint = Paint()..color = color;
+    if (glow) {
+      paint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.08);
+    }
+    canvas.drawPath(_sparkleUnitPath(), paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparklePainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+/// 핸드오프 §텍스트 블록: 문구 2행 → "서울대 무당 도완녀의" → "귀인지도"
+/// (+'인' 위 작은 별), 각각 opacity+blur+translateY "ink" 등장.
+class _DwCopyBlock extends StatelessWidget {
+  const _DwCopyBlock({
     required this.elapsed,
     required this.reduceMotion,
     required this.fontReady,
@@ -650,93 +954,229 @@ class _GjWordmark extends StatelessWidget {
 
   final double elapsed;
   final bool reduceMotion;
-  final ValueListenable<bool> fontReady;
+  final ValueNotifier<bool> fontReady;
 
   @override
   Widget build(BuildContext context) {
-    // [폰트 tofu 박스 버그 수정] Song Myung 폰트(웹에서 비동기 네트워크
-    // 로드) 다운로드가 끝나기 전에는 fallback 글리프(tofu 박스)가 그대로
-    // 보이지 않도록, 폰트 준비가 끝날 때까지 이 레이아웃 공간만 확보한 채
-    // 아무것도 그리지 않는다.
     return ValueListenableBuilder<bool>(
       valueListenable: fontReady,
       builder: (context, ready, _) {
-        if (!ready) {
-          return const SizedBox(width: 216.6, height: 51.5);
-        }
-
-        final style = GoogleFonts.songMyung(fontSize: 38, color: _GjColors.ink);
-        final painted = SizedBox(
-          width: 216.6,
-          height: 51.5,
-          child: CustomPaint(painter: _GjWordmarkPainter(style: style)),
+        if (!ready) return const SizedBox.shrink();
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _Ink(
+              elapsed: elapsed,
+              reduceMotion: reduceMotion,
+              start: _SplashTiming.line1Start,
+              duration: _SplashTiming.line1Duration,
+              curve: _SplashEase.riseIn,
+              child: Text(
+                '운명은 타고나지만,',
+                textAlign: TextAlign.center,
+                style: _quoteStyle(),
+              ),
+            ),
+            _Ink(
+              elapsed: elapsed,
+              reduceMotion: reduceMotion,
+              start: _SplashTiming.line2Start,
+              duration: _SplashTiming.line2Duration,
+              curve: _SplashEase.riseIn,
+              child: RichText(
+                textAlign: TextAlign.center,
+                text: TextSpan(
+                  style: _quoteStyle(),
+                  children: [
+                    const TextSpan(text: '인생은 '),
+                    TextSpan(
+                      text: '인연',
+                      style: _quoteStyle().copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: _DwColors.gold,
+                      ),
+                    ),
+                    const TextSpan(text: '으로 피어난다'),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 36),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _Ink(
+                  elapsed: elapsed,
+                  reduceMotion: reduceMotion,
+                  start: _SplashTiming.ownerStart,
+                  duration: _SplashTiming.ownerDuration,
+                  curve: Curves.easeOut,
+                  child: Padding(
+                    // letter-spacing 보정용 padding-left(핸드오프 §텍스트
+                    // 블록 note: "letter-spacing만큼 padding-left를 주어
+                    // 시각적 중앙을 맞춘다").
+                    padding: const EdgeInsets.only(left: 15 * 0.32),
+                    child: Text(
+                      '서울대 무당 도완녀의',
+                      maxLines: 1,
+                      softWrap: false,
+                      style: GoogleFonts.gowunBatang(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w400,
+                        letterSpacing: 15 * 0.32,
+                        color: _DwColors.inkMuted,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _Ink(
+                  elapsed: elapsed,
+                  reduceMotion: reduceMotion,
+                  start: _SplashTiming.titleStart,
+                  duration: _SplashTiming.titleDuration,
+                  curve: _SplashEase.riseIn,
+                  child: _DwBrandTitle(
+                    elapsed: elapsed,
+                    reduceMotion: reduceMotion,
+                  ),
+                ),
+              ],
+            ),
+          ],
         );
-
-        if (reduceMotion) return painted;
-
-        final p = _progress(
-          elapsed,
-          _SplashTiming.wordmarkStart,
-          _SplashTiming.wordmarkDuration,
-        );
-        final eased = _SplashEase.riseIn.transform(p);
-        final opacity = eased.clamp(0.0, 1.0);
-        final blur = (8 * (1 - eased)).clamp(0.0, double.infinity);
-
-        Widget child = painted;
-        if (blur > 0.01) {
-          child = ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-            child: child,
-          );
-        }
-        return Opacity(opacity: opacity, child: child);
       },
+    );
+  }
+
+  static TextStyle _quoteStyle() => GoogleFonts.gowunBatang(
+    fontSize: 21,
+    fontWeight: FontWeight.w400,
+    height: 1.75,
+    letterSpacing: 21 * 0.02,
+    color: _DwColors.ink,
+    shadows: const [Shadow(color: Color(0x598CAAEB), blurRadius: 18)],
+  );
+}
+
+/// opacity+blur+translateY "ink" 등장 공통 래퍼(핸드오프 §모션 타임라인
+/// "ink" 키프레임: opacity 0→1, blur 6px→0, translateY +4→0).
+class _Ink extends StatelessWidget {
+  const _Ink({
+    required this.elapsed,
+    required this.reduceMotion,
+    required this.start,
+    required this.duration,
+    required this.curve,
+    required this.child,
+  });
+
+  final double elapsed;
+  final bool reduceMotion;
+  final double start;
+  final double duration;
+  final Curve curve;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (reduceMotion) return child;
+    final p = _progress(elapsed, start, duration);
+    final eased = curve.transform(p);
+    final opacity = eased.clamp(0.0, 1.0);
+    final translateY = 4 * (1 - eased);
+    final blur = (6 * (1 - eased)).clamp(0.0, double.infinity);
+
+    Widget result = child;
+    if (blur > 0.01) {
+      result = ImageFiltered(
+        imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+        child: result,
+      );
+    }
+    return Opacity(
+      opacity: opacity,
+      child: Transform.translate(offset: Offset(0, translateY), child: result),
     );
   }
 }
 
-/// `gwiinjido-wordmark.svg`의 4개 `<text>` x좌표(text-anchor:middle) +
-/// 베이스라인 y + '인' 위 작은 별(translate 76.38 1.52, scale 3.23)을
-/// 그대로 재현한다.
-class _GjWordmarkPainter extends CustomPainter {
-  const _GjWordmarkPainter({required this.style});
+/// 핸드오프 §타이틀: "귀인지도" Song Myung 400 44pt, letter-spacing
+/// 0.32em(+같은 값 padding-left 보정), '인' 글자 위 작은 금별(지름
+/// 0.16em, left 1.86em·top -0.2em, drop-shadow). 별만 별도로 3.95s
+/// 시작 0.8s(opacity 0→1·scale .3→1·rotate -25°→0, ease-out).
+class _DwBrandTitle extends StatelessWidget {
+  const _DwBrandTitle({required this.elapsed, required this.reduceMotion});
 
-  final TextStyle style;
+  final double elapsed;
+  final bool reduceMotion;
 
-  static const _chars = ['귀', '인', '지', '도'];
-  static const _centerXs = [34.2, 83.6, 133.0, 182.4];
-  static const _baselineY = 41.8;
+  static const double _fontSize = 44;
+  static const double _letterSpacing = _fontSize * 0.32;
+  static const double _starSize = _fontSize * 0.16;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    // viewBox="0 -4 216.6 51.5" → 박스 원점을 (0,4)만큼 이동해 음수 y
-    // 오프셋을 보정한다.
-    canvas.save();
-    canvas.translate(0, 4);
+  Widget build(BuildContext context) {
+    final style = GoogleFonts.songMyung(
+      fontSize: _fontSize,
+      fontWeight: FontWeight.w400,
+      letterSpacing: _letterSpacing,
+      color: _DwColors.ink,
+      height: 1.0,
+      shadows: const [Shadow(color: Color(0x40F5CF6A), blurRadius: 24)],
+    );
 
-    for (var i = 0; i < _chars.length; i++) {
-      final tp = TextPainter(
-        text: TextSpan(text: _chars[i], style: style),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      final baselineOffset =
-          tp.computeDistanceToActualBaseline(TextBaseline.alphabetic);
-      final dx = _centerXs[i] - tp.width / 2;
-      final dy = _baselineY - baselineOffset;
-      tp.paint(canvas, Offset(dx, dy));
-    }
+    final star = reduceMotion
+        ? _brandStar()
+        : _AnimatedBrandStar(elapsed: elapsed, child: _brandStar());
 
-    // 작은 금별 — SVG: transform="translate(76.38 1.52) scale(3.23)".
-    canvas.save();
-    canvas.translate(76.38, 1.52);
-    canvas.scale(3.23);
-    canvas.drawPath(_gjSparkleUnitPath(), Paint()..color = _GjColors.gold);
-    canvas.restore();
-
-    canvas.restore();
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Padding(
+          // padding-left(letter-spacing 보정, 핸드오프 note 그대로).
+          padding: const EdgeInsets.only(left: _letterSpacing),
+          child: Text('귀인지도', style: style),
+        ),
+        Positioned(
+          left: 1.86 * _fontSize,
+          top: -0.2 * _fontSize,
+          width: _starSize,
+          height: _starSize,
+          child: star,
+        ),
+      ],
+    );
   }
 
+  Widget _brandStar() => CustomPaint(
+    size: Size(_starSize, _starSize),
+    painter: _SparklePainter(color: _DwColors.gold, glow: true),
+  );
+}
+
+class _AnimatedBrandStar extends StatelessWidget {
+  const _AnimatedBrandStar({required this.elapsed, required this.child});
+
+  final double elapsed;
+  final Widget child;
+
   @override
-  bool shouldRepaint(covariant _GjWordmarkPainter oldDelegate) => false;
+  Widget build(BuildContext context) {
+    final p = _progress(
+      elapsed,
+      _SplashTiming.starPopStart,
+      _SplashTiming.starPopDuration,
+    );
+    final eased = Curves.easeOut.transform(p);
+    final scale = 0.3 + 0.7 * eased;
+    final rotate = (-25 * (1 - eased)) * math.pi / 180;
+    return Opacity(
+      opacity: eased.clamp(0.0, 1.0),
+      child: Transform.rotate(
+        angle: rotate,
+        child: Transform.scale(scale: scale, child: child),
+      ),
+    );
+  }
 }

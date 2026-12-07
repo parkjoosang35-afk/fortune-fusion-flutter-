@@ -251,6 +251,7 @@ flutter:
     - assets/icons/bottom_nav/
     - assets/images/
     - assets/images/splash/
+    - assets/images/splash_v2/
     - assets/images/guinji/
     - assets/images/guinji_home/
     - assets/images/guinji_home_v2/
