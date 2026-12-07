@@ -1,22 +1,36 @@
 import 'package:flutter/material.dart';
 
-/// 신당(THE SHRINE) v3 디자인 토큰 — README.md §9 공식 hex 값을 그대로 사용한다.
-/// (주의: prototype/colors_and_type.css는 더 오래된 소원방 팔레트라 이 값과
-/// 다르다 — shrine_v3는 이 파일만을 기준으로 한다.)
+/// 도완녀의 부적 디자인 토큰 — design_handoff_doawannyeo_app/prototype/v5.css
+/// `:root` 남색 단일 팔레트를 그대로 옮긴 값이다.
+/// (주의: 이전 "신당(THE SHRINE) v3"의 따뜻한 한지색 팔레트는 이 파일에서
+/// 완전히 대체되었다 — 더 이상 사용하지 않는다.)
 class ShrineV3Colors {
   ShrineV3Colors._();
 
-  static const paper = Color(0xFFFAF3E0);
-  static const paperDark = Color(0xFFEFE4C8);
-  static const ink = Color(0xFF1F150C);
-  static const ink2 = Color(0xFF4A3A2A);
-  static const ink3 = Color(0xFF7A6852);
-  static const seal = Color(0xFF8B2F22);
-  static const jade = Color(0xFF2F7A5A);
-  static const line = Color(0xFFE3D7BC);
-  static const card = Color(0xFFFFFCF4);
-  static const gold = Color(0xFFE9C27A);
-  static const goldDeep = Color(0xFFD6AA64);
+  // v5.css --bg / --bg2
+  static const paper = Color(0xFF0B1330);
+  static const paperDark = Color(0xFF101B3D);
+
+  // v5.css --ink / --ink2 / --ink3 (원래 rgba(243,234,215,x) 를 알파값으로 변환)
+  static const ink = Color(0xFFF3EAD7);
+  static const ink2 = Color(0xB8F3EAD7); // alpha .72
+  static const ink3 = Color(0x7AF3EAD7); // alpha .48
+
+  // v5.css --red (경고/배지 색 — 기존 seal 참조 자리를 대체)
+  static const seal = Color(0xFFC4402F);
+  static const jade = Color(0xFF2F7A5A); // 유지(사용처 적음)
+
+  // v5.css --line
+  static const line = Color(0x38D9B56A); // rgba(217,181,106,.22)
+
+  // v5.css --card
+  static const card = Color(0x0CFFFFFF); // rgba(255,255,255,.045)
+  static const card2 = Color(0x12FFFFFF); // rgba(255,255,255,.07)
+
+  // v5.css --gold / --gold2
+  static const gold = Color(0xFFD9B56A);
+  static const goldDeep = Color(0xFFD9B56A);
+  static const gold2 = Color(0xFFF0D595);
 }
 
 class ShrineV3TextStyles {
@@ -44,23 +58,24 @@ class ShrineV3TextStyles {
   static const mono = TextStyle(
     fontFamily: 'IBMPlexMono',
     fontWeight: FontWeight.w600,
-    color: ShrineV3Colors.ink3,
+    color: ShrineV3Colors.gold,
     letterSpacing: 0.5,
   );
 }
 
-/// 9개 카테고리별 포인트 컬러(프로토타입 `.k-xxx` 클래스가 쓰는 색감을
-/// Material 근사치로 옮긴 값 — 카드 틴트/강조선 등에 사용).
+/// 9개 카테고리별 포인트 컬러 — 새 도완녀의 부적 디자인은 단일 남색/금색
+/// 팔레트를 쓰므로 모든 카테고리가 동일한 gold 톤을 사용한다
+/// (칩 on-상태 등은 ShrineV3Colors.gold 하나로 통일).
 const Map<String, Color> kShrineCategoryTints = {
-  'wealth': Color(0xFFD9A441),
-  'biz': Color(0xFF5A7FB8),
-  'love': Color(0xFFD8607D),
-  'harmony': Color(0xFF6FA86B),
-  'exam': Color(0xFF7A6CC2),
-  'suneung': Color(0xFF7A6CC2),
-  'health': Color(0xFF4FA8A0),
-  'ward': Color(0xFF8B2F22),
-  'wish': Color(0xFFD6AA64),
+  'wealth': Color(0xFFD9B56A),
+  'biz': Color(0xFFD9B56A),
+  'love': Color(0xFFD9B56A),
+  'harmony': Color(0xFFD9B56A),
+  'exam': Color(0xFFD9B56A),
+  'suneung': Color(0xFFD9B56A),
+  'health': Color(0xFFD9B56A),
+  'ward': Color(0xFFD9B56A),
+  'wish': Color(0xFFD9B56A),
 };
 
 const Map<String, String> kShrineCategoryLabels = {

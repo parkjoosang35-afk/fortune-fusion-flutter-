@@ -107,7 +107,7 @@ class _TalismanZoomDialogState extends State<_TalismanZoomDialog> {
                         t.name,
                         style: ShrineV3TextStyles.title.copyWith(
                           fontSize: 18,
-                          color: ShrineV3Colors.paper,
+                          color: ShrineV3Colors.ink,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -116,7 +116,7 @@ class _TalismanZoomDialogState extends State<_TalismanZoomDialog> {
                         textAlign: TextAlign.center,
                         style: ShrineV3TextStyles.ui.copyWith(
                           fontSize: 12.5,
-                          color: ShrineV3Colors.paper.withValues(alpha: 0.75),
+                          color: ShrineV3Colors.ink.withValues(alpha: 0.75),
                         ),
                       ),
                       if (_isSuneung) ...[

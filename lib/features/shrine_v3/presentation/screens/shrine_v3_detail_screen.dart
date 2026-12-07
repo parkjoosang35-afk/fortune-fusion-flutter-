@@ -126,7 +126,7 @@ class _ShrineV3DetailScreenState extends State<ShrineV3DetailScreen> {
                   ),
                 ),
                 Text(
-                  '민세레나에게 부탁하려면\n로그인이 필요합니다',
+                  '도완녀 선생님께 부탁하려면\n로그인이 필요합니다',
                   textAlign: TextAlign.center,
                   style: ShrineV3TextStyles.title.copyWith(fontSize: 18),
                 ),
@@ -442,7 +442,7 @@ class _ShrineV3DetailScreenState extends State<ShrineV3DetailScreen> {
                           strokeWidth: 2,
                         ),
                       )
-                    : const Text('민세레나에게 부탁하기 ›'),
+                    : const Text('도완녀 선생님께 부탁하기 ›'),
               ),
             ),
             const SizedBox(height: 8),

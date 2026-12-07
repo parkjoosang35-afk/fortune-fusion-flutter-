@@ -79,7 +79,7 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
     if (p == 1) {
       _loadVideo('write');
       _timers.add(
-        Timer(const Duration(milliseconds: 5200), () => _setPhase(2)),
+        Timer(const Duration(milliseconds: 5000), () => _setPhase(2)),
       );
     } else if (p == 3) {
       _loadVideo('burn');
@@ -100,7 +100,7 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
     } else if (p == 4) {
       _loadVideo('give');
       _timers.add(
-        Timer(const Duration(milliseconds: 4200), () => _setPhase(5)),
+        Timer(const Duration(milliseconds: 2600), () => _setPhase(5)),
       );
     }
   }
@@ -196,7 +196,7 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
                         ),
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Container(
-                          color: ShrineV3Colors.paper,
+                          color: ShrineV3Colors.ink,
                           alignment: Alignment.center,
                           child: Text(
                             t.hanja,
@@ -219,7 +219,7 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
                   child: Text(
                     '부적을 눌러 태우기',
                     style: ShrineV3TextStyles.ui.copyWith(
-                      color: ShrineV3Colors.paper,
+                      color: ShrineV3Colors.ink,
                       fontSize: 13,
                     ),
                   ),
@@ -293,7 +293,7 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '민세레나',
+                      '도완녀 선생님',
                       style: ShrineV3TextStyles.ui.copyWith(
                         color: ShrineV3Colors.gold,
                         fontSize: 12,
@@ -303,7 +303,7 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
                     Text(
                       _say[_p],
                       style: ShrineV3TextStyles.body.copyWith(
-                        color: ShrineV3Colors.paper,
+                        color: ShrineV3Colors.ink,
                         fontSize: 14,
                       ),
                     ),

@@ -7,17 +7,18 @@ import '../../application/shrine_v3_provider.dart';
 import '../../domain/shrine_categories.dart';
 import '../../domain/talisman_item.dart';
 import '../theme/shrine_v3_theme.dart';
-import '../widgets/serena_intro_sheet.dart';
+import '../widgets/dowannyeo_intro_sheet.dart';
 import '../widgets/shrine_asset_path.dart';
 import '../widgets/talisman_thumb.dart';
 import 'shrine_v3_box_screen.dart';
 import 'shrine_v3_detail_screen.dart';
 import 'shrine_v3_pick_screen.dart';
-import 'shrine_v3_rec_screen.dart';
 import '../../../../theme/app_background.dart';
 
-/// 신당(THE SHRINE) v3 — 03 메인 화면. 민세레나 인사말 + 推(추천받기)/
-/// 擇(직접 고르기) 2버튼 + 부적 종류 미리보기(첫 카테고리 7종).
+/// 도완녀의 부적 — S1 메인 화면. 도완녀 선생님 인사말 + 부적 고르기
+/// 버튼 + 부적 종류 미리보기(첫 카테고리 7종).
+/// [v5 디자인 교체] 추천받기 · 사주 연동 · 민세레나 캐릭터는
+/// 개발팀_전달문.md의 명시적 삭제 목록에 따라 완전히 제거된다.
 class ShrineV3MainScreen extends StatefulWidget {
   const ShrineV3MainScreen({super.key});
 
@@ -70,36 +71,22 @@ class _ShrineV3MainScreenState extends State<ShrineV3MainScreen> {
                 children: [
                   _HelloCard(nickname: nickname),
                   const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _BigButton(
-                          hanja: '推',
-                          label: '추천받기',
-                          desc: '사주와 소망으로\n골라 드려요',
-                          color: ShrineV3Colors.seal,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const ShrineV3RecScreen(),
-                            ),
-                          ),
+                  // [v5 디자인 교체] 推(추천받기) 버튼은 개발팀_전달문.md의
+                  // 명시적 삭제 목록(추천받기 · 사주 연동)에 따라 제거했다 —
+                  // "부적 고르기" 단일 버튼만 남긴다.
+                  SizedBox(
+                    width: double.infinity,
+                    child: _BigButton(
+                      hanja: '符',
+                      label: '부적 고르기',
+                      desc: '원하는 부적을\n바로 써요',
+                      color: ShrineV3Colors.gold,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const ShrineV3PickScreen(),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _BigButton(
-                          hanja: '擇',
-                          label: '직접 고르기',
-                          desc: '원하는 부적을\n바로 써요',
-                          color: ShrineV3Colors.ink2,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const ShrineV3PickScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                   const SizedBox(height: 24),
                   Row(
@@ -334,18 +321,18 @@ class _HelloCard extends StatelessWidget {
                 right: -2,
                 bottom: -2,
                 child: GestureDetector(
-                  onTap: () => showShrineSerenaIntroSheet(context),
+                  onTap: () => showDowannyeoIntroSheet(context),
                   child: Container(
                     width: 22,
                     height: 22,
                     decoration: const BoxDecoration(
-                      color: ShrineV3Colors.seal,
+                      color: ShrineV3Colors.gold,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
                     child: const Text(
-                      '閔',
-                      style: TextStyle(color: Colors.white, fontSize: 11),
+                      '符',
+                      style: TextStyle(color: ShrineV3Colors.paper, fontSize: 11),
                     ),
                   ),
                 ),
@@ -360,7 +347,7 @@ class _HelloCard extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      '민세레나',
+                      '도완녀 선생님',
                       style: ShrineV3TextStyles.ui.copyWith(fontSize: 12),
                     ),
                     TextButton(
@@ -369,7 +356,7 @@ class _HelloCard extends StatelessWidget {
                         minimumSize: const Size(0, 0),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      onPressed: () => showShrineSerenaIntroSheet(context),
+                      onPressed: () => showDowannyeoIntroSheet(context),
                       child: const Text('소개 ›', style: TextStyle(fontSize: 12)),
                     ),
                   ],

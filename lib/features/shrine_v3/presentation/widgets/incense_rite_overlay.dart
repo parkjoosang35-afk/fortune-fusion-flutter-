@@ -193,14 +193,14 @@ class _IncenseRiteDialogState extends State<_IncenseRiteDialog> {
                               '$_num',
                               style: ShrineV3TextStyles.title.copyWith(
                                 fontSize: 40,
-                                color: ShrineV3Colors.paper,
+                                color: ShrineV3Colors.ink,
                               ),
                             ),
                             Text(
                               '일 남음',
                               style: ShrineV3TextStyles.ui.copyWith(
                                 fontSize: 13,
-                                color: ShrineV3Colors.paper,
+                                color: ShrineV3Colors.ink,
                               ),
                             ),
                           ],
@@ -234,7 +234,7 @@ class _IncenseRiteDialogState extends State<_IncenseRiteDialog> {
                     ? Text(
                         '香 · ${widget.order.talisman.name}에 향을 올리는 중',
                         style: ShrineV3TextStyles.ui.copyWith(
-                          color: ShrineV3Colors.paper,
+                          color: ShrineV3Colors.ink,
                           fontSize: 12,
                         ),
                       )
@@ -242,7 +242,7 @@ class _IncenseRiteDialogState extends State<_IncenseRiteDialog> {
                     ? Text(
                         '煙 · 연기가 부적에 닿는 중',
                         style: ShrineV3TextStyles.ui.copyWith(
-                          color: ShrineV3Colors.paper,
+                          color: ShrineV3Colors.ink,
                           fontSize: 12,
                         ),
                       )
@@ -252,7 +252,7 @@ class _IncenseRiteDialogState extends State<_IncenseRiteDialog> {
                           Text(
                             '향을 올렸습니다',
                             style: ShrineV3TextStyles.body.copyWith(
-                              color: ShrineV3Colors.paper,
+                              color: ShrineV3Colors.ink,
                               fontSize: 15,
                             ),
                           ),
@@ -263,7 +263,7 @@ class _IncenseRiteDialogState extends State<_IncenseRiteDialog> {
                               '“연기가 닿은 자리부터 먹빛이 다시 짙어집니다. 내일 또 뵙겠습니다.”',
                               textAlign: TextAlign.center,
                               style: ShrineV3TextStyles.ui.copyWith(
-                                color: ShrineV3Colors.paper.withValues(
+                                color: ShrineV3Colors.ink.withValues(
                                   alpha: 0.85,
                                 ),
                                 fontSize: 11.5,
@@ -272,7 +272,7 @@ class _IncenseRiteDialogState extends State<_IncenseRiteDialog> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '— 민세레나 · 閔',
+                            '— 도완녀 선생님',
                             style: ShrineV3TextStyles.ui.copyWith(
                               color: ShrineV3Colors.gold,
                               fontSize: 11,
@@ -335,8 +335,8 @@ class _Burner extends StatelessWidget {
                     begin: Alignment.bottomCenter,
                     end: Alignment.topCenter,
                     colors: [
-                      ShrineV3Colors.paper.withValues(alpha: 0.5),
-                      ShrineV3Colors.paper.withValues(alpha: 0.0),
+                      ShrineV3Colors.ink.withValues(alpha: 0.5),
+                      ShrineV3Colors.ink.withValues(alpha: 0.0),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(18),
