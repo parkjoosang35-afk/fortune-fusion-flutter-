@@ -400,14 +400,22 @@ class _SuneungFeatureCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 윗칸: 배지 + 제목 + 오른쪽 선생님 사진.
+          // [버그 수정 2026-12-07] v5.css `.feat-top{height:150px;
+          // overflow:hidden}` 스펙은 이 윗칸 밖으로 선생님 사진이 전혀
+          // 삐져나오지 않도록 명시하는데, Stack에 clipBehavior:Clip.none +
+          // Positioned(bottom:-16)을 줘서 사진 하단이 윗칸 경계를 16px
+          // 넘어가 바로 아래 설명 문단("수험생의 집중과...") 글자 위에
+          // 겹쳐 보이는 치명적 레이아웃 버그였다. Clip.hardEdge(SizedBox
+          // 높이 150 기준으로 자동 클리핑)로 바꾸고 bottom:0으로 맞춰
+          // 사진이 윗칸 안에서만 보이도록 한다.
           SizedBox(
             height: 150,
             child: Stack(
-              clipBehavior: Clip.none,
+              clipBehavior: Clip.hardEdge,
               children: [
                 Positioned(
                   right: -16,
-                  bottom: -16,
+                  bottom: 0,
                   child: ClipRRect(
                     borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(24),

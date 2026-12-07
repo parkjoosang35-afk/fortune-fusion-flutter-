@@ -14,6 +14,23 @@ Future<void> showDowannyeoIntroSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     backgroundColor: ShrineV3Colors.paper,
+    // [버그 수정 2026-12-07, 2차] 기본 barrierColor(Colors.black54,
+    // 알파 54%)는 배경이 이미 어두운 네이비(paper #0B1330)일 때 뒤
+    // 화면의 밝은 회색 텍스트(예: S6 "내 부적함" 타이틀)를 충분히
+    // 가리지 못해, 시트 상단 둥근 모서리 위쪽 여백(initialChildSize
+    // 0.88이라 화면 상단 12%는 바텀시트가 덮지 않음)에서 뒷글자가
+    // 비쳐 보이는 버그였다.
+    //
+    // 1차 시도로 alpha: 0.92만 줬을 때는 실측(스크린샷 픽셀 분석)
+    // 결과 밝기 자체는 92% 줄었지만(흰 글자 243 → 19), 글자 "윤곽"은
+    // 그대로 남아 확대하면 다시 또렷이 읽혔다 — 디자인 레퍼런스
+    // (v5.css `.ov{background:rgba(5,8,20,.72);backdrop-filter:
+    // blur(8px)}`)는 단순히 어둡게만 하는 게 아니라 블러로 글자
+    // 윤곽 자체를 뭉갠다. showModalBottomSheet의 barrierColor는
+    // 블러를 지원하지 않으므로, 가장 확실한 해법은 barrier를 완전
+    // 불투명(alpha 1.0)으로 만들어 뒤 화면이 전혀 비치지 않게
+    // 하는 것이다.
+    barrierColor: Colors.black,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
