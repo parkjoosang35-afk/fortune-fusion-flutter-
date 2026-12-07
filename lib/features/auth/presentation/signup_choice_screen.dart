@@ -186,10 +186,22 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final title = _isLogin ? '다시 오셨네요\n로그인해 주세요' : '귀인지도와 함께\n운명을 탐험해보세요';
-    final highlight = _isLogin ? '로그인' : '운명';
+    // [귀인지도 UI 리디자인 — 2026-12, "4-2 로그인·회원가입 진입 화면"
+    // 지시서 반영] "다시 오셨네요"는 기존 회원 재방문만 전제한 문구라는
+    // 지적에 따라, 신규/기존 회원 모두를 아우르는 브랜드 문구로 교체한다.
+    // 하이라이트 단어도 더 이상 존재하지 않는 "로그인" 대신 새 문구에
+    // 포함된 "귀인"으로 바꾼다(가입 모드 쪽 제목/하이라이트는 "4-3 가입
+    // 방식 선택" 지시서에 변경 요청이 없어 그대로 유지).
+    final title = _isLogin
+        ? '인생을 바꾸는 인연,\n당신의 귀인을 만나보세요!'
+        : '귀인지도와 함께\n운명을 탐험해보세요';
+    final highlight = _isLogin ? '귀인' : '운명';
+    // [4-2 지시서] "제목 아래에 현재 크기보다 큰 폰트로 '가입하려면
+    // 로그인해 주세요!' 안내 추가" — 기존 "가입하신 방식으로 로그인해
+    // 주세요."는 새 제목과 의미가 겹쳐 혼란을 주므로 이 안내 문구로
+    // 교체한다(폰트 크기는 아래 Text의 style에서 별도로 키운다).
     final desc = _isLogin
-        ? '가입하신 방식으로 로그인해 주세요.'
+        ? '가입하려면 로그인해 주세요!'
         : '가입 후 한 번만 사주정보를 입력하면\n모든 운세 메뉴에서 함께 사용돼요.';
 
     return Scaffold(
@@ -305,7 +317,16 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
                         Text(
                           desc,
                           textAlign: TextAlign.center,
-                          style: IntroTextStyles.formSubtitle(),
+                          // [4-2 지시서] "현재 크기보다 큰 폰트로" — 로그인
+                          // 모드의 새 안내 문구만 기본 formSubtitle(12px)
+                          // 보다 키워 강조한다(가입 모드 안내는 기존 그대로).
+                          style: _isLogin
+                              ? IntroTextStyles.formSubtitle().copyWith(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: IntroPalette.textPrimary,
+                                )
+                              : IntroTextStyles.formSubtitle(),
                         ),
                         if (widget.contextMenuLabel != null) ...[
                           const SizedBox(height: 16),
@@ -396,7 +417,11 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
                           Text('✧', style: IntroTextStyles.btnPrimary()),
                           const SizedBox(width: 8),
                           Text(
-                            _isLogin ? '이메일로 로그인' : '회원가입',
+                            // [4-3 지시서] "'이메일로…' 항목을 '회원가입하기'로
+                            // 교체" — 가입 모드의 버튼 문구를 더 명확한
+                            // "회원가입하기"로 바꾼다(로그인 모드는 변경
+                            // 요청이 없어 그대로 유지).
+                            _isLogin ? '이메일로 로그인' : '회원가입하기',
                             style: IntroTextStyles.btnPrimary(),
                           ),
                         ],
@@ -431,26 +456,32 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
                   ],
                   const SizedBox(height: 22),
                   // `.su-foot`
+                  // [4-2/4-3 지시서] "'아직 계정이 없으신가요?' / '회원가입'
+                  // 두 줄 구성으로 재배치(가독성 향상)" — 기존 한 줄짜리
+                  // RichText를 Column 2줄로 바꾸고, 두 번째 줄(실제 탭
+                  // 가능한 CTA)의 폰트를 키워 더 눈에 띄게 한다. 탭 영역은
+                  // 두 번째 줄 전체로, 전체 Column도 함께 눌러도 되도록
+                  // GestureDetector로 감싼다.
                   Center(
                     child: GestureDetector(
                       onTap: _switchMode,
-                      child: RichText(
-                        text: TextSpan(
-                          style: IntroTextStyles.bottomLink(),
-                          children: [
-                            TextSpan(
-                              text: _isLogin
-                                  ? '아직 계정이 없으신가요?'
-                                  : '이미 계정이 있으신가요?',
-                            ),
-                            TextSpan(
-                              text: _isLogin ? ' 회원가입' : ' 로그인',
-                              style: IntroTextStyles.bottomLink(
-                                color: IntroPalette.primary,
-                              ).copyWith(fontWeight: FontWeight.w700),
-                            ),
-                          ],
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _isLogin
+                                ? '아직 계정이 없으신가요?'
+                                : '이미 계정이 있으신가요?',
+                            style: IntroTextStyles.bottomLink(),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _isLogin ? '회원가입' : '로그인',
+                            style: IntroTextStyles.bottomLink(
+                              color: IntroPalette.primary,
+                            ).copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+                          ),
+                        ],
                       ),
                     ),
                   ),

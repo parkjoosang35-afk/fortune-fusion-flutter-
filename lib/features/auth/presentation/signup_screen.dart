@@ -62,6 +62,12 @@ class _SignupScreenState extends State<SignupScreen> {
   // 형식을 가입 직전에 선제 차단하고, 비밀번호 확인 필드(_passwordError)와
   // 동일한 인라인 에러 표시 패턴(AuthFormField.errorText)을 그대로 재사용한다.
   String? _emailError;
+  // [4-4 지시서] "입력 오류는 해당 필드 아래에 표시" — 기존에는 이름/
+  // 비밀번호 미입력을 하나의 토스트("필수 정보를 모두 입력해 주세요.")로만
+  // 알렸다. 이제 이름 필드와 비밀번호(원본) 필드도 이메일/비밀번호확인과
+  // 동일하게 각자 아래에 인라인 에러를 표시한다.
+  String? _nicknameError;
+  String? _passwordRequiredError;
 
   // [회원가입·본인 사주정보 통합 흐름 전면 검수 지시서 §4] 이메일 blur 시
   // 중복확인 — README.md "확인하고 있어요… / 사용할 수 있는 이메일이에요 /
@@ -121,6 +127,16 @@ class _SignupScreenState extends State<SignupScreen> {
     // 결과(성공/중복/형식오류 메시지)를 즉시 지운다 — 더 이상 유효하지
     // 않은 결과를 계속 보여주지 않기 위함.
     _emailController.addListener(_handleEmailTextChanged);
+    // [4-4 지시서] 필드 아래 인라인 에러는 사용자가 다시 입력을 시작하면
+    // (제출을 재시도하기 전이라도) 즉시 사라지는 것이 자연스럽다.
+    _nicknameController.addListener(() {
+      if (_nicknameError != null) setState(() => _nicknameError = null);
+    });
+    _passwordController.addListener(() {
+      if (_passwordRequiredError != null) {
+        setState(() => _passwordRequiredError = null);
+      }
+    });
   }
 
   void _handleEmailTextChanged() {
@@ -208,10 +224,19 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   Future<void> _submit() async {
-    if (_nicknameController.text.trim().isEmpty ||
-        _emailController.text.trim().isEmpty ||
-        _passwordController.text.isEmpty) {
-      AppToast.show(context, '필수 정보를 모두 입력해 주세요.', isError: true);
+    // [4-4 지시서] "입력 오류는 해당 필드 아래에 표시" — 기존에는 셋 중
+    // 하나라도 비면 토스트 하나로만 안내해, 정작 어느 필드가 비었는지
+    // 필드 바로 아래에서는 알 수 없었다. 이제 각 필드별로 개별 인라인
+    // 에러를 세팅한다(여러 개가 동시에 비어 있으면 전부 한 번에 표시).
+    final nicknameEmpty = _nicknameController.text.trim().isEmpty;
+    final emailEmpty = _emailController.text.trim().isEmpty;
+    final passwordEmpty = _passwordController.text.isEmpty;
+    if (nicknameEmpty || emailEmpty || passwordEmpty) {
+      setState(() {
+        _nicknameError = nicknameEmpty ? '이름을 입력해 주세요.' : null;
+        _emailError = emailEmpty ? '이메일을 입력해 주세요.' : null;
+        _passwordRequiredError = passwordEmpty ? '비밀번호를 입력해 주세요.' : null;
+      });
       return;
     }
     // [이메일 회원가입 오류 수정 지시서] `abc`, `abc123`, `abc@` 등 잘못된
@@ -235,6 +260,8 @@ class _SignupScreenState extends State<SignupScreen> {
       return;
     }
     setState(() {
+      _nicknameError = null;
+      _passwordRequiredError = null;
       _passwordError = null;
       _emailError = null;
       _isSubmitting = true;
@@ -384,18 +411,28 @@ class _SignupScreenState extends State<SignupScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // [4-4 지시서] 헤드카피 교체. 기존 "귀인지도와 함께
+                        // 운명을 탐험해보세요"는 "4-2 로그인·회원가입 진입
+                        // 화면"에서 제목으로 쓰이게 되어, 이 화면(이메일
+                        // 가입 양식)은 지시서가 지정한 새 문구로 바꾼다.
                         IntroTitleText(
-                          '귀인지도와 함께\n운명을 탐험해보세요',
+                          '도완녀의 귀인지도와 함께\n당신의 소중한 인연을 발견하세요.',
                           style: IntroTextStyles.formTitle(),
-                          highlight: '운명',
+                          highlight: '귀인지도',
                           highlightColors: const [
                             IntroPalette.gold,
                             IntroPalette.primary,
                           ],
                         ),
                         const SizedBox(height: 6),
+                        // [4-4 지시서] "'이메일과 비밀번호만 있으면
+                        // 시작할 수 있어요' 문구 삭제" + "상단 안내에
+                        // 이름·이메일·비밀번호 명시" — 실제로는 이름·
+                        // 비밀번호 확인도 필수인데 "이메일과 비밀번호만"
+                        // 이라는 안내가 사실과 달랐다. 실제 필수 입력
+                        // 항목을 정확히 나열하는 문구로 교체한다.
                         Text(
-                          '이메일과 비밀번호만 있으면 시작할 수 있어요.',
+                          '이름 · 이메일 · 비밀번호를 입력해 주세요.',
                           style: IntroTextStyles.formSubtitle(),
                         ),
                       ],
@@ -407,6 +444,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     required: true,
                     hintText: '사주 풀이에 사용될 이름',
                     hint: '한글 · 영문 이름 (본명 권장)',
+                    errorText: _nicknameError,
                   ),
                   AuthFormField(
                     controller: _emailController,
@@ -435,6 +473,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     hintText: '8자 이상 입력해 주세요',
                     hint: '영문·숫자·특수문자 중 2가지 이상 조합',
                     obscureText: true,
+                    errorText: _passwordRequiredError,
                   ),
                   AuthFormField(
                     controller: _passwordConfirmController,
@@ -473,24 +512,29 @@ class _SignupScreenState extends State<SignupScreen> {
                   // "이메일 로그인"(emailLogin)으로 연결된다 — 이메일로
                   // 가입하다가 "로그인"을 누르면 다시 카카오/구글 선택을
                   // 거치지 않고 곧장 이메일 로그인 폼으로 가야 한다.
+                  // [4-4 지시서] "하단 가독성 확보" — signup_choice_screen.
+                  // dart의 2줄 구성(4-2/4-3 지시서)과 동일한 패턴으로,
+                  // 한 줄 RichText 대신 2줄 Column + 큰 폰트 CTA로 바꾼다.
                   Center(
                     child: GestureDetector(
                       onTap: () => Navigator.of(
                         context,
                       ).pushReplacementNamed('/login/email'),
-                      child: RichText(
-                        text: TextSpan(
-                          style: IntroTextStyles.bottomLink(),
-                          children: [
-                            const TextSpan(text: '이미 계정이 있으신가요?'),
-                            TextSpan(
-                              text: ' 로그인',
-                              style: IntroTextStyles.bottomLink(
-                                color: IntroPalette.primary,
-                              ).copyWith(fontWeight: FontWeight.w700),
-                            ),
-                          ],
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '이미 계정이 있으신가요?',
+                            style: IntroTextStyles.bottomLink(),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '로그인',
+                            style: IntroTextStyles.bottomLink(
+                              color: IntroPalette.primary,
+                            ).copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -580,11 +624,27 @@ class _TermsAgreementSection extends StatelessWidget {
             onChanged: onPrivacyChanged,
             onViewDetail: onOpenPrivacy,
           ),
-          _AgreementRow(
-            value: marketingAgreed,
-            label: '마케팅·광고성 정보 수신',
-            requiredMark: false,
-            onChanged: onMarketingChanged,
+          // [4-4 지시서] "선택 수신 동의를 필수 항목과 시각적으로 구분" —
+          // 기존에는 [필수]/[선택] 텍스트 prefix 색상 차이만 있었다. 점선
+          // Divider로 필수 3개 묶음과 분리하고, 선택 항목은 옅은 배경
+          // 카드로 한 번 더 감싸 "이건 다른 범주다"가 한눈에 보이게 한다.
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 4),
+            child: Divider(height: 1, color: IntroPalette.cardBorder),
+          ),
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            decoration: BoxDecoration(
+              color: IntroPalette.textSecondary.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: _AgreementRow(
+              value: marketingAgreed,
+              label: '마케팅·광고성 정보 수신',
+              requiredMark: false,
+              onChanged: onMarketingChanged,
+            ),
           ),
         ],
       ),
