@@ -4,6 +4,7 @@ import '../../../core/widgets/app_toast.dart';
 import '../../intro/presentation/intro_palette.dart';
 import '../../intro/presentation/intro_text_styles.dart';
 import '../../intro/presentation/widgets/intro_title_text.dart';
+import '../../../theme/app_background.dart';
 import '../application/auth_provider.dart';
 import 'widgets/auth_form_field.dart';
 import 'widgets/auth_form_header.dart';
@@ -86,22 +87,16 @@ class _FindEmailScreenState extends State<FindEmailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // [귀인지도 전체 배경색 통일 — 2026-12 사용자 요청] 가입/로그인
+    // 플로우 전 화면을 앱 전역 단일 배경색(AppBackground.base)으로 맞춘다.
     return Scaffold(
+      backgroundColor: AppBackground.base,
       body: Stack(
         fit: StackFit.expand,
         children: [
           const Positioned.fill(
             child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    IntroPalette.backgroundTop,
-                    IntroPalette.backgroundBottom,
-                  ],
-                ),
-              ),
+              decoration: BoxDecoration(color: AppBackground.base),
             ),
           ),
           SafeArea(

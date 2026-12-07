@@ -16,6 +16,7 @@ import '../../intro/presentation/widgets/intro_title_text.dart';
 import '../../pass/presentation/pass_gate_helper.dart';
 import '../../result_access/presentation/result_access_gate_sheet.dart';
 import '../../saju_renewal/screens/birth_input_screen.dart';
+import '../../../theme/app_background.dart';
 import '../application/auth_provider.dart';
 import '../data/social_auth_service.dart';
 import 'find_email_screen.dart';
@@ -263,21 +264,15 @@ class _LoginScreenState extends State<LoginScreen> {
       // 자식(SafeArea)의 실제 렌더링 크기에 맞춰 자기 크기를 정하므로,
       // Positioned.fill만으로는 부족했다. `fit: StackFit.expand`를 지정해
       // Stack이 항상 부모(Scaffold body)의 최대 크기로 확장되도록 한다.
+      // [귀인지도 전체 배경색 통일 — 2026-12 사용자 요청] 가입/로그인
+      // 플로우 전 화면을 앱 전역 단일 배경색(AppBackground.base)으로 맞춘다.
+      backgroundColor: AppBackground.base,
       body: Stack(
         fit: StackFit.expand,
         children: [
           const Positioned.fill(
             child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    IntroPalette.backgroundTop,
-                    IntroPalette.backgroundBottom,
-                  ],
-                ),
-              ),
+              decoration: BoxDecoration(color: AppBackground.base),
             ),
           ),
           SafeArea(

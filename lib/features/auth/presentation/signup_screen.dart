@@ -16,6 +16,7 @@ import '../../intro/presentation/widgets/intro_title_text.dart';
 import '../../pass/presentation/pass_gate_helper.dart';
 import '../../wallet/application/wallet_provider.dart';
 import '../../saju_renewal/screens/birth_input_screen.dart';
+import '../../../theme/app_background.dart';
 import '../application/auth_provider.dart';
 import 'widgets/auth_checkbox.dart';
 import 'widgets/auth_form_field.dart';
@@ -350,21 +351,17 @@ class _SignupScreenState extends State<SignupScreen> {
       // 제공하는 최대 크기로 확장되고, 그 안의 모든 자식(포지션 없는
       // SafeArea 포함)도 그 크기에 맞춰 강제로 레이아웃되므로 배경이
       // 콘텐츠 길이와 완전히 무관하게 항상 화면 전체를 채운다.
+      // [귀인지도 전체 배경색 통일 — 2026-12 사용자 요청] 로그인/가입 선택
+      // 화면(signup_choice_screen.dart)과 동일하게, 이 화면만 쓰던 인트로
+      // 전용 그라데이션을 걷어내고 앱 전역 단일 배경색(AppBackground.base)
+      // 으로 통일한다.
+      backgroundColor: AppBackground.base,
       body: Stack(
         fit: StackFit.expand,
         children: [
           const Positioned.fill(
             child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    IntroPalette.backgroundTop,
-                    IntroPalette.backgroundBottom,
-                  ],
-                ),
-              ),
+              decoration: BoxDecoration(color: AppBackground.base),
             ),
           ),
           SafeArea(
