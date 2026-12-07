@@ -120,7 +120,7 @@ class MidnightNavTabData {
 /// `_MidnightNavIcon` 참고).
 const List<MidnightNavTabData> kMidnightNavTabs = [
   MidnightNavTabData(iconKey: 'home', label: '홈'),
-  MidnightNavTabData(iconKey: 'shrine', label: '신당부적'),
+  MidnightNavTabData(iconKey: 'shrine', label: '도완녀부적'),
   MidnightNavTabData(iconKey: 'pouch', label: '복주머니'),
   MidnightNavTabData(iconKey: 'my', label: '마이'),
 ];
