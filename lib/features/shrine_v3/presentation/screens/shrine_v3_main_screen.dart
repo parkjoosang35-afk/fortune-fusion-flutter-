@@ -328,7 +328,17 @@ class _CategoryChipBar extends StatelessWidget {
       child: Container(
         height: 34,
         padding: const EdgeInsets.symmetric(horizontal: 13),
-        alignment: Alignment.center,
+        // [버그 수정 2026-12-07] Container에 width 없이 alignment만 주면
+        // Flutter가 내부적으로 Align으로 감싸는데, Align은 widthFactor가
+        // 없고 들어오는 constraints의 maxWidth가 유한(Wrap이 한 줄 최대
+        // 너비를 느슨하게 넘겨줌)하면 "가능한 한 커지려는" 기본 동작 때문에
+        // 그 최대 너비까지 꽉 차게 늘어난다. 그 결과 알약 모양 칩이 한
+        // 줄에 여러 개 줄바꿈(README/v5.css .cats 스펙)되지 못하고 풀폭
+        // 바 하나씩 세로로 쌓이는 치명적 레이아웃 버그였다. alignment를
+        // 제거하면 Container가 다시 Text.rich(패딩 포함) 크기에 맞춰
+        // intrinsic하게 줄어들어, Wrap이 의도대로 여러 칩을 한 줄에
+        // 배치한다(텍스트는 Container 내부에서 이미 자연스럽게 중앙에
+        // 위치하므로 별도 alignment가 필요 없다).
         decoration: BoxDecoration(
           color: ShrineV3Colors.card,
           borderRadius: BorderRadius.circular(999),

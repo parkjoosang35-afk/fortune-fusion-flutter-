@@ -272,6 +272,16 @@ class _ShrineV3DetailScreenState extends State<ShrineV3DetailScreen> {
           children: [
             // README S3-1: "부적 그림 칸 — 남색 카드 안에 부적 그림만
             // 둡니다(폭 150, 금빛 그림자). 뒤에 사람 사진을 깔지 않습니다."
+            // [버그 수정 2026-12-07] 수능 카테고리는 서버 imagePath가
+            // "부적 그림 + 수능대합격부 설명 패널"이 가로로 합쳐진 원본
+            // (683x1024)이라, width:150 BoxFit.cover로 강제 축소하면 center
+            // crop 경계에 오른쪽 설명 패널 일부가 함께 잘려 들어와 마치
+            // 카드 2장이 겹친 것처럼 보이는 치명적 레이아웃 버그였다.
+            // thumbPath(300x870)는 설명 패널 없이 부적 그림만 깨끗하게
+            // 크롭된 전용 이미지이므로, useThumb:true로 바꿔 수능은
+            // thumbPath를, 그 외 카테고리는(thumbPath가 애초에 없어 자동
+            // 폴백되는) imagePath를 그대로 쓰도록 한다 — README S3-1 "부적
+            // 그림만 둡니다" 스펙과도 정확히 일치한다.
             Center(
               child: GestureDetector(
                 onTap: () => showTalismanZoomOverlay(context, talisman: k),
@@ -291,7 +301,7 @@ class _ShrineV3DetailScreenState extends State<ShrineV3DetailScreen> {
                   child: TalismanThumb(
                     talisman: k,
                     width: 150,
-                    useThumb: false,
+                    useThumb: true,
                   ),
                 ),
               ),
