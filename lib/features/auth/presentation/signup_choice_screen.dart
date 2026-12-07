@@ -13,6 +13,7 @@ import '../../intro/presentation/widgets/intro_title_text.dart';
 import '../../pass/presentation/pass_gate_helper.dart';
 import '../../result_access/presentation/result_access_gate_sheet.dart';
 import '../../saju_renewal/screens/birth_input_screen.dart';
+import '../../../theme/app_background.dart';
 import '../application/auth_provider.dart';
 import '../data/social_auth_service.dart';
 import 'signup_screen.dart';
@@ -181,21 +182,21 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
         : '가입 후 한 번만 사주정보를 입력하면\n모든 운세 메뉴에서 함께 사용돼요.';
 
     return Scaffold(
+      // [귀인지도 전체 배경색 통일 — 2026-12 사용자 요청] "통합 배경색을
+      // 넣어주고"에 따라 이 화면만 따로 쓰던 인트로 전용 그라데이션
+      // (IntroPalette.backgroundTop/Bottom, 밝은 보라색 톤)을 걷어내고,
+      // 앱 전역 Scaffold가 공유하는 단일 배경색(AppBackground.base,
+      // #111C33 — 하단바와 동일 톤)으로 맞춘다. 카드/텍스트 색(IntroPalette
+      // 나머지 토큰)은 이 어두운 남색 배경 위에서도 그대로 잘 보여(원래도
+      // 다크 배경 전제로 설계된 라벤더/골드 톤) 별도 보정 없이 배경색만
+      // 교체한다.
+      backgroundColor: AppBackground.base,
       body: Stack(
         fit: StackFit.expand,
         children: [
           const Positioned.fill(
             child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    IntroPalette.backgroundTop,
-                    IntroPalette.backgroundBottom,
-                  ],
-                ),
-              ),
+              decoration: BoxDecoration(color: AppBackground.base),
             ),
           ),
           SafeArea(
@@ -250,14 +251,19 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
                     padding: const EdgeInsets.only(top: 12, bottom: 30),
                     child: Column(
                       children: [
-                        // `.su-seal` — 神 도장.
+                        // [로그인/가입 선택 화면 아이콘 교체 — 2026-12
+                        // 사용자 요청] 기존 "神" 임시 텍스트 도장을 실제
+                        // 귀인지도 앱 아이콘(assets/icon/app_icon.png —
+                        // flutter_launcher_icons가 런처 아이콘 생성에
+                        // 쓰는 바로 그 원본 이미지)으로 교체한다. 테두리
+                        // 없는 원본 그대로 노출하기 위해 둥근 사각형
+                        // 배경/보더 없이 ClipRRect로 모서리만 살짝
+                        // 둥글리고, 기존과 동일한 glow 그림자는 유지한다.
                         Container(
-                          width: 56,
-                          height: 56,
-                          alignment: Alignment.center,
+                          width: 72,
+                          height: 72,
                           decoration: BoxDecoration(
-                            color: IntroPalette.primary,
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(18),
                             boxShadow: [
                               BoxShadow(
                                 color: IntroPalette.glowShadow,
@@ -266,13 +272,11 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
                               ),
                             ],
                           ),
-                          child: Text(
-                            '神',
-                            style: TextStyle(
-                              fontFamily: IntroTextStyles.title().fontFamily,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 30,
-                              color: IntroPalette.onPrimary,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: Image.asset(
+                              'assets/icon/app_icon.png',
+                              fit: BoxFit.cover,
                             ),
                           ),
                         ),
