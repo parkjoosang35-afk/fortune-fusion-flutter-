@@ -3,6 +3,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/auth/auth_token_store.dart';
+import '../../auth/application/login_required_navigator.dart';
 import '../../mypage/presentation/theme/mypage_minimal_theme.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../ads_test/domain/admob_ad_ids.dart';
@@ -617,8 +618,7 @@ class _ResultAccessGateSheetState extends State<ResultAccessGateSheet> {
     // 시 이 시트가 다시 뜨지 않도록 pop 후 push(로그인 화면은 스택에
     // 쌓인다 — 로그인 화면 자체의 "뒤로가기" 버튼으로 원래 화면에 돌아올
     // 수 있어야 하므로 replace가 아니라 일반 push를 쓴다).
-    Navigator.of(context).pop();
-    Navigator.of(context).pushNamed('/login');
+    await requireLogin(context, beforeNavigate: () => Navigator.of(context).pop());
   }
 
   Widget _buildOptions(ResultAccessQuote quote) {

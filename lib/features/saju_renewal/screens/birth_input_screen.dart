@@ -9,6 +9,7 @@ import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/birthday_picker/birthday_picker_modal.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../auth/application/login_required_navigator.dart';
 import '../../auth/presentation/signup_complete_screen.dart';
 import '../../auth/presentation/widgets/auth_primary_button.dart';
 import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
@@ -624,20 +625,22 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
     // `_handleSubmit()` 비로그인 분기와 동일한 구조).
     final auth = context.read<AuthProvider>();
     if (!auth.isLoggedIn) {
-      PendingSajuEntryStore.save(
-        SajuEntryDraft(
-          nickname: nickname,
-          year: value.year,
-          month: value.month,
-          day: value.day,
-          timeRangeStart: value.time?.rangeStart,
-          gender: _gender,
-          isLunar: _isLunar,
-          isLeapMonth: isLeapMonth,
-          birthPlace: _birthPlace,
+      await requireLogin(
+        context,
+        beforeNavigate: () => PendingSajuEntryStore.save(
+          SajuEntryDraft(
+            nickname: nickname,
+            year: value.year,
+            month: value.month,
+            day: value.day,
+            timeRangeStart: value.time?.rangeStart,
+            gender: _gender,
+            isLunar: _isLunar,
+            isLeapMonth: isLeapMonth,
+            birthPlace: _birthPlace,
+          ),
         ),
       );
-      Navigator.of(context).pushNamed('/login');
       return;
     }
 

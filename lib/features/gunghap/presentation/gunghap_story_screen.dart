@@ -34,6 +34,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/router/main_bottom_nav_bar.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../auth/application/login_required_navigator.dart';
 import '../application/gunghap_provider.dart';
 import '../theme/gh_tokens.dart';
 import '../theme/gh_typography.dart';
@@ -67,8 +68,11 @@ class _GunghapStoryScreenState extends State<GunghapStoryScreen> {
     if (!mounted || ok) return;
     final code = provider.errorCode;
     if (code == 'UNAUTHORIZED') {
-      AppToast.show(context, '로그인이 필요합니다.', isError: true);
-      Navigator.of(context).pushNamed('/login');
+      await requireLogin(
+        context,
+        beforeNavigate: () =>
+            AppToast.show(context, '로그인이 필요합니다.', isError: true),
+      );
       return;
     }
     final isNetworkError = code == 'NETWORK_ERROR';

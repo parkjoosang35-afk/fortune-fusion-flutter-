@@ -55,6 +55,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/router/main_bottom_nav_bar.dart';
 import '../../../core/util/original_result_capture.dart';
+import '../../auth/application/login_required_navigator.dart';
 import '../../../core/util/save_filename.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/result_text_scale_overlay.dart';
@@ -124,8 +125,11 @@ class _GunghapResultScreenState extends State<GunghapResultScreen> {
     if (!ok) {
       final code = provider.errorCode;
       if (code == 'UNAUTHORIZED') {
-        AppToast.show(context, '로그인이 필요합니다.', isError: true);
-        Navigator.of(context).pushNamed('/login');
+        await requireLogin(
+          context,
+          beforeNavigate: () =>
+              AppToast.show(context, '로그인이 필요합니다.', isError: true),
+        );
       } else if (code == 'FORBIDDEN') {
         AppToast.show(context, '이 결과를 열람할 권한이 없습니다.', isError: true);
       } else if (code == 'NOT_FOUND') {

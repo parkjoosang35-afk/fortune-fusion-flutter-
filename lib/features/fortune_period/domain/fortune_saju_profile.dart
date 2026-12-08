@@ -1,26 +1,22 @@
 /// [기간별 운세 — 사주정보 완전 여부/표시 헬퍼]
 ///
-/// `saju_renewal_home_screen.dart`의 `_isProfileComplete()`와 동일한
-/// 판정 기준(생년월일 + 성별 + 시간정보(입력 또는 "모름" 명시))을 쓰되,
-/// 이 기능 전용 폼(`saju-input.jsx`)은 출생지(birthPlace)를 입력받지
-/// 않으므로 그 조건은 제외한다. 서버 저장 모델(`UserModel`)은 두 기능이
-/// 공유하지만, "이 화면 기준 완전 여부"는 기능별로 다를 수 있어 별도
-/// 함수로 분리한다.
+/// [프로필 완전성 판정 통합, 2026-12] 판정 로직 자체는
+/// `../../auth/domain/saju_profile_completeness.dart`의
+/// `isSajuProfileComplete()`로 일원화됐다 — 이 파일의 `isFortuneSajuComplete`는
+/// 기존 호출부(로그인/회원가입/귀인지도 등)를 전혀 바꾸지 않기 위한
+/// 하위호환 wrapper로 남겨둔다(출생지 조건 없이 공용 함수를 그대로
+/// 호출). 서버 저장 모델(`UserModel`)은 여러 기능이 공유하지만, "이 화면
+/// 기준 완전 여부"는 기능별로 다를 수 있어(정통사주 메인만 출생지 추가
+/// 요구) 공용 함수가 `requireBirthPlace` 옵션으로 그 차이를 흡수한다.
 library;
 
+import '../../auth/domain/saju_profile_completeness.dart';
 import '../../auth/domain/user_model.dart';
 import '../../../core/widgets/birthday_picker/birthday_picker_types.dart';
 
 /// 기간별 운세 기준 "사주정보가 등록되어 있는지" 판정.
-bool isFortuneSajuComplete(UserModel? user) {
-  if (user == null) return false;
-  if (user.birthDate == null || user.birthDate!.isEmpty) return false;
-  if (user.gender != 'male' && user.gender != 'female') return false;
-  final timeExplicit =
-      user.birthTimeUnknown ||
-      (user.birthTime != null && user.birthTime!.isNotEmpty);
-  return timeExplicit;
-}
+/// (하위호환 wrapper — 실제 판정은 [isSajuProfileComplete] 참고.)
+bool isFortuneSajuComplete(UserModel? user) => isSajuProfileComplete(user);
 
 /// `UserModel.birthTime`("HH:mm")에서 시(hour)를 뽑아 대응하는 12지신
 /// 항목을 찾는다. `birth_input_screen.dart`의 `_zhiTimeForHour()`와

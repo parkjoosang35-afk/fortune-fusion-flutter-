@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/router/app_navigator_key.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../auth/application/login_required_navigator.dart';
 import '../application/guinji_provider.dart';
 import '../domain/guinji_relation_meta.dart';
 import '../domain/pending_guinji_join.dart';
@@ -110,14 +111,18 @@ class _GuinjiJoinScreenState extends State<GuinjiJoinScreen> {
   }
 
   void _goToLogin() {
-    final token = widget.inviteToken;
-    if (token != null) {
-      // 로그인 완료 후 스플래시가 다시 홈으로 넘어가더라도(splash_screen.dart
-      // 콜드 부팅 경로) 이 값을 참조해 원래 참여하려던 딥링크로 자동
-      // 복귀시킨다(app_router.dart 딥링크 분기가 그대로 재사용 가능).
-      PendingGuinjiJoinStore.save(token);
-    }
-    Navigator.of(context).pushNamed('/login');
+    requireLogin(
+      context,
+      beforeNavigate: () {
+        final token = widget.inviteToken;
+        if (token != null) {
+          // 로그인 완료 후 스플래시가 다시 홈으로 넘어가더라도(splash_screen.dart
+          // 콜드 부팅 경로) 이 값을 참조해 원래 참여하려던 딥링크로 자동
+          // 복귀시킨다(app_router.dart 딥링크 분기가 그대로 재사용 가능).
+          PendingGuinjiJoinStore.save(token);
+        }
+      },
+    );
   }
 
   @override

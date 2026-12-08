@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/widgets/app_toast.dart';
 import '../../ads_test/domain/admob_ad_ids.dart';
+import '../../auth/application/login_required_navigator.dart';
 import '../../mypage/presentation/theme/mypage_minimal_theme.dart';
 import '../../pass/presentation/coupang_pass_sheet.dart';
 import '../../pouch_box/presentation/widgets/mini_pouch_icon.dart';
@@ -395,8 +396,7 @@ class _SajuResultAccessGateSheetState extends State<SajuResultAccessGateSheet> {
       ),
     );
     if (!mounted) return;
-    Navigator.of(context).pop();
-    Navigator.of(context).pushNamed('/login');
+    await requireLogin(context, beforeNavigate: () => Navigator.of(context).pop());
   }
 
   Widget _buildOptions(ResultAccessQuote quote) {

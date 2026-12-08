@@ -4,6 +4,7 @@ import '../../../core/theme/app_unified_style.dart';
 import '../../../core/theme/dark_page_theme.dart';
 import '../../../core/auth/auth_token_store.dart';
 import '../../../core/router/app_navigator_key.dart';
+import '../../auth/application/login_required_navigator.dart';
 import '../application/bokju_coupon_provider.dart';
 import '../domain/pending_bokju_coupon.dart';
 import 'bokju_coupon_success_screen.dart';
@@ -60,8 +61,10 @@ class _BokjuCouponResolveScreenState extends State<BokjuCouponResolveScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!await AuthTokenStore.isLoggedIn()) {
         if (!mounted) return;
-        PendingBokjuCouponStore.save(widget.token);
-        Navigator.of(context).pushNamed('/login');
+        await requireLogin(
+          context,
+          beforeNavigate: () => PendingBokjuCouponStore.save(widget.token),
+        );
         return;
       }
       if (!mounted) return;

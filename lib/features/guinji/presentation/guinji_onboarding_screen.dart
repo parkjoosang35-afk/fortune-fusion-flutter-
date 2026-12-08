@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/router/app_navigator_key.dart';
 import '../../../core/widgets/birthday_picker/birthday_picker_modal.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../auth/application/login_required_navigator.dart';
 import '../domain/pending_guinji_join.dart';
 import '../theme/guinji_theme.dart';
 import '../widgets/guinji_bg_atmosphere.dart';
@@ -96,8 +97,7 @@ class _GuinjiOnboardingScreenState extends State<GuinjiOnboardingScreen> {
   /// 복귀할 수 있도록 플래그를 저장한다(`guinji_join_screen.dart`의
   /// `_goToLogin()`과 동일한 전략).
   void _goToLogin() {
-    PendingGuinjiOnboardingStore.save();
-    Navigator.of(context).pushNamed('/login');
+    requireLogin(context, beforeNavigate: PendingGuinjiOnboardingStore.save);
   }
 
   bool _isSavingProfile = false;

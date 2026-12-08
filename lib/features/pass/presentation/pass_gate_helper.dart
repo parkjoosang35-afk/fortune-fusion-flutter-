@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/router/app_navigator_key.dart';
+import '../../auth/application/login_required_navigator.dart';
 import '../../../core/theme/app_unified_style.dart';
 import '../../../core/widgets/app_dialog.dart';
 import '../domain/pending_pass_request.dart';
@@ -252,8 +253,10 @@ Future<void> showLoginRequiredSheet(
                 height: 52,
                 child: ElevatedButton(
                   onPressed: () {
-                    Navigator.of(ctx).pop();
-                    Navigator.of(context).pushNamed('/login');
+                    requireLogin(
+                      context,
+                      beforeNavigate: () => Navigator.of(ctx).pop(),
+                    );
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: UnifiedColors.black,

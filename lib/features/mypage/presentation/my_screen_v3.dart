@@ -7,6 +7,7 @@ import '../../../core/domain/assets/open_pass_state.dart';
 import '../../../core/orchestrator/orchestrator_provider.dart';
 import '../../attendance/application/attendance_provider.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../auth/application/login_required_navigator.dart';
 import '../../notification/notification_provider.dart';
 import '../../pass/application/pass_provider.dart';
 import '../../pass/domain/pass_model.dart';
@@ -416,7 +417,7 @@ class _MembershipCard extends StatelessWidget {
                     )
                   : InkWell(
                       borderRadius: BorderRadius.circular(MpV3Radius.pill),
-                      onTap: () => Navigator.of(context).pushNamed('/login'),
+                      onTap: () => requireLogin(context),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                         decoration: BoxDecoration(
@@ -451,7 +452,7 @@ class _MembershipCard extends StatelessWidget {
                     highlight: true,
                     onTap: () {
                       if (!isLoggedIn) {
-                        Navigator.of(context).pushNamed('/login');
+                        requireLogin(context);
                         return;
                       }
                       Navigator.of(context).pushNamed('/reward/wallet');
@@ -468,7 +469,7 @@ class _MembershipCard extends StatelessWidget {
                     highlight: freePassCount > 0,
                     onTap: () {
                       if (!isLoggedIn) {
-                        Navigator.of(context).pushNamed('/login');
+                        requireLogin(context);
                         return;
                       }
                       showPassRequiredSheetV3(context, categoryTitle: '마이페이지');
@@ -585,7 +586,7 @@ class _QuickActions extends StatelessWidget {
             variant: MpV3ButtonVariant.secondary,
             onTap: () {
               if (!isLoggedIn) {
-                Navigator.of(context).pushNamed('/login');
+                requireLogin(context);
                 return;
               }
               Navigator.of(context).pushNamed('/reward/wallet');
@@ -602,7 +603,7 @@ class _QuickActions extends StatelessWidget {
             onTap: (grantCount != null && grantCount > 0)
                 ? () {
                     if (!isLoggedIn) {
-                      Navigator.of(context).pushNamed('/login');
+                      requireLogin(context);
                       return;
                     }
                     showPassRequiredSheetV3(context, categoryTitle: '마이페이지');
@@ -636,7 +637,7 @@ class _AttendanceCardState extends State<_AttendanceCard> {
 
   void _go(BuildContext context) {
     if (!widget.isLoggedIn) {
-      Navigator.of(context).pushNamed('/login');
+      requireLogin(context);
       return;
     }
     Navigator.of(context).pushNamed('/reward/attendance');
@@ -783,7 +784,7 @@ class _ArchivePanel extends StatelessWidget {
 
   void _goOrLogin(BuildContext context, VoidCallback go) {
     if (!isLoggedIn) {
-      Navigator.of(context).pushNamed('/login');
+      requireLogin(context);
       return;
     }
     go();
@@ -998,7 +999,7 @@ class _SettingsPanelState extends State<_SettingsPanel> {
             title: '계정 · 출생정보',
             onTap: () {
               if (!widget.isLoggedIn) {
-                Navigator.of(context).pushNamed('/login');
+                requireLogin(context);
                 return;
               }
               Navigator.of(context).pushNamed('/my/settings');
@@ -1094,7 +1095,7 @@ class _FooterLinks extends StatelessWidget {
             label: auth.isLoggedIn ? '로그아웃' : '로그인',
             onTap: () async {
               if (!auth.isLoggedIn) {
-                Navigator.of(context).pushNamed('/login');
+                requireLogin(context);
                 return;
               }
               await _confirmLogout(context);

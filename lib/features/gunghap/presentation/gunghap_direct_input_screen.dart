@@ -45,6 +45,7 @@ import '../../../core/router/main_bottom_nav_bar.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/birthday_picker/birthday_picker_modal.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../auth/application/login_required_navigator.dart';
 import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../saju_renewal/data/saju_visual_adapter.dart';
 import '../../saju_renewal/screens/birth_input_screen.dart';
@@ -212,7 +213,7 @@ class _GunghapDirectInputScreenState extends State<GunghapDirectInputScreen> {
   Future<void> _handleSubmit() async {
     final auth = context.read<AuthProvider>();
     if (!auth.isLoggedIn) {
-      Navigator.of(context).pushNamed('/login');
+      await requireLogin(context);
       return;
     }
     final user = auth.currentUser;

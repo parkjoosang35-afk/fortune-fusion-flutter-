@@ -5,6 +5,8 @@ import '../../../core/router/main_bottom_nav_bar.dart';
 import '../../../core/web_ads/web_ad_config.dart';
 import '../../../core/web_ads/widgets/web_ad_vignette.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../auth/application/login_required_navigator.dart';
+import '../../auth/domain/saju_profile_completeness.dart';
 import '../../auth/domain/user_model.dart';
 import '../data/models/topic_card.dart';
 import '../data/saju_recent_story_store.dart';
@@ -85,17 +87,12 @@ class _SajuRenewalHomeScreenState extends State<SajuRenewalHomeScreen> {
   /// 02 화면(birth_input_screen)이 생년월일/양음력/시간(또는 모름)/
   /// 성별/태어난 곳(기본값 "서울")을 모두 저장하므로, 한 번이라도 02를
   /// 완료한 사용자는 이 기준을 모두 만족한다.
-  bool _isProfileComplete(UserModel? user) {
-    if (user == null) return false;
-    if (user.birthDate == null || user.birthDate!.isEmpty) return false;
-    if (user.gender != 'male' && user.gender != 'female') return false;
-    if (user.birthPlace == null || user.birthPlace!.isEmpty) return false;
-    // 시간은 "입력되어 있거나" 또는 "모름으로 명시"되어 있으면 완전.
-    final timeExplicit =
-        user.birthTimeUnknown ||
-        (user.birthTime != null && user.birthTime!.isNotEmpty);
-    return timeExplicit;
-  }
+  /// [프로필 완전성 판정 통합, 2026-12] 실제 판정 로직은 공용 함수
+  /// [isSajuProfileComplete]로 일원화됐다 — 이 화면만 `birthPlace`(출생지)
+  /// 보유까지 추가로 요구하므로 `requireBirthPlace: true`로 호출한다
+  /// (판정 기준 자체는 기존과 1도 다르지 않음, 회귀 없음).
+  bool _isProfileComplete(UserModel? user) =>
+      isSajuProfileComplete(user, requireBirthPlace: true);
 
   /// [비회원 둘러보기 및 로그인 연속성 — 정통사주, 귀인지도 패턴 적용]
   /// @deprecated 기존에는 이 함수가 02(BirthInputScreen) 진입 *전*에 로그인을
@@ -181,7 +178,7 @@ class _SajuRenewalHomeScreenState extends State<SajuRenewalHomeScreen> {
     );
     if (goLogin != true) return false;
     if (!context.mounted) return false;
-    await Navigator.of(context).pushNamed('/login');
+    await requireLogin(context);
     if (!context.mounted) return false;
     // 로그인 화면은 성공 시 '/home'으로 스택을 교체하므로, 이 화면은 이미
     // pop되어 있을 수 있다 — 그 경우 더 이상 진행할 필요가 없다.

@@ -7,6 +7,7 @@ import '../../../core/domain/assets/open_pass_state.dart';
 import '../../../core/orchestrator/orchestrator_provider.dart';
 import '../../attendance/application/attendance_provider.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../auth/application/login_required_navigator.dart';
 import '../../notification/notification_provider.dart';
 import '../../pass/application/pass_provider.dart';
 import '../../pass/domain/pass_model.dart';
@@ -102,7 +103,7 @@ class _MyScreenState extends State<MyScreen> {
               checkedToday: attendance.checkedToday,
               onTap: () {
                 if (!auth.isLoggedIn) {
-                  Navigator.of(context).pushNamed('/login');
+                  requireLogin(context);
                   return;
                 }
                 Navigator.of(context).pushNamed('/reward/attendance');
@@ -417,7 +418,7 @@ class _ProfileRow extends StatelessWidget {
                 )
               : InkWell(
                   borderRadius: BorderRadius.circular(MyPageRadius.pill),
-                  onTap: () => Navigator.of(context).pushNamed('/login'),
+                  onTap: () => requireLogin(context),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -507,7 +508,7 @@ class _WalletCard extends StatelessWidget {
                   isZero: !isLoggedIn || wallet.balance == 0,
                   onTap: () {
                     if (!isLoggedIn) {
-                      Navigator.of(context).pushNamed('/login');
+                      requireLogin(context);
                       return;
                     }
                     Navigator.of(context).pushNamed('/reward/wallet');
@@ -534,7 +535,7 @@ class _WalletCard extends StatelessWidget {
                           : !liveState.isActive),
                   onTap: () {
                     if (!isLoggedIn) {
-                      Navigator.of(context).pushNamed('/login');
+                      requireLogin(context);
                       return;
                     }
                   },
@@ -552,7 +553,7 @@ class _WalletCard extends StatelessWidget {
                     variant: _WalletButtonVariant.soft,
                     onTap: () {
                       if (!isLoggedIn) {
-                        Navigator.of(context).pushNamed('/login');
+                        requireLogin(context);
                         return;
                       }
                       Navigator.of(context).pushNamed('/reward/wallet');
@@ -588,7 +589,7 @@ class _WalletCard extends StatelessWidget {
                 variant: _WalletButtonVariant.soft,
                 onTap: () {
                   if (!isLoggedIn) {
-                    Navigator.of(context).pushNamed('/login');
+                    requireLogin(context);
                     return;
                   }
                   Navigator.of(context).push(
@@ -890,7 +891,7 @@ class _ArchiveGrid extends StatelessWidget {
 
   void _goOrLogin(BuildContext context, VoidCallback go) {
     if (!isLoggedIn) {
-      Navigator.of(context).pushNamed('/login');
+      requireLogin(context);
       return;
     }
     go();
@@ -1096,7 +1097,7 @@ class _SettingsListState extends State<_SettingsList> {
             title: '계정 · 출생정보',
             onTap: () {
               if (!widget.isLoggedIn) {
-                Navigator.of(context).pushNamed('/login');
+                requireLogin(context);
                 return;
               }
               Navigator.of(context).pushNamed('/my/settings');
@@ -1393,7 +1394,7 @@ class _Footer extends StatelessWidget {
         label: auth.isLoggedIn ? '로그아웃' : '로그인',
         onTap: () async {
           if (!auth.isLoggedIn) {
-            Navigator.of(context).pushNamed('/login');
+            requireLogin(context);
             return;
           }
           await _confirmLogout(context);

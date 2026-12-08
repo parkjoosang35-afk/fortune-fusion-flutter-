@@ -28,6 +28,7 @@ import 'package:provider/provider.dart';
 import '../../../core/router/main_bottom_nav_bar.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../auth/application/login_required_navigator.dart';
 import '../../auth/domain/user_model.dart';
 import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../home/domain/user_profile_to_jeontong_adapter.dart';
@@ -128,7 +129,7 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
       // draft 저장이 불필요하다 — 로그인 후 사용자가 다시 "초대장 만들기"를
       // 누르면 된다(guinji_input_screen.dart의 PendingGuinjiMapEntryStore
       // 패턴과 달리 이 화면은 보존할 입력값 자체가 없음).
-      Navigator.of(context).pushNamed('/login');
+      await requireLogin(context);
       return;
     }
     final user = auth.currentUser;

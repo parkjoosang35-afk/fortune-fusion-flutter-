@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/router/app_navigator_key.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../auth/application/auth_provider.dart';
+import '../../../auth/application/login_required_navigator.dart';
 import '../../../mypage/presentation/settings_screen.dart';
 import '../../../result_access/domain/result_access_model.dart';
 import '../../../result_access/presentation/result_access_gate_sheet.dart';
@@ -166,7 +167,7 @@ class _ShrineV3DetailScreenState extends State<ShrineV3DetailScreen> {
       );
       if (!mounted) return;
       if (goLogin == true) {
-        Navigator.of(context).pushNamed('/login');
+        await requireLogin(context);
       } else {
         // 로그인하지 않기로 했으면 저장해둔 복귀 요청도 함께 취소한다.
         PendingShrineOrderStore.clear();

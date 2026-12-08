@@ -7,6 +7,7 @@ import '../../../core/router/app_navigator_key.dart';
 import '../../../core/router/main_bottom_nav_bar.dart';
 import '../../../core/widgets/birthday_picker/birthday_picker_modal.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../auth/application/login_required_navigator.dart';
 import '../../auth/domain/user_model.dart';
 import '../../fortune_period/domain/fortune_saju_profile.dart';
 import '../../guinji/domain/pending_guinji_join.dart';
@@ -424,19 +425,21 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
 
     final auth = context.read<AuthProvider>();
     if (!auth.isLoggedIn) {
-      PendingGuinjiMapEntryStore.save(
-        GuinjiMapEntryDraft(
-          nickname: name,
-          year: value.year,
-          month: value.month,
-          day: value.day,
-          timeRangeStart: value.time?.rangeStart,
-          isLunar: _isLunar,
-          isLeapMonth: _isLunar ? _isLeapMonth : false,
-          gender: _gender,
+      await requireLogin(
+        context,
+        beforeNavigate: () => PendingGuinjiMapEntryStore.save(
+          GuinjiMapEntryDraft(
+            nickname: name,
+            year: value.year,
+            month: value.month,
+            day: value.day,
+            timeRangeStart: value.time?.rangeStart,
+            isLunar: _isLunar,
+            isLeapMonth: _isLunar ? _isLeapMonth : false,
+            gender: _gender,
+          ),
         ),
       );
-      Navigator.of(context).pushNamed('/login');
       return;
     }
 
