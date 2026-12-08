@@ -242,9 +242,11 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
                 left: 0,
                 right: 0,
                 child: Center(
+                  // QA 1차: v5.css `.recv{width:150px}` 스펙대로 복원
+                  // (기존 110px은 디자인 불일치).
                   child: UniqueTalismanOverlay(
                     order: widget.order,
-                    width: 110,
+                    width: 150,
                     useThumb: true,
                   ),
                 ),

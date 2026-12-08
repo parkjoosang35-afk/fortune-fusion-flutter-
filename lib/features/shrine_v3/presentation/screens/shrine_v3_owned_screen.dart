@@ -63,7 +63,11 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
     if (order == null) return;
     setState(() => _lighting = true);
     final provider = context.read<ShrineV3Provider>();
-    final result = await showIncenseRiteDialog(context, provider: provider, order: order);
+    final result = await showIncenseRiteDialog(
+      context,
+      provider: provider,
+      order: order,
+    );
     if (!mounted) return;
     setState(() => _lighting = false);
     if (result != null) {
@@ -88,7 +92,8 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
       final bytes = await buildTalismanSaveImageBytes(order);
       final result = await saveImageBytesToGalleryDetailed(
         bytes,
-        name: '신당_${order.talisman.name}_${order.serial.replaceFirst('神堂 ', '')}',
+        name:
+            '신당_${order.talisman.name}_${order.serial.replaceFirst('神堂 ', '')}',
       );
       if (!mounted) return;
       if (result.isSuccess) {
@@ -123,9 +128,15 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(_error!, style: ShrineV3TextStyles.ui.copyWith(fontSize: 13)),
+                    Text(
+                      _error!,
+                      style: ShrineV3TextStyles.ui.copyWith(fontSize: 13),
+                    ),
                     const SizedBox(height: 12),
-                    ElevatedButton(onPressed: _load, child: const Text('다시 시도')),
+                    ElevatedButton(
+                      onPressed: _load,
+                      child: const Text('다시 시도'),
+                    ),
                   ],
                 ),
               )
@@ -144,8 +155,11 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
           child: Column(
             children: [
               GestureDetector(
-                onTap: () => showTalismanZoomOverlay(context, talisman: info, order: o),
-                child: UniqueTalismanOverlay(order: o, width: 112, height: 258),
+                onTap: () =>
+                    showTalismanZoomOverlay(context, talisman: info, order: o),
+                // QA 1차: v5.css `.dt .vis .tl{width:150px}` 스펙대로
+                // 복원(기존 112px은 디자인 불일치).
+                child: UniqueTalismanOverlay(order: o, width: 150),
               ),
               const SizedBox(height: 10),
               // [v5 디자인 교체] README §9-5 "화면에 한자 표기가 없다"에
@@ -155,11 +169,17 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
                 '${kShrineCategoryLabels[o.talisman.category] ?? o.talisman.category} · 내 부적',
                 style: ShrineV3TextStyles.mono.copyWith(fontSize: 11),
               ),
-              Text(o.talisman.name, style: ShrineV3TextStyles.title.copyWith(fontSize: 22)),
+              Text(
+                o.talisman.name,
+                style: ShrineV3TextStyles.title.copyWith(fontSize: 22),
+              ),
               const SizedBox(height: 6),
               Text(
                 '부적을 누르면 크게 볼 수 있어요',
-                style: ShrineV3TextStyles.ui.copyWith(fontSize: 11, color: ShrineV3Colors.ink3),
+                style: ShrineV3TextStyles.ui.copyWith(
+                  fontSize: 11,
+                  color: ShrineV3Colors.ink3,
+                ),
               ),
             ],
           ),
@@ -177,10 +197,23 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _row2('상태', o.isActive ? '소지 중 · ${o.daysRemaining}일 남음' : o.isExpired ? '기간 만료' : '보관 중'),
-              _row2('소지 기간', o.isArchived ? '보관 중' : '49일 · ${o.expiresDateKey}까지'),
+              _row2(
+                '상태',
+                o.isActive
+                    ? '소지 중 · ${o.daysRemaining}일 남음'
+                    : o.isExpired
+                    ? '기간 만료'
+                    : '보관 중',
+              ),
+              _row2(
+                '소지 기간',
+                o.isArchived ? '보관 중' : '49일 · ${o.expiresDateKey}까지',
+              ),
               if (o.isActive)
-                _row2('오늘의 향', o.incenseLitToday ? '올렸어요 · 내일 다시' : '아직 올리지 않았어요'),
+                _row2(
+                  '오늘의 향',
+                  o.incenseLitToday ? '올렸어요 · 내일 다시' : '아직 올리지 않았어요',
+                ),
             ],
           ),
         ),
@@ -209,15 +242,29 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
             width: double.infinity,
             height: 52,
             child: ElevatedButton(
-              onPressed: (_lighting || o.incenseLitToday) ? null : _lightIncense,
+              onPressed: (_lighting || o.incenseLitToday)
+                  ? null
+                  : _lightIncense,
               style: ElevatedButton.styleFrom(
-                backgroundColor: o.incenseLitToday ? ShrineV3Colors.paperDark : const Color(0xFF2A1A10),
-                foregroundColor: o.incenseLitToday ? ShrineV3Colors.ink3 : const Color(0xFFFFD98A),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                backgroundColor: o.incenseLitToday
+                    ? ShrineV3Colors.paperDark
+                    : const Color(0xFF2A1A10),
+                foregroundColor: o.incenseLitToday
+                    ? ShrineV3Colors.ink3
+                    : const Color(0xFFFFD98A),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
               child: _lighting
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(o.incenseLitToday ? '香 오늘 향을 올렸어요' : '香 향 올리기 · 기운 +3일 ›'),
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      o.incenseLitToday ? '香 오늘 향을 올렸어요' : '香 향 올리기 · 기운 +3일 ›',
+                    ),
             ),
           ),
           const SizedBox(height: 8),
@@ -225,11 +272,14 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
             width: double.infinity,
             height: 48,
             child: OutlinedButton(
-              onPressed: () => showTalismanZoomOverlay(context, talisman: info, order: o),
+              onPressed: () =>
+                  showTalismanZoomOverlay(context, talisman: info, order: o),
               style: OutlinedButton.styleFrom(
                 foregroundColor: ShrineV3Colors.ink,
                 side: const BorderSide(color: ShrineV3Colors.line),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
               child: const Text('부적 크게 보기'),
             ),
@@ -240,12 +290,16 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
             height: 52,
             child: ElevatedButton(
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => ShrineV3DetailScreen(talismanId: info.id)),
+                MaterialPageRoute(
+                  builder: (_) => ShrineV3DetailScreen(talismanId: info.id),
+                ),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: ShrineV3Colors.seal,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
               child: const Text('같은 부적 다시 부탁하기 ›'),
             ),
@@ -255,11 +309,14 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
             width: double.infinity,
             height: 52,
             child: ElevatedButton(
-              onPressed: () => showTalismanZoomOverlay(context, talisman: info, order: o),
+              onPressed: () =>
+                  showTalismanZoomOverlay(context, talisman: info, order: o),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF2A1A10),
                 foregroundColor: const Color(0xFFFFD98A),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
               child: const Text('부적 크게 보기 ›'),
             ),
@@ -273,10 +330,16 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
             style: OutlinedButton.styleFrom(
               foregroundColor: ShrineV3Colors.seal,
               side: const BorderSide(color: ShrineV3Colors.seal),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
             child: _saving
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : const Text('⤓ 사진첩에 저장'),
           ),
         ),
@@ -302,7 +365,13 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
       children: [
         Row(
           children: [
-            Text(icon, style: const TextStyle(color: ShrineV3Colors.seal, fontWeight: FontWeight.w900)),
+            Text(
+              icon,
+              style: const TextStyle(
+                color: ShrineV3Colors.seal,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
             const SizedBox(width: 6),
             Text(title, style: ShrineV3TextStyles.body.copyWith(fontSize: 13)),
           ],

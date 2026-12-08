@@ -80,7 +80,10 @@ class _ShrineV3ResultScreenState extends State<ShrineV3ResultScreen> {
                     style: ShrineV3TextStyles.mono.copyWith(fontSize: 12),
                   ),
                   const SizedBox(height: 16),
-                  UniqueTalismanOverlay(order: order, width: 112),
+                  // QA 1차: v5.css `.res .halo .tl{width:150px}` —
+                  // 이전에 112px로 축소돼 있던 것을 디자인 스펙대로
+                  // 복원한다.
+                  UniqueTalismanOverlay(order: order, width: 150),
                   const SizedBox(height: 16),
                   Text(
                     t.name,
