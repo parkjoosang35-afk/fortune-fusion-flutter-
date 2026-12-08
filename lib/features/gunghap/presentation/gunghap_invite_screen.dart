@@ -20,6 +20,8 @@
 // 생년월일 표시 포맷은 guinji_onboarding_screen.dart의 _formatBirthDate/
 // _hourToJijiLabel 패턴을 재사용했다(검증된 기존 로직 재사용 원칙).
 // ═══════════════════════════════════════════════════════════════
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -27,7 +29,11 @@ import '../../../core/router/main_bottom_nav_bar.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../auth/domain/user_model.dart';
+import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
+import '../../home/domain/user_profile_to_jeontong_adapter.dart';
+import '../../saju_renewal/data/saju_visual_adapter.dart';
 import '../../saju_renewal/screens/birth_input_screen.dart';
+import '../../saju_renewal/widgets/saju_visual_widgets.dart' show SajuPillarGrid;
 import '../application/gunghap_provider.dart';
 import '../domain/gunghap_data.dart';
 import '../share/gunghap_share_kakao.dart'
@@ -59,6 +65,47 @@ class GunghapInviteScreen extends StatefulWidget {
 class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
   bool _creating = false;
   bool _checkingStatus = false;
+
+  // [사주 정보창 통일 — 2026-12] "보내는 사람 · 나" 카드에 정통사주 공용
+  // 정보창을 보여주기 위한 미리보기. [GunghapProvider.ownerSajuSummary]는
+  // 초대장 "생성 이후"에만 채워지므로(_createInvite 내부), 생성 "전"
+  // 폼 화면에서 쓰려면 이 화면이 직접 계산해야 한다 — [MySajuInfoScreen]/
+  // [BirthInfoScreenV3]와 동일한 패턴(Python 엔진 그대로 재사용, 새 계산
+  // 로직 없음).
+  SajuVisualProfile? _ownerPreview;
+  String? _ownerPreviewKey;
+
+  String _userKeyOf(UserModel? user) =>
+      '${user?.birthDate}|${user?.birthTime}|${user?.isLunar}|'
+      '${user?.isLeapMonth}|${user?.birthTimeUnknown}|${user?.gender}';
+
+  Future<void> _ensureOwnerPreview(UserModel? user) async {
+    final key = _userKeyOf(user);
+    if (key == _ownerPreviewKey) return;
+    _ownerPreviewKey = key;
+    final jeontongInput = user == null ? null : userModelToJeontongInput(user);
+    if (jeontongInput == null) {
+      if (mounted) setState(() => _ownerPreview = null);
+      return;
+    }
+    try {
+      final kst = jeontongInput.birthDateTimeUtc.add(const Duration(hours: 9));
+      final computed = await SajuVisualAdapter.buildViaPythonEngine(
+        gateway: const DefaultJeontongPythonEngineGateway(),
+        kst: kst,
+        gender: jeontongInput.gender == 'F' ? 'female' : 'male',
+        isLunar: jeontongInput.isLunar,
+        isLeapMonth: jeontongInput.effectiveIsLeapMonth,
+        timeUnknown: jeontongInput.birthTimeUnknown,
+        referenceDate: DateTime.now(),
+      );
+      if (!mounted) return;
+      setState(() => _ownerPreview = computed);
+    } catch (e) {
+      debugPrint('[GunghapInviteScreen] [_ensureOwnerPreview] 실패 -> $e');
+      if (mounted) setState(() => _ownerPreview = null);
+    }
+  }
 
   GHMajor? get _major =>
       widget.majorId == null ? null : ghMajorById(widget.majorId);
@@ -218,6 +265,9 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
     final major = _major;
     final auth = context.watch<AuthProvider>();
     final me = auth.currentUser;
+    if (!created) {
+      unawaited(_ensureOwnerPreview(me));
+    }
 
     // [v4 핸드오프 S11/S13] 생성 전(폼)과 생성 후(공유)는 명세상 전혀 다른
     // 레이아웃을 쓰므로 build()를 분리한다.
@@ -328,6 +378,22 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
               ],
             ),
           ),
+          // [사주 정보창 통일 — 2026-12] "보내는 사람 · 나" 카드에 정통사주
+          // 공용 정보창을 추가한다. 상대방(게스트) 생년월일은 여전히 여기서
+          // 입력받지 않는다(파일 헤더 절대 금지 원칙 그대로 유지) — 이 그리드는
+          // 오직 로그인 회원 "나"의 이미 저장된 프로필로 계산된 값이다.
+          if (_ownerPreview != null) ...[
+            const SizedBox(height: 10),
+            Center(
+              child: SajuPillarGrid(
+                pillars: _ownerPreview!.pillars,
+                cell: 44,
+                gap: 7,
+                reveal: 8,
+                useHangul: true,
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           // [v4 핸드오프 S11] "받는 사람 · 상대방" 점선 카드 — 상대방
           // 생년월일은 절대 여기서 입력받지 않는다(§ 파일 헤더 절대 금지 원칙).

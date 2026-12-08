@@ -8,12 +8,25 @@
 /// [기존 메뉴 보존 원칙] 이 화면은 마이페이지의 새 진입점(메뉴 1개 추가)
 /// 으로만 연결되며, 기존 마이페이지의 다른 항목/레이아웃은 변경하지
 /// 않는다.
+///
+/// [사주 정보창 통일 — 2026-12] "오늘의 운세가 이 사주로 풀려요"라는
+/// 안내 문구 아래 실제 8자(년/월/일/시)가 보이지 않던 것을, 정통사주와
+/// 동일한 공용 정보창([SajuPillarGrid], 한글 표기)으로 보강한다. 계산은
+/// [SajuVisualAdapter.buildViaPythonEngine](정통사주 리뉴얼이 쓰는 동일
+/// Python 엔진 경유)을 그대로 재사용하며, 이 화면이 새 계산 로직을 추가
+/// 하지 않는다 — [BirthInfoScreenV3]/[SajuInputScreen]과 동일한 패턴.
 library;
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../auth/application/auth_provider.dart';
+import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
+import '../../home/domain/user_profile_to_jeontong_adapter.dart';
+import '../../saju_renewal/data/saju_visual_adapter.dart';
+import '../../saju_renewal/widgets/saju_visual_widgets.dart';
 import '../domain/fortune_saju_profile.dart';
 import '../theme/fortune_period_theme.dart';
 import '../widgets/fortune_common_widgets.dart';
@@ -21,13 +34,57 @@ import '../widgets/fortune_seal.dart';
 import 'saju_input_screen.dart';
 import '../../../theme/app_background.dart';
 
-class MySajuInfoScreen extends StatelessWidget {
+class MySajuInfoScreen extends StatefulWidget {
   const MySajuInfoScreen({super.key});
+
+  @override
+  State<MySajuInfoScreen> createState() => _MySajuInfoScreenState();
+}
+
+class _MySajuInfoScreenState extends State<MySajuInfoScreen> {
+  SajuVisualProfile? _preview;
+  String? _previewForUserKey;
+
+  /// 사용자의 생년월일시가 바뀌었을 때만 재계산하도록 쓰는 캐시 키.
+  String _userKeyOf(dynamic user) =>
+      '${user?.birthDate}|${user?.birthTime}|${user?.isLunar}|'
+      '${user?.isLeapMonth}|${user?.birthTimeUnknown}|${user?.gender}';
+
+  Future<void> _ensurePreview(dynamic user) async {
+    final key = _userKeyOf(user);
+    if (key == _previewForUserKey) return;
+    _previewForUserKey = key;
+    final jeontongInput = user == null ? null : userModelToJeontongInput(user);
+    if (jeontongInput == null) {
+      if (mounted) setState(() => _preview = null);
+      return;
+    }
+    try {
+      final kst = jeontongInput.birthDateTimeUtc.add(const Duration(hours: 9));
+      final computed = await SajuVisualAdapter.buildViaPythonEngine(
+        gateway: const DefaultJeontongPythonEngineGateway(),
+        kst: kst,
+        gender: jeontongInput.gender == 'F' ? 'female' : 'male',
+        isLunar: jeontongInput.isLunar,
+        isLeapMonth: jeontongInput.effectiveIsLeapMonth,
+        timeUnknown: jeontongInput.birthTimeUnknown,
+        referenceDate: DateTime.now(),
+      );
+      if (!mounted) return;
+      setState(() => _preview = computed);
+    } catch (e) {
+      debugPrint('[MySajuInfoScreen] [_ensurePreview] 실패 -> $e');
+      if (mounted) setState(() => _preview = null);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().currentUser;
     final hasSaju = isFortuneSajuComplete(user);
+    if (hasSaju && user != null) {
+      unawaited(_ensurePreview(user));
+    }
 
     return Scaffold(
       backgroundColor: AppBackground.base,
@@ -99,6 +156,21 @@ class MySajuInfoScreen extends StatelessWidget {
                         user.gender == 'female' ? '여성' : '남성',
                         isLast: true,
                       ),
+                      // [사주 정보창 통일 — 2026-12] 정통사주 공용 정보창.
+                      // _preview는 Python 엔진 비동기 호출 결과라 첫 프레임엔
+                      // null일 수 있다 — 계산되는 즉시 자연스럽게 나타난다.
+                      if (_preview != null) ...[
+                        const SizedBox(height: 16),
+                        Center(
+                          child: SajuPillarGrid(
+                            pillars: _preview!.pillars,
+                            cell: 52,
+                            gap: 8,
+                            reveal: 8,
+                            useHangul: true,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       FortuneSecondaryButton(
                         label: '사주정보 고치기',
