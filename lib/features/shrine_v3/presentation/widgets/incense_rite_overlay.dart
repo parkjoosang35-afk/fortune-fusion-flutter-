@@ -232,7 +232,7 @@ class _IncenseRiteDialogState extends State<_IncenseRiteDialog> {
                 padding: const EdgeInsets.only(bottom: 48),
                 child: _ph < 3
                     ? Text(
-                        '香 · ${widget.order.talisman.name}에 향을 올리는 중',
+                        '향 · ${widget.order.talisman.name}에 향을 올리는 중',
                         style: ShrineV3TextStyles.ui.copyWith(
                           color: ShrineV3Colors.ink,
                           fontSize: 12,
@@ -240,7 +240,7 @@ class _IncenseRiteDialogState extends State<_IncenseRiteDialog> {
                       )
                     : _ph < 6
                     ? Text(
-                        '煙 · 연기가 부적에 닿는 중',
+                        '연기 · 연기가 부적에 닿는 중',
                         style: ShrineV3TextStyles.ui.copyWith(
                           color: ShrineV3Colors.ink,
                           fontSize: 12,
@@ -353,7 +353,7 @@ class _Burner extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: const Text(
-              '香',
+              '향',
               style: TextStyle(
                 color: ShrineV3Colors.gold,
                 fontWeight: FontWeight.w900,

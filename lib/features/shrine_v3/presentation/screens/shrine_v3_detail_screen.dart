@@ -359,12 +359,15 @@ class _ShrineV3DetailScreenState extends State<ShrineV3DetailScreen> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  _section('意', '부적의 의미', k.meaning),
-                  _listSection('效', '효능 · 기능', k.effects),
-                  _listSection('人', '추천 대상', k.recommendFor),
-                  _section('期', '효력 기간', k.validityTerm),
-                  _orderedSection('用', '사용 방법', k.usage),
-                  _chipSection('祈', '함께 하면 좋은 기원', k.goesWith),
+                  // [버그 수정 2026-12-08] 사용자 리포트 5번: 섹션
+                  // 배지에 남아있던 한자(意/效/人/期/用/祈)를 전부
+                  // 한글 한 글자로 교체.
+                  _section('의', '부적의 의미', k.meaning),
+                  _listSection('효', '효능 · 기능', k.effects),
+                  _listSection('인', '추천 대상', k.recommendFor),
+                  _section('때', '효력 기간', k.validityTerm),
+                  _orderedSection('법', '사용 방법', k.usage),
+                  _chipSection('원', '함께 하면 좋은 기원', k.goesWith),
                   const SizedBox(height: 4),
                   Text(
                     '부적은 창작 연출물이며 효험을 보증하지 않아요.',
@@ -398,14 +401,26 @@ class _ShrineV3DetailScreenState extends State<ShrineV3DetailScreen> {
               controller: _wishController,
               maxLength: kShrineWishMaxLength,
               maxLines: 2,
+              // [버그 수정 2026-12-08] 사용자 리포트 4/5번 "글씨을 써도
+              // 안보임" — TextField에 명시적 style이 없으면 전역
+              // 테마(흰색 배경용 어두운 bodyLarge 색상)를 그대로
+              // 상속받아 남색 배경(card)과 거의 같은 색으로 보였다.
+              // 입력 글자색을 밝은 ink로 명시한다.
+              style: const TextStyle(
+                color: ShrineV3Colors.ink,
+                fontSize: 14,
+              ),
+              cursorColor: ShrineV3Colors.gold,
               decoration: InputDecoration(
                 hintText: '예) 올해 안에 좋은 사람을 만나기를',
+                hintStyle: const TextStyle(color: ShrineV3Colors.ink3),
                 filled: true,
                 fillColor: ShrineV3Colors.card,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: ShrineV3Colors.line),
                 ),
+                counterStyle: const TextStyle(color: ShrineV3Colors.ink3),
                 counterText: '',
               ),
             ),

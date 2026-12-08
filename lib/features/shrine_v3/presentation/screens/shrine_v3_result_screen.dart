@@ -13,7 +13,7 @@ import '../widgets/unique_talisman_overlay.dart';
 import 'shrine_v3_box_screen.dart';
 import '../../../../theme/app_background.dart';
 
-/// 신당(THE SHRINE) v3 — 08 결과. [order]는 서버가 이미 계산한 唯一
+/// 신당(THE SHRINE) v3 — 08 결과. [order]는 서버가 이미 계산한 유일
 /// 값(일련번호/사주/만료일/남은일수)을 그대로 표시만 한다.
 class ShrineV3ResultScreen extends StatefulWidget {
   const ShrineV3ResultScreen({super.key, required this.order});
@@ -91,7 +91,7 @@ class _ShrineV3ResultScreenState extends State<ShrineV3ResultScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '唯一 · 세상에 한 장뿐인 부적',
+                    '유일 · 세상에 한 장뿐인 부적',
                     style: ShrineV3TextStyles.ui.copyWith(fontSize: 12),
                   ),
                   const SizedBox(height: 16),

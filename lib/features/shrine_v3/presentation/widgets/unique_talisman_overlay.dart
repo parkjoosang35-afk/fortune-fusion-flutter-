@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/shrine_order.dart';
 import '../theme/shrine_v3_theme.dart';
 
-/// 唯一(unique) 부적 오버레이 — README/HTML 프로토타입의 `UOver`/`Uniq`를
+/// 유일(unique) 부적 오버레이 — README/HTML 프로토타입의 `UOver`/`Uniq`를
 /// Flutter로 옮긴 것. 부적 이미지 위에 "이름 + 사주(세로쓰기)"와
 /// "神堂 + 일련번호" 도장을 겹쳐 그린다.
 ///
@@ -189,7 +189,7 @@ class UniqueRecordCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('唯一', style: ShrineV3TextStyles.title.copyWith(fontSize: 14, color: ShrineV3Colors.seal)),
+              Text('유일', style: ShrineV3TextStyles.title.copyWith(fontSize: 14, color: ShrineV3Colors.seal)),
               const SizedBox(width: 6),
               Text('이 부적에만 새겨진 기록', style: ShrineV3TextStyles.body.copyWith(fontSize: 13)),
             ],

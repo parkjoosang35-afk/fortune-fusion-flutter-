@@ -230,8 +230,9 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _section('意', '부적의 의미', info.meaning),
-                _section('期', '효력 기간', info.validityTerm),
+                // [버그 수정 2026-12-08] 사용자 리포트 5번: 한자 배지 교체.
+                _section('의', '부적의 의미', info.meaning),
+                _section('때', '효력 기간', info.validityTerm),
               ],
             ),
           ),
@@ -263,7 +264,7 @@ class _ShrineV3OwnedScreenState extends State<ShrineV3OwnedScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : Text(
-                      o.incenseLitToday ? '香 오늘 향을 올렸어요' : '香 향 올리기 · 기운 +3일 ›',
+                      o.incenseLitToday ? '오늘 향을 올렸어요' : '향 올리기 · 기운 +3일 ›',
                     ),
             ),
           ),

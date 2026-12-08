@@ -83,18 +83,62 @@ class _ShrineV3PickScreenState extends State<ShrineV3PickScreen> {
                           ? catalog.length
                           : catalog.where((k) => k.category == cat).length;
                       final on = isAll ? _filter < 0 : _filter == idx;
-                      return ChoiceChip(
-                        label: Text(
-                          isAll ? '전체 $count' : '${kShrineCategoryLabels[cat]} $count',
+                      final hot = !isAll && (cat == 'suneung' || cat == 'exam');
+                      // [버그 수정 2026-12-08] 사용자 리포트 1번 "글씨가 안
+                      // 보임" — 전역 ChipTheme(흰색 계열 hcCream 배경 +
+                      // 보라색 hcGoldDark 텍스트, app_theme.dart)이 이
+                      // Material의 ChoiceChip에 그대로 적용되어, 남색
+                      // 테마인 도완녀의 부적 화면에서 거의 흰 배경 위에
+                      // 거의 흰 글자가 겹쳐 보이는 문제였다. v5.css
+                      // `.cats button{...} .cats .on{background:var(--gold)
+                      // ;color:#1a1408}`를 직접 재현한 커스텀 Container로
+                      // 바꿔 전역 ChipTheme의 영향을 완전히 배제한다.
+                      return GestureDetector(
+                        onTap: () => setState(() => _filter = isAll ? -1 : idx),
+                        child: Container(
+                          height: 34,
+                          padding: const EdgeInsets.symmetric(horizontal: 13),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: on ? ShrineV3Colors.gold : ShrineV3Colors.card,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: on
+                                  ? ShrineV3Colors.gold
+                                  : (hot
+                                      ? ShrineV3Colors.gold
+                                      : ShrineV3Colors.line),
+                            ),
+                          ),
+                          child: Text.rich(
+                            TextSpan(
+                              text: isAll
+                                  ? '전체'
+                                  : kShrineCategoryLabels[cat] ?? cat,
+                              style: TextStyle(
+                                fontFamily: 'Pretendard',
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: on
+                                    ? const Color(0xFF1A1408)
+                                    : (hot
+                                        ? ShrineV3Colors.gold2
+                                        : ShrineV3Colors.ink2),
+                              ),
+                              children: [
+                                TextSpan(
+                                  text: ' $count',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: on
+                                        ? const Color(0xFF1A1408)
+                                        : ShrineV3Colors.gold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        selected: on,
-                        onSelected: (_) => setState(() => _filter = isAll ? -1 : idx),
-                        labelStyle: TextStyle(
-                          fontSize: 12,
-                          color: on ? ShrineV3Colors.paper : ShrineV3Colors.ink2,
-                        ),
-                        selectedColor: ShrineV3Colors.ink,
-                        backgroundColor: ShrineV3Colors.card,
                       );
                     },
                   ),

@@ -203,7 +203,14 @@ class _HeroSection extends StatelessWidget {
             blendMode: BlendMode.dstIn,
             child: Image.asset(
               shrineSceneImage('dowannyeo'),
-              fit: BoxFit.cover,
+              // [버그 수정 2026-12-08] 사용자 리포트 2번 "선생님 얼굴이
+              // 잘림" — 세로가 긴 인물사진(845x1024)을 가로로 짧은
+              // 330px 높이 박스에 BoxFit.cover로 채우면 폭에 맞춰
+              // 확대되면서 상단(머리/뒤꽂이)이 박스 밖으로 밀려나가
+              // 잘려 보였다. fitWidth로 바꾸면 폭 기준으로만 맞추고
+              // 세로 초과분(주로 하단 손/상체)만 잘리므로 얼굴 전체가
+              // 항상 보인다.
+              fit: BoxFit.fitWidth,
               alignment: Alignment.topCenter,
               errorBuilder: (_, __, ___) =>
                   Container(color: ShrineV3Colors.paperDark),
@@ -469,13 +476,12 @@ class _SuneungFeatureCard extends StatelessWidget {
                         Container(
                           height: 24,
                           padding: const EdgeInsets.symmetric(horizontal: 10),
-                          // [버그 수정 2026-12-08] QA 1차: "배지 「2027
-                          // 수능 시즌」은 글자 길이만큼의 작은 알약(카드
-                          // 폭으로 늘이지 않음)". Column이 Row의
-                          // Expanded 안에서 crossAxisAlignment.start로
-                          // 폭을 알아서 줄이므로, 이 Container에
-                          // alignment 없이 두면 Text 크기에 맞춰
-                          // intrinsic하게 줄어든다.
+                          // [버그 수정 2026-12-08] 사용자 리포트 3번 "박스안에
+                          // 2027수능시즌 글시가 박스 중앙이 아님" — 높이만
+                          // 고정되어 있고 alignment가 없어 Text가 박스
+                          // 안에서 수직 중앙에 놓이지 않고 아래로 치우쳐
+                          // 보였다. center 정렬을 명시한다.
+                          alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: ShrineV3Colors.seal,
                             borderRadius: BorderRadius.circular(999),

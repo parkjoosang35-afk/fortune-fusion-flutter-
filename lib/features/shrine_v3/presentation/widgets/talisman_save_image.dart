@@ -150,7 +150,7 @@ Future<Uint8List> buildTalismanSaveImageBytes(ShrineOrder order) async {
       ..strokeWidth = 5,
   );
   drawCenteredText(
-    '神堂',
+    '신당',
     x: 0,
     y: -12,
     fontFamily: 'NotoSerifKR',
@@ -159,7 +159,7 @@ Future<Uint8List> buildTalismanSaveImageBytes(ShrineOrder order) async {
     color: const ui.Color(0xFFA3170E),
   );
   drawCenteredText(
-    order.serial.replaceFirst('神堂 ', ''),
+    order.serial.replaceFirst('神堂 ', '').replaceFirst('신당 ', ''),
     x: 0,
     y: 14,
     fontFamily: 'NotoSerifKR',
@@ -192,7 +192,7 @@ Future<Uint8List> buildTalismanSaveImageBytes(ShrineOrder order) async {
     color: const ui.Color(0xFFF3EAD7), // ShrineV3Colors.ink
   );
   drawCenteredText(
-    '${order.issuedDateKey} · 神堂 ${order.serial.replaceFirst('神堂 ', '')} · 세상에 한 장뿐인 부적',
+    '${order.issuedDateKey} · 신당 ${order.serial.replaceFirst('神堂 ', '').replaceFirst('신당 ', '')} · 세상에 한 장뿐인 부적',
     x: width / 2,
     y: ty + th + 206,
     fontFamily: 'IBMPlexMono',
