@@ -411,81 +411,82 @@ class _SuneungFeatureCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 윗칸: 배지 + 제목 + 오른쪽 선생님 사진.
-          // [버그 수정 2026-12-07] v5.css `.feat-top{height:150px;
-          // overflow:hidden}` 스펙은 이 윗칸 밖으로 선생님 사진이 전혀
-          // 삐져나오지 않도록 명시하는데, Stack에 clipBehavior:Clip.none +
-          // Positioned(bottom:-16)을 줘서 사진 하단이 윗칸 경계를 16px
-          // 넘어가 바로 아래 설명 문단("수험생의 집중과...") 글자 위에
-          // 겹쳐 보이는 치명적 레이아웃 버그였다. Clip.hardEdge(SizedBox
-          // 높이 150 기준으로 자동 클리핑)로 바꾸고 bottom:0으로 맞춰
-          // 사진이 윗칸 안에서만 보이도록 한다.
+          // 윗칸: 배지 + 제목(왼쪽) / 선생님 사진(오른쪽) — 가로 배치.
+          // [버그 수정 2026-12-08] QA 1차 §3: v5.css `.feat-top{display:
+          // flex;align-items:flex-end;justify-content:space-between;
+          // height:150px;overflow:hidden}`는 왼쪽 "배지+제목" 칼럼과
+          // 오른쪽 "선생님 사진"이 같은 가로줄에 나란히(flex row) 놓이는
+          // 구조다. 이전 Stack 구현은 Column(배지+제목)이 폭 제약 없이
+          // Stack의 느슨한 제약을 그대로 받아 카드 전체 폭까지 늘어나
+          // 버려서, 제목 "수능 · 합격 부적" 글자가 오른쪽 사진 위에
+          // 겹쳐 보이는 레이아웃 버그였다. Row + Expanded(왼쪽 텍스트) +
+          // 고정폭 사진(오른쪽)으로 바꿔 서로 겹치지 않게 한다.
           SizedBox(
             height: 150,
-            child: Stack(
-              clipBehavior: Clip.hardEdge,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Positioned(
-                  right: -16,
-                  bottom: 0,
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(24),
-                    ),
-                    child: ShaderMask(
-                      shaderCallback: (rect) => const LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [Colors.transparent, Colors.black],
-                        stops: [0.0, 0.45],
-                      ).createShader(rect),
-                      blendMode: BlendMode.dstIn,
-                      child: Image.asset(
-                        shrineSceneImage('dowannyeo'),
-                        height: 140,
-                        fit: BoxFit.cover,
-                        alignment: Alignment.topCenter,
-                        errorBuilder: (_, __, ___) => const SizedBox(),
-                      ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          height: 24,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          // [버그 수정 2026-12-08] QA 1차: "배지 「2027
+                          // 수능 시즌」은 글자 길이만큼의 작은 알약(카드
+                          // 폭으로 늘이지 않음)". Column이 Row의
+                          // Expanded 안에서 crossAxisAlignment.start로
+                          // 폭을 알아서 줄이므로, 이 Container에
+                          // alignment 없이 두면 Text 크기에 맞춰
+                          // intrinsic하게 줄어든다.
+                          decoration: BoxDecoration(
+                            color: ShrineV3Colors.seal,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: const Text(
+                            '2027 수능 시즌',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          '수능 · 합격 부적',
+                          style: ShrineV3TextStyles.title.copyWith(
+                            fontSize: 26,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      height: 24,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      // [버그 수정 2026-12-08] QA 1차: "배지 「2027 수능
-                      // 시즌」은 글자 길이만큼의 작은 알약(카드 폭으로
-                      // 늘이지 않음)". 이전 칩 바 버그와 동일한 원인 —
-                      // Container에 width 없이 alignment만 주면 Flutter가
-                      // 내부적으로 Align으로 감싸는데, Align은
-                      // widthFactor가 없어 들어오는 느슨한(loose) 최대
-                      // 폭(이 Column은 Stack의 느슨한 제약을 그대로
-                      // 받는다)까지 꽉 차게 늘어난다. alignment를 제거하면
-                      // Container가 Text 크기에 맞춰 intrinsic하게
-                      // 줄어든다(세로 중앙 정렬은 Container 기본 동작으로
-                      // 이미 충분하다).
-                      decoration: BoxDecoration(
-                        color: ShrineV3Colors.seal,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: const Text(
-                        '2027 수능 시즌',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
+                ClipRRect(
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(24),
+                  ),
+                  child: ShaderMask(
+                    shaderCallback: (rect) => const LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [Colors.transparent, Colors.black],
+                      stops: [0.0, 0.45],
+                    ).createShader(rect),
+                    blendMode: BlendMode.dstIn,
+                    child: Image.asset(
+                      shrineSceneImage('dowannyeo'),
+                      height: 150,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                      errorBuilder: (_, __, ___) => const SizedBox(),
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      '수능 · 합격 부적',
-                      style: ShrineV3TextStyles.title.copyWith(fontSize: 26),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
