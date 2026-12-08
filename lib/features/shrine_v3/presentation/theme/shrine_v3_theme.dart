@@ -31,6 +31,13 @@ class ShrineV3Colors {
   static const gold = Color(0xFFD9B56A);
   static const goldDeep = Color(0xFFD9B56A);
   static const gold2 = Color(0xFFF0D595);
+  static const goldBtnEnd = Color(0xFFB8903F); // v5.css .btn 그라데이션 끝색
+
+  // [버그 수정 2026-12-08] QA 1차 §2: 히어로 알약(「도완녀의 부적」)의
+  // 배경은 v5.css `.pill{background:rgba(217,181,106,.15)}`로, 흰색
+  // 틴트인 card2(rgba(255,255,255,.07))와는 다른 "금색" 틴트다. 두
+  // 색이 이름만 보면 헷갈리기 쉬워 별도 상수로 분리해 혼동을 막는다.
+  static const pillGoldBg = Color(0x26D9B56A); // rgba(217,181,106,.15)
 }
 
 class ShrineV3TextStyles {

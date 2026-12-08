@@ -189,11 +189,16 @@ class _HeroSection extends StatelessWidget {
           right: 0,
           height: 330 + topPad,
           child: ShaderMask(
+            // [버그 수정 2026-12-08] QA 1차 §2: v5.css `.hero .ph{
+            // mask-image:linear-gradient(180deg,#000 70%,transparent)}`
+            // — 사진이 70% 지점까지는 완전 불투명으로 유지되다가
+            // 그 아래부터 급격히 투명해져야 한다. 기존 0.62는 기준보다
+            // 일찍 흐려지기 시작해 사진이 더 짧아 보이는 오차였다.
             shaderCallback: (rect) => const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [Colors.black, Colors.black, Colors.transparent],
-              stops: [0.0, 0.62, 1.0],
+              stops: [0.0, 0.70, 1.0],
             ).createShader(rect),
             blendMode: BlendMode.dstIn,
             child: Image.asset(
@@ -211,12 +216,16 @@ class _HeroSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 6,
-                ),
+                height: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.center,
+                // [버그 수정 2026-12-08] QA 1차 §2: 알약 배경은 v5.css
+                // `.pill{background:rgba(217,181,106,.15)}`인 금색
+                // 틴트여야 하는데, 기존에는 흰색 틴트인 card2를 쓰고
+                // 있었다. 전용 상수 pillGoldBg로 교체. 높이도 스펙의
+                // 28px을 명시적으로 고정한다.
                 decoration: BoxDecoration(
-                  color: ShrineV3Colors.card2,
+                  color: ShrineV3Colors.pillGoldBg,
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(color: ShrineV3Colors.line),
                 ),
@@ -250,23 +259,47 @@ class _HeroSection extends StatelessWidget {
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  ElevatedButton(
-                    onPressed: onPick,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: ShrineV3Colors.gold,
-                      foregroundColor: const Color(0xFF1A1408),
-                      minimumSize: const Size(0, 52),
-                      padding: const EdgeInsets.symmetric(horizontal: 22),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      textStyle: const TextStyle(
-                        fontFamily: 'GowunBatang',
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
+                  // [버그 수정 2026-12-08] QA 1차 §2: v5.css `.btn{
+                  // background:linear-gradient(180deg,var(--gold2),
+                  // #b8903f)}` — flat gold가 아니라 위(연한 금색
+                  // gold2)→아래(진한 금색 b8903f) 세로 그라데이션이다.
+                  // ElevatedButton.styleFrom은 그라데이션 배경을 직접
+                  // 지원하지 않으므로, Ink를 이용해 그라데이션 위에
+                  // 투명 버튼을 얹는 패턴으로 구현한다.
+                  Container(
+                    height: 52,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          ShrineV3Colors.gold2,
+                          ShrineV3Colors.goldBtnEnd,
+                        ],
                       ),
                     ),
-                    child: const Text('부적 고르기 ›'),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: onPick,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 22),
+                          child: Center(
+                            child: Text(
+                              '부적 고르기 ›',
+                              style: const TextStyle(
+                                fontFamily: 'GowunBatang',
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
+                                color: Color(0xFF1A1408),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                   OutlinedButton(
                     onPressed: onIntro,
