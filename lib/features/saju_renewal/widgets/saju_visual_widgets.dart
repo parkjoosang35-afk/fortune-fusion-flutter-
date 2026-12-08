@@ -332,6 +332,12 @@ class _BaguaPainter extends CustomPainter {
 }
 
 /// 사주 원국 4×2 격자(시/일/월/년 × 천간/지지).
+///
+/// [사주 정보창 통일 — 2026-12] 정통사주 리뉴얼 전용으로 만들어졌던 이
+/// 위젯을, 앱 전역에서 원국(8자)을 보여주는 "유일한 정보창"으로 쓰기
+/// 위해 [useHangul] 옵션을 추가했다. 계산 로직(엔진)은 전혀 건드리지
+/// 않는다 — 호출부가 넘겨주는 [pillars](이미 계산된 결과)의 한자를
+/// 화면에 그리기 직전에 `ganKr`/`zhiKr`로 바꿔 보여줄 뿐이다.
 class SajuPillarGrid extends StatelessWidget {
   const SajuPillarGrid({
     super.key,
@@ -344,6 +350,7 @@ class SajuPillarGrid extends StatelessWidget {
     this.showRelations = false,
     this.relations = const [],
     this.dimAll = false,
+    this.useHangul = false,
   });
 
   /// 길이 4, 화면 순서(0=時 1=日 2=月 3=年). null = 시간모름.
@@ -356,6 +363,11 @@ class SajuPillarGrid extends StatelessWidget {
   final bool showRelations;
   final List<SajuVisualRelation> relations;
   final bool dimAll;
+
+  /// true면 천간/지지 한자(甲/子 등)를 한글(갑/자 등)로 변환해 보여준다.
+  /// 변환 표는 `saju_engine.dart`의 `ganKr`/`zhiKr`(정통사주 80종 로컬
+  /// 엔진의 한자→한글 상수, 1:1 이식 검증 완료)를 그대로 재사용한다.
+  final bool useHangul;
 
   static const _colLabels = ['時', '日', '月', '年'];
   static const _colLabelsKr = ['태어난 시', '태어난 날', '태어난 달', '태어난 해'];
@@ -475,13 +487,16 @@ class SajuPillarGrid extends StatelessWidget {
     // 시간 모름(ch==null)은 "정보 없음"으로 안내한다.
     final colKo = _colLabelsKr[col]; // '태어난 시' 등.
     final rowKo = row == 0 ? '천간' : '지지';
+    final charKo = ch == null ? null : (row == 0 ? ganKr[ch] : zhiKr[ch]) ?? ch;
+    // [사주 정보창 통일] useHangul이면 화면 글자 자체를 한자 대신
+    // 한글(갑/자 등)로 그린다 — 계산값(ch)은 그대로, 표시만 변환.
+    final displayCh = useHangul ? charKo : ch;
     String semanticLabel;
     if (ch == null) {
       semanticLabel = '$colKo, $rowKo 정보 없음';
     } else if (!shown) {
       semanticLabel = '$colKo, $rowKo 아직 비어 있음';
     } else {
-      final charKo = row == 0 ? (ganKr[ch] ?? ch) : (zhiKr[ch] ?? ch);
       semanticLabel = elKo == null
           ? '$colKo, $rowKo $charKo'
           : '$colKo, $rowKo $charKo, ${_elementKoToSemantic(elKo)}';
@@ -532,8 +547,11 @@ class SajuPillarGrid extends StatelessWidget {
                     alignment: Alignment.center,
                     children: [
                       Text(
-                        ch,
-                        style: SajuType.hanja(cell * 0.5, highlight: isHl),
+                        displayCh ?? '',
+                        style: SajuType.hanja(
+                          useHangul ? cell * 0.4 : cell * 0.5,
+                          highlight: isHl,
+                        ),
                       ),
                       if (elColor != null)
                         Positioned(
