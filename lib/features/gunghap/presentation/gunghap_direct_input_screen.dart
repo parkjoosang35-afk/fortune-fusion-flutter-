@@ -36,6 +36,8 @@
 // 다시 제출하면 값을 버리고 다음 제출 시 새로 발급한다 — "재시도"와
 // "의도적 새 조회"를 requestKey 값으로 명확히 구분한다.
 // ═══════════════════════════════════════════════════════════════
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -43,7 +45,10 @@ import 'package:provider/provider.dart';
 import '../../../core/router/main_bottom_nav_bar.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
+import '../../saju_renewal/data/saju_visual_adapter.dart';
 import '../../saju_renewal/screens/birth_input_screen.dart';
+import '../../saju_renewal/widgets/saju_visual_widgets.dart';
 import '../application/gunghap_provider.dart';
 import '../domain/gunghap_data.dart';
 import '../theme/gh_tokens.dart';
@@ -94,6 +99,66 @@ class _GunghapDirectInputScreenState extends State<GunghapDirectInputScreen> {
 
   GHMajor? get _major =>
       widget.majorId == null ? null : ghMajorById(widget.majorId);
+
+  // [사주 정보창 통일 — 입력창 실시간 미리보기, 2026-12] 정통사주
+  // 02화면(birth_input_screen.dart)과 동일하게, 상대방 정보 입력값이
+  // 바뀔 때마다 SajuPillarGrid 실시간 미리보기를 보여준다. 계산은 동일한
+  // [SajuVisualAdapter.buildViaPythonEngine]을 그대로 호출할 뿐(엔진/
+  // 야자시 정책 불변), 화면에 결과를 "보여주는" 부분만 추가한다.
+  SajuVisualProfile? _preview;
+  Object? _previewRequestToken;
+
+  @override
+  void initState() {
+    super.initState();
+    _yearController.addListener(_onDateInputChanged);
+    _monthController.addListener(_onDateInputChanged);
+    _dayController.addListener(_onDateInputChanged);
+    _hourController.addListener(_onDateInputChanged);
+    _minuteController.addListener(_onDateInputChanged);
+  }
+
+  void _onDateInputChanged() => unawaited(_recomputePreview());
+
+  bool get _previewDateOk =>
+      _yearController.text.trim().length == 4 &&
+      int.tryParse(_yearController.text.trim()) != null &&
+      int.tryParse(_monthController.text.trim()) != null &&
+      int.tryParse(_dayController.text.trim()) != null;
+
+  Future<void> _recomputePreview() async {
+    if (!_previewDateOk || _gender == null) {
+      _previewRequestToken = null;
+      if (mounted) setState(() => _preview = null);
+      return;
+    }
+    final token = Object();
+    _previewRequestToken = token;
+    final year = int.parse(_yearController.text.trim());
+    final month = int.parse(_monthController.text.trim());
+    final day = int.parse(_dayController.text.trim());
+    final hour = _timeUnknown
+        ? 0
+        : (int.tryParse(_hourController.text.trim()) ?? 0);
+    SajuVisualProfile? computed;
+    try {
+      final dt = DateTime(year, month, day, hour, 0);
+      computed = await SajuVisualAdapter.buildViaPythonEngine(
+        gateway: const DefaultJeontongPythonEngineGateway(),
+        kst: dt,
+        gender: _gender!,
+        isLunar: _calendarIndex != 0,
+        isLeapMonth: _calendarIndex == 2,
+        timeUnknown: _timeUnknown,
+        referenceDate: DateTime.now(),
+      );
+    } catch (e) {
+      debugPrint('[GunghapDirectInputScreen] [_recomputePreview] 실패 -> $e');
+      computed = null;
+    }
+    if (!mounted || _previewRequestToken != token) return;
+    setState(() => _preview = computed);
+  }
 
   @override
   void dispose() {
@@ -396,7 +461,10 @@ class _GunghapDirectInputScreenState extends State<GunghapDirectInputScreen> {
                   child: _GhChip(
                     label: _calendarChips[i],
                     active: _calendarIndex == i,
-                    onTap: () => setState(() => _calendarIndex = i),
+                    onTap: () {
+                      setState(() => _calendarIndex = i);
+                      unawaited(_recomputePreview());
+                    },
                   ),
                 ),
               ],
@@ -437,7 +505,10 @@ class _GunghapDirectInputScreenState extends State<GunghapDirectInputScreen> {
           const SizedBox(height: 10),
           _GhInlineCheck(
             value: _timeUnknown,
-            onChanged: (v) => setState(() => _timeUnknown = v),
+            onChanged: (v) {
+              setState(() => _timeUnknown = v);
+              unawaited(_recomputePreview());
+            },
             title: '태어난 시간을 몰라요',
             subtitle: '3기둥으로 계산해요. 정확도가 조금 낮아질 수 있어요.',
           ),
@@ -449,20 +520,38 @@ class _GunghapDirectInputScreenState extends State<GunghapDirectInputScreen> {
             children: [
               Expanded(
                 child: _GhChip(
-                  label: '여성',
-                  active: _gender == 'female',
-                  onTap: () => setState(() => _gender = 'female'),
-                ),
+                    label: '여성',
+                    active: _gender == 'female',
+                    onTap: () {
+                      setState(() => _gender = 'female');
+                      unawaited(_recomputePreview());
+                    },
+                  ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: _GhChip(
                   label: '남성',
                   active: _gender == 'male',
-                  onTap: () => setState(() => _gender = 'male'),
+                  onTap: () {
+                    setState(() => _gender = 'male');
+                    unawaited(_recomputePreview());
+                  },
                 ),
               ),
             ],
+          ),
+
+          // [사주 정보창 통일 — 입력창 실시간 미리보기, 2026-12]
+          const SizedBox(height: 20),
+          Center(
+            child: SajuPillarGrid(
+              pillars: _preview?.pillars ?? const [null, null, null, null],
+              cell: 48,
+              gap: 8,
+              reveal: 8,
+              useHangul: true,
+            ),
           ),
 
           if (_formError != null) ...[

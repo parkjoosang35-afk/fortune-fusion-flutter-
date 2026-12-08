@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -7,6 +9,9 @@ import '../../../core/router/app_navigator_key.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../auth/domain/user_model.dart';
 import '../../guinji/domain/pending_guinji_join.dart';
+import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
+import '../../saju_renewal/data/saju_visual_adapter.dart';
+import '../../saju_renewal/widgets/saju_visual_widgets.dart';
 import '../application/guinji_provider.dart';
 import '../character/guinji_character.dart';
 import '../theme/guinji_map_theme.dart';
@@ -138,7 +143,18 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
     super.initState();
     _seedFromProfileIfNeeded();
     _nicknameController.addListener(_onPreviewInputChanged);
-    _yearController.addListener(_onPreviewInputChanged);
+    _yearController.addListener(_onDateInputChanged);
+    _monthController.addListener(_onDateInputChanged);
+    _dayController.addListener(_onDateInputChanged);
+    _hourController.addListener(_onDateInputChanged);
+    _minuteController.addListener(_onDateInputChanged);
+    // [사주 정보창 통일 — 입력창 실시간 미리보기, 2026-12] 정통사주
+    // 02화면(birth_input_screen.dart)/기간별운세 입력화면
+    // (saju_input_screen.dart)과 동일하게, 이 화면도 입력값이 바뀔 때마다
+    // SajuPillarGrid 실시간 미리보기를 보여준다. 계산 로직은 동일한
+    // [SajuVisualAdapter.buildViaPythonEngine]을 그대로 호출할 뿐(엔진/
+    // 야자시 정책 불변), 화면에 결과를 "보여주는" 부분만 추가한다.
+    unawaited(_recomputePreview());
   }
 
   /// [귀인지도 통합 사주 프로필 — 재입력 부담 완화, 2026-11] 로그인
@@ -186,6 +202,59 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
   }
 
   void _onPreviewInputChanged() => setState(() {});
+
+  void _onDateInputChanged() {
+    setState(() {});
+    unawaited(_recomputePreview());
+  }
+
+  /// [사주 정보창 통일 — 입력창 실시간 미리보기] 생년월일시/음양력/시간
+  /// 모름 입력이 바뀔 때마다 [_preview]를 다시 계산한다. 계산
+  /// 로직([SajuVisualAdapter])은 전혀 바뀌지 않았고(정통사주 02화면과
+  /// 완전히 동일한 호출), 날짜를 아직 다 고르지 않았으면 null로
+  /// 처리해 빈 칸(—)만 보여준다 — 가짜 데모 사주 금지 원칙 그대로.
+  SajuVisualProfile? _preview;
+  Object? _previewRequestToken;
+
+  bool get _previewDateOk =>
+      _yearController.text.trim().length == 4 &&
+      int.tryParse(_yearController.text.trim()) != null &&
+      int.tryParse(_monthController.text.trim()) != null &&
+      int.tryParse(_dayController.text.trim()) != null;
+
+  Future<void> _recomputePreview() async {
+    if (!_previewDateOk) {
+      _previewRequestToken = null;
+      if (mounted) setState(() => _preview = null);
+      return;
+    }
+    final token = Object();
+    _previewRequestToken = token;
+    final year = int.parse(_yearController.text.trim());
+    final month = int.parse(_monthController.text.trim());
+    final day = int.parse(_dayController.text.trim());
+    final hour = _timeUnknown
+        ? 0
+        : (int.tryParse(_hourController.text.trim()) ?? 0);
+    SajuVisualProfile? computed;
+    try {
+      final dt = DateTime(year, month, day, hour, 0);
+      computed = await SajuVisualAdapter.buildViaPythonEngine(
+        gateway: const DefaultJeontongPythonEngineGateway(),
+        kst: dt,
+        gender: _gender == GuinjiGender.male ? 'male' : 'female',
+        isLunar: _calendarIndex != 0,
+        isLeapMonth: _calendarIndex == 2,
+        timeUnknown: _timeUnknown,
+        referenceDate: DateTime.now(),
+      );
+    } catch (e) {
+      debugPrint('[GuinjiInputScreen] [_recomputePreview] 실패 -> $e');
+      computed = null;
+    }
+    if (!mounted || _previewRequestToken != token) return;
+    setState(() => _preview = computed);
+  }
 
   @override
   void dispose() {
@@ -391,15 +460,19 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
                         _GenderSegment(
                           label: '여성',
                           active: _gender == GuinjiGender.female,
-                          onTap: () =>
-                              setState(() => _gender = GuinjiGender.female),
+                          onTap: () {
+                            setState(() => _gender = GuinjiGender.female);
+                            unawaited(_recomputePreview());
+                          },
                         ),
                         const SizedBox(width: 8),
                         _GenderSegment(
                           label: '남성',
                           active: _gender == GuinjiGender.male,
-                          onTap: () =>
-                              setState(() => _gender = GuinjiGender.male),
+                          onTap: () {
+                            setState(() => _gender = GuinjiGender.male);
+                            unawaited(_recomputePreview());
+                          },
                         ),
                       ],
                     ),
@@ -451,7 +524,10 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
                           _CalendarChip(
                             label: _calendarChips[i],
                             active: _calendarIndex == i,
-                            onTap: () => setState(() => _calendarIndex = i),
+                            onTap: () {
+                              setState(() => _calendarIndex = i);
+                              unawaited(_recomputePreview());
+                            },
                           ),
                       ],
                     ),
@@ -480,8 +556,10 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
                         ),
                         const SizedBox(width: 10),
                         GestureDetector(
-                          onTap: () =>
-                              setState(() => _timeUnknown = !_timeUnknown),
+                          onTap: () {
+                            setState(() => _timeUnknown = !_timeUnknown);
+                            unawaited(_recomputePreview());
+                          },
                           child: Container(
                             height: 44,
                             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -525,6 +603,23 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
                         fontSize: 11.5,
                         color: GmColors.muted,
                         height: 1.5,
+                      ),
+                    ),
+
+                    // [사주 정보창 통일 — 입력창 실시간 미리보기, 2026-12]
+                    // 정통사주 02화면과 동일하게, 입력값으로 즉시 갱신되는
+                    // 원국(4주) 미리보기. 계산은 동일한
+                    // [SajuVisualAdapter.buildViaPythonEngine] 호출만 쓴다.
+                    const SizedBox(height: 20),
+                    Center(
+                      child: SajuPillarGrid(
+                        pillars:
+                            _preview?.pillars ??
+                            const [null, null, null, null],
+                        cell: 48,
+                        gap: 8,
+                        reveal: 8,
+                        useHangul: true,
                       ),
                     ),
 
