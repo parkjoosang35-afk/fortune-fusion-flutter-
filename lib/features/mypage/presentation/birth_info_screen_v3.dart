@@ -8,41 +8,29 @@ import '../../../core/widgets/birthday_picker/birthday_picker_modal.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../saju_renewal/data/saju_visual_adapter.dart';
+import '../../saju_renewal/theme/saju_dark_tokens.dart';
+import '../../saju_renewal/widgets/saju_base_widgets.dart';
 import '../../saju_renewal/widgets/saju_visual_widgets.dart';
-import 'theme/mypage_v3_icons.dart';
-import 'theme/mypage_v3_theme.dart';
 import 'theme/mypage_v3_widgets.dart';
 
 /// [마이페이지 v3 리뉴얼 — S13 출생정보 수정]
 ///
-/// `design_handoff_mypage_v3.zip` README §4 S13 스펙(상단 "사주 미리보기
-/// 띠" — 좌우 끝까지, 금색 투명 그라데이션, 시주·일주·월주·년주 각
-/// 20px/800 `--mp-gold-2`, **한글** 표기 / 이름 · 성별 · 생년월일+양력음력 ·
-/// 태어난 시간 4×3칸(자시~해시) / D2 확인 다이얼로그)에 따른 신규 화면이다.
-/// 직전 "미니멀(한지 크림)" 버전(`birth_info_minimal_screen.dart`)을
-/// 대체하며, 기존 파일은 프로젝트 관례에 따라 삭제하지 않고 유지한다.
-/// `/my/settings`의 "출생정보 수정" 진입점만 이 화면을 가리키도록 교체한다
-/// (S01/S03/S09/S12와 동일한 "신규 파일 + 호출부만 교체" 패턴).
+/// [사주 입력창 통일 — "통째로 교체", 2026-12] 사용자 지시(원문: "정통사주
+/// 입력창을 다른데 하는데 똑같이 통째로 넣으라고 ... 있는 기능은 그대로
+/// 두고")에 따라, 이 화면의 입력 UI를 `birth_input_screen.dart`(정통사주
+/// 02 화면)와 동일한 공용 Saju 위젯(`SajuFieldLabel`/`SajuInputBoxTap`/
+/// `SajuSegToggle`/`SajuTimeUnknownButton`)으로 교체한다. 기존에는 날짜는
+/// [showBirthdayPicker]를 쓰면서도 그 모달이 함께 주는 시간값은 일부러
+/// 버리고 이 화면 전용 12지신 그리드([_ZhiTimeGrid])를 "시간의 유일한
+/// 소스"로 따로 쓰고 있었다 — 이제 다른 모든 통일 화면과 동일하게 피커가
+/// 돌려주는 시간을 그대로 쓰도록 바꾼다(더 이상 "모달의 시간은 무시한다"는
+/// 예외를 두지 않는다). 저장 로직(`AuthProvider.updateProfile`)·D2 확인
+/// 다이얼로그·음력 검증(`LunarCalendarUtil`)·실시간 미리보기 계산
+/// ([SajuVisualAdapter.buildViaPythonEngine])은 전혀 바뀌지 않았다 — 이
+/// 화면의 "출생정보 수정" 역할과 저장 데이터 포맷은 100% 동일하다.
 ///
-/// [로직 재사용, 스킨만 교체 — 미니멀 버전과 완전히 동일]
-/// - 실제 사주 계산: [SajuVisualAdapter.buildViaPythonEngine]
-///   (정통사주 Python 엔진, ManseryeokCoreEngine 경유) 그대로 호출한다 —
-///   가짜 데모 사주를 보여주지 않는다. 정통사주 엔진/야자시 정책은 이
-///   화면에서 절대 건드리지 않는다.
-/// - **한자→한글 변환**: README가 v3에서는 "한자를 모두 한글로" 바꾸라고
-///   명시한 유일한 화면이다. [SajuVisualAdapter]가 돌려주는
-///   `stemHanja`/`branchHanja`(甲/子 등)를 이미 검증된 매핑 테이블
-///   `saju_engine.dart`의 `ganKr`/`zhiKr`(정통사주 80종 로컬 엔진의 한자→
-///   한글 상수, 1:1 이식 검증 완료)로 변환해 표시한다 — 새로운 매핑을
-///   만들지 않고 기존 상수를 재사용한다.
-/// - 생년월일 입력: 앱 전역 공용 위젯 [showBirthdayPicker] 재사용(날짜만
-///   반영, 모달이 함께 주는 시간은 무시 — 시간의 단일 소스는 이 화면
-///   자체의 [_selectedZhi] 12지신 그리드).
-/// - 음력 검증: [LunarCalendarUtil] 그대로 사용.
-/// - 저장: [AuthProvider.updateProfile] 동일 시그니처. 출생 관련 값이 실제로
-///   바뀐 경우에만 README "D2" 확인 다이얼로그를 띄운 뒤 저장한다.
-/// - [범위 제외] "태어난 곳"(진태양시 보정용 출생지)은 README S13 스펙에
-///   없어 다루지 않는다(미니멀 버전과 동일).
+/// [범위 제외] "태어난 곳"(진태양시 보정용 출생지)은 README S13 스펙에
+/// 없어 다루지 않는다(기존과 동일).
 class BirthInfoScreenV3 extends StatefulWidget {
   const BirthInfoScreenV3({super.key});
 
@@ -52,22 +40,25 @@ class BirthInfoScreenV3 extends StatefulWidget {
 
 class _BirthInfoScreenV3State extends State<BirthInfoScreenV3> {
   final TextEditingController _nicknameController = TextEditingController();
+  final GlobalKey _nicknameFieldKey = GlobalKey();
+  bool _nicknameBlinking = false;
+
+  final GlobalKey _birthDateFieldKey = GlobalKey();
+  bool _birthDateBlinking = false;
+
   final ScrollController _scrollController = ScrollController();
-  bool _stuck = false;
 
   String _gender = 'female';
   bool _isLunar = false;
   bool _isLeapMonth = false;
 
-  int? _year;
-  int? _month;
-  int? _day;
-
-  /// null이면 "시간 모름"과 동일하게 취급한다(아래 [_timeUnknown] 참고).
-  BirthdayZhiTime? _selectedZhi;
-  bool _timeUnknown = false;
+  /// [사주 입력창 통일] 날짜+시간을 공용 [showBirthdayPicker]가 돌려주는
+  /// 값 하나로 통합 관리한다 — 더 이상 시간만 별도의 12지신 그리드로
+  /// 관리하지 않는다.
+  BirthdayPickerValue? _birthValue;
 
   bool _submitting = false;
+  String? _error;
 
   SajuVisualProfile? _preview;
   Timer? _previewDebounce;
@@ -93,26 +84,42 @@ class _BirthInfoScreenV3State extends State<BirthInfoScreenV3> {
       _isLunar = user.isLunar;
       _isLeapMonth = user.isLunar ? user.isLeapMonth : false;
 
+      int? year, month, day;
       final birthDate = user.birthDate;
       if (birthDate != null) {
         final parts = birthDate.split('-');
         if (parts.length == 3) {
-          _year = int.tryParse(parts[0]);
-          _month = int.tryParse(parts[1]);
-          _day = int.tryParse(parts[2]);
+          year = int.tryParse(parts[0]);
+          month = int.tryParse(parts[1]);
+          day = int.tryParse(parts[2]);
         }
       }
-      _timeUnknown = user.birthTimeUnknown;
+      BirthdayPickerTimeValue? timeValue;
       if (user.birthTime != null && !user.birthTimeUnknown) {
         final hour = int.tryParse(user.birthTime!.split(':').first);
         if (hour != null) {
           for (final z in kBirthdayZhiTimes) {
             if (z.rangeStart == hour) {
-              _selectedZhi = z;
+              timeValue = BirthdayPickerTimeValue(
+                zhi: z.zhi,
+                hanja: z.hanja,
+                rangeStart: z.rangeStart,
+                rangeEnd: z.rangeEnd,
+                label: '${z.label} (${z.hint})',
+              );
               break;
             }
           }
         }
+      }
+      if (year != null && month != null && day != null) {
+        _birthValue = BirthdayPickerValue(
+          year: year,
+          month: month,
+          day: day,
+          weekday: DateTime(year, month, day).weekday % 7,
+          time: timeValue,
+        );
       }
 
       _originalBirthDate = user.birthDate;
@@ -122,24 +129,17 @@ class _BirthInfoScreenV3State extends State<BirthInfoScreenV3> {
       _originalIsLeapMonth = _isLeapMonth;
     }
     unawaited(_recomputePreview());
-    _scrollController.addListener(_onScroll);
   }
 
   @override
   void dispose() {
     _previewDebounce?.cancel();
     _nicknameController.dispose();
-    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
 
-  void _onScroll() {
-    final stuck = _scrollController.offset > 8;
-    if (stuck != _stuck) setState(() => _stuck = stuck);
-  }
-
-  // ---------- 음력 날짜 검증 (미니멀 버전과 동일 로직) ----------
+  // ---------- 음력 날짜 검증 (기존과 동일 로직) ----------
   BirthdayDateValidation _lunarPickerValidator(int? y, int? m, int? d) {
     if (m != null && (m < 1 || m > 12)) {
       return const BirthdayDateValidation(
@@ -199,49 +199,70 @@ class _BirthInfoScreenV3State extends State<BirthInfoScreenV3> {
     return BirthdayDateValidation.valid;
   }
 
-  void _recheckDateAfterLunarToggle() {
-    if (_year == null || _month == null || _day == null || !_isLunar) return;
+  void _recheckBirthValueAfterLunarToggle() {
+    final v = _birthValue;
+    if (v == null || !_isLunar) return;
     final validation = LunarCalendarUtil.validateLunarDate(
-      year: _year!,
-      month: _month!,
-      day: _day!,
+      year: v.year,
+      month: v.month,
+      day: v.day,
       isLeap: _isLeapMonth,
     );
     if (!validation.ok) {
-      setState(() {
-        _year = null;
-        _month = null;
-        _day = null;
-      });
+      setState(() => _birthValue = null);
     }
   }
 
-  Future<void> _pickDate() async {
-    final hasDate = _year != null && _month != null && _day != null;
+  Future<void> _openPicker() async {
     final result = await showBirthdayPicker(
       context,
       // v3 다크(남색) 배경과 어울리는 midnight 팔레트 사용.
       palette: BirthdayPickerPalette.midnight,
       requireTime: false,
-      initialValue: hasDate
-          ? BirthdayPickerValue(
-              year: _year!,
-              month: _month!,
-              day: _day!,
-              weekday: DateTime(_year!, _month!, _day!).weekday % 7,
-            )
-          : null,
+      initialValue: _birthValue,
       title: '태어난 날을 알려주세요',
       dateValidator: _isLunar ? _lunarPickerValidator : null,
     );
     if (result == null) return;
     setState(() {
-      _year = result.year;
-      _month = result.month;
-      _day = result.day;
-      // [의도적 무시] 시간은 이 화면 자체의 12지신 그리드가 유일한 소스.
+      _birthValue = result;
+      _error = null;
     });
     _schedulePreviewUpdate();
+  }
+
+  Future<void> _highlightMissingNickname() async {
+    final ctx = _nicknameFieldKey.currentContext;
+    if (ctx != null) {
+      await Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+        alignment: 0.1,
+      );
+    }
+    if (!mounted) return;
+    setState(() => _nicknameBlinking = true);
+    await Future.delayed(const Duration(milliseconds: 1000));
+    if (!mounted) return;
+    setState(() => _nicknameBlinking = false);
+  }
+
+  Future<void> _highlightMissingBirthDate() async {
+    final ctx = _birthDateFieldKey.currentContext;
+    if (ctx != null) {
+      await Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+        alignment: 0.1,
+      );
+    }
+    if (!mounted) return;
+    setState(() => _birthDateBlinking = true);
+    await Future.delayed(const Duration(milliseconds: 1000));
+    if (!mounted) return;
+    setState(() => _birthDateBlinking = false);
   }
 
   void _schedulePreviewUpdate() {
@@ -254,13 +275,14 @@ class _BirthInfoScreenV3State extends State<BirthInfoScreenV3> {
   }
 
   Future<void> _recomputePreview() async {
-    if (_year == null || _month == null || _day == null) {
+    final v = _birthValue;
+    if (v == null) {
       if (mounted) setState(() => _preview = null);
       return;
     }
-    final timeUnknown = _timeUnknown || _selectedZhi == null;
-    final hour = _selectedZhi?.rangeStart ?? 0;
-    final dt = DateTime(_year!, _month!, _day!, timeUnknown ? 0 : hour, 0);
+    final timeUnknown = v.time == null;
+    final hour = v.time?.rangeStart ?? 0;
+    final dt = DateTime(v.year, v.month, v.day, timeUnknown ? 0 : hour, 0);
     SajuVisualProfile? computed;
     try {
       computed = await SajuVisualAdapter.buildViaPythonEngine(
@@ -283,21 +305,21 @@ class _BirthInfoScreenV3State extends State<BirthInfoScreenV3> {
   Future<void> _submit(BuildContext context) async {
     final nickname = _nicknameController.text.trim();
     if (nickname.isEmpty) {
+      await _highlightMissingNickname();
       showMpV3Toast(context, '이름을 입력해주세요');
       return;
     }
-    if (_year == null || _month == null || _day == null) {
+    final value = _birthValue;
+    if (value == null) {
+      await _highlightMissingBirthDate();
       showMpV3Toast(context, '생년월일을 선택해주세요');
       return;
     }
 
-    final birthDateStr =
-        '${_year!.toString().padLeft(4, '0')}-'
-        '${_month!.toString().padLeft(2, '0')}-'
-        '${_day!.toString().padLeft(2, '0')}';
-    final birthTimeUnknown = _timeUnknown || _selectedZhi == null;
-    final birthTimeStr = (!birthTimeUnknown && _selectedZhi != null)
-        ? '${_selectedZhi!.rangeStart.toString().padLeft(2, '0')}:00'
+    final birthDateStr = value.iso;
+    final birthTimeUnknown = value.time == null;
+    final birthTimeStr = value.time != null
+        ? '${value.time!.rangeStart.toString().padLeft(2, '0')}:00'
         : null;
     final isLeapMonth = _isLunar ? _isLeapMonth : false;
 
@@ -346,476 +368,308 @@ class _BirthInfoScreenV3State extends State<BirthInfoScreenV3> {
 
   @override
   Widget build(BuildContext context) {
-    final dateLabel = (_year != null && _month != null && _day != null)
-        ? '$_year. ${_month.toString().padLeft(2, '0')}. '
-              '${_day.toString().padLeft(2, '0')}'
-        : '생년월일을 선택해주세요';
+    final timeUnknown = _birthValue?.time == null;
 
     return Scaffold(
-      backgroundColor: MpV3Colors.bgBottom,
-      body: MpV3Background(
+      body: SajuDarkBase(
         child: SafeArea(
           child: Column(
             children: [
-              MpV3AppHeader(
+              SajuTopBar(
+                left: SajuIconButton(
+                  icon: '←',
+                  onTap: () => Navigator.of(context).maybePop(),
+                ),
                 title: '출생정보 수정',
-                stuck: _stuck,
-                onBack: () => Navigator.of(context).pop(),
               ),
               Expanded(
-                child: CustomScrollView(
+                child: SingleChildScrollView(
                   controller: _scrollController,
-                  slivers: [
-                    // README "좌우 끝까지 꽉 채움" 요구에 맞춰 subX 바깥.
-                    SliverToBoxAdapter(child: _PreviewBand(profile: _preview)),
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(
-                        MpV3Spacing.subX,
-                        0,
-                        MpV3Spacing.subX,
-                        140,
-                      ),
-                      sliver: SliverList(
-                        delegate: SliverChildListDelegate([
-                          const SizedBox(height: 24),
-                          const _FieldLabel('이름'),
-                          _UnderlineInput(
-                            controller: _nicknameController,
-                            hintText: '이름을 입력해주세요',
-                          ),
-                          const SizedBox(height: 28),
-                          const _FieldLabel('성별'),
-                          _MiniSeg(
-                            options: const ['여', '남'],
-                            value: _gender == 'male' ? '남' : '여',
-                            onChanged: (v) {
-                              setState(
-                                () => _gender = v == '남' ? 'male' : 'female',
-                              );
-                              _schedulePreviewUpdate();
-                            },
-                          ),
-                          const SizedBox(height: 28),
-                          const _FieldLabel('생년월일'),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: _UnderlineTapField(
-                                  label: dateLabel,
-                                  isPlaceholder:
-                                      _year == null ||
-                                      _month == null ||
-                                      _day == null,
-                                  onTap: _pickDate,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              SizedBox(
-                                width: 130,
-                                child: _MiniSeg(
-                                  options: const ['양력', '음력'],
-                                  value: _isLunar ? '음력' : '양력',
-                                  onChanged: (v) {
-                                    setState(() {
-                                      _isLunar = v == '음력';
-                                      if (!_isLunar) _isLeapMonth = false;
-                                      _recheckDateAfterLunarToggle();
-                                    });
-                                    _schedulePreviewUpdate();
-                                  },
-                                ),
-                              ),
+                  padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 원국 프리뷰 카드 — 정통사주 02 화면과 동일한 위치.
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: SajuText.line),
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              SajuViolet.v700.withValues(alpha: 0.4),
+                              SajuInk.i900.withValues(alpha: 0.2),
                             ],
                           ),
-                          if (_isLunar)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 14),
-                              child: InkWell(
-                                onTap: () {
-                                  setState(() {
-                                    _isLeapMonth = !_isLeapMonth;
-                                    _recheckDateAfterLunarToggle();
-                                  });
-                                  _schedulePreviewUpdate();
-                                },
-                                borderRadius: BorderRadius.circular(8),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _CheckBox(checked: _isLeapMonth),
-                                    const SizedBox(width: 10),
-                                    const Text(
-                                      '윤달에 태어났어요',
-                                      style: TextStyle(
-                                        fontFamily: MpV3Fonts.ui,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w500,
-                                        color: MpV3Colors.ink2,
-                                      ),
-                                    ),
-                                  ],
+                        ),
+                        child: Column(
+                          children: [
+                            Center(
+                              child: SajuPillarGrid(
+                                pillars:
+                                    _preview?.pillars ??
+                                    const [null, null, null, null],
+                                cell: 44,
+                                gap: 10,
+                                reveal: 8,
+                                useHangul: true,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            const Text(
+                              '입력한 순간이 여덟 글자로 새겨져요',
+                              style: TextStyle(
+                                fontFamily: SajuType.ui,
+                                fontSize: 11,
+                                color: SajuText.faint,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+
+                      KeyedSubtree(
+                        key: _nicknameFieldKey,
+                        child: SajuFieldLabel(
+                          label: '이름',
+                          done: _nicknameController.text.trim().isNotEmpty,
+                          blinking: _nicknameBlinking,
+                        ),
+                      ),
+                      TextField(
+                        controller: _nicknameController,
+                        maxLength: 12,
+                        style: const TextStyle(
+                          fontFamily: SajuType.ui,
+                          fontSize: 15,
+                          color: SajuGold.g100,
+                        ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          counterText: '',
+                          hintText: '이름을 입력해주세요',
+                          hintStyle: const TextStyle(
+                            fontFamily: SajuType.ui,
+                            fontSize: 15,
+                            color: SajuText.faint,
+                          ),
+                          filled: true,
+                          fillColor: SajuText.fg.withValues(alpha: 0.035),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: SajuText.line),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: SajuText.line),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: SajuGold.g100,
+                              width: 1.4,
+                            ),
+                          ),
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      const SizedBox(height: 18),
+
+                      SajuFieldLabel(label: '성별', done: true),
+                      SajuSegToggle(
+                        options: const ['여성', '남성'],
+                        value: _gender == 'male' ? '남성' : '여성',
+                        onChange: (v) {
+                          setState(
+                            () => _gender = v == '남성' ? 'male' : 'female',
+                          );
+                          _schedulePreviewUpdate();
+                        },
+                      ),
+                      const SizedBox(height: 18),
+
+                      KeyedSubtree(
+                        key: _birthDateFieldKey,
+                        child: SajuFieldLabel(
+                          label: '생년월일',
+                          done: _birthValue != null,
+                          blinking: _birthDateBlinking,
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: SajuInputBoxTap(
+                              onTap: _openPicker,
+                              child: Text(
+                                _birthValue == null
+                                    ? '생년월일을 선택해주세요'
+                                    : _birthValue!.iso.replaceAll('-', '. '),
+                                style: TextStyle(
+                                  fontFamily: SajuType.ui,
+                                  fontSize: 15,
+                                  color: _birthValue == null
+                                      ? SajuText.faint
+                                      : SajuGold.g100,
                                 ),
                               ),
                             ),
-                          const SizedBox(height: 28),
-                          const _FieldLabel('태어난 시간'),
-                          Opacity(
-                            opacity: _timeUnknown ? 0.4 : 1,
-                            child: IgnorePointer(
-                              ignoring: _timeUnknown,
-                              child: _ZhiTimeGrid(
-                                selected: _selectedZhi,
-                                onSelect: (z) {
-                                  setState(() => _selectedZhi = z);
-                                  _schedulePreviewUpdate();
-                                },
-                              ),
-                            ),
                           ),
-                          Padding(
-                            padding: const EdgeInsets.only(top: 14),
-                            child: InkWell(
-                              onTap: () {
-                                setState(() => _timeUnknown = !_timeUnknown);
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 132,
+                            child: SajuSegToggle(
+                              options: const ['양력', '음력'],
+                              value: _isLunar ? '음력' : '양력',
+                              onChange: (v) {
+                                setState(() {
+                                  _isLunar = v == '음력';
+                                  if (!_isLunar) _isLeapMonth = false;
+                                  _recheckBirthValueAfterLunarToggle();
+                                });
                                 _schedulePreviewUpdate();
                               },
-                              borderRadius: BorderRadius.circular(8),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _CheckBox(checked: _timeUnknown),
-                                  const SizedBox(width: 10),
-                                  const Text(
-                                    '태어난 시간을 몰라요',
-                                    style: TextStyle(
-                                      fontFamily: MpV3Fonts.ui,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
-                                      color: MpV3Colors.ink2,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (_isLunar)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: InkWell(
+                            onTap: () {
+                              setState(() {
+                                _isLeapMonth = !_isLeapMonth;
+                                _recheckBirthValueAfterLunarToggle();
+                              });
+                              _schedulePreviewUpdate();
+                            },
+                            borderRadius: BorderRadius.circular(8),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 20,
+                                  height: 20,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(6),
+                                    color: _isLeapMonth
+                                        ? SajuGold.g300
+                                        : Colors.transparent,
+                                    border: Border.all(
+                                      color: _isLeapMonth
+                                          ? SajuGold.g300
+                                          : SajuText.line,
                                     ),
                                   ),
-                                ],
+                                  child: _isLeapMonth
+                                      ? const Icon(
+                                          Icons.check,
+                                          size: 13,
+                                          color: SajuInk.i900,
+                                        )
+                                      : null,
+                                ),
+                                const SizedBox(width: 8),
+                                const Text(
+                                  '윤달에 태어났어요',
+                                  style: TextStyle(
+                                    fontFamily: SajuType.ui,
+                                    fontSize: 13,
+                                    color: SajuText.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 14),
+
+                      SajuFieldLabel(label: '태어난 시간', done: !timeUnknown),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Opacity(
+                              opacity: timeUnknown ? 0.35 : 1,
+                              child: SajuInputBoxTap(
+                                onTap: _openPicker,
+                                child: Text(
+                                  timeUnknown
+                                      ? '— : —'
+                                      : (_birthValue?.time?.label ?? '— : —'),
+                                  style: const TextStyle(
+                                    fontFamily: SajuType.ui,
+                                    fontSize: 15,
+                                    color: SajuGold.g100,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ]),
+                          const SizedBox(width: 8),
+                          SajuTimeUnknownButton(
+                            active: timeUnknown,
+                            onTap: _openPicker,
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                      if (timeUnknown)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text(
+                            '시간을 몰라도 핵심 이야기는 볼 수 있습니다.',
+                            style: TextStyle(
+                              fontFamily: SajuType.ui,
+                              fontSize: 12,
+                              color: SajuText.muted,
+                            ),
+                          ),
+                        ),
+
+                      if (_error != null) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          _error!,
+                          style: const TextStyle(
+                            fontFamily: SajuType.ui,
+                            fontSize: 13,
+                            color: Color(0xFFE08A7E),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
-              MpV3Dock(
-                label: _submitting ? '저장 중...' : '저장하기',
-                enabled: !_submitting,
-                onTap: _submitting ? null : () => _submit(context),
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, SajuInk.i900],
+                    stops: [0.0, 0.5],
+                  ),
+                ),
+                child: SajuButton(
+                  label: _submitting ? '저장 중...' : '저장하기',
+                  loading: _submitting,
+                  onTap: _submitting ? null : () => _submit(context),
+                ),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-/// README S13 "사주 미리보기 띠" — 전체 폭, 금색 투명 그라데이션.
-///
-/// [사주 정보창 통일 — 2026-12] 이 화면 전용으로 따로 그리던 4열 띠
-/// 대신, 앱 전역 "유일한 사주 정보창"인 [SajuPillarGrid]를 그대로
-/// 쓴다(정통사주 리뉴얼/기간별 운세와 동일 위젯). 계산은 여전히
-/// [SajuVisualAdapter.buildViaPythonEngine]이 담당하고, 이 위젯은
-/// 그 결과(pillars)를 받아 `useHangul: true`로 한글 표기만 적용해
-/// 그린다 — 엔진/야자시 로직은 변경하지 않는다.
-class _PreviewBand extends StatelessWidget {
-  const _PreviewBand({required this.profile});
-  final SajuVisualProfile? profile;
-
-  @override
-  Widget build(BuildContext context) {
-    final pillars = profile?.pillars ?? const [null, null, null, null];
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            MpV3Colors.gold.withValues(alpha: 0.16),
-            Colors.transparent,
-          ],
-        ),
-        border: const Border(
-          bottom: BorderSide(color: MpV3Colors.hair, width: 1),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            '사주 미리보기',
-            style: TextStyle(
-              fontFamily: MpV3Fonts.mono,
-              fontSize: 10,
-              letterSpacing: 1.5,
-              color: MpV3Colors.ink3,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Center(
-            child: SajuPillarGrid(
-              pillars: pillars,
-              cell: 56,
-              gap: 10,
-              reveal: 8,
-              useHangul: true,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FieldLabel extends StatelessWidget {
-  const _FieldLabel(this.label);
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(label, style: MpV3TextStyles.caption),
-    );
-  }
-}
-
-/// 밑줄 전용 입력란.
-class _UnderlineInput extends StatelessWidget {
-  const _UnderlineInput({required this.controller, required this.hintText});
-  final TextEditingController controller;
-  final String hintText;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      maxLength: 12,
-      style: const TextStyle(
-        fontFamily: MpV3Fonts.ui,
-        fontSize: 18,
-        color: MpV3Colors.ink,
-      ),
-      decoration: InputDecoration(
-        isDense: true,
-        counterText: '',
-        hintText: hintText,
-        hintStyle: const TextStyle(
-          fontFamily: MpV3Fonts.ui,
-          fontSize: 18,
-          color: MpV3Colors.ink3,
-        ),
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        enabledBorder: const UnderlineInputBorder(
-          borderSide: BorderSide(color: MpV3Colors.hair, width: 1.5),
-        ),
-        focusedBorder: const UnderlineInputBorder(
-          borderSide: BorderSide(color: MpV3Colors.gold, width: 1.5),
-        ),
-      ),
-    );
-  }
-}
-
-/// 탭하면 외부 피커를 여는 읽기 전용 밑줄 필드(생년월일용).
-class _UnderlineTapField extends StatelessWidget {
-  const _UnderlineTapField({
-    required this.label,
-    required this.isPlaceholder,
-    required this.onTap,
-  });
-  final String label;
-  final bool isPlaceholder;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: MpV3Colors.hair, width: 1.5)),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: MpV3Fonts.ui,
-            fontSize: 18,
-            color: isPlaceholder ? MpV3Colors.ink3 : MpV3Colors.ink,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 공용 N옵션 세그먼트 컨트롤 — 선택 시 금색 텍스트 + surface 배경.
-class _MiniSeg extends StatelessWidget {
-  const _MiniSeg({
-    required this.options,
-    required this.value,
-    required this.onChanged,
-  });
-  final List<String> options;
-  final String value;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: MpV3Colors.btn2,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: options.map((opt) {
-          final selected = opt == value;
-          return Expanded(
-            child: GestureDetector(
-              onTap: () => onChanged(opt),
-              child: AnimatedContainer(
-                duration: MpV3Motion.durUi,
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(
-                  color: selected ? MpV3Colors.surface : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                  border: selected
-                      ? Border.all(color: MpV3Colors.gold, width: 1)
-                      : null,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  opt,
-                  style: TextStyle(
-                    fontFamily: MpV3Fonts.ui,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                    color: selected ? MpV3Colors.gold2 : MpV3Colors.ink3,
-                  ),
-                ),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-}
-
-/// README ".sj" — 4열 × 3행(총 12칸) 12지신 시간 그리드. 선택 시 금색.
-class _ZhiTimeGrid extends StatelessWidget {
-  const _ZhiTimeGrid({required this.selected, required this.onSelect});
-  final BirthdayZhiTime? selected;
-  final ValueChanged<BirthdayZhiTime> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 4,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 6,
-      crossAxisSpacing: 6,
-      childAspectRatio: 1.35,
-      children: [
-        for (final z in kBirthdayZhiTimes)
-          _ZhiCell(
-            z: z,
-            active: selected?.zhi == z.zhi,
-            onTap: () => onSelect(z),
-          ),
-      ],
-    );
-  }
-}
-
-class _ZhiCell extends StatelessWidget {
-  const _ZhiCell({required this.z, required this.active, required this.onTap});
-  final BirthdayZhiTime z;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: active ? MpV3Colors.goldGrad : null,
-          color: active ? null : MpV3Colors.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: active ? Colors.transparent : MpV3Colors.surfaceBd,
-          ),
-        ),
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              // README "한자를 모두 한글로" — 지신 라벨도 한글(label)로.
-              z.label,
-              style: TextStyle(
-                fontFamily: MpV3Fonts.ui,
-                fontWeight: FontWeight.w700,
-                fontSize: 14,
-                color: active ? MpV3Colors.onGold : MpV3Colors.ink,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              z.hint.replaceAll(' ', ''),
-              style: TextStyle(
-                fontFamily: MpV3Fonts.mono,
-                fontSize: 9,
-                color: active
-                    ? MpV3Colors.onGold.withValues(alpha: 0.72)
-                    : MpV3Colors.ink3,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 22px 체크박스(선택 시 금색 배경+남색 체크).
-class _CheckBox extends StatelessWidget {
-  const _CheckBox({required this.checked});
-  final bool checked;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: MpV3Motion.durUi,
-      width: 22,
-      height: 22,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: checked ? MpV3Colors.gold : Colors.transparent,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: checked ? MpV3Colors.gold : MpV3Colors.hair,
-          width: 1.5,
-        ),
-      ),
-      child: checked
-          ? const MpV3Icon('check', size: 14, color: MpV3Colors.onGold)
-          : null,
     );
   }
 }
