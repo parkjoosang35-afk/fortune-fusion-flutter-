@@ -60,32 +60,48 @@ class PendingGuinjiOnboardingStore {
 }
 
 /// [버그 수정 — 사주 재입력] [GuinjiInputScreen]에서 사용자가 이미
-/// 입력해 둔 폼 값(별명/생년월일/시간/양음력)을 로그인 리다이렉트 전에
+/// 입력해 둔 폼 값(별명/생년월일/시간/양음력/성별)을 로그인 리다이렉트 전에
 /// 그대로 담아두는 불변 데이터 클래스. 사용자가 사주를 입력한 뒤 "다음"을
 /// 눌렀을 때 비로그인이라는 이유만으로 로그인/회원가입 페이지로
 /// 보내놓고, 완료 후 돌아왔을 때 입력값이 전부 사라져 처음부터 다시
 /// 입력하라고 요구하는 것은 명백히 잘못된 UX다 — 이 클래스가 그 값을
 /// 보존해 [GuinjiInputScreen]이 재진입 시 그대로 복원할 수 있게 한다.
+///
+/// [사주 입력창 통일 — 2026-12] 입력 UI가 `BirthInputScreen`(정통사주
+/// 02화면)과 동일한 `BirthdayPickerModal` 기반으로 바뀌면서, 폼 상태가
+/// 분리된 연/월/일/시/분 `String` 컨트롤러 대신 하나의
+/// `BirthdayPickerValue`에 대응하는 구조로 바뀌었다 — 이 draft도 동일하게
+/// `int` 필드 + `timeRangeStart`(12지신 시간대 시작 시, null=시간모름)로
+/// 재설계한다(`SajuEntryDraft`/`pending_saju_entry.dart`와 동일한 패턴).
+/// 이 클래스를 참조하는 곳은 이 파일과 `guinji_input_screen.dart` 둘뿐이라
+/// (grep 확인됨) 하위 호환을 고려할 필요가 없다.
 class GuinjiMapEntryDraft {
   const GuinjiMapEntryDraft({
     required this.nickname,
     required this.year,
     required this.month,
     required this.day,
-    required this.hour,
-    required this.minute,
-    required this.calendarIndex,
-    required this.timeUnknown,
+    required this.timeRangeStart,
+    required this.isLunar,
+    this.isLeapMonth = false,
+    required this.gender,
   });
 
   final String nickname;
-  final String year;
-  final String month;
-  final String day;
-  final String hour;
-  final String minute;
-  final int calendarIndex;
-  final bool timeUnknown;
+  final int year;
+  final int month;
+  final int day;
+
+  /// `BirthdayPickerTimeValue.rangeStart`(12지신 시간대 시작 시) 또는
+  /// null(="시간 모름").
+  final int? timeRangeStart;
+  final bool isLunar;
+
+  /// 음력(isLunar=true)일 때만 의미가 있는 윤달 여부. 양력이면 항상 false.
+  final bool isLeapMonth;
+
+  /// 'male' | 'female'.
+  final String gender;
 }
 
 /// [2026 디자인 핸드오프 — `/guinji-map/*` 신규 8화면] 위
@@ -113,13 +129,12 @@ class PendingGuinjiMapEntryStore {
         draft ??
         const GuinjiMapEntryDraft(
           nickname: '',
-          year: '',
-          month: '',
-          day: '',
-          hour: '',
-          minute: '',
-          calendarIndex: 0,
-          timeUnknown: false,
+          year: 1996,
+          month: 1,
+          day: 1,
+          timeRangeStart: null,
+          isLunar: false,
+          gender: 'female',
         );
   }
 

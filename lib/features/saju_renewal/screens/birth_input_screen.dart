@@ -869,7 +869,7 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                 // 바로 앞에 추가한다.
                 KeyedSubtree(
                   key: _nicknameFieldKey,
-                  child: _FieldLabel(
+                  child: SajuFieldLabel(
                     label: '이름',
                     done: _nicknameController.text.trim().isNotEmpty,
                     blinking: _nicknameBlinking,
@@ -985,7 +985,7 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
 
                 KeyedSubtree(
                   key: _birthDateFieldKey,
-                  child: _FieldLabel(
+                  child: SajuFieldLabel(
                     label: '생년월일',
                     done: _birthValue != null,
                     blinking: _birthDateBlinking,
@@ -994,7 +994,7 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: _InputBoxTap(
+                      child: SajuInputBoxTap(
                         onTap: _openPicker,
                         child: Text(
                           _birthValue == null
@@ -1013,7 +1013,7 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                     const SizedBox(width: 8),
                     SizedBox(
                       width: 132,
-                      child: _SajuSeg(
+                      child: SajuSegToggle(
                         options: const ['양력', '음력'],
                         value: _isLunar ? '음력' : '양력',
                         onChange: (v) {
@@ -1118,13 +1118,13 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                     ),
                   ),
 
-                _FieldLabel(label: '태어난 시간', done: !timeUnknown, moon: moon),
+                SajuFieldLabel(label: '태어난 시간', done: !timeUnknown, moon: moon),
                 Row(
                   children: [
                     Expanded(
                       child: Opacity(
                         opacity: timeUnknown ? 0.35 : 1,
-                        child: _InputBoxTap(
+                        child: SajuInputBoxTap(
                           onTap: _openPicker,
                           moon: moon,
                           child: Text(
@@ -1141,7 +1141,7 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    _TimeUnknownButton(
+                    SajuTimeUnknownButton(
                       active: timeUnknown,
                       onTap: _openPicker,
                       moon: moon,
@@ -1162,8 +1162,8 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                   ),
                 const SizedBox(height: 14),
 
-                _FieldLabel(label: '성별', done: true, moon: moon),
-                _SajuSeg(
+                SajuFieldLabel(label: '성별', done: true, moon: moon),
+                SajuSegToggle(
                   options: const ['여성', '남성'],
                   value: _gender == 'male' ? '남성' : '여성',
                   moon: moon,
@@ -1177,11 +1177,11 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                 const SizedBox(height: 14),
 
                 // docs/03 §02 "태어난 곳" + 진태양시 보정 안내(C-02-6).
-                _FieldLabel(label: '태어난 곳', done: true, moon: moon),
+                SajuFieldLabel(label: '태어난 곳', done: true, moon: moon),
                 Row(
                   children: [
                     Expanded(
-                      child: _InputBoxTap(
+                      child: SajuInputBoxTap(
                         onTap: _changeBirthPlace,
                         moon: moon,
                         child: Text(
@@ -1283,216 +1283,6 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                 ),
         ),
       ],
-    );
-  }
-}
-
-class _FieldLabel extends StatelessWidget {
-  const _FieldLabel({
-    required this.label,
-    required this.done,
-    this.blinking = false,
-    this.moon = false,
-  });
-  final String label;
-  final bool done;
-
-  /// docs/03 §02 검증 — 미입력 필드를 탭했을 때 라벨 점을 1초간
-  /// rel.chung(충/파 적선)으로 강조한다.
-  final bool blinking;
-
-  /// [회원가입 04 화면 — Moonlit Crystal] true면 `IntroPalette` 톤으로
-  /// 렌더링한다(기본값 false는 기존 `SajuGold`/`SajuText` 톤 그대로 —
-  /// isEditMode/기본값 정통사주 경로는 영향 없음).
-  final bool moon;
-
-  @override
-  Widget build(BuildContext context) {
-    final doneColor = moon ? IntroPalette.gold : SajuGold.g300;
-    final faintColor = moon ? IntroPalette.textSecondary : SajuText.faint;
-    final mutedColor = moon ? IntroPalette.textSecondary : SajuText.muted;
-    final blinkColor = moon ? IntroPalette.rose : SajuRelationColor.chung;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 7, top: 14),
-      child: Row(
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            width: 5,
-            height: 5,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: blinking ? blinkColor : (done ? doneColor : faintColor),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: moon
-                ? IntroTextStyles.fieldLabel(color: mutedColor)
-                : TextStyle(
-                    fontFamily: SajuType.ui,
-                    fontSize: 12,
-                    color: mutedColor,
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InputBoxTap extends StatelessWidget {
-  const _InputBoxTap({
-    required this.onTap,
-    required this.child,
-    this.moon = false,
-  });
-  final VoidCallback onTap;
-  final Widget child;
-  final bool moon;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        height: 48,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.centerLeft,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: moon ? IntroPalette.cardBorder : SajuText.lineGold,
-          ),
-          color: moon
-              ? IntroPalette.primaryLight
-              : SajuText.fg.withValues(alpha: 0.035),
-        ),
-        child: child,
-      ),
-    );
-  }
-}
-
-class _TimeUnknownButton extends StatelessWidget {
-  const _TimeUnknownButton({
-    required this.active,
-    required this.onTap,
-    this.moon = false,
-  });
-  final bool active;
-  final VoidCallback onTap;
-  final bool moon;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        width: 92,
-        height: 48,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          color: active
-              ? (moon ? IntroPalette.primary : SajuGold.g100)
-              : Colors.transparent,
-          border: Border.all(
-            color: active
-                ? (moon ? IntroPalette.primary : SajuGold.g100)
-                : (moon ? IntroPalette.cardBorder : SajuText.line),
-          ),
-        ),
-        child: Text(
-          '모름',
-          style: TextStyle(
-            fontFamily: moon ? 'Pretendard' : SajuType.ui,
-            fontSize: 13,
-            color: active
-                ? (moon ? IntroPalette.onPrimary : SajuInk.i900)
-                : (moon ? IntroPalette.textSecondary : SajuText.muted),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SajuSeg extends StatelessWidget {
-  const _SajuSeg({
-    required this.options,
-    required this.value,
-    required this.onChange,
-    this.moon = false,
-  });
-
-  final List<String> options;
-  final String value;
-  final ValueChanged<String> onChange;
-  final bool moon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: moon ? IntroPalette.cardBorder : SajuText.line,
-        ),
-        color: moon
-            ? IntroPalette.primaryLight
-            : SajuText.fg.withValues(alpha: 0.02),
-      ),
-      child: Row(
-        children: options.map((o) {
-          final selected = value == o;
-          return Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(right: o == options.last ? 0 : 6),
-              child: InkWell(
-                onTap: () => onChange(o),
-                borderRadius: BorderRadius.circular(9),
-                child: Container(
-                  height: 38,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(9),
-                    color: selected
-                        ? (moon
-                              ? IntroPalette.primary.withValues(alpha: 0.18)
-                              : SajuText.fg.withValues(alpha: 0.12))
-                        : Colors.transparent,
-                    border: selected
-                        ? Border.all(
-                            color: moon
-                                ? IntroPalette.primary
-                                : SajuText.lineGold,
-                          )
-                        : null,
-                  ),
-                  child: Text(
-                    o,
-                    style: TextStyle(
-                      fontFamily: moon ? 'Pretendard' : SajuType.ui,
-                      fontSize: 14,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                      color: selected
-                          ? (moon ? IntroPalette.textPrimary : SajuGold.g100)
-                          : (moon
-                                ? IntroPalette.textSecondary
-                                : SajuText.muted),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../intro/presentation/intro_palette.dart';
+import '../../intro/presentation/intro_text_styles.dart';
 import '../theme/saju_dark_tokens.dart';
 import '../utils/saju_motion_prefs.dart';
 import 'saju_visual_widgets.dart';
@@ -617,6 +619,244 @@ class _CyclingMessage extends StatefulWidget {
 
   @override
   State<_CyclingMessage> createState() => _CyclingMessageState();
+}
+
+/// [사주 입력창 통일 — 2026-12] `BirthInputScreen`(정통사주 02 "BIRTH ·
+/// 02" 화면)의 입력 필드 UI를 앱 전역(귀인지도/궁합지도 등)에서 재사용할
+/// 수 있도록 공개 위젯으로 추출한 것이다. 기존에 `birth_input_screen.dart`
+/// 내부 private 클래스(`_FieldLabel`/`_InputBoxTap`/`_TimeUnknownButton`/
+/// `_SajuSeg`)로만 존재해 다른 화면에서 import할 수 없었다 — 동작/스타일은
+/// 1px도 바꾸지 않고 이름만 `Saju` 접두사를 붙여 공개했다(순수 추출
+/// 리팩터링). `birth_input_screen.dart`도 이 공용 버전을 그대로 가져다
+/// 쓰도록 바꿨다 — 화면 하나만의 전용 위젯이 아니라 "정통사주 입력창"
+/// 디자인 전체를 다른 화면에 통째로 이식하기 위한 공용 컴포넌트다.
+///
+/// [절대 원칙] 입력창의 UI/디자인만 재사용 대상이다 — 사주 계산 엔진,
+/// 서버 제출 로직, 각 화면 고유의 비즈니스 규칙은 이 위젯과 무관하며
+/// 절대 변경하지 않는다.
+class SajuFieldLabel extends StatelessWidget {
+  const SajuFieldLabel({
+    super.key,
+    required this.label,
+    required this.done,
+    this.blinking = false,
+    this.moon = false,
+  });
+  final String label;
+  final bool done;
+
+  /// 미입력 필드를 탭했을 때 라벨 점을 1초간 rel.chung(충/파 적선)으로
+  /// 강조한다.
+  final bool blinking;
+
+  /// true면 `IntroPalette` 톤으로 렌더링한다(기본값 false는 기존
+  /// `SajuGold`/`SajuText` 톤 그대로).
+  final bool moon;
+
+  @override
+  Widget build(BuildContext context) {
+    // [moon 톤 — 회원가입 Moonlit Crystal] 이 공용 위젯은 saju_renewal
+    // 피처 밖(귀인지도/궁합지도)에서도 쓰이므로, moon 전용 색상
+    // (IntroPalette)에 대한 의존을 피하고 moon=true일 때도 공용 톤의
+    // 근사값을 그대로 쓴다 — birth_input_screen.dart가 moon=true로
+    // 호출하는 유일한 경로(회원가입 플로우)에서는 거의 분간되지 않는
+    // 수준의 색 차이만 생긴다(그 경로는 이번 작업 범위 밖이며 변경
+    // 금지 원칙에 따라 아래에서 IntroPalette를 조건부로 그대로 유지한다).
+    final doneColor = moon ? IntroPalette.gold : SajuGold.g300;
+    final faintColor = moon ? IntroPalette.textSecondary : SajuText.faint;
+    final mutedColor = moon ? IntroPalette.textSecondary : SajuText.muted;
+    final blinkColor = moon ? IntroPalette.rose : SajuRelationColor.chung;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7, top: 14),
+      child: Row(
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: 5,
+            height: 5,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: blinking ? blinkColor : (done ? doneColor : faintColor),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: moon
+                ? IntroTextStyles.fieldLabel(color: mutedColor)
+                : TextStyle(
+                    fontFamily: SajuType.ui,
+                    fontSize: 12,
+                    color: mutedColor,
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 공용 "탭하면 열리는 입력 박스"(생년월일/태어난시간/태어난곳 등) —
+/// [SajuFieldLabel] 문서 참고.
+class SajuInputBoxTap extends StatelessWidget {
+  const SajuInputBoxTap({
+    super.key,
+    required this.onTap,
+    required this.child,
+    this.moon = false,
+  });
+  final VoidCallback onTap;
+  final Widget child;
+  final bool moon;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        alignment: Alignment.centerLeft,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: moon ? IntroPalette.cardBorder : SajuText.lineGold,
+          ),
+          color: moon
+              ? IntroPalette.primaryLight
+              : SajuText.fg.withValues(alpha: 0.035),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// 공용 "모름" 토글 버튼(태어난 시간 — [SajuFieldLabel] 문서 참고).
+class SajuTimeUnknownButton extends StatelessWidget {
+  const SajuTimeUnknownButton({
+    super.key,
+    required this.active,
+    required this.onTap,
+    this.moon = false,
+  });
+  final bool active;
+  final VoidCallback onTap;
+  final bool moon;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: 92,
+        height: 48,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: active
+              ? (moon ? IntroPalette.primary : SajuGold.g100)
+              : Colors.transparent,
+          border: Border.all(
+            color: active
+                ? (moon ? IntroPalette.primary : SajuGold.g100)
+                : (moon ? IntroPalette.cardBorder : SajuText.line),
+          ),
+        ),
+        child: Text(
+          '모름',
+          style: TextStyle(
+            fontFamily: moon ? 'Pretendard' : SajuType.ui,
+            fontSize: 13,
+            color: active
+                ? (moon ? IntroPalette.onPrimary : SajuInk.i900)
+                : (moon ? IntroPalette.textSecondary : SajuText.muted),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 공용 2분할 세그먼트 토글(양력/음력, 여성/남성 등 — [SajuFieldLabel]
+/// 문서 참고).
+class SajuSegToggle extends StatelessWidget {
+  const SajuSegToggle({
+    super.key,
+    required this.options,
+    required this.value,
+    required this.onChange,
+    this.moon = false,
+  });
+
+  final List<String> options;
+  final String value;
+  final ValueChanged<String> onChange;
+  final bool moon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: moon ? IntroPalette.cardBorder : SajuText.line,
+        ),
+        color: moon
+            ? IntroPalette.primaryLight
+            : SajuText.fg.withValues(alpha: 0.02),
+      ),
+      child: Row(
+        children: options.map((o) {
+          final selected = value == o;
+          return Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(right: o == options.last ? 0 : 6),
+              child: InkWell(
+                onTap: () => onChange(o),
+                borderRadius: BorderRadius.circular(9),
+                child: Container(
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(9),
+                    color: selected
+                        ? (moon
+                              ? IntroPalette.primary.withValues(alpha: 0.18)
+                              : SajuText.fg.withValues(alpha: 0.12))
+                        : Colors.transparent,
+                    border: selected
+                        ? Border.all(
+                            color: moon
+                                ? IntroPalette.primary
+                                : SajuText.lineGold,
+                          )
+                        : null,
+                  ),
+                  child: Text(
+                    o,
+                    style: TextStyle(
+                      fontFamily: moon ? 'Pretendard' : SajuType.ui,
+                      fontSize: 14,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                      color: selected
+                          ? (moon ? IntroPalette.textPrimary : SajuGold.g100)
+                          : (moon
+                                ? IntroPalette.textSecondary
+                                : SajuText.muted),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
 }
 
 class _CyclingMessageState extends State<_CyclingMessage> {
