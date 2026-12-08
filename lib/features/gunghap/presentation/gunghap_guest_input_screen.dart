@@ -31,12 +31,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/widgets/birthday_picker/birthday_picker_modal.dart';
 import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../saju_renewal/data/saju_visual_adapter.dart';
+import '../../saju_renewal/theme/saju_dark_tokens.dart';
+import '../../saju_renewal/widgets/saju_base_widgets.dart';
 import '../../saju_renewal/widgets/saju_visual_widgets.dart';
 import '../application/gunghap_provider.dart';
 import '../theme/gh_tokens.dart';
@@ -65,16 +67,23 @@ class GunghapGuestInputScreen extends StatefulWidget {
 
 class _GunghapGuestInputScreenState extends State<GunghapGuestInputScreen> {
   final _nameController = TextEditingController();
-  final _yearController = TextEditingController();
-  final _monthController = TextEditingController();
-  final _dayController = TextEditingController();
-  final _hourController = TextEditingController();
-  final _minuteController = TextEditingController();
+  final GlobalKey _nameFieldKey = GlobalKey();
+  bool _nameBlinking = false;
 
-  static const _calendarChips = ['양력', '음력', '음력(윤달)'];
-  int _calendarIndex = 0; // 0=양력, 1=음력, 2=음력(윤달)
-  bool _timeUnknown = false;
-  String? _gender; // 'male' | 'female'
+  BirthdayPickerValue? _birthValue;
+  final GlobalKey _birthDateFieldKey = GlobalKey();
+  bool _birthDateBlinking = false;
+
+  bool _isLunar = false;
+  bool _isLeapMonth = false;
+
+  final ScrollController _scrollController = ScrollController();
+
+  /// [사주 입력창 통일 — 2026-12] 다른 모든 통일 화면(귀인지도 입력·궁합
+  /// 직접입력 등)과 동일하게 기본값 'female'로 둔다([SajuSegToggle]은
+  /// 항상 한쪽이 선택된 상태를 전제로 한다 — 제출 시 별도 null 체크
+  /// 불필요).
+  String _gender = 'female'; // 'male' | 'female'
   bool _agreePolicy = false;
   bool _agreeAge14 = false;
   // [S14 명세] 「[선택] {초대자} 님에게 내 생년월일 공개」 — 현재 백엔드
@@ -97,36 +106,26 @@ class _GunghapGuestInputScreenState extends State<GunghapGuestInputScreen> {
   SajuVisualProfile? _preview;
   Object? _previewRequestToken;
 
-  bool get _previewDateOk =>
-      _yearController.text.trim().length == 4 &&
-      int.tryParse(_yearController.text.trim()) != null &&
-      int.tryParse(_monthController.text.trim()) != null &&
-      int.tryParse(_dayController.text.trim()) != null;
-
   Future<void> _recomputePreview() async {
-    if (!_previewDateOk || _gender == null) {
+    final v = _birthValue;
+    if (v == null) {
       _previewRequestToken = null;
       if (mounted) setState(() => _preview = null);
       return;
     }
     final token = Object();
     _previewRequestToken = token;
-    final year = int.parse(_yearController.text.trim());
-    final month = int.parse(_monthController.text.trim());
-    final day = int.parse(_dayController.text.trim());
-    final hour = _timeUnknown
-        ? 0
-        : (int.tryParse(_hourController.text.trim()) ?? 0);
+    final dt = v.toDateTime();
+    final timeUnknown = v.time == null;
     SajuVisualProfile? computed;
     try {
-      final dt = DateTime(year, month, day, hour, 0);
       computed = await SajuVisualAdapter.buildViaPythonEngine(
         gateway: const DefaultJeontongPythonEngineGateway(),
-        kst: dt,
-        gender: _gender!,
-        isLunar: _calendarIndex != 0,
-        isLeapMonth: _calendarIndex == 2,
-        timeUnknown: _timeUnknown,
+        kst: DateTime(dt.year, dt.month, dt.day, timeUnknown ? 0 : dt.hour, 0),
+        gender: _gender,
+        isLunar: _isLunar,
+        isLeapMonth: _isLunar ? _isLeapMonth : false,
+        timeUnknown: timeUnknown,
         referenceDate: DateTime.now(),
       );
     } catch (e) {
@@ -137,17 +136,26 @@ class _GunghapGuestInputScreenState extends State<GunghapGuestInputScreen> {
     setState(() => _preview = computed);
   }
 
-  void _onDateInputChanged() => unawaited(_recomputePreview());
+  Future<void> _openPicker() async {
+    final result = await showBirthdayPicker(
+      context,
+      palette: BirthdayPickerPalette.midnight,
+      requireTime: false,
+      initialValue: _birthValue,
+      title: '태어난 날을 알려주세요',
+    );
+    if (result == null) return;
+    setState(() {
+      _birthValue = result;
+      _formError = null;
+    });
+    unawaited(_recomputePreview());
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadInvite());
-    _yearController.addListener(_onDateInputChanged);
-    _monthController.addListener(_onDateInputChanged);
-    _dayController.addListener(_onDateInputChanged);
-    _hourController.addListener(_onDateInputChanged);
-    _minuteController.addListener(_onDateInputChanged);
   }
 
   bool _inviteLoadFailed = false;
@@ -221,46 +229,62 @@ class _GunghapGuestInputScreenState extends State<GunghapGuestInputScreen> {
   @override
   void dispose() {
     _nameController.dispose();
-    _yearController.dispose();
-    _monthController.dispose();
-    _dayController.dispose();
-    _hourController.dispose();
-    _minuteController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
   bool get _canSubmit =>
       _nameController.text.trim().isNotEmpty && _agreePolicy && _agreeAge14;
 
+  Future<void> _highlightMissingName() async {
+    final ctx = _nameFieldKey.currentContext;
+    if (ctx != null) {
+      await Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+        alignment: 0.1,
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _nameBlinking = true;
+      _formError = '이름(닉네임)을 입력해주세요.';
+    });
+    await Future.delayed(const Duration(milliseconds: 1000));
+    if (!mounted) return;
+    setState(() => _nameBlinking = false);
+  }
+
+  Future<void> _highlightMissingBirthDate() async {
+    final ctx = _birthDateFieldKey.currentContext;
+    if (ctx != null) {
+      await Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+        alignment: 0.1,
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _birthDateBlinking = true;
+      _formError = '생년월일을 정확히 입력해주세요.';
+    });
+    await Future.delayed(const Duration(milliseconds: 1000));
+    if (!mounted) return;
+    setState(() => _birthDateBlinking = false);
+  }
+
   Future<void> _handleSubmit() async {
     final name = _nameController.text.trim();
-    final year = _yearController.text.trim();
-    final month = _monthController.text.trim();
-    final day = _dayController.text.trim();
-
     if (name.isEmpty) {
-      setState(() => _formError = '이름(닉네임)을 입력해주세요.');
+      await _highlightMissingName();
       return;
     }
-    final yearNum = int.tryParse(year);
-    final monthNum = int.tryParse(month);
-    final dayNum = int.tryParse(day);
-    if (year.length != 4 ||
-        yearNum == null ||
-        monthNum == null ||
-        dayNum == null) {
-      setState(() => _formError = '생년월일을 정확히 입력해주세요.');
-      return;
-    }
-    DateTime birthDate;
-    try {
-      birthDate = DateTime(yearNum, monthNum, dayNum);
-    } catch (_) {
-      setState(() => _formError = '생년월일을 정확히 입력해주세요.');
-      return;
-    }
-    if (_gender == null) {
-      setState(() => _formError = '성별을 선택해주세요.');
+    final value = _birthValue;
+    if (value == null) {
+      await _highlightMissingBirthDate();
       return;
     }
     if (!_agreePolicy || !_agreeAge14) {
@@ -268,13 +292,17 @@ class _GunghapGuestInputScreenState extends State<GunghapGuestInputScreen> {
       return;
     }
 
-    String? birthTime;
-    if (!_timeUnknown && _hourController.text.trim().isNotEmpty) {
-      final hh = _hourController.text.trim().padLeft(2, '0');
-      final mmRaw = _minuteController.text.trim();
-      final mm = mmRaw.isEmpty ? '00' : mmRaw.padLeft(2, '0');
-      birthTime = '$hh:$mm';
+    DateTime birthDate;
+    try {
+      birthDate = DateTime(value.year, value.month, value.day);
+    } catch (_) {
+      setState(() => _formError = '생년월일을 정확히 입력해주세요.');
+      return;
     }
+
+    final birthTime = value.time != null
+        ? '${value.time!.rangeStart.toString().padLeft(2, '0')}:00'
+        : null;
 
     setState(() {
       _submitting = true;
@@ -292,10 +320,10 @@ class _GunghapGuestInputScreenState extends State<GunghapGuestInputScreen> {
       token: widget.token,
       name: name,
       birthDate: birthDate,
-      isLunar: _calendarIndex != 0,
-      isLeapMonth: _calendarIndex == 2,
+      isLunar: _isLunar,
+      isLeapMonth: _isLunar ? _isLeapMonth : false,
       birthTime: birthTime,
-      gender: _gender!,
+      gender: _gender,
       agreePolicy: _agreePolicy,
       agreeAge14: _agreeAge14,
     );
@@ -408,6 +436,7 @@ class _GunghapGuestInputScreenState extends State<GunghapGuestInputScreen> {
       // 맡긴다(앱 경유 진입 시에는 [_GhUrlBar]에 ← 를 별도로 두지 않고
       // 상단 URL 자물쇠 표시로 통일 — 모든 플랫폼에서 동일한 웹 경험).
       appBar: null,
+      controller: _scrollController,
       footer: isBlockedStatus
           ? null
           : GHButton(
@@ -561,142 +590,210 @@ class _GunghapGuestInputScreenState extends State<GunghapGuestInputScreen> {
                   ),
                 ),
                 const SizedBox(height: 22),
-                _GhFieldLabel('이름 · 닉네임'),
-                const SizedBox(height: 8),
-                _GhTextField(
+                // [사주 입력창 통일 — "통째로 교체", 2026-12] 이름·생년월일·
+                // 양력음력·윤달·태어난시간·성별 필드 전체를 정통사주 02
+                // 화면([BirthInputScreen])과 동일한 공용 Saju 위젯으로
+                // 교체한다(guinji_input_screen.dart/gunghap_direct_input_
+                // screen.dart와 동일 패턴). 동의 체크박스·초대 상태 분기·
+                // StarMap·상단 URL 바 등 이 화면 고유의 기능은 전혀
+                // 건드리지 않는다 — 제출 로직([_handleSubmit]/
+                // [joinAnonymous] 호출)도 그대로 유지.
+                KeyedSubtree(
+                  key: _nameFieldKey,
+                  child: SajuFieldLabel(
+                    label: '이름 · 닉네임',
+                    done: _nameController.text.trim().isNotEmpty,
+                    blinking: _nameBlinking,
+                  ),
+                ),
+                TextField(
                   controller: _nameController,
-                  hint: '어떻게 불릴까요',
                   maxLength: 24,
+                  style: const TextStyle(
+                    fontFamily: SajuType.ui,
+                    fontSize: 15,
+                    color: SajuGold.g100,
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    counterText: '',
+                    hintText: '어떻게 불릴까요',
+                    hintStyle: const TextStyle(
+                      fontFamily: SajuType.ui,
+                      fontSize: 15,
+                      color: SajuText.faint,
+                    ),
+                    filled: true,
+                    fillColor: SajuText.fg.withValues(alpha: 0.035),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: SajuText.line),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: SajuText.line),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: SajuGold.g100,
+                        width: 1.4,
+                      ),
+                    ),
+                  ),
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: 18),
 
-                _GhFieldLabel('생년월일'),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 15,
-                      child: _GhNumberUnit(
-                        controller: _yearController,
-                        placeholder: '1998',
-                        maxLength: 4,
-                        unit: '년',
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      flex: 10,
-                      child: _GhNumberUnit(
-                        controller: _monthController,
-                        placeholder: '05',
-                        maxLength: 2,
-                        unit: '월',
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      flex: 10,
-                      child: _GhNumberUnit(
-                        controller: _dayController,
-                        placeholder: '14',
-                        maxLength: 2,
-                        unit: '일',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-
-                _GhFieldLabel('양력/음력'),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    for (var i = 0; i < _calendarChips.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      Expanded(
-                        child: _GhChip(
-                          label: _calendarChips[i],
-                          active: _calendarIndex == i,
-                          onTap: () {
-                            setState(() => _calendarIndex = i);
-                            unawaited(_recomputePreview());
-                          },
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 18),
-
-                _GhFieldLabel('태어난 시간'),
-                const SizedBox(height: 8),
-                AnimatedOpacity(
-                  opacity: _timeUnknown ? 0.35 : 1.0,
-                  duration: const Duration(milliseconds: 300),
-                  child: IgnorePointer(
-                    ignoring: _timeUnknown,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _GhNumberUnit(
-                            controller: _hourController,
-                            placeholder: '09',
-                            maxLength: 2,
-                            unit: '시',
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _GhNumberUnit(
-                            controller: _minuteController,
-                            placeholder: '20',
-                            maxLength: 2,
-                            unit: '분',
-                          ),
-                        ),
-                      ],
-                    ),
+                KeyedSubtree(
+                  key: _birthDateFieldKey,
+                  child: SajuFieldLabel(
+                    label: '생년월일',
+                    done: _birthValue != null,
+                    blinking: _birthDateBlinking,
                   ),
                 ),
-                const SizedBox(height: 10),
-                _GhInlineCheck(
-                  value: _timeUnknown,
-                  onChanged: (v) {
-                    setState(() => _timeUnknown = v);
-                    unawaited(_recomputePreview());
-                  },
-                  title: '태어난 시간을 몰라요',
-                  subtitle: '3기둥으로 계산해요. 정확도가 조금 낮아질 수 있어요.',
-                ),
-                const SizedBox(height: 18),
-
-                _GhFieldLabel('성별'),
-                const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
-                      child: _GhChip(
-                        label: '여성',
-                        active: _gender == 'female',
-                        onTap: () {
-                          setState(() => _gender = 'female');
-                          unawaited(_recomputePreview());
-                        },
+                      child: SajuInputBoxTap(
+                        onTap: _openPicker,
+                        child: Text(
+                          _birthValue == null
+                              ? '생년월일을 선택해주세요'
+                              : _birthValue!.iso.replaceAll('-', '. '),
+                          style: TextStyle(
+                            fontFamily: SajuType.ui,
+                            fontSize: 15,
+                            color: _birthValue == null
+                                ? SajuText.faint
+                                : SajuGold.g100,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Expanded(
-                      child: _GhChip(
-                        label: '남성',
-                        active: _gender == 'male',
-                        onTap: () {
-                          setState(() => _gender = 'male');
+                    SizedBox(
+                      width: 132,
+                      child: SajuSegToggle(
+                        options: const ['양력', '음력'],
+                        value: _isLunar ? '음력' : '양력',
+                        onChange: (v) {
+                          setState(() {
+                            _isLunar = v == '음력';
+                            if (!_isLunar) _isLeapMonth = false;
+                          });
                           unawaited(_recomputePreview());
                         },
                       ),
                     ),
                   ],
+                ),
+                if (_isLunar)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: InkWell(
+                      onTap: () {
+                        setState(() => _isLeapMonth = !_isLeapMonth);
+                        unawaited(_recomputePreview());
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 20,
+                            height: 20,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(6),
+                              color: _isLeapMonth
+                                  ? SajuGold.g300
+                                  : Colors.transparent,
+                              border: Border.all(
+                                color: _isLeapMonth
+                                    ? SajuGold.g300
+                                    : SajuText.line,
+                              ),
+                            ),
+                            child: _isLeapMonth
+                                ? const Icon(
+                                    Icons.check,
+                                    size: 13,
+                                    color: SajuInk.i900,
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(width: 8),
+                          const Text(
+                            '윤달에 태어났어요',
+                            style: TextStyle(
+                              fontFamily: SajuType.ui,
+                              fontSize: 13,
+                              color: SajuText.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 18),
+
+                SajuFieldLabel(
+                  label: '태어난 시간',
+                  done: _birthValue?.time != null,
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Opacity(
+                        opacity: (_birthValue?.time == null) ? 0.35 : 1,
+                        child: SajuInputBoxTap(
+                          onTap: _openPicker,
+                          child: Text(
+                            _birthValue?.time?.label ?? '— : —',
+                            style: const TextStyle(
+                              fontFamily: SajuType.ui,
+                              fontSize: 15,
+                              color: SajuGold.g100,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SajuTimeUnknownButton(
+                      active: _birthValue?.time == null,
+                      onTap: _openPicker,
+                    ),
+                  ],
+                ),
+                if (_birthValue?.time == null)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text(
+                      '시간을 몰라도 핵심 이야기는 볼 수 있습니다.',
+                      style: TextStyle(
+                        fontFamily: SajuType.ui,
+                        fontSize: 12,
+                        color: SajuGold.g300,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 18),
+
+                const SajuFieldLabel(label: '성별', done: true),
+                SajuSegToggle(
+                  options: const ['여성', '남성'],
+                  value: _gender == 'male' ? '남성' : '여성',
+                  onChange: (v) {
+                    setState(() => _gender = v == '남성' ? 'male' : 'female');
+                    unawaited(_recomputePreview());
+                  },
                 ),
 
                 // [사주 정보창 통일 — 입력창 실시간 미리보기, 2026-12]
@@ -790,204 +887,6 @@ class _GunghapGuestInputScreenState extends State<GunghapGuestInputScreen> {
       builder: (_) => _GhPrivacySheet(ownerName: _ownerName),
     );
   }
-}
-
-class _GhFieldLabel extends StatelessWidget {
-  const _GhFieldLabel(this.label);
-  final String label;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 0),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Text('◇ ', style: TextStyle(fontSize: 9, color: GHColors.gold)),
-        Text(
-          label,
-          style: GHText.ui(
-            size: 12,
-            weight: FontWeight.w600,
-            color: GHColors.gray,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _GhTextField extends StatelessWidget {
-  const _GhTextField({
-    required this.controller,
-    required this.hint,
-    required this.maxLength,
-    this.onChanged,
-  });
-  final TextEditingController controller;
-  final String hint;
-  final int maxLength;
-  final ValueChanged<String>? onChanged;
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 46,
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    decoration: BoxDecoration(
-      color: GHColors.card,
-      borderRadius: BorderRadius.circular(GHRadius.input),
-      border: Border.all(color: GHColors.lineSoft),
-    ),
-    alignment: Alignment.center,
-    child: TextField(
-      controller: controller,
-      maxLength: maxLength,
-      onChanged: onChanged,
-      style: GHText.ui(size: 14.5),
-      decoration: InputDecoration(
-        isDense: true,
-        counterText: '',
-        hintText: hint,
-        hintStyle: GHText.ui(
-          size: 14.5,
-          color: GHColors.gray.withValues(alpha: .6),
-        ),
-        border: InputBorder.none,
-      ),
-    ),
-  );
-}
-
-class _GhNumberUnit extends StatelessWidget {
-  const _GhNumberUnit({
-    required this.controller,
-    required this.placeholder,
-    required this.maxLength,
-    required this.unit,
-  });
-  final TextEditingController controller;
-  final String placeholder;
-  final int maxLength;
-  final String unit;
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 46,
-    decoration: BoxDecoration(
-      color: GHColors.card,
-      borderRadius: BorderRadius.circular(GHRadius.input),
-      border: Border.all(color: GHColors.lineSoft),
-    ),
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(right: 20),
-          child: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            maxLength: maxLength,
-            textAlign: TextAlign.center,
-            style: GHText.ui(size: 14.5),
-            decoration: InputDecoration(
-              isDense: true,
-              counterText: '',
-              hintText: placeholder,
-              hintStyle: GHText.ui(
-                size: 14.5,
-                color: GHColors.gray.withValues(alpha: .6),
-              ),
-              border: InputBorder.none,
-            ),
-          ),
-        ),
-        Positioned(
-          right: 12,
-          child: IgnorePointer(
-            child: Text(unit, style: GHText.ui(size: 11, color: GHColors.gray)),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _GhChip extends StatelessWidget {
-  const _GhChip({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      height: 44,
-      constraints: const BoxConstraints(minWidth: 56),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: active ? GHColors.gold.withValues(alpha: .12) : GHColors.card,
-        borderRadius: BorderRadius.circular(GHRadius.input),
-        border: Border.all(color: active ? GHColors.gold : GHColors.lineSoft),
-      ),
-      child: Text(
-        active ? '✦ $label' : label,
-        maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.ellipsis,
-        style: GHText.ui(
-          size: 13.5,
-          weight: FontWeight.w600,
-          color: active ? GHColors.gold : GHColors.gray,
-        ),
-      ),
-    ),
-  );
-}
-
-class _GhInlineCheck extends StatelessWidget {
-  const _GhInlineCheck({
-    required this.value,
-    required this.onChanged,
-    required this.title,
-    this.subtitle,
-  });
-  final bool value;
-  final ValueChanged<bool> onChanged;
-  final String title;
-  final String? subtitle;
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: () => onChanged(!value),
-    behavior: HitTestBehavior.opaque,
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _GhCheckboxBox(value: value),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: GHText.ui(size: 12.5, color: GHColors.gray)),
-              if (subtitle != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    subtitle!,
-                    style: GHText.ui(
-                      size: 11,
-                      color: GHColors.gray.withValues(alpha: .7),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 class _GhCheckboxBox extends StatelessWidget {
