@@ -313,7 +313,7 @@ class GuinjiProvider extends ChangeNotifier {
           );
       final SajuProfile profile = built.profile;
       final sajuJson = guinjiSajuInputFromProfile(profile);
-      _cacheOwnerSajuSummary(built.saju);
+      _cacheOwnerSajuSummary(built.saju, timeUnknown: jeontongInput.birthTimeUnknown);
 
       final result = await _repository.createMap(saju: sajuJson);
       if (!result.success) {
@@ -341,7 +341,7 @@ class GuinjiProvider extends ChangeNotifier {
   /// (이론상 main.dart가 앱 시작 시 fire-and-forget으로 미리 걸어두므로
   /// 거의 발생하지 않음) 조용히 건너뛴다 — M화면은 null이면 이 섹션을
   /// 숨기도록 방어적으로 구현되어 있어 전체 흐름을 막지 않는다.
-  void _cacheOwnerSajuSummary(SajuResult saju) {
+  void _cacheOwnerSajuSummary(SajuResult saju, {bool timeUnknown = false}) {
     final rules = SajuRules.cachedOrNull;
     if (rules == null) {
       debugPrint(
@@ -350,7 +350,11 @@ class GuinjiProvider extends ChangeNotifier {
       return;
     }
     try {
-      _ownerSajuSummary = GuinjiOwnerSajuSummary.fromSajuResult(saju, rules);
+      _ownerSajuSummary = GuinjiOwnerSajuSummary.fromSajuResult(
+        saju,
+        rules,
+        timeUnknown: timeUnknown,
+      );
     } catch (e) {
       debugPrint('[GuinjiProvider] [_cacheOwnerSajuSummary] 실패 -> $e');
     }
@@ -410,7 +414,7 @@ class GuinjiProvider extends ChangeNotifier {
             referenceDate: DateTime.now(),
           );
       final sajuJson = guinjiSajuInputFromProfile(built.profile);
-      _cacheOwnerSajuSummary(built.saju);
+      _cacheOwnerSajuSummary(built.saju, timeUnknown: birthTime == null);
       final result = await _repository.createMap(
         name: name,
         gender: gender,
