@@ -8,6 +8,7 @@ import '../theme/shrine_v3_theme.dart';
 import '../widgets/dowannyeo_intro_sheet.dart';
 import '../widgets/shrine_asset_path.dart';
 import '../widgets/shrine_v3_bottom_nav_bar.dart';
+import '../widgets/shrine_v3_top_bar.dart';
 import '../widgets/talisman_thumb.dart';
 import 'shrine_v3_detail_screen.dart';
 import 'shrine_v3_pick_screen.dart';
@@ -72,6 +73,13 @@ class _ShrineV3MainScreenState extends State<ShrineV3MainScreen> {
     return Scaffold(
       backgroundColor: ShrineV3Colors.paper,
       extendBodyBehindAppBar: true,
+      // QA 1차 §1: "상단바 — 없음 ❌" — app.jsx `App()`은 `<Top/>`을
+      // 모든 라우트(Home 포함) 공통 Shell에서 렌더링하는데, 메인
+      // 화면만 ShrineV3TopBar가 빠져 있었다. extendBodyBehindAppBar가
+      // true이므로 body(히어로 사진)는 화면 맨 위부터 그대로 시작하고,
+      // 그 위에 반투명+블러 상단바가 sticky하게 떠 있는 v5.css `.tb`
+      // 구조를 그대로 재현한다.
+      appBar: const ShrineV3TopBar(),
       // [v5 디자인 교체] README §1/§2 전용 4탭 하단바(홈/도완녀의 부적/
       // 부적함/선생님) — "선생님" 탭은 화면 전환이 아니라 M1 바텀시트를
       // 연다(전역 MainBottomNavBar에는 이 개념이 없어 재사용할 수 없었다).
