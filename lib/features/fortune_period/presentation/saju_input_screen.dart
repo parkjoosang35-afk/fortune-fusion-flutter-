@@ -31,7 +31,7 @@ import '../../saju_renewal/data/saju_visual_adapter.dart';
 import '../domain/fortune_saju_profile.dart';
 import '../theme/fortune_period_theme.dart';
 import '../widgets/fortune_common_widgets.dart';
-import '../widgets/fortune_pillar_preview.dart';
+import '../../saju_renewal/widgets/saju_visual_widgets.dart';
 import '../../../theme/app_background.dart';
 
 enum SajuInputMode { first, edit }
@@ -341,34 +341,18 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
               ),
               const SizedBox(height: 24),
 
-              // 사주 미리보기 (時/日/月/年)
-              FortunePillarPreview(
-                columns: [
-                  FortunePillarColumn(
-                    label: '時',
-                    value: _preview != null && _preview!.pillars[0] != null
-                        ? '${_preview!.pillars[0]!.stemHanja}${_preview!.pillars[0]!.branchHanja}'
-                        : null,
-                  ),
-                  FortunePillarColumn(
-                    label: '日',
-                    value: _preview != null && _preview!.pillars[1] != null
-                        ? '${_preview!.pillars[1]!.stemHanja}${_preview!.pillars[1]!.branchHanja}'
-                        : null,
-                  ),
-                  FortunePillarColumn(
-                    label: '月',
-                    value: _preview != null && _preview!.pillars[2] != null
-                        ? '${_preview!.pillars[2]!.stemHanja}${_preview!.pillars[2]!.branchHanja}'
-                        : null,
-                  ),
-                  FortunePillarColumn(
-                    label: '年',
-                    value: _preview != null && _preview!.pillars[3] != null
-                        ? '${_preview!.pillars[3]!.stemHanja}${_preview!.pillars[3]!.branchHanja}'
-                        : null,
-                  ),
-                ],
+              // [사주 정보창 통일 — 2026-12] 자체 제작 4칸 미리보기 대신
+              // 정통사주와 동일한 [SajuPillarGrid]를 쓴다. 계산값(_preview)은
+              // 그대로 [SajuVisualAdapter.buildViaPythonEngine] 결과이고,
+              // 이 위젯은 그 값을 그리기만 한다(엔진/야자시 로직 불변).
+              Center(
+                child: SajuPillarGrid(
+                  pillars: _preview?.pillars ?? const [null, null, null, null],
+                  cell: 56,
+                  gap: 10,
+                  reveal: 8,
+                  useHangul: true,
+                ),
               ),
               const SizedBox(height: 24),
 

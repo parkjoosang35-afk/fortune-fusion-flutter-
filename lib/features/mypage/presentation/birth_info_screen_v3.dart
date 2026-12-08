@@ -7,8 +7,8 @@ import '../../../core/utils/lunar_calendar_util.dart';
 import '../../../core/widgets/birthday_picker/birthday_picker_modal.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
-import '../../home/domain/saju_engine.dart' show ganKr, zhiKr;
 import '../../saju_renewal/data/saju_visual_adapter.dart';
+import '../../saju_renewal/widgets/saju_visual_widgets.dart';
 import 'theme/mypage_v3_icons.dart';
 import 'theme/mypage_v3_theme.dart';
 import 'theme/mypage_v3_widgets.dart';
@@ -518,19 +518,17 @@ class _BirthInfoScreenV3State extends State<BirthInfoScreenV3> {
   }
 }
 
-/// README S13 "사주 미리보기 띠" — 전체 폭, 금색 투명 그라데이션,
-/// 4열(시주/일주/월주/년주) **한글** 표기. 실제 계산은
-/// [SajuVisualAdapter]가 담당하고, 이 위젯은 한자 결과를 `ganKr`/`zhiKr`
-/// (saju_engine.dart, 정통사주 엔진 1:1 이식 상수)로 한글 변환해서 그린다.
+/// README S13 "사주 미리보기 띠" — 전체 폭, 금색 투명 그라데이션.
+///
+/// [사주 정보창 통일 — 2026-12] 이 화면 전용으로 따로 그리던 4열 띠
+/// 대신, 앱 전역 "유일한 사주 정보창"인 [SajuPillarGrid]를 그대로
+/// 쓴다(정통사주 리뉴얼/기간별 운세와 동일 위젯). 계산은 여전히
+/// [SajuVisualAdapter.buildViaPythonEngine]이 담당하고, 이 위젯은
+/// 그 결과(pillars)를 받아 `useHangul: true`로 한글 표기만 적용해
+/// 그린다 — 엔진/야자시 로직은 변경하지 않는다.
 class _PreviewBand extends StatelessWidget {
   const _PreviewBand({required this.profile});
   final SajuVisualProfile? profile;
-
-  static const _labels = ['시주', '일주', '월주', '년주'];
-
-  /// 한자 1글자를 한글로. 매핑에 없으면(이미 한글이거나 '?'/'—') 그대로.
-  static String _toHangul(String hanja, Map<String, String> table) =>
-      table[hanja] ?? hanja;
 
   @override
   Widget build(BuildContext context) {
@@ -564,61 +562,14 @@ class _PreviewBand extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          Row(
-            children: List.generate(4, (i) {
-              final p = pillars[i];
-              // 시주(index 0)는 시간을 모르면 null — "?"로 표시.
-              final stem = p != null
-                  ? _toHangul(p.stemHanja, ganKr)
-                  : (i == 0 ? '?' : '—');
-              final branch = p != null
-                  ? _toHangul(p.branchHanja, zhiKr)
-                  : (i == 0 ? '?' : '—');
-              return Expanded(
-                child: Container(
-                  decoration: i > 0
-                      ? const BoxDecoration(
-                          border: Border(
-                            left: BorderSide(color: MpV3Colors.hair2),
-                          ),
-                        )
-                      : null,
-                  child: Column(
-                    children: [
-                      Text(
-                        _labels[i],
-                        style: const TextStyle(
-                          fontFamily: MpV3Fonts.ui,
-                          fontSize: 10,
-                          color: MpV3Colors.ink3,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        stem,
-                        style: const TextStyle(
-                          fontFamily: MpV3Fonts.ui,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 20,
-                          height: 1.25,
-                          color: MpV3Colors.ink,
-                        ),
-                      ),
-                      Text(
-                        branch,
-                        style: const TextStyle(
-                          fontFamily: MpV3Fonts.ui,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 20,
-                          height: 1.25,
-                          color: MpV3Colors.gold2,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }),
+          Center(
+            child: SajuPillarGrid(
+              pillars: pillars,
+              cell: 56,
+              gap: 10,
+              reveal: 8,
+              useHangul: true,
+            ),
           ),
         ],
       ),
