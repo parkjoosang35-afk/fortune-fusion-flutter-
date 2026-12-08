@@ -8,6 +8,7 @@ import '../../../core/router/main_bottom_nav_bar.dart';
 import '../../../core/widgets/birthday_picker/birthday_picker_modal.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../auth/domain/user_model.dart';
+import '../../fortune_period/domain/fortune_saju_profile.dart';
 import '../../guinji/domain/pending_guinji_join.dart';
 import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../saju_renewal/data/saju_visual_adapter.dart';
@@ -68,6 +69,18 @@ void replayPendingGuinjiMapEntry() {
 ///   화면에 더 이상 카드로 표시하지는 않는다(계산용 내부 로직만 유지).
 /// - 엔진 계산([SajuVisualAdapter.buildViaPythonEngine])과 야자시 정책은
 ///   그대로다 — 이 화면은 입력값을 모아 동일한 어댑터를 호출할 뿐이다.
+///
+/// [2026-12 "재입력 방지" 설계] 로그인 + 사주 프로필이 이미 완전한
+/// 회원(=[isFortuneSajuComplete]true, 예: 정통사주/궁합지도를 이미 거쳐간
+/// 회원)은 이 화면에서 다시 입력 폼을 보지 않는다 — 대신 저장된 프로필로
+/// 곧바로 [GuinjiProvider.createMapForUser]를 호출해 "자연스럽게" 계산
+/// 화면으로 넘어간다([GuinjiOnboardingScreen]의 구 플로우가 이미 쓰던
+/// 패턴과 동일한 메서드). 단, 정보가 틀렸을 수 있는 회원을 위해 자동 진행
+/// 중 "정보가 다른가요? 직접 입력하기" 링크를 제공해 언제든 기존 폼(이미
+/// 프로필 값으로 채워진 상태)으로 전환할 수 있다 — "자연스럽게 사라지되
+/// 수정 가능"이라는 요구사항을 동시에 만족한다. 비로그인/프로필
+/// 미완성/로그인 재진입 draft가 있는 경우는 기존처럼 폼을 그대로 보여준다
+/// (동작 변경 없음).
 class GuinjiInputScreen extends StatefulWidget {
   const GuinjiInputScreen({super.key, this.initialDraft});
 
@@ -107,12 +120,36 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
   SajuVisualProfile? _preview;
   Object? _previewRequestToken;
 
+  /// [재입력 방지] 이미 사주 프로필이 완전한 로그인 회원이면 true —
+  /// true인 동안은 입력 폼 대신 "저장된 정보로 만드는 중" 안내를
+  /// 보여주고, 자동으로 [GuinjiProvider.createMapForUser]를 호출한다.
+  bool _autoMode = false;
+
+  /// 자동 생성 API 호출이 진행 중인지(스피너 표시용).
+  bool _autoCreating = false;
+
+  /// 사용자가 자동 생성 도중 "직접 입력하기"를 눌러 취소했는지 — true면
+  /// [_handleAutoCreate]의 비동기 결과가 돌아와도 무시하고 폼으로
+  /// 전환된 상태를 유지한다.
+  bool _autoCancelled = false;
+
+  /// 자동 생성 실패 시 보여줄 에러(폼으로 자동 전환되며 상단에 노출).
+  String? _autoError;
+
   @override
   void initState() {
     super.initState();
     _seedFromProfileIfNeeded();
 
     final draft = widget.initialDraft;
+    if (draft == null) {
+      final user = _currentUserOrNull;
+      final auth = _authOrNull;
+      if (auth != null && auth.isLoggedIn && isFortuneSajuComplete(user)) {
+        _autoMode = true;
+      }
+    }
+
     if (draft != null) {
       BirthdayPickerTimeValue? time;
       if (draft.timeRangeStart != null) {
@@ -132,6 +169,69 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
     }
 
     unawaited(_recomputePreview());
+
+    if (_autoMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_handleAutoCreate());
+      });
+    }
+  }
+
+  /// [재입력 방지] 프로필이 완전한 회원을 위한 자동 지도 생성.
+  /// [GuinjiOnboardingScreen](구 플로우)이 이미 쓰던
+  /// [GuinjiProvider.createMapForUser]를 그대로 재사용한다 — 새 계산
+  /// 경로를 만들지 않는다.
+  Future<void> _handleAutoCreate() async {
+    if (!mounted || _autoCancelled) return;
+    final auth = context.read<AuthProvider>();
+    final user = auth.currentUser;
+    if (user == null) {
+      // 세션이 만료된 극단적 케이스 — 폼으로 폴백.
+      setState(() => _autoMode = false);
+      return;
+    }
+
+    setState(() => _autoCreating = true);
+    // [백지 화면 버그수정] 아래와 동일한 이유로 로딩 프레임을 먼저
+    // 제출한 뒤 무거운 계산에 들어간다.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || _autoCancelled) return;
+
+    final provider = context.read<GuinjiProvider>();
+    final ok = await provider.createMapForUser(user);
+
+    if (!mounted || _autoCancelled) return;
+
+    if (!ok) {
+      // 자동 생성 실패 — 폼으로 전환해 직접 입력/재시도할 수 있게 한다.
+      setState(() {
+        _autoMode = false;
+        _autoCreating = false;
+        _autoError = provider.error ?? '지도 생성에 실패했습니다. 정보를 확인하고 다시 시도해주세요.';
+        _formError = _autoError;
+      });
+      return;
+    }
+
+    Navigator.of(context).pushNamed('/guinji-map/calc');
+  }
+
+  /// "정보가 다른가요? 직접 입력하기" — 자동 생성을 취소하고 기존 입력
+  /// 폼(이미 프로필 값으로 채워진 상태)으로 전환한다.
+  void _switchToManualInput() {
+    setState(() {
+      _autoCancelled = true;
+      _autoMode = false;
+      _autoCreating = false;
+    });
+  }
+
+  AuthProvider? get _authOrNull {
+    try {
+      return context.read<AuthProvider>();
+    } catch (_) {
+      return null;
+    }
   }
 
   /// [귀인지도 통합 사주 프로필 — 재입력 부담 완화] 로그인 재진입 draft가
@@ -386,8 +486,104 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
     Navigator.of(context).pushNamed('/guinji-map/calc');
   }
 
+  /// [재입력 방지] 프로필이 완전한 회원에게 보여줄 "자동 생성 중" 화면 —
+  /// 입력 폼 대신 저장된 정보 요약과 진행 상태만 보여주고, 언제든 아래
+  /// 링크로 기존 폼(값이 채워진 상태)으로 전환할 수 있다.
+  Widget _buildAutoModeScaffold() {
+    final user = _currentUserOrNull;
+    return Scaffold(
+      body: SajuDarkBase(
+        child: SafeArea(
+          child: Column(
+            children: [
+              SajuTopBar(
+                left: SajuIconButton(
+                  icon: '←',
+                  onTap: () => Navigator.of(context).maybePop(),
+                ),
+                title: '내 정보 입력',
+              ),
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.6,
+                            color: SajuGold.g100,
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        Text(
+                          '${user?.nickname.isNotEmpty == true ? user!.nickname : "회원"}님의 저장된 정보로\n귀인지도를 만들고 있어요',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontFamily: SajuType.serif,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 18,
+                            height: 1.4,
+                            color: SajuGold.g100,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          '정통사주/궁합지도에서 입력한 정보를 그대로 사용합니다.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: SajuType.body,
+                            fontSize: 13,
+                            height: 1.6,
+                            color: SajuText.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        InkWell(
+                          onTap: _autoCreating ? null : _switchToManualInput,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 6,
+                            ),
+                            child: Text(
+                              '정보가 다른가요? 직접 입력하기',
+                              style: TextStyle(
+                                fontFamily: SajuType.ui,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: _autoCreating
+                                    ? SajuText.faint
+                                    : SajuGold.g300,
+                                decoration: TextDecoration.underline,
+                                decorationColor: SajuGold.g300,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: const MainBottomNavBar(currentIndex: 0),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_autoMode) {
+      return _buildAutoModeScaffold();
+    }
+
     final timeUnknown = _birthValue?.time == null;
 
     return Scaffold(
