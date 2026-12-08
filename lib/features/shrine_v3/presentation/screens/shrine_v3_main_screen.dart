@@ -201,19 +201,29 @@ class _HeroSection extends StatelessWidget {
               stops: [0.0, 0.70, 1.0],
             ).createShader(rect),
             blendMode: BlendMode.dstIn,
-            child: Image.asset(
-              shrineSceneImage('dowannyeo'),
-              // [버그 수정 2026-12-08] 사용자 리포트 2번 "선생님 얼굴이
-              // 잘림" — 세로가 긴 인물사진(845x1024)을 가로로 짧은
-              // 330px 높이 박스에 BoxFit.cover로 채우면 폭에 맞춰
-              // 확대되면서 상단(머리/뒤꽂이)이 박스 밖으로 밀려나가
-              // 잘려 보였다. fitWidth로 바꾸면 폭 기준으로만 맞추고
-              // 세로 초과분(주로 하단 손/상체)만 잘리므로 얼굴 전체가
-              // 항상 보인다.
-              fit: BoxFit.fitWidth,
+            // [버그 수정 2026-12-08] 사용자 추가 요청: "메인 선생님 이미지
+            // 많이 줄여서 넣어줘" — fitWidth로 폭 가득 채우면 사진이
+            // 너무 크게 보였다. 상단 정렬 + 폭 56%로 축소해 작게
+            // 보여주고, AspectRatio로 원본 비율(845:1024)을 유지해
+            // 얼굴 전체가 찌그러지지 않고 온전히 보이게 한다.
+            child: Align(
               alignment: Alignment.topCenter,
-              errorBuilder: (_, __, ___) =>
-                  Container(color: ShrineV3Colors.paperDark),
+              child: Padding(
+                padding: EdgeInsets.only(top: topPad + 10),
+                child: FractionallySizedBox(
+                  widthFactor: 0.56,
+                  child: AspectRatio(
+                    aspectRatio: 845 / 1024,
+                    child: Image.asset(
+                      shrineSceneImage('dowannyeo'),
+                      fit: BoxFit.contain,
+                      alignment: Alignment.topCenter,
+                      errorBuilder: (_, __, ___) =>
+                          Container(color: ShrineV3Colors.paperDark),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -474,13 +484,12 @@ class _SuneungFeatureCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
-                          height: 24,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          // [버그 수정 2026-12-08] 사용자 리포트 3번 "박스안에
-                          // 2027수능시즌 글시가 박스 중앙이 아님" — 높이만
-                          // 고정되어 있고 alignment가 없어 Text가 박스
-                          // 안에서 수직 중앙에 놓이지 않고 아래로 치우쳐
-                          // 보였다. center 정렬을 명시한다.
+                          // [버그 수정 2026-12-08] 사용자 추가 요청: "밑에
+                          // 빨간 박스 크기을 좀 크게해" — 높이/좌우 패딩/
+                          // 글자 크기를 모두 키워 배지를 더 크고 눈에 띄게
+                          // 만든다.
+                          height: 32,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: ShrineV3Colors.seal,
@@ -490,7 +499,7 @@ class _SuneungFeatureCard extends StatelessWidget {
                             '2027 수능 시즌',
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 11,
+                              fontSize: 14,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
