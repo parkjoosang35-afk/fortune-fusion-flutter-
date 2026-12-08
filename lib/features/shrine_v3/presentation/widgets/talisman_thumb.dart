@@ -16,6 +16,7 @@ class TalismanThumb extends StatelessWidget {
     this.height,
     this.useThumb = true,
     this.borderRadius = 10,
+    this.preserveAspectRatio = false,
   });
 
   final TalismanItem talisman;
@@ -24,11 +25,44 @@ class TalismanThumb extends StatelessWidget {
   final bool useThumb;
   final double borderRadius;
 
+  /// QA 1차 §4 "상세: 폭 150, 원본 비율 유지(늘이거나 누르지 않음)".
+  /// true면 [height]/기본 2.3 비율을 강제하지 않고 폭만 고정한 채
+  /// 이미지 자체의 원본 가로:세로 비율대로 세로 길이가 자연스럽게
+  /// 정해지도록 한다(Flutter는 width만 주어지면 height를 이미지의
+  /// 고유 비율에 맞춰 스스로 계산한다 — BoxFit.contain으로 크롭 없이
+  /// 전체 그림을 그대로 보여준다).
+  final bool preserveAspectRatio;
+
   @override
   Widget build(BuildContext context) {
     final path = useThumb && talisman.thumbPath != null
         ? shrineAssetPath(talisman.thumbPath!)
         : shrineAssetPath(talisman.imagePath);
+    if (preserveAspectRatio) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: Image.asset(
+          path,
+          width: width,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => SizedBox(
+            width: width,
+            height: width * 2.3,
+            child: Container(
+              color: ShrineV3Colors.paperDark,
+              alignment: Alignment.center,
+              child: Text(
+                talisman.hanja,
+                style: ShrineV3TextStyles.title.copyWith(
+                  fontSize: width * 0.4,
+                  color: ShrineV3Colors.seal,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final h = height ?? width * 2.3;
     return ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),

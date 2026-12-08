@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../theme/shrine_v3_theme.dart';
@@ -13,27 +15,24 @@ Future<void> showDowannyeoIntroSheet(BuildContext context) {
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: ShrineV3Colors.paper,
-    // [버그 수정 2026-12-07, 2차] 기본 barrierColor(Colors.black54,
-    // 알파 54%)는 배경이 이미 어두운 네이비(paper #0B1330)일 때 뒤
-    // 화면의 밝은 회색 텍스트(예: S6 "내 부적함" 타이틀)를 충분히
-    // 가리지 못해, 시트 상단 둥근 모서리 위쪽 여백(initialChildSize
-    // 0.88이라 화면 상단 12%는 바텀시트가 덮지 않음)에서 뒷글자가
-    // 비쳐 보이는 버그였다.
+    backgroundColor: Colors.transparent,
+    // [버그 수정 2026-12-07→08, 최종] 뒤 화면 글자가 비쳐 보이는 문제를
+    // 1차로는 barrierColor를 92% 알파로, 2차로는 완전 불투명(검정)으로
+    // 바꿔 "해결"했었지만, 디자인팀의 QA 1차 수정요청서가 이를 **버그로
+    // 재지정**했다: "위 64px은 반투명 딤(검정 칠 금지), 뒤 앱 화면이
+    // 비칩니다" — 즉 완전히 가리는 게 아니라 v5.css `.ov{background:
+    // rgba(5,8,20,.72);backdrop-filter:blur(8px)}`처럼 "흐릿하게 비치는"
+    // 효과가 올바른 디자인 의도였다.
     //
-    // 1차 시도로 alpha: 0.92만 줬을 때는 실측(스크린샷 픽셀 분석)
-    // 결과 밝기 자체는 92% 줄었지만(흰 글자 243 → 19), 글자 "윤곽"은
-    // 그대로 남아 확대하면 다시 또렷이 읽혔다 — 디자인 레퍼런스
-    // (v5.css `.ov{background:rgba(5,8,20,.72);backdrop-filter:
-    // blur(8px)}`)는 단순히 어둡게만 하는 게 아니라 블러로 글자
-    // 윤곽 자체를 뭉갠다. showModalBottomSheet의 barrierColor는
-    // 블러를 지원하지 않으므로, 가장 확실한 해법은 barrier를 완전
-    // 불투명(alpha 1.0)으로 만들어 뒤 화면이 전혀 비치지 않게
-    // 하는 것이다.
-    barrierColor: Colors.black,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
+    // showModalBottomSheet의 barrierColor 파라미터 자체는 블러를 지원하지
+    // 않으므로(단색 틴트만 가능), barrier는 완전 투명(Colors.transparent)
+    // 으로 두어 실제 barrier는 아무것도 그리지 않게 하고, 대신 builder가
+    // 돌려주는 콘텐츠 맨 아래에 화면 전체 크기의 BackdropFilter(blur 8)
+    // + rgba(5,8,20,.72) 딤 레이어를 직접 그린다 — 이 레이어가 barrier
+    // 뒤로 비치는 실제 앱 화면(S6 "내 부적함" 등)을 블러 처리해, 글자
+    // 윤곽 자체가 뭉개지면서도(확대해도 안 읽힘) 동시에 "뒤 화면이
+    // 비침"이라는 디자인 요구도 그대로 지킨다.
+    barrierColor: Colors.transparent,
     builder: (_) => const _DowannyeoIntroSheet(),
   );
 }
@@ -41,11 +40,7 @@ Future<void> showDowannyeoIntroSheet(BuildContext context) {
 /// 걸어온 길 탭 — app.jsx `TLD` 타임라인 7단계.
 const List<(String, String, String)> _timeline = [
   ('대학 시절', '서울대 음대', '서울대학교 음악대학에서 첼로를 전공했어요.'),
-  (
-    '유학',
-    '독일',
-    '독일에서 음악 공부를 이어 갔어요. 독일문화원에서 훗날의 남편 돈연 스님을 처음 만났어요.',
-  ),
+  ('유학', '독일', '독일에서 음악 공부를 이어 갔어요. 독일문화원에서 훗날의 남편 돈연 스님을 처음 만났어요.'),
   ('1993년', '결혼', '편지로 이어 온 인연 끝에, 송광사 학승이자 시인이던 돈연 스님과 결혼했어요.'),
   (
     '1990–2000년대',
@@ -71,183 +66,270 @@ class _DowannyeoIntroSheetState extends State<_DowannyeoIntroSheet> {
   Widget build(BuildContext context) {
     // README: "상단을 64px 띄워서 시계와 노치에 가리지 않게 합니다."
     final topInset = MediaQuery.of(context).padding.top;
-    return DraggableScrollableSheet(
-      initialChildSize: 0.88,
-      maxChildSize: 0.94,
-      minChildSize: 0.5,
-      expand: false,
-      builder: (context, scrollController) {
-        return Padding(
-          padding: EdgeInsets.only(top: 64 - topInset < 0 ? 0 : 64 - topInset),
-          child: Stack(
-            children: [
-              Column(
-                children: [
-                  // dm-hero: 사진 위쪽 정렬(폭 250)로 얼굴이 잘리지 않게.
-                  SizedBox(
-                    height: 240,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Container(color: ShrineV3Colors.paperDark),
-                        Align(
-                          alignment: Alignment.topCenter,
-                          child: SizedBox(
-                            width: 250,
-                            child: Image.asset(
-                              shrineSceneImage('dowannyeo'),
-                              fit: BoxFit.fitWidth,
-                              alignment: Alignment.topCenter,
-                              errorBuilder: (_, __, ___) => Container(
-                                height: 240,
-                                color: ShrineV3Colors.paperDark,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned.fill(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  ShrineV3Colors.paper.withValues(alpha: 0),
-                                  ShrineV3Colors.paper,
-                                ],
-                                stops: const [0.55, 1.0],
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          left: 20,
-                          bottom: 14,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: ShrineV3Colors.gold.withValues(
-                                    alpha: 0.18,
-                                  ),
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: ShrineV3Colors.gold,
-                                  ),
-                                ),
-                                child: Text(
-                                  '도완녀의 부적',
-                                  style: ShrineV3TextStyles.mono.copyWith(
-                                    fontSize: 10,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              const Text(
-                                '도완녀 선생님',
-                                style: TextStyle(
-                                  fontFamily: 'NotoSerifKR',
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 22,
-                                  color: ShrineV3Colors.ink,
-                                ),
-                              ),
-                              Text(
-                                '첼리스트 · 무속인 · 문학박사',
-                                style: ShrineV3TextStyles.ui.copyWith(
-                                  fontSize: 11.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: ListView(
-                      controller: scrollController,
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.only(left: 12),
-                          decoration: const BoxDecoration(
-                            border: Border(
-                              left: BorderSide(
-                                color: ShrineV3Colors.gold,
-                                width: 2,
-                              ),
-                            ),
-                          ),
-                          child: Text(
-                            '"굿은 우리의 전통문화예요. 당신의 소망도 정성으로 써 올리겠습니다."',
-                            style: ShrineV3TextStyles.body.copyWith(
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: List.generate(3, (i) {
-                            const labels = ['걸어온 길', '이런 분이에요', '신당 이야기'];
-                            final on = _tab == i;
-                            return Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 3,
-                                ),
-                                child: ChoiceChip(
-                                  label: Text(labels[i]),
-                                  selected: on,
-                                  onSelected: (_) =>
-                                      setState(() => _tab = i),
-                                  labelStyle: TextStyle(
-                                    fontSize: 12,
-                                    color: on
-                                        ? ShrineV3Colors.paper
-                                        : ShrineV3Colors.ink2,
-                                  ),
-                                  selectedColor: ShrineV3Colors.gold,
-                                ),
-                              ),
-                            );
-                          }),
-                        ),
-                        const SizedBox(height: 14),
-                        if (_tab == 0) ..._buildTimelineTab(),
-                        if (_tab == 1) ..._buildPersonalityTab(),
-                        if (_tab == 2) ..._buildShrineStoryTab(),
-                        const SizedBox(height: 16),
-                        Text(
-                          '공개된 언론 보도를 바탕으로 정리했어요 · 연합뉴스(2023) · MBN 특종세상(2024)',
-                          textAlign: TextAlign.center,
-                          style: ShrineV3TextStyles.ui.copyWith(
-                            fontSize: 11,
-                            color: ShrineV3Colors.ink3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              Positioned(
-                right: 8,
-                top: 8,
-                child: IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close, color: ShrineV3Colors.ink),
+    return Stack(
+      children: [
+        // QA 1차 §5: 위 64px(및 시트가 덮지 않는 모든 영역)은 "검정이
+        // 아니라 반투명 딤 rgba(5,8,20,.72) + blur 8 (뒤 앱 화면이
+        // 비침)" — showModalBottomSheet의 barrierColor는 블러를 지원하지
+        // 않아 불투명/반투명 단색 틴트로는 이 스펙을 만족할 수 없으므로,
+        // barrier 자체는 투명하게 두고 이 레이어가 화면 전체(모달
+        // 라우트 전체 높이)에 걸쳐 직접 블러+딤을 그린다.
+        Positioned.fill(
+          child: IgnorePointer(
+            ignoring: true,
+            child: ClipRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                child: ColoredBox(
+                  color: const Color(0xFF05081A).withValues(alpha: 0.72),
                 ),
               ),
-            ],
+            ),
           ),
-        );
-      },
+        ),
+        DraggableScrollableSheet(
+          initialChildSize: 0.88,
+          maxChildSize: 0.94,
+          minChildSize: 0.5,
+          expand: false,
+          builder: (context, scrollController) {
+            return Padding(
+              padding: EdgeInsets.only(
+                top: 64 - topInset < 0 ? 0 : 64 - topInset,
+              ),
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: ShrineV3Colors.paper,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
+                  child: Stack(
+                    children: [
+                      Column(
+                        children: [
+                          // dm-hero: 사진 위쪽 정렬(폭 250)로 얼굴이 잘리지 않게.
+                          SizedBox(
+                            height: 240,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Container(color: ShrineV3Colors.paperDark),
+                                Align(
+                                  alignment: Alignment.topCenter,
+                                  child: SizedBox(
+                                    width: 250,
+                                    child: Image.asset(
+                                      shrineSceneImage('dowannyeo'),
+                                      fit: BoxFit.fitWidth,
+                                      alignment: Alignment.topCenter,
+                                      errorBuilder: (_, __, ___) => Container(
+                                        height: 240,
+                                        color: ShrineV3Colors.paperDark,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Positioned.fill(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          ShrineV3Colors.paper.withValues(
+                                            alpha: 0,
+                                          ),
+                                          ShrineV3Colors.paper,
+                                        ],
+                                        stops: const [0.55, 1.0],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  left: 20,
+                                  bottom: 14,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: ShrineV3Colors.gold.withValues(
+                                            alpha: 0.18,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                          border: Border.all(
+                                            color: ShrineV3Colors.gold,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          '도완녀의 부적',
+                                          // QA 1차 §5: 글자 간격 0(띄엄띄엄
+                                          // 금지) — 공유 mono 스타일의
+                                          // 기본 letterSpacing(0.5)을 이
+                                          // 알약에서만 0으로 덮어쓴다.
+                                          style: ShrineV3TextStyles.mono
+                                              .copyWith(
+                                                fontSize: 10,
+                                                letterSpacing: 0,
+                                              ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      const Text(
+                                        '도완녀 선생님',
+                                        style: TextStyle(
+                                          fontFamily: 'NotoSerifKR',
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 22,
+                                          color: ShrineV3Colors.ink,
+                                        ),
+                                      ),
+                                      Text(
+                                        '첼리스트 · 무속인 · 문학박사',
+                                        style: ShrineV3TextStyles.ui.copyWith(
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: ListView(
+                              controller: scrollController,
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                14,
+                                20,
+                                24,
+                              ),
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.only(left: 12),
+                                  decoration: const BoxDecoration(
+                                    border: Border(
+                                      left: BorderSide(
+                                        color: ShrineV3Colors.gold,
+                                        width: 2,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '"굿은 우리의 전통문화예요. 당신의 소망도 정성으로 써 올리겠습니다."',
+                                    style: ShrineV3TextStyles.body.copyWith(
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                // [버그 수정 2026-12-08] QA 1차 §5: "탭(선택 안
+                                // 됨) 배경 rgba(255,255,255,.045) · 테두리 금색
+                                // 22% · 글자 rgba(243,234,215,.72) — 흰 배경
+                                // 금지 / 탭(선택됨) 배경 #d9b56a · 글자 #1a1408
+                                // · 체크 아이콘 없음 / 탭 크기 3등분, 높이 36,
+                                // 모서리 999, 12.5px 800". Material 기본
+                                // ChoiceChip은 선택 시 자동으로 체크 아이콘을
+                                // 그리고, 비선택 배경이 테마에 따라 거의
+                                // 흰색(240,235,239 실측)으로 렌더링되는 치명적
+                                // 버그였다 — 앱 기본 컴포넌트를 쓰지 않고
+                                // 시제품 모양 그대로 직접 만든 Container+
+                                // GestureDetector로 교체한다(README 원칙 3
+                                // "앱 기본 컴포넌트로 바꾸지 않습니다").
+                                Row(
+                                  children: List.generate(3, (i) {
+                                    const labels = [
+                                      '걸어온 길',
+                                      '이런 분이에요',
+                                      '신당 이야기',
+                                    ];
+                                    final on = _tab == i;
+                                    return Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 3,
+                                        ),
+                                        child: GestureDetector(
+                                          onTap: () => setState(() => _tab = i),
+                                          child: Container(
+                                            height: 36,
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              color: on
+                                                  ? ShrineV3Colors.gold
+                                                  : ShrineV3Colors.card,
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                              border: Border.all(
+                                                color: ShrineV3Colors.line,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              labels[i],
+                                              style: TextStyle(
+                                                fontFamily: 'Pretendard',
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: on
+                                                    ? const Color(0xFF1A1408)
+                                                    : ShrineV3Colors.ink2,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                                ),
+                                const SizedBox(height: 14),
+                                if (_tab == 0) ..._buildTimelineTab(),
+                                if (_tab == 1) ..._buildPersonalityTab(),
+                                if (_tab == 2) ..._buildShrineStoryTab(),
+                                const SizedBox(height: 16),
+                                Text(
+                                  '공개된 언론 보도를 바탕으로 정리했어요 · 연합뉴스(2023) · MBN 특종세상(2024)',
+                                  textAlign: TextAlign.center,
+                                  style: ShrineV3TextStyles.ui.copyWith(
+                                    fontSize: 11,
+                                    color: ShrineV3Colors.ink3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      Positioned(
+                        right: 8,
+                        top: 8,
+                        child: IconButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(
+                            Icons.close,
+                            color: ShrineV3Colors.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 
@@ -300,18 +382,9 @@ class _DowannyeoIntroSheetState extends State<_DowannyeoIntroSheet> {
   ];
 
   List<Widget> _buildPersonalityTab() => [
-    _msSection(
-      '음악가',
-      '지금도 첼로를 놓지 않아요. 아이들이 찾아온 날 밤이면 첼로를 연주해 들려준다고 해요.',
-    ),
-    _msSection(
-      '사업가',
-      '강원도 산골에서 시작한 된장이 전국에 알려졌어요. 손으로 빚는 정성을 가장 소중히 여겨요.',
-    ),
-    _msSection(
-      '학자',
-      '굿을 마치고 돌아와 공부에 몰두해, 서울굿을 연구한 논문으로 문학박사가 되었어요.',
-    ),
+    _msSection('음악가', '지금도 첼로를 놓지 않아요. 아이들이 찾아온 날 밤이면 첼로를 연주해 들려준다고 해요.'),
+    _msSection('사업가', '강원도 산골에서 시작한 된장이 전국에 알려졌어요. 손으로 빚는 정성을 가장 소중히 여겨요.'),
+    _msSection('학자', '굿을 마치고 돌아와 공부에 몰두해, 서울굿을 연구한 논문으로 문학박사가 되었어요.'),
     _msSection('엄마', '1남 2녀 삼 남매를 키웠어요.'),
   ];
 

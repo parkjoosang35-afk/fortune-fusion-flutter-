@@ -302,6 +302,10 @@ class _ShrineV3DetailScreenState extends State<ShrineV3DetailScreen> {
                     talisman: k,
                     width: 150,
                     useThumb: true,
+                    // QA 1차 §4: "상세: 폭 150, 원본 비율 유지(늘이거나
+                    // 누르지 않음)" — 기본 2.3 비율 강제(BoxFit.cover)
+                    // 대신 이미지 고유 비율 그대로 보여준다.
+                    preserveAspectRatio: true,
                   ),
                 ),
               ),

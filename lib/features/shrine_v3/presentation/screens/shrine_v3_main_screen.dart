@@ -91,7 +91,10 @@ class _ShrineV3MainScreenState extends State<ShrineV3MainScreen> {
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
-                  _HeroSection(onPick: () => _openPick(), onIntro: () => showDowannyeoIntroSheet(context)),
+                  _HeroSection(
+                    onPick: () => _openPick(),
+                    onIntro: () => showDowannyeoIntroSheet(context),
+                  ),
                   const SizedBox(height: 4),
                   _CategoryChipBar(onSelect: (c) => _openPick(category: c)),
                   Padding(
@@ -126,7 +129,9 @@ class _ShrineV3MainScreenState extends State<ShrineV3MainScreen> {
                         for (final c in restCats) ...[
                           _CategoryRail(
                             title: kShrineCategoryLabels[c] ?? c,
-                            items: catalog.where((k) => k.category == c).toList(),
+                            items: catalog
+                                .where((k) => k.category == c)
+                                .toList(),
                             onOpen: _openDetail,
                             onSeeAll: () => _openPick(category: c),
                           ),
@@ -187,9 +192,8 @@ class _HeroSection extends StatelessWidget {
               shrineSceneImage('dowannyeo'),
               fit: BoxFit.cover,
               alignment: Alignment.topCenter,
-              errorBuilder: (_, __, ___) => Container(
-                color: ShrineV3Colors.paperDark,
-              ),
+              errorBuilder: (_, __, ___) =>
+                  Container(color: ShrineV3Colors.paperDark),
             ),
           ),
         ),
@@ -444,7 +448,17 @@ class _SuneungFeatureCard extends StatelessWidget {
                     Container(
                       height: 24,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
-                      alignment: Alignment.center,
+                      // [버그 수정 2026-12-08] QA 1차: "배지 「2027 수능
+                      // 시즌」은 글자 길이만큼의 작은 알약(카드 폭으로
+                      // 늘이지 않음)". 이전 칩 바 버그와 동일한 원인 —
+                      // Container에 width 없이 alignment만 주면 Flutter가
+                      // 내부적으로 Align으로 감싸는데, Align은
+                      // widthFactor가 없어 들어오는 느슨한(loose) 최대
+                      // 폭(이 Column은 Stack의 느슨한 제약을 그대로
+                      // 받는다)까지 꽉 차게 늘어난다. alignment를 제거하면
+                      // Container가 Text 크기에 맞춰 intrinsic하게
+                      // 줄어든다(세로 중앙 정렬은 Container 기본 동작으로
+                      // 이미 충분하다).
                       decoration: BoxDecoration(
                         color: ShrineV3Colors.seal,
                         borderRadius: BorderRadius.circular(999),
@@ -490,6 +504,10 @@ class _SuneungFeatureCard extends StatelessWidget {
               itemBuilder: (context, i) => _TalismanCard(
                 talisman: items[i],
                 width: 132,
+                // QA 1차: 수능 대표 카드(.tc.big) 안의 부적 그림은
+                // 1:2.4(그 외 목록·레일은 1:2.2) — app.jsx `<Card big />`
+                // 는 수능 레일에만 적용된다.
+                aspectRatio: 1 / 2.4,
                 onTap: () => onOpen(items[i]),
               ),
             ),
@@ -594,17 +612,20 @@ class _CategoryRail extends StatelessWidget {
   }
 }
 
-/// README/HTML `Card` 컴포넌트 — 부적 이미지(1:2.2) + 이름 + 한 줄 설명.
+/// README/HTML `Card` 컴포넌트 — 부적 이미지(기본 1:2.2, 수능 대표
+/// 카드에서는 [aspectRatio]로 1:2.4 전달) + 이름 + 한 줄 설명.
 class _TalismanCard extends StatelessWidget {
   const _TalismanCard({
     required this.talisman,
     required this.width,
     required this.onTap,
+    this.aspectRatio = 1 / 2.2,
   });
 
   final TalismanItem talisman;
   final double width;
   final VoidCallback onTap;
+  final double aspectRatio;
 
   @override
   Widget build(BuildContext context) {
@@ -625,7 +646,7 @@ class _TalismanCard extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: AspectRatio(
-                aspectRatio: 1 / 2.2,
+                aspectRatio: aspectRatio,
                 child: TalismanThumb(
                   talisman: k,
                   width: width - 16,

@@ -175,8 +175,10 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
                 child: Opacity(
                   opacity: _p == 3 ? (1 - _burn).clamp(0.0, 1.0) : 1,
                   child: Container(
-                    width: 140,
-                    height: 322,
+                    // QA 1차 §4 / v5.css `.rt .tw{width:150px;height:340px}`
+                    // — 부탁 연출(쓰기/다씀/태우기)의 부적 그림 칸 크기.
+                    width: 150,
+                    height: 340,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(8),
                       boxShadow: [
