@@ -19,6 +19,7 @@ import '../widgets/guinji_animated_graph.dart';
 import '../widgets/guinji_arrival_overlay.dart';
 import '../widgets/guinji_layout.dart' show GuinjiTpSlot;
 import '../widgets/guinji_map_widgets.dart';
+import '../../saju_renewal/widgets/saju_visual_widgets.dart' show SajuPillarGrid;
 import 'guinji_h4_sheets.dart';
 import 'guinji_map_relation_detail_screen.dart';
 import 'guinji_node_sheet.dart';
@@ -1507,6 +1508,23 @@ class _GmOwnerSajuCard extends StatelessWidget {
               color: GmColors.dim,
             ),
           ),
+          // [사주 정보창 통일 — 2026-12] 정통사주와 동일한 공용 정보창
+          // (SajuPillarGrid, useHangul: true)을 추가한다. summary.pillars는
+          // 이미 I(입력) 화면에서 계산된 SajuResult.pillars를 그대로 옮긴
+          // 값이라 새로운 계산은 없다 — 전부 null이면(과거 캐시된 구버전
+          // summary 등) 조용히 숨긴다.
+          if (summary.pillars.any((p) => p != null)) ...[
+            const SizedBox(height: 14),
+            Center(
+              child: SajuPillarGrid(
+                pillars: summary.pillars,
+                cell: 48,
+                gap: 8,
+                reveal: 8,
+                useHangul: true,
+              ),
+            ),
+          ],
         ],
       ),
     );
