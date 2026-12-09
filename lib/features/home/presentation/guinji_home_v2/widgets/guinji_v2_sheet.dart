@@ -28,6 +28,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../saju_renewal/navigation/saju_dimension_transition.dart';
 import '../../guinji_home/widgets/guinji_free_pass_bar.dart';
+import '../../../../premium_saju/presentation/widgets/premium_saju_banner.dart';
 import '../guinji_home_v2_data.dart';
 import '../guinji_home_v2_routing.dart';
 import '../guinji_home_v2_tokens.dart';
@@ -155,6 +156,20 @@ class _GuinjiV2SheetState extends State<GuinjiV2Sheet> {
                             ],
                           ],
                         ),
+                ),
+                // [정통종합사주(premium_saju) 28화면 Step 2 — 00 메인 배너]
+                // README §5 "00 귀인지도 메인" 위치 지시: "기존 메인 목록의
+                // 관상 · 손금 카드 바로 아래". 그리드/리스트 토글과 무관하게
+                // 카드 그리드(또는 리스트) 바로 아래, 프리패스 바로 위
+                // 고정 위치에 둔다.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    GHomeV2Spacing.gridHPad,
+                    14,
+                    GHomeV2Spacing.gridHPad,
+                    0,
+                  ),
+                  child: const PremiumSajuBanner(),
                 ),
                 const SizedBox(height: 18),
                 // [복원] v1 프리패스 바 그대로 재사용(검정 pill + 자물쇠 +

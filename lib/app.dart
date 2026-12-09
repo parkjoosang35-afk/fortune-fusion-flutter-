@@ -113,6 +113,10 @@ import 'features/saju_renewal/data/saju_recent_story_store.dart';
 import 'core/orchestrator/orchestrator_provider.dart';
 import 'core/orchestrator/fortune_orchestrator.dart';
 import 'core/orchestrator/door_engine_gateway.dart';
+// [정통종합사주(premium_saju) 28화면 Step 2] README §6-1 ApplyState 포팅 —
+// 신청 흐름 전용 세션 상태(바디/테마/생성 진행 등). 결제/계산 엔진 자체는
+// 건드리지 않고, 화면 간 공유 입력값만 담당한다.
+import 'features/premium_saju/application/premium_saju_state.dart';
 
 /// 07단계 §2.1 앱 루트 - MultiProvider 전역 등록 + MaterialApp 라우팅 연결
 /// 10단계(A안): 모든 Repository는 Mock 구현이며, 향후 실제 API 연동 시
@@ -383,6 +387,9 @@ class App extends StatelessWidget {
             ),
           ),
         ),
+        // [정통종합사주(premium_saju) 28화면 Step 2] 신청 흐름 세션 상태.
+        // 서버 연동(Step 3) 전까지는 순수 로컬 ChangeNotifier다.
+        ChangeNotifierProvider(create: (_) => PremiumSajuState()),
       ],
       // [Stage2 결함수정 — 결함-A10-01] MultiProvider의 모든 Provider가
       // 트리에 생성된 직후(child 슬롯) 단 한 번, 개인정보/이력을 담은 각
@@ -587,6 +594,11 @@ class _LogoutCallbackRegistrarState extends State<_LogoutCallbackRegistrar> {
     // [S5 복주머니 결제 — 계정 격리 원칙] 이전 계정의 영수증/구독상태
     // 표시용 캐시가 로그아웃 후 다른 계정 화면에 잔존하면 안 된다.
     auth.registerLogoutCallback(context.read<PouchPayService>().clearOnLogout);
+    // [정통종합사주(premium_saju) 계정 격리 원칙] 이전 계정이 입력한
+    // 현실정보/테마 선택 등이 다음 계정 화면에 잔존하면 안 된다.
+    auth.registerLogoutCallback(
+      context.read<PremiumSajuState>().clearOnLogout,
+    );
   }
 
   @override
