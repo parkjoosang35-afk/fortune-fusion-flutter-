@@ -5,10 +5,18 @@ import '../premium_saju_theme.dart';
 /// README §5 01화면 "여덟 개의 이야기" 가로 카드 — 200×150, 모서리 12,
 /// PART 그림 + 아래쪽 navy 막 + 한글 제목.
 class PartCard extends StatelessWidget {
-  const PartCard({super.key, required this.part, this.onTap});
+  const PartCard({
+    super.key,
+    required this.part,
+    this.onTap,
+    this.width = 200,
+    this.height = 150,
+  });
 
   final PremiumSajuPart part;
   final VoidCallback? onTap;
+  final double width;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -16,8 +24,8 @@ class PartCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 200,
-        height: 150,
+        width: width,
+        height: height,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(PremiumSajuTokens.radiusCard),

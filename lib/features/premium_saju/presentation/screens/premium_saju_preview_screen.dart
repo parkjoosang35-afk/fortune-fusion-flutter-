@@ -10,6 +10,7 @@ import '../premium_saju_flow.dart';
 import '../premium_saju_theme.dart';
 import '../widgets/premium_saju_screen_scaffold.dart';
 import '../widgets/premium_saju_widgets.dart';
+import 'premium_saju_reality_screen.dart';
 
 /// README §5 "03 무료 미리보기" — `app3-screens.jsx` 대응 화면 1:1 포팅.
 ///
@@ -119,7 +120,11 @@ class PremiumSajuPreviewScreen extends StatelessWidget {
                     GoldButton(
                       label: '전체 풀이 받기',
                       onPressed: () {
-                        // TODO(Step2-04): 04 현실정보 입력 화면 연결.
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const PremiumSajuRealityScreen(),
+                          ),
+                        );
                       },
                     ),
                     const SizedBox(height: 8),
