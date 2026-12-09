@@ -167,11 +167,16 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
         : kBirthdayZhiTimes.where((z) => z.zhi == t.zhi).cast<BirthdayZhiTime?>().firstOrNull;
     _unknownSelected = widget.initialValue != null && widget.initialValue!.time == null;
 
-    // [시간 필드 직행 진입] 날짜가 이미 8자리 모두 유효할 때만 STEP2에서
-    // 시작한다 — 그렇지 않으면(초기 입력 등) 항상 STEP1부터(안전 폴백).
-    _step = (widget.initialStep == 2 && _dateComplete && _validation.ok)
-        ? 2
-        : 1;
+    // [시간 필드 직행 진입 — 2026-12 재수정] 12지신 그리드(STEP2)는 특정
+    // 날짜 값에 의존하지 않는 고정된 시간대 목록이라, 생년월일이 아직
+    // 입력되지 않았어도 바로 보여줄 수 있다. 이전에는 날짜가 완성되지
+    // 않으면 무조건 STEP1로 되돌리는 "안전 폴백"이 있었는데, 이 때문에
+    // 정작 "날짜를 아직 입력하지 않은 채 '모름'/시간 박스부터 누르는"
+    // 가장 흔한 케이스에서 그리드가 전혀 뜨지 않고 기존과 똑같이 STEP1
+    // 키패드만 보이는 버그가 있었다(사용자 리포트: "모름 눌러도 그대로").
+    // 이제 initialStep 요청을 그대로 존중한다 — 날짜 유무와 무관하게
+    // STEP2를 바로 보여주고, 날짜 요약 카드 쪽에서 null을 처리한다.
+    _step = widget.initialStep == 2 ? 2 : 1;
 
     _shakeCtrl = AnimationController(
       vsync: this,
@@ -493,9 +498,12 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
                                   )
                                 : _Step2(
                                     p: p,
-                                    y: _y!,
-                                    m: _m!,
-                                    d: _d!,
+                                    // [날짜 없이 STEP2 진입 허용 — 2026-12]
+                                    // 날짜가 아직 미완성이면 null을 그대로
+                                    // 넘긴다(그리드 자체는 날짜와 무관).
+                                    y: _y,
+                                    m: _m,
+                                    d: _d,
                                     requireTime: widget.requireTime,
                                     selected: _selectedZhi,
                                     unknownSelected: _unknownSelected,
@@ -1106,9 +1114,11 @@ class _Step2 extends StatelessWidget {
   });
 
   final BirthdayPickerColors p;
-  final int y;
-  final int m;
-  final int d;
+  // [날짜 없이 STEP2 진입 허용 — 2026-12] 시간 박스/모름 버튼으로 직행
+  // 진입했을 때는 날짜가 아직 비어 있을 수 있어 nullable로 바꿨다.
+  final int? y;
+  final int? m;
+  final int? d;
   final bool requireTime;
   final BirthdayZhiTime? selected;
   final bool unknownSelected;
@@ -1147,8 +1157,13 @@ class _Step2 extends StatelessWidget {
                       style: TextStyle(fontFamily: 'IBMPlexMono', fontSize: 9, letterSpacing: 2, color: p.muted),
                     ),
                     const SizedBox(height: 2),
+                    // [날짜 없이 STEP2 진입 — 2026-12] 시간 박스로 바로
+                    // 들어와 날짜가 아직 비어 있는 경우, 널 단언 대신
+                    // 안내 문구를 보여준다("수정" 버튼으로 STEP1 이동 가능).
                     Text(
-                      '$y년 $m월 $d일',
+                      (y != null && m != null && d != null)
+                          ? '$y년 $m월 $d일'
+                          : '생년월일 미입력',
                       style: TextStyle(fontFamily: 'Pretendard', fontSize: 15, fontWeight: FontWeight.bold, color: p.fg),
                     ),
                   ],
@@ -1161,7 +1176,10 @@ class _Step2 extends StatelessWidget {
                   side: BorderSide(color: p.line),
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 ),
-                child: const Text('수정', style: TextStyle(fontFamily: 'Pretendard', fontSize: 11)),
+                child: Text(
+                  (y != null && m != null && d != null) ? '수정' : '입력',
+                  style: const TextStyle(fontFamily: 'Pretendard', fontSize: 11),
+                ),
               ),
             ],
           ),
