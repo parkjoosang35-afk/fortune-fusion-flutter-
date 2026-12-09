@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../domain/premium_saju_part.dart';
+import '../../domain/premium_saju_story.dart';
 import '../premium_saju_flow.dart';
 import '../premium_saju_theme.dart';
-import '../widgets/part_card.dart';
 import '../widgets/premium_saju_screen_scaffold.dart';
 import '../widgets/premium_saju_widgets.dart';
+import '../widgets/story_card.dart';
 import 'premium_saju_basic_screen.dart';
 
 /// README §5 "01 정통종합사주 소개" — `app3-screens.jsx`의 `A3Intro` 1:1 포팅.
@@ -121,17 +121,17 @@ class PremiumSajuIntroScreen extends StatelessWidget {
                                 textAlign: TextAlign.center,
                               ),
                             ),
-                            const SajuSectionLabel(text: '여덟 개의 이야기'),
+                            const SajuSectionLabel(text: '도완녀의 아홉 개 이야기'),
                             SizedBox(
                               height: 150,
                               child: ListView.separated(
                                 scrollDirection: Axis.horizontal,
                                 padding: EdgeInsets.zero,
-                                itemCount: kPremiumSajuParts.length,
+                                itemCount: kPremiumSajuStories.length,
                                 separatorBuilder: (_, __) =>
                                     const SizedBox(width: 10),
                                 itemBuilder: (context, i) =>
-                                    PartCard(part: kPremiumSajuParts[i]),
+                                    StoryCard(story: kPremiumSajuStories[i]),
                               ),
                             ),
                             const SizedBox(height: 12),
