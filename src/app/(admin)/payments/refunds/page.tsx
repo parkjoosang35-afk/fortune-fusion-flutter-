@@ -34,7 +34,14 @@ export default async function PaymentRefundsPage() {
     include: { payment: { select: { pgTxId: true, userId: true } } },
   });
 
-  const userIds = [...new Set(refunds.map((r) => r.payment.userId))];
+  // ⚠️ 방어 코드: payment_refunds.payment_id가 가리키는 원본 payments row가
+  // (사유 불문) 더 이상 존재하지 않는 경우 Prisma의 include는 payment:null을
+  // 반환한다(관계가 optional이 아니므로 Prisma는 에러를 던지지 않고 null을
+  // 채워 넣는다). 이 경우에도 화면이 500으로 죽지 않고 "원본 결제 삭제됨"
+  // 플레이스홀더로 표시되도록 모든 r.payment 접근에 ?. 와 기본값을 사용한다.
+  // (데이터 정합성 복구 자체는 별도 사안이며, 이 화면은 조회 전용이므로
+  // 기존 환불 이력을 임의로 숨기거나 삭제하지 않고 그대로 노출한다.)
+  const userIds = [...new Set(refunds.map((r) => r.payment?.userId).filter((id): id is number => id != null))];
   const users = await prisma.user.findMany({
     where: { id: { in: userIds } },
     select: { id: true, nickname: true },
@@ -159,8 +166,12 @@ export default async function PaymentRefundsPage() {
                 refund={{
                   id: r.id,
                   paymentId: r.paymentId,
-                  pgTxId: r.payment.pgTxId,
-                  userNickname: userMap.get(r.payment.userId) ?? `회원#${r.payment.userId}`,
+                  // r.payment가 null인 경우(원본 payments row 삭제됨) — 조회 전용
+                  // 화면이므로 숨기지 않고 "삭제됨" 플레이스홀더로 표시한다.
+                  pgTxId: r.payment?.pgTxId ?? "(원본 결제 삭제됨)",
+                  userNickname: r.payment
+                    ? userMap.get(r.payment.userId) ?? `회원#${r.payment.userId}`
+                    : `(결제#${r.paymentId} 삭제됨)`,
                   amount: r.amount,
                   reason: r.reason,
                   status: r.status,
