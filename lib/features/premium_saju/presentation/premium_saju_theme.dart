@@ -77,14 +77,21 @@ class PremiumSajuPalette {
 }
 
 const Map<PremiumSajuThemeId, PremiumSajuPalette> kPremiumSajuPalettes = {
+  // [2026-12 전역 배경 통일 — 정통종합사주 누락분 보정] 귀인지도/정통사주/
+  // 궁합지도/복주머니 등은 이미 AppBackground.base(#111C33)로 통일됐는데,
+  // 정통종합사주(이 파일) 기본 테마(sintong)만 전용 보라빛 navy(#1E1838)를
+  // 써서 누락되어 있었다 — 사용자가 "정통종합사주도 네이비로 전환" 요청.
+  // navy/tint 2개 값만 다른 화면과 동일한 톤으로 교체하고(단일 소스라
+  // 28화면 전체에 일괄 적용됨), gold/ivory 등 텍스트·강조색은 이미 이
+  // 네이비 톤에서도 충분한 대비를 갖고 있어 그대로 유지한다.
   PremiumSajuThemeId.sintong: PremiumSajuPalette(
-    navy: Color(0xFF1E1838),
+    navy: Color(0xFF111C33), // (= AppBackground.base, 전역 통일 네이비)
     gold: Color(0xFFF5CF6A),
     ivory: Color(0xFFF8F2E6),
     ivory2: Color(0xFFC4BCDD),
     paper: Color(0xFFF7F2E6),
     ink: Color(0xFF241D3A),
-    tint: Color(0xFF3A3266),
+    tint: Color(0xFF1C2A4D), // navy보다 살짝 밝은 톤(상단 라디얼 그라디언트용)
     btn: Color(0xFFFFD23F),
     onBtn: Color(0xFF241B3A),
   ),
