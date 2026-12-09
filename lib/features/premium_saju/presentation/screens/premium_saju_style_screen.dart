@@ -8,6 +8,7 @@ import '../widgets/mini_cover.dart';
 import '../widgets/premium_saju_screen_scaffold.dart';
 import '../widgets/premium_saju_widgets.dart';
 import 'premium_saju_progress_screen.dart';
+import 'premium_saju_restyle_wait_screen.dart';
 
 /// README §5 "06h 리포트 꾸미기 (색상 선택)" — 13c "다른 색으로 다시 받기"도
 /// 동일 화면을 재사용한다([isRestyle]로 안내 문구만 달리한다).
@@ -19,7 +20,9 @@ class PremiumSajuStyleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PremiumSajuScreenScaffold(
-      screenId: PremiumSajuScreenId.style,
+      screenId: isRestyle
+          ? PremiumSajuScreenId.restyle
+          : PremiumSajuScreenId.style,
       child: Builder(
         builder: (context) {
           final colors = PremiumSajuTheme.of(context);
@@ -89,9 +92,9 @@ class PremiumSajuStyleScreen extends StatelessWidget {
                       onPressed: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => PremiumSajuProgressScreen(
-                              isRestyle: isRestyle,
-                            ),
+                            builder: (_) => isRestyle
+                                ? const PremiumSajuRestyleWaitScreen()
+                                : const PremiumSajuProgressScreen(),
                           ),
                         );
                       },

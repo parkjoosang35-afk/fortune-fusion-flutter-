@@ -11,7 +11,6 @@ import '../widgets/premium_saju_screen_scaffold.dart';
 import '../widgets/premium_saju_widgets.dart';
 import '../widgets/sigil_painter.dart';
 import 'premium_saju_issued_screen.dart';
-import 'premium_saju_summary_screen.dart';
 
 /// README §5 "07 생성 진행" — 뒤로가기·하단바 없음, 기술 단계를 숨기고
 /// 감성 문구 5단계만 보여 준다.
@@ -23,9 +22,7 @@ import 'premium_saju_summary_screen.dart';
 /// 미리 만들어 둔다 — Step 3에서는 아래 `_advance()`의 타이머 기반 전환을
 /// 3초 폴링(or SSE) 콜백으로 그대로 치환하면 된다(다른 코드는 변경 불필요).
 class PremiumSajuProgressScreen extends StatefulWidget {
-  const PremiumSajuProgressScreen({super.key, this.isRestyle = false});
-
-  final bool isRestyle;
+  const PremiumSajuProgressScreen({super.key});
 
   @override
   State<PremiumSajuProgressScreen> createState() =>
@@ -66,11 +63,7 @@ class _PremiumSajuProgressScreenState
       state.jobStatus = PremiumSajuJobStatus.done;
       state.reportId ??= 'local-${DateTime.now().millisecondsSinceEpoch}';
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => widget.isRestyle
-              ? const PremiumSajuSummaryScreen()
-              : const PremiumSajuIssuedScreen(),
-        ),
+        MaterialPageRoute(builder: (_) => const PremiumSajuIssuedScreen()),
       );
       return;
     }
