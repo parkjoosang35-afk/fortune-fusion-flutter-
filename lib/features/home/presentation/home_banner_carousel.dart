@@ -39,7 +39,8 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
     _BannerSlideData(
       key: 'guinji',
       route: '/guinji-map',
-      eyebrow: 'GUINJI · N°01',
+      // [2026-12 영어/한문 라벨 삭제] 'GUINJI · N°01' → 한글 전용으로 교체.
+      eyebrow: '귀인지도',
       titleLines: ['내 주변에', '{accent}귀인{/}은 몇 명일까'],
       sub: '생일만 있으면 돼요.\n지도를 채워보세요.',
       ctaLabel: '지도 만들기',
@@ -69,7 +70,8 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
     _BannerSlideData(
       key: 'fortune',
       route: '/fortune/today',
-      eyebrow: 'GUINJI · N°02',
+      // [2026-12 영어/한문 라벨 삭제] 'GUINJI · N°02' → 한글 전용으로 교체.
+      eyebrow: '오늘의 운세',
       titleLines: ['오늘의 내', '{accent}별자리{/}는 무슨 색'],
       sub: '생년월일 하나로 오늘의 운세를\n확인해보세요.',
       ctaLabel: '운세 보기',
@@ -99,7 +101,8 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
     _BannerSlideData(
       key: 'fate',
       route: '/fortune/compatibility',
-      eyebrow: 'GUINJI · N°03',
+      // [2026-12 영어/한문 라벨 삭제] 'GUINJI · N°03' → 한글 전용으로 교체.
+      eyebrow: '인연 · 궁합',
       titleLines: ['그 사람과 나', '{accent}붉은 실{/}이 있을까'],
       sub: '두 사람의 생일만 있으면\n궁합이 풀려요.',
       ctaLabel: '궁합 보기',

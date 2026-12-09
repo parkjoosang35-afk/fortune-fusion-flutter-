@@ -608,27 +608,9 @@ class _ResultSheetCloseButton extends StatelessWidget {
   }
 }
 
-class _MonoLabel extends StatelessWidget {
-  const _MonoLabel(this.text, {this.color, this.fontSize = 10});
-
-  final String text;
-  final Color? color;
-  final double fontSize;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: TextStyle(
-        fontFamily: GuinjiFonts.mono,
-        fontSize: fontSize,
-        letterSpacing: 3.0,
-        fontWeight: FontWeight.w500,
-        color: color ?? GuinjiColors.textSecondary,
-      ),
-    );
-  }
-}
+// [2026-12 영어/한문 라벨 삭제] 영문 모노 라벨 전용이던 `_MonoLabel`은
+// 이 파일에서 더 이상 쓰이지 않아 제거했다(사용처였던
+// "GUINJIDO"/"N°01"/"GUINJIDO · 귀인지도" 라벨을 모두 삭제함).
 
 /// 카드 본체 — 240×320(3:4), 회전 마법진 배경 + 통계 + 인용구.
 ///
@@ -726,18 +708,6 @@ class _TheCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: const [
-                    _MonoLabel(
-                      'GUINJIDO',
-                      color: GuinjiColors.lavender,
-                      fontSize: 7,
-                    ),
-                    _MonoLabel('N°01', fontSize: 7),
-                  ],
-                ),
-                const SizedBox(height: 8),
                 Text(
                   '$ownerName의 지도에는',
                   textAlign: TextAlign.center,
@@ -822,10 +792,9 @@ class _TheCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                const Center(
-                  child: _MonoLabel('GUINJIDO · 귀인지도', fontSize: 7),
-                ),
+                // [2026-12 영어/한문 라벨 삭제] 카드 하단 "GUINJIDO · 귀인지도"는
+                // 사용자 요청에 따라 제거했다 — 고객 화면에 영문/한자를 쓰지
+                // 않는다는 원칙(다른 화면들과 동일 처리).
               ],
             ),
           ),

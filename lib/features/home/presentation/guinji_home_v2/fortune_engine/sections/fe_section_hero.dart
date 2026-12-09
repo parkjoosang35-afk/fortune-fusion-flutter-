@@ -76,11 +76,8 @@ class FeHeroSection extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'SINTONG · ENGINE ROOM · fortune_engine 1.1',
-                style: FeText.mono,
-              ),
-              const SizedBox(height: 12),
+              // [2026-12 영어/한문 라벨 삭제] "SINTONG · ENGINE ROOM ·
+              // fortune_engine 1.1"은 사용자 요청에 따라 제거했다.
               ShaderMask(
                 shaderCallback: (bounds) => const LinearGradient(
                   begin: Alignment.topCenter,

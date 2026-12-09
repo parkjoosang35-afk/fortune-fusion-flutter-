@@ -61,7 +61,7 @@ class _GuinjiMapScreenState extends State<GuinjiMapScreen> {
                         icon: Icons.arrow_back,
                         onPressed: () => Navigator.of(context).maybePop(),
                       ),
-                      const _MonoLabel('MY GUINJI · N°01'),
+                      const SizedBox(width: 36),
                       _IconButton(
                         icon: Icons.ios_share,
                         onPressed: () => Navigator.of(context).push(
@@ -117,25 +117,9 @@ class _GuinjiMapScreenState extends State<GuinjiMapScreen> {
                             ],
                           ),
                         ),
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 4,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: const [
-                              _CornerLegend(
-                                lines: ['← INNER · 貴', 'OUTER → 師'],
-                                align: TextAlign.left,
-                              ),
-                              _CornerLegend(
-                                lines: ['2026 · 08 · 26', '火'],
-                                align: TextAlign.right,
-                              ),
-                            ],
-                          ),
-                        ),
+                        // [2026-12 영어/한문 라벨 삭제] 모서리 장식 라벨
+                        // "← INNER · 貴" / "OUTER → 師" / "火"는 사용자
+                        // 요청에 따라 제거했다.
                       ],
                     ),
                   ),
@@ -250,36 +234,6 @@ class _MonoLabel extends StatelessWidget {
         fontWeight: FontWeight.w500,
         color: color ?? GuinjiColors.textSecondary,
       ),
-    );
-  }
-}
-
-class _CornerLegend extends StatelessWidget {
-  const _CornerLegend({required this.lines, required this.align});
-
-  final List<String> lines;
-  final TextAlign align;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: align == TextAlign.left
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.end,
-      children: [
-        for (final line in lines)
-          Text(
-            line,
-            textAlign: align,
-            style: const TextStyle(
-              fontFamily: GuinjiFonts.mono,
-              fontSize: 9,
-              letterSpacing: 1.5,
-              height: 1.3,
-              color: GuinjiColors.textSecondary,
-            ),
-          ),
-      ],
     );
   }
 }

@@ -676,10 +676,8 @@ class _InkTitleBlock extends StatelessWidget {
       delay: const Duration(milliseconds: 200),
       child: Column(
         children: [
-          Text(
-            '神通萬通 · SINTONG',
-            style: WrF.mono(size: 10, color: const Color(0xBFFFDCE6)),
-          ),
+          // [2026-12 영어/한문 라벨 삭제] "神通萬通 · SINTONG"은 사용자
+          // 요청에 따라 제거했다.
           const SizedBox(height: 10),
           ShaderMask(
             shaderCallback: (b) => const LinearGradient(
@@ -804,13 +802,8 @@ class _WelcomeScreen extends StatelessWidget {
                   duration: const Duration(milliseconds: 1600),
                   child: Column(
                     children: [
-                      Text(
-                        '神通萬通 · SINTONG',
-                        style: WrF.mono(
-                          size: 10,
-                          color: const Color(0xBFFFDCE6),
-                        ),
-                      ),
+                      // [2026-12 영어/한문 라벨 삭제] "神通萬通 · SINTONG"은
+                      // 사용자 요청에 따라 제거했다.
                       const SizedBox(height: 10),
                       ShaderMask(
                         shaderCallback: (b) => const LinearGradient(

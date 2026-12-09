@@ -4302,27 +4302,8 @@ class _ShareSheetState extends State<_ShareSheet> {
                             ),
                           ),
                         ),
-                        Positioned(
-                          left: 10,
-                          top: 10,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0x80000000),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              'SINTONG · WISH ROOM',
-                              style: WrF.mono(
-                                size: 9,
-                                color: const Color(0xFFFFE08A),
-                              ).copyWith(letterSpacing: 2),
-                            ),
-                          ),
-                        ),
+                        // [2026-12 영어/한문 라벨 삭제] "SINTONG · WISH ROOM"
+                        // 뱃지는 사용자 요청에 따라 제거했다.
                       ],
                     ),
                   ),

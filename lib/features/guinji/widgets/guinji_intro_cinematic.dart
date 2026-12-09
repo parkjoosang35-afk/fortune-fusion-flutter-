@@ -302,23 +302,9 @@ class _GuinjiIntroCinematicState extends State<GuinjiIntroCinematic>
             ),
           ),
 
-          // 상단 캡션
-          Positioned(
-            top: 74 * scale,
-            left: 0,
-            right: 0,
-            child: const Text(
-              'SINTONG · 貴人之圖',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: GmText.mono,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 3.2,
-                color: Color(0xCCE9C46A),
-              ),
-            ),
-          ),
+          // [2026-12 영어/한문 라벨 삭제] 상단 캡션 "SINTONG · 貴人之圖"는
+          // 사용자 요청에 따라 제거했다 — 고객 화면에 영문/한자를 쓰지
+          // 않는다는 원칙(다른 홈 화면들과 동일 처리).
           if (_firstLoop && tt < _done)
             Positioned(
               top: 100 * scale,
@@ -1084,7 +1070,9 @@ class _IntroTitle extends StatelessWidget {
   final int tt;
   final bool firstLoop;
 
-  static const _line1 = '내 곁의 귀인을';
+  // [2026-12 문구 수정] 사용자 요청에 따라 1인칭("내 곁의")을 2인칭
+  // 당신 시점("당신의")으로 교체했다.
+  static const _line1 = '당신의 귀인을';
   static const _line2 = '한 장의 지도로';
 
   @override

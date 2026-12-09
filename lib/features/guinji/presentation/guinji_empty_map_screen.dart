@@ -51,7 +51,7 @@ class GuinjiEmptyMapScreen extends StatelessWidget {
                         icon: Icons.arrow_back,
                         onPressed: () => Navigator.of(context).maybePop(),
                       ),
-                      const _MonoLabel('MY GUINJI · EMPTY'),
+                      const SizedBox(width: 36),
                       const SizedBox(width: 36),
                     ],
                   ),
@@ -164,26 +164,6 @@ class _IconButton extends StatelessWidget {
           height: 36,
           child: Icon(icon, size: 18, color: GuinjiColors.textPrimary),
         ),
-      ),
-    );
-  }
-}
-
-class _MonoLabel extends StatelessWidget {
-  const _MonoLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontFamily: GuinjiFonts.mono,
-        fontSize: 10,
-        letterSpacing: 3.0,
-        fontWeight: FontWeight.w500,
-        color: GuinjiColors.textSecondary,
       ),
     );
   }

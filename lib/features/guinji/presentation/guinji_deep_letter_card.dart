@@ -879,18 +879,8 @@ class _FeedCard extends StatelessWidget {
                     _sealFace(theirCharacter?.face, typeColor),
                   ],
                 ),
-                const Positioned(
-                  left: 10,
-                  top: 9,
-                  child: Text(
-                    'GUINJI · 貴人之圖',
-                    style: TextStyle(
-                      fontSize: 8.5,
-                      letterSpacing: 1.5,
-                      color: Color(0xFFF5CF6A),
-                    ),
-                  ),
-                ),
+                // [2026-12 영어/한문 라벨 삭제] "GUINJI · 貴人之圖"는
+                // 사용자 요청에 따라 제거했다.
               ],
             ),
           ),

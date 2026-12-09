@@ -268,7 +268,9 @@ class _SajuRenewalHomeScreenState extends State<SajuRenewalHomeScreen> {
                     icon: '←',
                     onTap: () => _exitToHome(context),
                   ),
-                  title: 'SINTONG · 正統四柱',
+                  // [2026-12 영어/한문 라벨 삭제] 'SINTONG · 正統四柱' →
+                  // 한글 전용으로 교체.
+                  title: '정통사주',
                 ),
                 const SizedBox(height: 34),
                 Column(
