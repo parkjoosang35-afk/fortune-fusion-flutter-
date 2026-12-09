@@ -131,6 +131,15 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
   bool _unknownSelected = false;
   _SavedState? _saved;
 
+  /// [시간 모름 확인 넛지 — 2026-12] "태어난 시간을 잘 모르겠어요"를 탭한
+  /// 직후 ~ 확정/취소 전까지 true. true인 동안 12지신 그리드 대신
+  /// [_UnknownTimeConfirmPanel]을 보여준다(사용자 요청: "모름을 클릭시
+  /// 태어난 시간창을 빼고 ... 문구가 뜨도록"). 그리드가 사라지고 안내
+  /// 문구 + "다시 시간 선택"/"그래도 모름으로 진행" 두 선택지만 남는다 —
+  /// 최종 데이터([_unknownSelected]/[_selectedZhi])와 제출 로직은 전혀
+  /// 바뀌지 않고, 그 사이에 1회성 확인 단계만 끼워 넣는다.
+  bool _unknownConfirming = false;
+
   late AnimationController _shakeCtrl;
   late AnimationController _sigilCtrl;
   late AnimationController _caretCtrl;
@@ -255,16 +264,37 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
     });
   }
 
+  /// "태어난 시간을 잘 모르겠어요" 탭 — 곧바로 모름으로 확정하지 않고,
+  /// 먼저 확인 패널을 보여준다(그리드는 숨김).
   void _handleUnknown() {
     HapticFeedback.selectionClick();
+    setState(() => _unknownConfirming = true);
+  }
+
+  /// 확인 패널 "그래도 모름으로 진행할게요" — 여기서 비로소
+  /// [_unknownSelected]를 확정한다(기존 동작과 동일한 최종 상태).
+  void _confirmUnknown() {
+    HapticFeedback.selectionClick();
     setState(() {
+      _unknownConfirming = false;
       _selectedZhi = null;
       _unknownSelected = true;
     });
   }
 
+  /// 확인 패널 "다시 시간 선택할게요" — 그리드로 복귀, 아무것도 선택되지
+  /// 않은 원래 상태로 되돌린다.
+  void _cancelUnknownConfirm() {
+    HapticFeedback.selectionClick();
+    setState(() => _unknownConfirming = false);
+  }
+
   void _handleBack() {
     if (_step == 2) {
+      if (_unknownConfirming) {
+        setState(() => _unknownConfirming = false);
+        return;
+      }
       setState(() => _step = 1);
     } else {
       widget.onClose();
@@ -416,10 +446,13 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
                                     requireTime: widget.requireTime,
                                     selected: _selectedZhi,
                                     unknownSelected: _unknownSelected,
+                                    unknownConfirming: _unknownConfirming,
                                     canSubmit: _canSubmitFinal,
                                     ctaLabel: widget.ctaLabel ?? '저장하기',
                                     onSelect: _handleZhiSelect,
                                     onUnknown: _handleUnknown,
+                                    onConfirmUnknown: _confirmUnknown,
+                                    onCancelUnknownConfirm: _cancelUnknownConfirm,
                                     onEditDate: () => setState(() => _step = 1),
                                     onSubmit: _handleFinalSubmit,
                                   ),
@@ -1008,10 +1041,13 @@ class _Step2 extends StatelessWidget {
     required this.requireTime,
     required this.selected,
     required this.unknownSelected,
+    required this.unknownConfirming,
     required this.canSubmit,
     required this.ctaLabel,
     required this.onSelect,
     required this.onUnknown,
+    required this.onConfirmUnknown,
+    required this.onCancelUnknownConfirm,
     required this.onEditDate,
     required this.onSubmit,
   });
@@ -1023,10 +1059,15 @@ class _Step2 extends StatelessWidget {
   final bool requireTime;
   final BirthdayZhiTime? selected;
   final bool unknownSelected;
+
+  /// [시간 모름 확인 넛지] true면 그리드 대신 확인 패널을 보여준다.
+  final bool unknownConfirming;
   final bool canSubmit;
   final String ctaLabel;
   final ValueChanged<BirthdayZhiTime> onSelect;
   final VoidCallback onUnknown;
+  final VoidCallback onConfirmUnknown;
+  final VoidCallback onCancelUnknownConfirm;
   final VoidCallback onEditDate;
   final Future<void> Function() onSubmit;
 
@@ -1074,36 +1115,157 @@ class _Step2 extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         Expanded(
-          child: _ZhiTimeGrid(
-            selected: selected,
-            onSelect: onSelect,
-            unknownSelected: unknownSelected,
-            onUnknown: onUnknown,
-            p: p,
-            requireTime: requireTime,
-          ),
+          child: unknownConfirming
+              ? _UnknownTimeConfirmPanel(
+                  p: p,
+                  onConfirm: onConfirmUnknown,
+                  onCancel: onCancelUnknownConfirm,
+                )
+              : _ZhiTimeGrid(
+                  selected: selected,
+                  onSelect: onSelect,
+                  unknownSelected: unknownSelected,
+                  onUnknown: onUnknown,
+                  p: p,
+                  requireTime: requireTime,
+                ),
         ),
         const SizedBox(height: 18),
-        SizedBox(
-          width: double.infinity,
-          height: 60,
-          child: ElevatedButton(
-            onPressed: canSubmit ? () => onSubmit() : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: canSubmit ? p.glow : p.card,
-              foregroundColor: canSubmit ? p.ctaText : p.slotHint,
-              disabledBackgroundColor: p.card,
-              disabledForegroundColor: p.slotHint,
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
-            child: Text(
-              ctaLabel,
-              style: const TextStyle(fontFamily: 'Pretendard', fontSize: 16, fontWeight: FontWeight.bold),
+        // [시간 모름 확인 넛지] 확인 패널이 떠 있는 동안은 두 선택지에만
+        // 집중하도록 하단 메인 CTA("저장하기")를 숨긴다 — 이 시점엔 아직
+        // _unknownSelected가 확정되지 않아 어차피 canSubmit이 false인
+        // 경우가 대부분이라, 비활성 버튼을 하나 더 보여주는 대신 숨기는
+        // 쪽이 화면이 더 명확하다.
+        if (!unknownConfirming)
+          SizedBox(
+            width: double.infinity,
+            height: 60,
+            child: ElevatedButton(
+              onPressed: canSubmit ? () => onSubmit() : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: canSubmit ? p.glow : p.card,
+                foregroundColor: canSubmit ? p.ctaText : p.slotHint,
+                disabledBackgroundColor: p.card,
+                disabledForegroundColor: p.slotHint,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              child: Text(
+                ctaLabel,
+                style: const TextStyle(fontFamily: 'Pretendard', fontSize: 16, fontWeight: FontWeight.bold),
+              ),
             ),
           ),
-        ),
       ],
+    );
+  }
+}
+
+/// [시간 모름 확인 넛지 — 2026-12] "태어난 시간을 잘 모르겠어요" 탭 직후
+/// 12지신 그리드 대신 보여주는 확인 패널. 사용자 요청 원문: "모름을
+/// 클릭시 태어난 시간창을 빼고 모름을 클릭시 첨부한 문구가 뜨도록 해주고
+/// 문구가 뜨면 그 다음 행동에 대해서 설계" — 문구 확인 후 두 선택지
+/// (다시 선택/그래도 모름으로 진행)를 제공해 실수로 "모름"을 눌렀을 때
+/// 즉시 되돌릴 수 있게 하면서도, 정말 모르는 경우 한 번의 추가 확인만
+/// 거치면 기존과 동일하게 진행된다.
+class _UnknownTimeConfirmPanel extends StatelessWidget {
+  const _UnknownTimeConfirmPanel({
+    required this.p,
+    required this.onConfirm,
+    required this.onCancel,
+  });
+
+  final BirthdayPickerColors p;
+  final VoidCallback onConfirm;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: p.card,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: p.line),
+            ),
+            child: Column(
+              children: [
+                Icon(Icons.info_outline, color: p.glow, size: 28),
+                const SizedBox(height: 14),
+                Text(
+                  '정확한 사주 풀이는\n태어난 시간에서 시작됩니다',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Pretendard',
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    height: 1.4,
+                    color: p.fg,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  '시간에 따라 풀이가 달라질 수 있으니\n부모님이나 가족분께 한 번 여쭤봐 주세요',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Pretendard',
+                    fontSize: 13,
+                    height: 1.6,
+                    color: p.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: onCancel,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: p.fg,
+                side: BorderSide(color: p.line),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                '다시 시간 선택할게요',
+                style: TextStyle(
+                  fontFamily: 'Pretendard',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: TextButton(
+              onPressed: onConfirm,
+              style: TextButton.styleFrom(
+                foregroundColor: p.muted,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+              child: const Text(
+                '그래도 모름으로 진행할게요',
+                style: TextStyle(
+                  fontFamily: 'Pretendard',
+                  fontSize: 13,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

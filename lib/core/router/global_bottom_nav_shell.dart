@@ -59,6 +59,18 @@ const Set<String> _bottomNavExcludedRoutes = {
   // 보이는 이중 하단바 현상이 발생했다 — 이 화면의 자체 하단바만
   // 남기기 위해 제외 목록에 추가한다.
   '/gunghap/story',
+  // [버그 수정 — 귀인지도 사주 입력창 하단바 이중 렌더링, 2026-12]
+  // GuinjiInputScreen(`/guinji-map/new`)은 일반 입력 모드와 자동 모드
+  // (`_buildAutoModeScaffold`) 둘 다 이미 자체 Scaffold에
+  // `bottomNavigationBar: MainBottomNavBar(currentIndex: 0)`를 갖고
+  // 있는데, 이 라우트가 `_guinjiNamed()`로 등록되어 있어
+  // `wrapWithGlobalBottomNav()`가 바깥에 MainBottomNavBar를 한 번 더
+  // 씌우고 있었다(궁합스토리와 동일한 패턴의 버그). 그 결과 홈 탭 바가
+  // 세로로 두 번 겹쳐 보였다 — 이 화면의 자체 하단바만 남기기 위해
+  // 제외 목록에 추가한다. [replayPendingGuinjiMapEntry]가 쓰는
+  // MaterialPageRoute 직접 push 경로는 애초에 이 셸을 거치지 않으므로
+  // 영향 없음(기존에도 단일 하단바였음).
+  '/guinji-map/new',
 };
 
 Widget wrapWithGlobalBottomNav(String? routeName, Widget child) {
