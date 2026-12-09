@@ -12,6 +12,7 @@ import 'premium_saju_intro_screen.dart';
 import 'premium_saju_progress_screen.dart';
 import 'premium_saju_reading_screen.dart';
 import 'premium_saju_refund_info_screen.dart';
+import 'premium_saju_share_screen.dart';
 import 'premium_saju_style_screen.dart';
 
 /// README §5 "13 나의 사주 보관함".
@@ -20,6 +21,13 @@ import 'premium_saju_style_screen.dart';
 /// 영역이다. 이 턴에서는 [PremiumSajuState.reportId]로 "현재 세션에서
 /// 방금 발급된 리포트 1건"만 표시하는 구조를 먼저 갖추고, 실제 다건 목록은
 /// Step 3에서 이 화면의 데이터 소스만 교체하면 되도록 분리해 둔다.
+///
+/// [QA 수정] README §5 "13" 상태표의 "정상" 행은 버튼 3개
+/// ("열기 · ⇩ 저장 · ◈ 다른 색")를 명시하지만, 기존 구현은 "열기"/
+/// "◈ 다른 색" 2개뿐이었다 — "⇩ 저장"을 12(다운로드·공유) 화면으로
+/// 연결해 추가한다. "환불됨" 행은 서버가 환불 상태를 내려줘야 판정할 수
+/// 있어 Step 3(서버 연동) 영역으로 남겨 둔다(현재 [PremiumSajuJobStatus]에
+/// 환불 상태 자체가 없음).
 class PremiumSajuLibraryScreen extends StatelessWidget {
   const PremiumSajuLibraryScreen({super.key});
 
@@ -78,6 +86,11 @@ class PremiumSajuLibraryScreen extends StatelessWidget {
                           onOpen: () => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => const PremiumSajuReadingScreen(),
+                            ),
+                          ),
+                          onSave: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const PremiumSajuShareScreen(),
                             ),
                           ),
                           onRestyle: () => Navigator.of(context).push(
@@ -140,6 +153,7 @@ class _LibraryCard extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.onOpen,
+    this.onSave,
     this.onRestyle,
   });
 
@@ -150,6 +164,7 @@ class _LibraryCard extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
   final VoidCallback? onOpen;
+  final VoidCallback? onSave;
   final VoidCallback? onRestyle;
 
   @override
@@ -197,6 +212,11 @@ class _LibraryCard extends StatelessWidget {
                     spacing: 8,
                     children: [
                       _MiniAction(label: '열기', onTap: onOpen, colors: colors),
+                      _MiniAction(
+                        label: '⇩ 저장',
+                        onTap: onSave,
+                        colors: colors,
+                      ),
                       _MiniAction(
                         label: '◈ 다른 색',
                         onTap: onRestyle,

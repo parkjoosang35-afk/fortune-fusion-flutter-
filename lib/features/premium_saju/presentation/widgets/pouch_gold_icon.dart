@@ -6,10 +6,14 @@ import 'package:flutter/material.dart';
 /// 메뉴의 금박 복주머니 톤을 그대로 재현하기 위함).
 ///
 /// 원본 SVG: 빨간 끈 2개 + 윗단, 복주머니 몸통(세로 그라디언트 amber),
-/// 하이라이트 곡선, 가운데 빨간 원 안에 "福" 한자. 고객 화면에는 한자를
-/// 쓰지 않는 원칙(README §3-1)이 있으나, 이 글자는 "복주머니"라는 사물
-/// 자체를 상징하는 장식(일러스트의 일부)이지 UI 텍스트가 아니므로 예외로
-/// 유지한다(프로토타입의 `a3Strip`도 아이콘 내부 SVG 텍스트는 건드리지 않음).
+/// 하이라이트 곡선, 가운데 빨간 원 안에 "福" 한자가 있었다.
+///
+/// [QA 수정] README §3-1은 "장식용 한자(命, 壹~捌, 福)... 는 넣지 않습니다"라고
+/// 이 '福' 글자를 포함해 명시적으로 금지하고 있다(이전 턴에서 "일러스트
+/// 장식이라 예외"로 간주했던 판단은 README 원문과 정면으로 배치되어
+/// QA에서 뒤집는다). 한자 글자 대신, 같은 자리에 작은 하이라이트 점(흰색
+/// 반투명 호)을 그려 원래 디자인의 "가운데 포인트가 있는 복주머니" 느낌만
+/// 유지한다.
 class PouchGoldIcon extends StatelessWidget {
   const PouchGoldIcon({super.key, this.size = 28, this.glow = true});
 
@@ -130,23 +134,18 @@ class _PouchGoldPainter extends CustomPainter {
       Paint()..color = const Color(0xFFC9302C),
     );
 
-    // "福" 글자
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: '福',
-        style: TextStyle(
-          color: const Color(0xFFFFE79A),
-          fontSize: 17 * sx,
-          fontWeight: FontWeight.w900,
-          fontFamily: 'NotoSerifKR',
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    textPainter.paint(
-      canvas,
-      p(50, 70) -
-          Offset(textPainter.width / 2, textPainter.height / 2 + 1 * sy),
+    // [QA 수정 — 한자 '福' 제거] 가운데 빨간 원 안에 작은 하이라이트 호만
+    // 남겨 "포인트가 있는 복주머니" 느낌을 유지한다(README §3-1 한자 금지).
+    final dotHighlight = Path()
+      ..moveTo(44 * sx, 64 * sy)
+      ..quadraticBezierTo(50 * sx, 60 * sy, 56 * sx, 64 * sy);
+    canvas.drawPath(
+      dotHighlight,
+      Paint()
+        ..color = const Color(0xFFFFE79A).withValues(alpha: 0.85)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4 * sx
+        ..strokeCap = StrokeCap.round,
     );
   }
 

@@ -14,6 +14,13 @@ import 'premium_saju_progress_screen.dart';
 /// 서버가 자동 재시도 1회 후에도 실패하면 이 화면을 띄우고, 최종 실패 시
 /// 990개를 자동 반환한다(README 명시 — 복주머니 재화 로직은 WalletProvider
 /// 쪽에서 처리할 몫이라 이 화면은 안내 문구와 이동만 담당한다).
+///
+/// [QA 메모 — 현재 도달 불가] 실패 트리거는 Step 3(서버 폴링 결과 `failed`)
+/// 에서만 발생하므로, 서버 연동 전인 지금은 이 화면으로 진입하는 경로가
+/// 코드베이스 어디에도 없다(README "가짜 타이머로 넘기지 않습니다" 원칙상
+/// 가짜 실패를 만들어 연결하지 않았다). Step 3에서 `premium_saju_progress_
+/// screen.dart`의 폴링 콜백이 `failed` 상태를 받으면 이 화면으로
+/// push하도록 연결해야 한다.
 class PremiumSajuProgressErrorScreen extends StatelessWidget {
   const PremiumSajuProgressErrorScreen({super.key, required this.stoppedStage});
 

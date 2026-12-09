@@ -16,6 +16,11 @@ import 'premium_saju_use_confirm_sheet.dart';
 /// README §5 "05 신청 확인" — 정통종합사주는 복주머니 990개(9,900원 상당)로
 /// 결제한다. 결제/곳간/구독/환불은 전부 기존 복주머니 통합 결제 모듈을
 /// 그대로 쓴다(DEV_PROMPT.md 금지사항 — 새로 만들거나 재설계하지 않는다).
+///
+/// [QA 수정] 상단 바 제목이 'STEP 3 / 3 · 신청 확인'으로 영문 모노 라벨을
+/// 포함하고 있었다 — README §3-1이 명시적으로 금지한 'STEP 1 / 3' 형식의
+/// 라벨과 동일한 위반이었다. README §5 "05"의 상단 바 제목 예시
+/// "\"신청 확인\""(§4-3 표)대로 한글 라벨만 남겼다.
 const int kPremiumSajuNeedPouch = 990;
 
 class PremiumSajuConfirmScreen extends StatelessWidget {
@@ -45,7 +50,7 @@ class PremiumSajuConfirmScreen extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                child: SajuHeaderBar(title: 'STEP 3 / 3 · 신청 확인'),
+                child: SajuHeaderBar(title: '신청 확인'),
               ),
               Expanded(
                 child: SingleChildScrollView(

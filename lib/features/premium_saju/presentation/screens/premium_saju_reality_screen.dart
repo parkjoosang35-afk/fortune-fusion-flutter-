@@ -14,6 +14,10 @@ import 'premium_saju_confirm_screen.dart';
 /// 모든 입력은 선택 사항이며, [PremiumSajuState.reality]에 저장된다(앱을
 /// 벗어나지 않는 한 화면을 오가도 값이 유지된다). 단일 선택 칩은 "한 번 더
 /// 누르면 해제"(같은 값을 다시 누르면 null로 토글), 관심 분야만 다중 선택.
+///
+/// [QA 수정] 상단 바 제목이 'STEP 2 / 3 · 현실정보'로 영문 모노 라벨을
+/// 포함하고 있었다 — README §3-1이 명시적으로 금지한 'STEP 1 / 3' 형식의
+/// 라벨과 동일한 위반이었다. 02/05와 같은 패턴으로 한글 제목만 남겼다.
 class PremiumSajuRealityScreen extends StatefulWidget {
   const PremiumSajuRealityScreen({super.key});
 
@@ -59,7 +63,7 @@ class _PremiumSajuRealityScreenState extends State<PremiumSajuRealityScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: SajuHeaderBar(title: 'STEP 2 / 3 · 현실정보'),
+            child: SajuHeaderBar(title: '현실정보'),
           ),
           Expanded(
             child: SingleChildScrollView(

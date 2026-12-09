@@ -258,7 +258,7 @@ class _BlurredTeaser extends StatelessWidget {
             child: SajuBodyText(
               '나머지 풀이에서는 타고난 성격과 재능, 직업과 재물의 흐름, '
               '사랑과 결혼의 방향, 평생 운의 큰 흐름까지 이어서 담아 '
-              '드려요. 여덟 개의 이야기가 한 권의 인생풀이로 완성됩니다.',
+              '드려요. 여덟 개의 이야기가 하나의 인생풀이로 완성됩니다.',
             ),
           ),
           Positioned.fill(

@@ -87,8 +87,14 @@ class PremiumSajuIntroScreen extends StatelessWidget {
                               bottom: 10,
                               child: Column(
                                 children: [
+                                  // [QA 수정] 'PART'가 영문 단위로 노출되어
+                                  // README §3-1 "영문 모노 라벨(`8 PARTS` 등)
+                                  // 넣지 않음" 금지와 사실상 같은 위반이었다.
+                                  // README §5 "01"의 안내 카드 셋째
+                                  // "PDF · 평생 소장"(PDF는 §3-1 유일 예외
+                                  // 단어) 문구로 교체.
                                   SajuCaptionLabel(
-                                    '8 PART · 평생 소장',
+                                    'PDF · 평생 소장',
                                     color: colors.gold,
                                   ),
                                   const SizedBox(height: 8),

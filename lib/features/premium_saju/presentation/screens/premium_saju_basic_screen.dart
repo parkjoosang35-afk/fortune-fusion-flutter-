@@ -18,6 +18,12 @@ import 'premium_saju_time_unknown_sheet.dart';
 /// "정보가 없거나 틀리면" 분기는 이 턴에서 새 화면을 만들지 않고, 기존
 /// 앱의 마이페이지 "사주정보 수정" 화면으로 보낸다(README 명시사항 —
 /// DEV_PROMPT.md "새 화면/시스템을 만들지 않는다" 원칙).
+///
+/// [QA 수정] 상단 바 제목이 'STEP 1 / 3 · 기본정보'로 영문 모노 라벨을
+/// 포함하고 있었다 — README §3-1이 "영문 모노 라벨(`STEP 1 / 3` 등)은
+/// 넣지 않습니다"라고 명시적으로 금지한 항목과 글자 그대로 일치하는
+/// 위반이었다. README §5 "02"의 "상단 제목: '기본정보'" 명세대로
+/// 한글 라벨만 남겼다.
 class PremiumSajuBasicScreen extends StatelessWidget {
   const PremiumSajuBasicScreen({super.key});
 
@@ -54,7 +60,7 @@ class PremiumSajuBasicScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                 child: SajuHeaderBar(
-                  title: 'STEP 1 / 3 · 기본정보',
+                  title: '기본정보',
                   onBack: () => Navigator.of(context).maybePop(),
                 ),
               ),

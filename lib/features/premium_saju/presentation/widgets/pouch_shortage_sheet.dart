@@ -44,7 +44,11 @@ import 'premium_saju_widgets.dart';
 /// 전용 06d/06e/06f 화면 자체가 필요해지면(예: 문구 차별화 요구가 생기면)
 /// 이 주석을 갱신하고 별도 화면을 추가해야 한다.
 class PremiumSajuShortageItem {
-  const PremiumSajuShortageItem({required this.name, this.glyph = '命'});
+  // [README §3 한자 금지 — QA 발견/수정] 기본값이 한자 '命'이었다. README
+  // §3-1은 "장식용 한자(命, 壹~捌, 福)... 는 넣지 않습니다"라고 命과 福을
+  // 모두 명시적으로 금지하므로(PouchGoldIcon 내부의 '福'도 같은 QA에서
+  // 제거했다 — pouch_gold_icon.dart 참고), 예외 없이 한글 글자로 교체한다.
+  const PremiumSajuShortageItem({required this.name, this.glyph = '명'});
   final String name;
   final String glyph;
 }
