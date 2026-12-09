@@ -393,6 +393,69 @@ export async function earnLuckPouch(
   return { ...earnResult, ...tierResult, ...comboResult };
 }
 
+// ══════════════════════════════════════════════════════════════════
+// [귀인지도 유료/무료 복주머니 분리 — 2026-12]
+// README §5 "13b 환불 정책 안내"가 이미 명시한 "구매분만 7일 이내 환불,
+// 무료 획득분은 환불 불가" 정책을 실제로 집행하기 위한 보조 로직.
+// 설계 확정(대표 승인): ①미출시 상태라 기존 데이터 이관 불필요
+// ②차감 시 무료분을 항상 먼저 소진 ③환불 추적은 구매 건(lot) 단위
+// ④서버/관리자 내부 전용(Flutter 지갑 화면 UI는 변경하지 않음).
+//
+// Wallet.balance는 지금까지처럼 "출처 무관 합계"로 계속 유지한다(기존
+// 25곳 이상의 호출부가 이 값을 그대로 신뢰하므로 변경하지 않음). 그
+// 합계 중 "아직 만료되지 않은 구매 lot들의 remainingAmount 합"이
+// 유료분이고, 나머지가 무료분이라는 차집합으로 계산한다 — 별도로
+// "무료분 잔액"을 저장하는 필드를 추가하지 않아도 항상 Wallet.balance와
+// lot 합계만으로 일관되게 도출할 수 있다(데이터 중복 저장 금지).
+// ══════════════════════════════════════════════════════════════════
+
+const PURCHASE_LOT_EXPIRY_DAYS = 7;
+
+/**
+ * 구매(iap_pack_purchase) 또는 구독 지급(iap_sub_grant)으로 복주머니를
+ * 지급한 직후 호출한다. earnLuckPouch()와는 별개로, "이 구매분이 7일 이내
+ * 환불 추적 대상"임을 PouchPurchaseLot에 별도로 기록한다(Wallet.balance는
+ * earnLuckPouch가 이미 올렸으므로 여기서는 건드리지 않는다).
+ */
+export async function createPouchPurchaseLot(
+  tx: Tx,
+  params: { userId: number; paymentId?: number; sourceType: "iap_pack_purchase" | "iap_sub_grant"; amount: number }
+): Promise<void> {
+  if (params.amount <= 0) return;
+  const purchasedAt = new Date();
+  const expiresAt = new Date(purchasedAt.getTime() + PURCHASE_LOT_EXPIRY_DAYS * 24 * 60 * 60 * 1000);
+  await tx.pouchPurchaseLot.create({
+    data: {
+      userId: params.userId,
+      paymentId: params.paymentId ?? null,
+      sourceType: params.sourceType,
+      purchasedAmount: params.amount,
+      remainingAmount: params.amount,
+      purchasedAt,
+      expiresAt,
+    },
+  });
+}
+
+/**
+ * 현재 "환불 가능한" 유료 복주머니 총량을 반환한다(만료되지 않은 lot들의
+ * remainingAmount 합). 관리자 조회 기능 전용 — 차감 로직(spendLuckPouch)은
+ * 이 함수를 쓰지 않고 트랜잭션 내부에서 동일 조건을 직접 재계산한다(동시성
+ * 안전을 위해 차감과 조회를 같은 쿼리로 묶지 않음).
+ */
+export async function getRefundEligiblePouchAmount(
+  tx: Tx,
+  userId: number
+): Promise<{ totalRefundable: number; lots: Array<{ id: number; sourceType: string; remainingAmount: number; purchasedAt: Date; expiresAt: Date; paymentId: number | null }> }> {
+  const lots = await tx.pouchPurchaseLot.findMany({
+    where: { userId, expiresAt: { gt: new Date() }, remainingAmount: { gt: 0 } },
+    orderBy: { purchasedAt: "asc" },
+    select: { id: true, sourceType: true, remainingAmount: true, purchasedAt: true, expiresAt: true, paymentId: true },
+  });
+  const totalRefundable = lots.reduce((sum, l) => sum + l.remainingAmount, 0);
+  return { totalRefundable, lots };
+}
+
 /**
  * [복주머니 사용 구간표] 복주머니(Wallet/POINT) 차감 전용 헬퍼.
  * earnLuckPouch류와 대칭되는 지출 헬퍼로, 잔액이 부족하면 예외를 던지지 않고
@@ -400,6 +463,12 @@ export async function earnLuckPouch(
  * 잔액이 충분하면 지갑 balance를 amount만큼 차감하고 PointHistory(type: "spend")를
  * 기록한다. 일일 상한(clipToDailyCap)은 "적립"에만 적용되는 규칙이므로 사용(차감)에는
  * 관여하지 않는다.
+ *
+ * [유료/무료 분리 — 2026-12] balance 차감과 별개로, "무료분 우선 소진 → 부족하면
+ * 유료 lot을 오래된 것부터 차감"하는 순서로 PouchPurchaseLot.remainingAmount도
+ * 함께 갱신한다. 무료분이란 "Wallet.balance 중 아직 만료되지 않은 구매 lot들의
+ * remainingAmount 합을 뺀 나머지"로 정의하며, 별도 필드로 저장하지 않고 항상
+ * 이 함수 호출 시점에 재계산한다(두 값이 따로 저장되면 불일치가 생길 수 있으므로).
  */
 export async function spendLuckPouch(
   tx: Tx,
@@ -414,6 +483,38 @@ export async function spendLuckPouch(
   if (wallet.balance < params.amount) {
     return { ok: false, balanceAfter: wallet.balance, reason: "INSUFFICIENT_BALANCE" };
   }
+
+  // 유료 lot(만료 안 된 것, 오래된 순)을 조회해 "무료분 우선, 그다음 유료분
+  // 오래된 것부터" 순서로 얼마를 어느 lot에서 뺄지 계산한다(실제 UPDATE는
+  // 아래에서 수행 — 조회와 갱신 사이 레이스는 이 함수가 이미 호출부의
+  // prisma.$transaction 안에서 실행된다는 전제로 트랜잭션 격리에 맡긴다,
+  // 기존 코드베이스 전체가 동일한 전제를 따름).
+  const activeLots = await tx.pouchPurchaseLot.findMany({
+    where: { userId: params.userId, expiresAt: { gt: new Date() }, remainingAmount: { gt: 0 } },
+    orderBy: { purchasedAt: "asc" },
+  });
+  const paidRemainingTotal = activeLots.reduce((sum, l) => sum + l.remainingAmount, 0);
+  const freeAmount = Math.max(0, wallet.balance - paidRemainingTotal);
+
+  let remainingToDeduct = params.amount;
+  const freeDeduct = Math.min(remainingToDeduct, freeAmount);
+  remainingToDeduct -= freeDeduct;
+
+  for (const lot of activeLots) {
+    if (remainingToDeduct <= 0) break;
+    const deductFromLot = Math.min(remainingToDeduct, lot.remainingAmount);
+    if (deductFromLot <= 0) continue;
+    await tx.pouchPurchaseLot.update({
+      where: { id: lot.id },
+      data: { remainingAmount: lot.remainingAmount - deductFromLot },
+    });
+    remainingToDeduct -= deductFromLot;
+  }
+  // remainingToDeduct가 0보다 크게 남는 경우는 wallet.balance >= amount 체크를
+  // 이미 통과했는데도 lot 합계가 모자라는 상황(예: lot 도입 이전 적립/지급된
+  // 구버전 데이터와의 경계)뿐이다 — 이 경우에도 Wallet.balance 차감 자체는
+  // 기존과 동일하게 그대로 진행한다(사용자 경험에 영향 없음, 환불 추적
+  // 정확도만 약간 보수적으로 낮아질 뿐 — 미출시 상태라 실제로는 발생하지 않음).
 
   const balanceAfter = wallet.balance - params.amount;
   await tx.wallet.update({ where: { id: wallet.id }, data: { balance: balanceAfter, balanceSyncedAt: new Date() } });

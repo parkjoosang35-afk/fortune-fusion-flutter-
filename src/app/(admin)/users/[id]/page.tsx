@@ -74,6 +74,17 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
     notFound();
   }
 
+  // [귀인지도 유료/무료 복주머니 분리 — 2026-12] README §5 "13b 환불 정책
+  // 안내"가 이미 명시한 "구매분만 7일 이내 환불" 정책을 실제로 집행하기
+  // 위한 조회 전용 섹션 — 서버/관리자 내부 전용(Flutter 지갑 화면 UI는
+  // 변경하지 않음, 대표 승인 완료 설계). 만료되지 않은 구매 lot들의
+  // remainingAmount 합이 "현재 환불 가능한 유료 복주머니 수량"이다.
+  const refundEligibleLots = await prisma.pouchPurchaseLot.findMany({
+    where: { userId: user.id, expiresAt: { gt: new Date() }, remainingAmount: { gt: 0 } },
+    orderBy: { purchasedAt: "asc" },
+  });
+  const totalRefundablePouch = refundEligibleLots.reduce((sum, l) => sum + l.remainingAmount, 0);
+
   // 카테고리 키 -> 표시용 한글 라벨 매핑(카테고리 마스터 조회로 최신화).
   const categoryLabelRows = await prisma.fortuneCategory.findMany({
     select: { categoryKey: true, title: true },
@@ -342,6 +353,75 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
                 </table>
               </div>
             )}
+          </section>
+
+          {/* [유료/무료 복주머니 분리 — 2026-12] 환불 가능한 구매 복주머니 조회(조회 전용) */}
+          <section className="rounded-xl border border-slate-200 bg-white p-5">
+            <h2 className="mb-4 text-sm font-semibold text-slate-900">
+              환불 가능 복주머니 (구매 7일 이내, 미사용분)
+            </h2>
+            <p className="mb-4 text-sm text-slate-700">
+              현재 환불 가능{" "}
+              <span className="text-lg font-bold text-indigo-700">
+                {totalRefundablePouch.toLocaleString()}개
+              </span>
+              <span className="ml-2 text-xs text-slate-500">
+                (출석·이벤트 등 무료 획득분은 포함되지 않습니다)
+              </span>
+            </p>
+            {refundEligibleLots.length === 0 ? (
+              <p className="py-4 text-center text-sm text-slate-500">
+                환불 가능한 구매 건이 없습니다(미구매 또는 전량 사용/만료).
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <tr>
+                      <th className="py-2 pr-4">구매일시</th>
+                      <th className="py-2 pr-4">출처</th>
+                      <th className="py-2 pr-4">구매 수량</th>
+                      <th className="py-2 pr-4">잔여(환불가능)</th>
+                      <th className="py-2 pr-4">환불 만료</th>
+                      <th className="py-2 pr-4">결제ID</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {refundEligibleLots.map((lot) => (
+                      <tr key={lot.id} className="border-b border-slate-200/60">
+                        <td className="py-2 pr-4 text-slate-500">
+                          {lot.purchasedAt.toISOString().slice(0, 19).replace("T", " ")}
+                        </td>
+                        <td className="py-2 pr-4">
+                          <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs text-indigo-700">
+                            {lot.sourceType === "iap_sub_grant" ? "구독 지급" : "충전 구매"}
+                          </span>
+                        </td>
+                        <td className="py-2 pr-4 text-slate-700">
+                          {lot.purchasedAmount.toLocaleString()}개
+                        </td>
+                        <td className="py-2 pr-4 font-medium text-indigo-700">
+                          {lot.remainingAmount.toLocaleString()}개
+                        </td>
+                        <td className="py-2 pr-4 text-slate-500">
+                          {lot.expiresAt.toISOString().slice(0, 19).replace("T", " ")}
+                        </td>
+                        <td className="py-2 pr-4 text-slate-500">
+                          {lot.paymentId ?? "-"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <p className="mt-3 text-xs text-slate-500">
+              실제 환불 처리는 결제/구독 관리 →{" "}
+              <Link href="/payments/refunds" className="text-indigo-700 hover:underline">
+                환불 처리
+              </Link>{" "}
+              화면에서 별도로 진행합니다(이 섹션은 조회 전용입니다).
+            </p>
           </section>
 
           {/* 로그인 이력 — 04A A-4 user_login_logs */}

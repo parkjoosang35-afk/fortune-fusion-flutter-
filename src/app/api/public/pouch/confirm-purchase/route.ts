@@ -25,7 +25,7 @@
 //      3일 뒤 자동 환불하므로 반드시 호출 — consume은 소모성 상품 재구매 허용을 위해 필요).
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { earnLuckPouch } from "@/lib/luck-pouch-engine";
+import { earnLuckPouch, createPouchPurchaseLot } from "@/lib/luck-pouch-engine";
 import {
   isBillingVerifierReady,
   verifyOneTimePurchase,
@@ -132,7 +132,7 @@ export async function POST(request: NextRequest) {
 
   try {
     await prisma.$transaction(async (tx) => {
-      await tx.payment.create({
+      const payment = await tx.payment.create({
         data: {
           userId,
           orderType: "pouch_charge",
@@ -148,6 +148,16 @@ export async function POST(request: NextRequest) {
         amount: grantAmount,
         sourceType: SOURCE_TYPE_PACK_PURCHASE,
         memo: `복주머니 충전: ${product.name}`,
+      });
+
+      // [유료/무료 복주머니 분리 — 2026-12] 이 구매분을 7일 환불 추적
+      // 대상 lot으로 별도 기록한다(Wallet.balance는 위 earnLuckPouch가
+      // 이미 올렸으므로 중복 가산 없음).
+      await createPouchPurchaseLot(tx, {
+        userId,
+        paymentId: payment.id,
+        sourceType: SOURCE_TYPE_PACK_PURCHASE,
+        amount: grantAmount,
       });
     });
   } catch (e) {

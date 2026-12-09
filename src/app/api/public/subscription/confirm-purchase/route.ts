@@ -26,7 +26,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { countPassGrantFields, OpenPassServiceError } from "@/lib/open-pass-service";
-import { earnLuckPouch } from "@/lib/luck-pouch-engine";
+import { earnLuckPouch, createPouchPurchaseLot } from "@/lib/luck-pouch-engine";
 import {
   isBillingVerifierReady,
   verifySubscriptionPurchase,
@@ -154,7 +154,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const result = await prisma.$transaction(async (tx) => {
-      await tx.payment.create({
+      const payment = await tx.payment.create({
         data: {
           userId,
           orderType: "subscription",
@@ -276,6 +276,18 @@ export async function POST(request: NextRequest) {
           sourceType: SOURCE_TYPE_SUB_GRANT,
           sourceId: subscription.id,
           memo: `${plan.name} 구독 복주머니 지급`,
+        });
+
+        // [유료/무료 복주머니 분리 — 2026-12] 구독 지급분도 실결제(Google
+        // Play)로 이뤄지는 "구매"로 간주해 7일 환불 추적 lot을 생성한다
+        // (README "결제로 담은 복주머니" 문구에 구독 지급분이 포함되는지는
+        // 문면상 불명확하나, 환불 추적 범위를 보수적으로 넓히는 쪽이 사용자
+        // 보호에 안전하다는 판단).
+        await createPouchPurchaseLot(tx, {
+          userId,
+          paymentId: payment.id,
+          sourceType: SOURCE_TYPE_SUB_GRANT,
+          amount: grantedPouchAmount,
         });
       }
 
