@@ -283,6 +283,27 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
     unawaited(_recomputePreview());
   }
 
+  /// [시간 필드 직행 진입 — 2026-12] "태어난 시간" 박스/"모름" 버튼
+  /// 전용 — 날짜가 이미 유효하면 STEP1을 건너뛰고 바로 12지신 그리드부터
+  /// 보여준다.
+  Future<void> _openTimePicker() async {
+    final result = await showBirthdayPicker(
+      context,
+      palette: BirthdayPickerPalette.midnight,
+      requireTime: false,
+      initialValue: _birthValue,
+      title: '태어난 날을 알려주세요',
+      dateValidator: _cal == 'lunar' ? _lunarPickerValidator : null,
+      initialStep: 2,
+    );
+    if (result == null) return;
+    setState(() {
+      _birthValue = result;
+      _error = null;
+    });
+    unawaited(_recomputePreview());
+  }
+
   Future<void> _highlightMissingBirthDate() async {
     final ctx = _birthDateFieldKey.currentContext;
     if (ctx != null) {
@@ -535,20 +556,11 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
                       Row(
                         children: [
                           Expanded(
+                            // [생년월일 박스 배경 투명화 — 2026-12]
                             child: SajuInputBoxTap(
                               onTap: _openPicker,
-                              child: Text(
-                                _birthValue == null
-                                    ? '생년월일을 선택해주세요'
-                                    : _birthValue!.iso.replaceAll('-', '. '),
-                                style: TextStyle(
-                                  fontFamily: SajuType.ui,
-                                  fontSize: 15,
-                                  color: _birthValue == null
-                                      ? SajuText.faint
-                                      : SajuGold.g100,
-                                ),
-                              ),
+                              blank: true,
+                              child: const SizedBox.shrink(),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -638,43 +650,21 @@ class _SajuInputScreenState extends State<SajuInputScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: Opacity(
-                              opacity: timeUnknown ? 0.35 : 1,
-                              child: SajuInputBoxTap(
-                                onTap: _openPicker,
-                                child: Text(
-                                  timeUnknown
-                                      ? '— : —'
-                                      : (_birthValue?.time?.label ?? '— : —'),
-                                  style: const TextStyle(
-                                    fontFamily: SajuType.ui,
-                                    fontSize: 15,
-                                    color: SajuGold.g100,
-                                  ),
-                                ),
-                              ),
+                            // [태어난시간 박스 배경 투명화 + 시간 필드
+                            // 직행 진입 — 2026-12]
+                            child: SajuInputBoxTap(
+                              onTap: _openTimePicker,
+                              blank: true,
+                              child: const SizedBox.shrink(),
                             ),
                           ),
                           const SizedBox(width: 8),
                           SajuTimeUnknownButton(
                             active: timeUnknown,
-                            onTap: _openPicker,
+                            onTap: _openTimePicker,
                           ),
                         ],
                       ),
-                      if (timeUnknown)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8),
-                          child: Text(
-                            '시주를 제외한 여섯 글자로 풀어드려요. 나중에 언제든 고칠 수 있어요.',
-                            style: TextStyle(
-                              fontFamily: SajuType.ui,
-                              fontSize: 12,
-                              height: 1.6,
-                              color: SajuText.muted,
-                            ),
-                          ),
-                        ),
 
                       if (_error != null && _birthValue != null) ...[
                         const SizedBox(height: 16),

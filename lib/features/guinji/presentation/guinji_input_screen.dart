@@ -317,6 +317,26 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
     unawaited(_recomputePreview());
   }
 
+  /// [시간 필드 직행 진입 — 2026-12] "태어난 시간" 박스/"모름" 버튼
+  /// 전용 — 날짜가 이미 유효하면 STEP1을 건너뛰고 바로 12지신 그리드부터
+  /// 보여준다(사용자 지적: "태어난시간을 누르면 [그리드가] 떠야 정상").
+  Future<void> _openTimePicker() async {
+    final result = await showBirthdayPicker(
+      context,
+      palette: BirthdayPickerPalette.midnight,
+      requireTime: false,
+      initialValue: _birthValue,
+      title: '태어난 날을 알려주세요',
+      initialStep: 2,
+    );
+    if (result == null) return;
+    setState(() {
+      _birthValue = result;
+      _formError = null;
+    });
+    unawaited(_recomputePreview());
+  }
+
   Future<void> _recomputePreview() async {
     final v = _birthValue;
     if (v == null) {
@@ -737,20 +757,15 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
                       Row(
                         children: [
                           Expanded(
+                            // [생년월일 박스 배경 투명화 — 2026-12] 배경을
+                            // 화면 배경색과 동일하게(투명) 바꾸고 안의
+                            // 텍스트(날짜 값/플레이스홀더)는 모두 비운다.
+                            // 선택된 값은 위쪽 실시간 미리보기 카드로
+                            // 확인한다.
                             child: SajuInputBoxTap(
                               onTap: _openPicker,
-                              child: Text(
-                                _birthValue == null
-                                    ? '생년월일을 선택해주세요'
-                                    : _birthValue!.iso.replaceAll('-', '. '),
-                                style: TextStyle(
-                                  fontFamily: SajuType.ui,
-                                  fontSize: 15,
-                                  color: _birthValue == null
-                                      ? SajuText.faint
-                                      : SajuGold.g100,
-                                ),
-                              ),
+                              blank: true,
+                              child: const SizedBox.shrink(),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -824,42 +839,24 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: Opacity(
-                              opacity: timeUnknown ? 0.35 : 1,
-                              child: SajuInputBoxTap(
-                                onTap: _openPicker,
-                                child: Text(
-                                  timeUnknown
-                                      ? '— : —'
-                                      : (_birthValue?.time?.label ?? '— : —'),
-                                  style: const TextStyle(
-                                    fontFamily: SajuType.ui,
-                                    fontSize: 15,
-                                    color: SajuGold.g100,
-                                  ),
-                                ),
-                              ),
+                            // [태어난시간 박스 배경 투명화 + 시간 필드
+                            // 직행 진입 — 2026-12] 배경 투명화는 생년월일
+                            // 박스와 동일. onTap은 _openTimePicker로
+                            // 바꿔서, 날짜가 이미 있으면 12지신 그리드부터
+                            // 바로 연다.
+                            child: SajuInputBoxTap(
+                              onTap: _openTimePicker,
+                              blank: true,
+                              child: const SizedBox.shrink(),
                             ),
                           ),
                           const SizedBox(width: 8),
                           SajuTimeUnknownButton(
                             active: timeUnknown,
-                            onTap: _openPicker,
+                            onTap: _openTimePicker,
                           ),
                         ],
                       ),
-                      if (timeUnknown)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8),
-                          child: Text(
-                            '시간을 몰라도 핵심 이야기는 볼 수 있습니다.',
-                            style: TextStyle(
-                              fontFamily: SajuType.ui,
-                              fontSize: 12,
-                              color: SajuGold.g300,
-                            ),
-                          ),
-                        ),
                       const SizedBox(height: 14),
 
                       const SajuFieldLabel(label: '성별', done: true),

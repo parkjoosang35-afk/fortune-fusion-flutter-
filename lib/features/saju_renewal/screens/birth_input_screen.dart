@@ -418,6 +418,30 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
     unawaited(_recomputeLivePreview());
   }
 
+  /// [시간 필드 직행 진입 — 2026-12] "태어난 시간" 박스/"모름" 버튼
+  /// 전용 — 날짜가 이미 유효하면 STEP1을 건너뛰고 바로 12지신 그리드부터
+  /// 보여준다.
+  Future<void> _openTimePicker() async {
+    final result = await showBirthdayPicker(
+      context,
+      palette: _moon
+          ? BirthdayPickerPalette.moonlit
+          : BirthdayPickerPalette.midnight,
+      requireTime: false,
+      initialValue: _birthValue,
+      title: '태어난 날을 알려주세요',
+      dateValidator: _isLunar ? _lunarPickerValidator : null,
+      initialStep: 2,
+    );
+    if (result == null) return;
+    setState(() {
+      _birthValue = result;
+      _error = null;
+      _leapMonthWarning = null;
+    });
+    unawaited(_recomputeLivePreview());
+  }
+
   /// docs/03 §02 "태어난 곳 — 입력 박스(좌 지역명, 우 "변경")". 전용
   /// 피커가 없었으므로, 기존 바텀시트 톤(SajuDarkBase 계열 다크 배경)에
   /// 맞춘 최소 목록 선택 시트를 새로 만든다.
@@ -851,7 +875,9 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                       ? '출생정보를\n다시 확인해주세요'
                       : (widget.isSignupFlow
                             ? '나의 사주정보\n입력'
-                            : '태어난 순간을\n정확히 알려주세요'),
+                            // [문구 교체 — 2026-12] "태어난 순간을 정확히
+                            // 알려주세요" → 사용자 요청 문구로 교체.
+                            : '사주 풀이에 사용할\n출생정보를 입력해 주세요'),
                   style: titleStyle,
                 ),
                 const SizedBox(height: 10),
@@ -997,20 +1023,12 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                 Row(
                   children: [
                     Expanded(
+                      // [생년월일 박스 배경 투명화 — 2026-12] 배경을 화면
+                      // 배경색과 동일하게(투명) 바꾸고 텍스트는 비운다.
                       child: SajuInputBoxTap(
                         onTap: _openPicker,
-                        child: Text(
-                          _birthValue == null
-                              ? '생년월일을 선택해주세요'
-                              : _birthValue!.iso.replaceAll('-', '. '),
-                          style: TextStyle(
-                            fontFamily: SajuType.ui,
-                            fontSize: 15,
-                            color: _birthValue == null
-                                ? SajuText.faint
-                                : SajuGold.g100,
-                          ),
-                        ),
+                        blank: true,
+                        child: const SizedBox.shrink(),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1125,44 +1143,23 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: Opacity(
-                        opacity: timeUnknown ? 0.35 : 1,
-                        child: SajuInputBoxTap(
-                          onTap: _openPicker,
-                          moon: moon,
-                          child: Text(
-                            timeUnknown
-                                ? '— : —'
-                                : (_birthValue?.time?.label ?? '— : —'),
-                            style: TextStyle(
-                              fontFamily: moon ? 'Pretendard' : SajuType.ui,
-                              fontSize: 15,
-                              color: fieldTextColor,
-                            ),
-                          ),
-                        ),
+                      // [태어난시간 박스 배경 투명화 + 시간 필드 직행
+                      // 진입 — 2026-12]
+                      child: SajuInputBoxTap(
+                        onTap: _openTimePicker,
+                        moon: moon,
+                        blank: true,
+                        child: const SizedBox.shrink(),
                       ),
                     ),
                     const SizedBox(width: 8),
                     SajuTimeUnknownButton(
                       active: timeUnknown,
-                      onTap: _openPicker,
+                      onTap: _openTimePicker,
                       moon: moon,
                     ),
                   ],
                 ),
-                if (timeUnknown)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      '시간을 몰라도 핵심 이야기는 볼 수 있습니다.',
-                      style: TextStyle(
-                        fontFamily: moon ? 'Pretendard' : SajuType.ui,
-                        fontSize: 12,
-                        color: moon ? IntroPalette.gold : SajuGold.g300,
-                      ),
-                    ),
-                  ),
                 const SizedBox(height: 14),
 
                 SajuFieldLabel(label: '성별', done: true, moon: moon),

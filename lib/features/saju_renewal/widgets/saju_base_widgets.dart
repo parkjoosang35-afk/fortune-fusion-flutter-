@@ -704,10 +704,19 @@ class SajuInputBoxTap extends StatelessWidget {
     required this.onTap,
     required this.child,
     this.moon = false,
+    this.blank = false,
   });
   final VoidCallback onTap;
   final Widget child;
   final bool moon;
+
+  /// [생년월일/태어난시간 박스 배경 투명화 — 2026-12] true면 안쪽 채움색을
+  /// 완전히 지우고(= 화면 배경색과 동일하게 보임) 테두리만 남긴다.
+  /// 사용자 요청: "생년월일 입력창과 태어난시간 입력창을 사주 정보
+  /// 입력창의 배경색상으로 바꿔 안에다가 아무것도 넣지 말고" — 값(날짜/
+  /// 시간 텍스트)을 보여주지 않는 쪽은 각 호출부에서 [child]를 빈 위젯으로
+  /// 바꿔서 처리하고, 이 위젯은 배경만 책임진다.
+  final bool blank;
 
   @override
   Widget build(BuildContext context) {
@@ -723,9 +732,11 @@ class SajuInputBoxTap extends StatelessWidget {
           border: Border.all(
             color: moon ? IntroPalette.cardBorder : SajuText.lineGold,
           ),
-          color: moon
-              ? IntroPalette.primaryLight
-              : SajuText.fg.withValues(alpha: 0.035),
+          color: blank
+              ? Colors.transparent
+              : (moon
+                    ? IntroPalette.primaryLight
+                    : SajuText.fg.withValues(alpha: 0.035)),
         ),
         child: child,
       ),

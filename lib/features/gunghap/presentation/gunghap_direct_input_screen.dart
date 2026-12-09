@@ -161,6 +161,26 @@ class _GunghapDirectInputScreenState extends State<GunghapDirectInputScreen> {
     unawaited(_recomputePreview());
   }
 
+  /// [시간 필드 직행 진입 — 2026-12] "태어난 시간" 박스/"모름" 버튼
+  /// 전용 — 날짜가 이미 유효하면 STEP1을 건너뛰고 바로 12지신 그리드부터
+  /// 보여준다.
+  Future<void> _openTimePicker() async {
+    final result = await showBirthdayPicker(
+      context,
+      palette: BirthdayPickerPalette.midnight,
+      requireTime: false,
+      initialValue: _birthValue,
+      title: '상대방이 태어난 날을 알려주세요',
+      initialStep: 2,
+    );
+    if (result == null) return;
+    setState(() {
+      _birthValue = result;
+      _formError = null;
+    });
+    unawaited(_recomputePreview());
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -649,42 +669,21 @@ class _GunghapDirectInputScreenState extends State<GunghapDirectInputScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: Opacity(
-                              opacity: timeUnknown ? 0.35 : 1,
-                              child: SajuInputBoxTap(
-                                onTap: _openPicker,
-                                child: Text(
-                                  timeUnknown
-                                      ? '— : —'
-                                      : (_birthValue?.time?.label ?? '— : —'),
-                                  style: const TextStyle(
-                                    fontFamily: SajuType.ui,
-                                    fontSize: 15,
-                                    color: SajuGold.g100,
-                                  ),
-                                ),
-                              ),
+                            // [태어난시간 박스 배경 투명화 + 시간 필드
+                            // 직행 진입 — 2026-12]
+                            child: SajuInputBoxTap(
+                              onTap: _openTimePicker,
+                              blank: true,
+                              child: const SizedBox.shrink(),
                             ),
                           ),
                           const SizedBox(width: 8),
                           SajuTimeUnknownButton(
                             active: timeUnknown,
-                            onTap: _openPicker,
+                            onTap: _openTimePicker,
                           ),
                         ],
                       ),
-                      if (timeUnknown)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8),
-                          child: Text(
-                            '시간을 몰라도 핵심 이야기는 볼 수 있습니다.',
-                            style: TextStyle(
-                              fontFamily: SajuType.ui,
-                              fontSize: 12,
-                              color: SajuGold.g300,
-                            ),
-                          ),
-                        ),
                       const SizedBox(height: 14),
 
                       const SajuFieldLabel(label: '성별', done: true),

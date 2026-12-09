@@ -19,6 +19,7 @@
 ///   - 궁합                → midnight + requireTime=false (2회 호출)
 library;
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -46,6 +47,11 @@ Future<BirthdayPickerValue?> showBirthdayPicker(
   // 검증 함수를 만들어 넘기기만 하면 된다 — 다른 호출부(궁합/귀인지도 등)는
   // 전혀 영향받지 않는다.
   BirthdayDateValidator? dateValidator,
+  // [시간 필드 직행 진입 — 2026-12] "태어난 시간" 박스/"모름" 버튼을 눌렀을
+  // 때, 이미 유효한 생년월일이 있다면 STEP1(날짜 키패드)을 또 거치지 않고
+  // 바로 STEP2(12지신 그리드)부터 보여주기 위한 진입 스텝. 날짜가 아직
+  // 유효하지 않으면(초기 입력 등) 내부적으로 STEP1로 안전하게 폴백한다.
+  int initialStep = 1,
 }) {
   return Navigator.of(context).push<BirthdayPickerValue>(
     PageRouteBuilder<BirthdayPickerValue>(
@@ -61,6 +67,7 @@ Future<BirthdayPickerValue?> showBirthdayPicker(
           ctaLabel: ctaLabel,
           sourceLabel: sourceLabel,
           dateValidator: dateValidator,
+          initialStep: initialStep,
           onClose: () => Navigator.of(ctx).pop(),
           onConfirm: (v) => Navigator.of(ctx).pop(v),
         );
@@ -92,6 +99,7 @@ class BirthdayPickerModal extends StatefulWidget {
     this.ctaLabel,
     this.sourceLabel,
     this.dateValidator,
+    this.initialStep = 1,
     required this.onClose,
     required this.onConfirm,
   });
@@ -106,6 +114,10 @@ class BirthdayPickerModal extends StatefulWidget {
   /// [B2] 지정하지 않으면 기존과 동일하게 [validateBirthdayDate](양력
   /// 전용)를 사용한다.
   final BirthdayDateValidator? dateValidator;
+
+  /// [시간 필드 직행 진입] 1(기본값) 또는 2. 2를 넘기더라도 [initialValue]의
+  /// 날짜가 유효하지 않으면 `initState`에서 1로 보정한다.
+  final int initialStep;
   final VoidCallback onClose;
   final ValueChanged<BirthdayPickerValue> onConfirm;
 
@@ -154,6 +166,12 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
         ? null
         : kBirthdayZhiTimes.where((z) => z.zhi == t.zhi).cast<BirthdayZhiTime?>().firstOrNull;
     _unknownSelected = widget.initialValue != null && widget.initialValue!.time == null;
+
+    // [시간 필드 직행 진입] 날짜가 이미 8자리 모두 유효할 때만 STEP2에서
+    // 시작한다 — 그렇지 않으면(초기 입력 등) 항상 STEP1부터(안전 폴백).
+    _step = (widget.initialStep == 2 && _dateComplete && _validation.ok)
+        ? 2
+        : 1;
 
     _shakeCtrl = AnimationController(
       vsync: this,
@@ -250,10 +268,20 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
     }
   }
 
+  /// [STEP1 CTA 스마트 분기 — 2026-12] 이미 시간이 정해져 있는 상태에서
+  /// "생년월일" 박스만 다시 눌러 날짜를 고치는 경우, 굳이 시간 단계를 또
+  /// 거치게 할 필요가 없다(사용자 지적: "다음.시간입력은 저장하기로
+  /// 해야하는것 아니야?"). [_timeChosen]이 이미 true면 STEP2를 건너뛰고
+  /// 바로 최종 제출한다 — 날짜가 처음 입력되는 경우([_timeChosen]이
+  /// false)에는 기존과 동일하게 STEP2(시간 선택)로 넘어간다.
   void _handleStep1Next() {
     if (!_canGoStep2) return;
     HapticFeedback.selectionClick();
-    setState(() => _step = 2);
+    if (_timeChosen) {
+      unawaited(_handleFinalSubmit());
+    } else {
+      setState(() => _step = 2);
+    }
   }
 
   void _handleZhiSelect(BirthdayZhiTime z) {
@@ -334,11 +362,30 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
     );
   }
 
+  /// [버그 수정 — 제목 중복 표시, 2026-12] 기존에는 `widget.title`을
+  /// 두 번째 줄 자리에 그대로 끼워 넣어 ('태어난 날을', '태어난 날을
+  /// 알려주세요')처럼 "태어난 날을"이 중복 렌더링됐다(모든 호출부가
+  /// '태어난 날을 알려주세요'/'상대방이 태어난 날을 알려주세요'처럼
+  /// 완성된 한 문장을 넘기기 때문). 이제 `widget.title`이 있으면 마지막
+  /// 단어(강조색 둘째 줄)와 나머지(첫째 줄)로 직접 분리해 완성 문장
+  /// 하나만 두 줄로 나눠 보여준다.
+  (String, String) _step1Title() {
+    final title = widget.title;
+    if (title == null || title.trim().isEmpty) {
+      return ('태어난 날을', '알려주세요');
+    }
+    final words = title.trim().split(RegExp(r'\s+'));
+    if (words.length < 2) return (title, '');
+    final last = words.removeLast();
+    return (words.join(' '), last);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = _p;
+    final step1Title = _step1Title();
     final stepTitle = _step == 1
-        ? ('태어난 날을', widget.title ?? '알려주세요', '숫자를 순서대로 눌러주세요')
+        ? (step1Title.$1, step1Title.$2, '숫자를 순서대로 눌러주세요')
         : ('태어난 시간은', '언제였을까요', '12지신 중 해당하는 시간을 골라주세요');
 
     return Material(
@@ -432,7 +479,13 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
                                     shakeCtrl: _shakeCtrl,
                                     caretCtrl: _caretCtrl,
                                     canGoStep2: _canGoStep2,
-                                    ctaLabel: '다음 · 시간 입력',
+                                    // [STEP1 CTA 스마트 분기] 시간이 이미
+                                    // 정해져 있으면(날짜만 수정하는 경우)
+                                    // "다음 · 시간입력" 대신 바로
+                                    // "저장하기"로 표시한다.
+                                    ctaLabel: _timeChosen
+                                        ? (widget.ctaLabel ?? '저장하기')
+                                        : '다음 · 시간 입력',
                                     onDigit: _pushDigit,
                                     onBackspaceOne: _popDigit,
                                     onBackspaceClear: _clearAll,
