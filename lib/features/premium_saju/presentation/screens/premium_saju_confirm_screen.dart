@@ -175,10 +175,17 @@ class PremiumSajuConfirmScreen extends StatelessWidget {
                     if (enough) {
                       showPremiumSajuUseConfirmSheet(context);
                     } else {
+                      // README 06d("이어서 정통종합사주 만들기") 대응 — 부족분을
+                      // 채우러 가는 즉시 06(사용 확인 시트)을 이 화면(05) 위에
+                      // 같은 Navigator 스택으로 쌓아 둔다. PouchCheckoutScreen
+                      // 자체는 수정하지 않고(기존 결제 모듈 그대로 재사용),
+                      // 결제 완료 화면의 "정통종합사주 이어서 만들기" 버튼은
+                      // packWithResume()이 설정한 resumeLabel로 이미 노출된다.
                       showPouchShortageSheet(
                         context,
                         item: kPremiumSajuShortageItem,
                         need: kPremiumSajuNeedPouch,
+                        onAfter: () => showPremiumSajuUseConfirmSheet(context),
                       );
                     }
                   },

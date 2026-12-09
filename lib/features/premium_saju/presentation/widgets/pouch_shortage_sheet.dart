@@ -21,6 +21,28 @@ import 'premium_saju_widgets.dart';
 /// (`features/pouch_pay/presentation/pouch_store_screen.dart`,
 /// `pouch_checkout_screen.dart`) — 이 시트는 그 기존 화면으로 가는 진입점
 /// 역할만 한다.
+///
+/// [06d/06e/06f 처리 방침] README §06d·06e·06f는 결제 완료/취소/실패 각각에
+/// 정통종합사주 전용 문구("이어서 정통종합사주 만들기" 등)를 쓴 전용 화면을
+/// 묘사하지만, DEV_PROMPT.md는 "기존 복주머니 결제 화면을 재설계하지
+/// 않는다"를 명시한다. 그래서 이 화면들을 별도로 새로 만들지 않고
+/// `PouchCheckoutScreen`의 기존 done/fail 화면을 그대로 쓰기로 한다:
+///   - 06d(완료) → `PouchCheckoutScreen._doneView()`. 전용 문구 대신
+///     `PouchPurchaseRequest.packWithResume(pick, '${item.name} 이어서
+///     만들기')`로 넘긴 `resumeLabel`이 "소원방으로 돌아가기" 버튼 자리에
+///     그대로 노출되어 06d의 "이어서 OOO 만들기" 역할을 대신한다. 그 버튼을
+///     누르면 이 화면(결제 시트를 띄운 콜 스택)까지 pop되어 돌아오고, 그
+///     직후 아래 `onAfter` 콜백이 보유량을 재확인해 충분하면 자동으로
+///     06(사용 확인 시트)을 띄운다 — 06d가 말하는 "보유≥need면 06으로"를
+///     기존 화면 변경 없이 동일하게 달성.
+///   - 06e(취소)/06f(실패) → `PouchCheckoutScreen._failView()`(또는 사용자가
+///     뒤로가기로 체크아웃을 그냥 닫는 경우)를 그대로 쓴다. 이 경우
+///     `await navigator.push(...)`가 반환된 뒤 보유량이 여전히 부족하므로
+///     `onAfter`가 호출되지 않고, 05(신청 확인) 화면이 최신 보유량으로 다시
+///     보인다 — 06e/06f가 말하는 "결제된 것 없음, 입력 정보·보유량 그대로"와
+///     동일한 결과.
+/// 전용 06d/06e/06f 화면 자체가 필요해지면(예: 문구 차별화 요구가 생기면)
+/// 이 주석을 갱신하고 별도 화면을 추가해야 한다.
 class PremiumSajuShortageItem {
   const PremiumSajuShortageItem({required this.name, this.glyph = '命'});
   final String name;
@@ -314,9 +336,20 @@ class _PouchShortageSheetState extends State<PouchShortageSheet> {
         const SizedBox(height: 8),
         GoldButton(
           label: '${pick.price}원 담고 바로 이어서 만들기',
-          onPressed: () {
-            Navigator.of(context).pop();
-            Navigator.of(context).push(
+          onPressed: () async {
+            // [onAfter 호출 시점 수정] 기존에는 PouchCheckoutScreen을 push한
+            // 직후(결제 시작 즉시, 완료 전)에 onAfter를 바로 불러버려 05→06
+            // 사용 확인 시트가 결제 화면 위로 너무 일찍 겹쳐 떴다. 체크아웃
+            // 화면에서 돌아올 때까지 기다렸다가, 실제로 잔액이 채워졌을
+            // 때(= 결제가 끝났거나 이미 충분했을 때)에만 onAfter를 호출해
+            // README 06d("이어서 정통종합사주 만들기")가 의도한 05→06a→
+            // (결제)→06 흐름이 되도록 한다. 결제 화면/모듈 자체는 수정하지
+            // 않는다(기존 pouch_pay 모듈 그대로 재사용).
+            final wallet = context.read<WalletProvider>();
+            final need = widget.need;
+            final navigator = Navigator.of(context);
+            navigator.pop();
+            await navigator.push(
               MaterialPageRoute(
                 builder: (_) => PouchCheckoutScreen(
                   request: PouchPurchaseRequest.packWithResume(
@@ -326,7 +359,9 @@ class _PouchShortageSheetState extends State<PouchShortageSheet> {
                 ),
               ),
             );
-            widget.onAfter?.call();
+            if (wallet.balance >= need) {
+              widget.onAfter?.call();
+            }
           },
         ),
         const SizedBox(height: 8),
