@@ -247,6 +247,7 @@ flutter:
     # 런타임 에셋으로 선언한다(기존에는 flutter_launcher_icons 생성용으로만
     # 쓰이고 앱 코드에서 직접 로드하지는 않던 파일).
     - assets/icon/app_icon.png
+    - assets/premium_saju/art/
     - assets/icons/
     - assets/icons/bottom_nav/
     - assets/images/
