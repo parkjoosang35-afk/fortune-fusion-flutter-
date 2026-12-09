@@ -74,6 +74,7 @@ import {
 import {
   CORS_HEADERS,
   CORS_HEADERS_WITH_AUTH,
+  getGunghapUnlockAmount,
   parseGunghapResultDbId,
   requireUser,
   resolveGunghapResultOwnerId,
@@ -81,8 +82,6 @@ import {
 } from "../../../_shared";
 
 export const dynamic = "force-dynamic";
-
-const GUNGHAP_UNLOCK_AMOUNT = 100;
 
 // [2026-11 유료 보고서 7단계 확대] 기존 4필드(레거시, majorId=null
 // 8개 분야 전체)는 그대로 유지되고, 주제 선택(majorId 있음) 경로만 새
@@ -148,7 +147,12 @@ export async function POST(
   }
 
   try {
-    // ── 1차 트랜잭션: 소유권 확인 + 멱등 확인 + 100P 차감 ──
+    // [관리자 가격설정 연동] 트랜잭션 밖에서 현재 가격을 먼저 조회한다
+    // (가격 자체는 거의 바뀌지 않는 값이라 트랜잭션 안에서 다시 조회할
+    // 필요가 없다 — 짧은 SQLite 트랜잭션 유지 원칙).
+    const unlockAmount = await getGunghapUnlockAmount();
+
+    // ── 1차 트랜잭션: 소유권 확인 + 멱등 확인 + 가격 차감 ──
     const outcome = await prisma.$transaction(async (tx) => {
       const result = await tx.gunghapPairResult.findUnique({
         where: { id: dbId },
@@ -172,10 +176,10 @@ export async function POST(
         return { result, resolvedOwnerId, alreadyUnlocked: true, amount: existing.amount };
       }
 
-      // [100P 차감 — Wallet 잔액 기준] 부족하면 차감 없이 예외.
+      // [가격 차감 — Wallet 잔액 기준, 관리자 설정 가격 사용] 부족하면 차감 없이 예외.
       const spendResult = await spendLuckPouch(tx, {
         userId: auth.userId,
-        amount: GUNGHAP_UNLOCK_AMOUNT,
+        amount: unlockAmount,
         sourceType: "gunghap_detail_unlock",
         sourceId: result.id,
         memo: `궁합지도 상세 보고서 해금 (${result.guestName})`,
@@ -186,7 +190,7 @@ export async function POST(
 
       try {
         await tx.gunghapUnlockRecord.create({
-          data: { userId: auth.userId, resultId: result.id, amount: GUNGHAP_UNLOCK_AMOUNT },
+          data: { userId: auth.userId, resultId: result.id, amount: unlockAmount },
         });
       } catch (e) {
         const code = (e as { code?: string }).code;
@@ -204,7 +208,7 @@ export async function POST(
         result,
         resolvedOwnerId,
         alreadyUnlocked: false,
-        amount: GUNGHAP_UNLOCK_AMOUNT,
+        amount: unlockAmount,
         balanceAfter: spendResult.balanceAfter,
       };
     });
@@ -482,7 +486,7 @@ async function generateAndCacheDetail(
   let refunded = false;
   if (interpretOutcome.source === "template") {
     try {
-      refunded = await refundGunghapUnlockAmount(result.id, GUNGHAP_UNLOCK_AMOUNT);
+      refunded = await refundGunghapUnlockAmount(result.id);
     } catch (e) {
       console.error(
         `[gunghap/unlock] LLM 실패 환불 처리 실패 resultId=gr_${result.id}:`,
@@ -510,7 +514,7 @@ async function generateAndCacheDetail(
  * 나중에 재열람(캐시 미스가 재발하지 않는 한 사실상 재호출되지 않음)"하는
  * 극단적 레이스에 대비한 2중 방어다.
  */
-async function refundGunghapUnlockAmount(resultId: number, amount: number): Promise<boolean> {
+async function refundGunghapUnlockAmount(resultId: number): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     const already = await tx.pointHistory.findFirst({
       where: { sourceType: "gunghap_detail_unlock_refund", sourceId: resultId },
@@ -526,6 +530,10 @@ async function refundGunghapUnlockAmount(resultId: number, amount: number): Prom
     });
     if (!wallet) return false;
 
+    // [관리자 가격설정 연동] 환불 금액은 "현재 가격"이 아니라 반드시 이
+    // unlockRecord에 당시 실제로 차감된 금액(amount)을 그대로 돌려준다 —
+    // 차감 이후 관리자가 가격을 바꿔도 환불액이 달라지지 않도록 하기 위함.
+    const amount = unlockRecord.amount;
     const balanceAfter = wallet.balance + amount;
     await tx.wallet.update({
       where: { id: wallet.id },

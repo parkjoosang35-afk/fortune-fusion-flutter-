@@ -49,6 +49,7 @@ import type { GunghapFactResult } from "@/lib/gunghap/gunghap-relation-fact";
 import {
   CORS_HEADERS,
   CORS_HEADERS_WITH_AUTH,
+  getGunghapUnlockAmount,
   requireUser,
   toGunghapResultPublicId,
   unauthorizedResponse,
@@ -198,7 +199,7 @@ export async function POST(request: NextRequest) {
       where: { ownerUserId_requestKey: { ownerUserId: auth.userId, requestKey } },
     });
     if (existingByKey) {
-      return buildDirectResponse(existingByKey, myName, false);
+      return await buildDirectResponse(existingByKey, myName, false);
     }
 
     // [서버 사주 계산 — 상대방 전용] 로그인 당사자가 아닌 "상대방"의
@@ -278,7 +279,7 @@ export async function POST(request: NextRequest) {
       }
     });
 
-    return buildDirectResponse(outcome.result, myName, outcome.created, partnerSajuResult);
+    return await buildDirectResponse(outcome.result, myName, outcome.created, partnerSajuResult);
   } catch (e) {
     console.error("[POST /api/public/gunghap/direct] 실패:", e);
     return NextResponse.json(
@@ -292,7 +293,7 @@ type GunghapPairResultRow = NonNullable<
   Awaited<ReturnType<typeof prisma.gunghapPairResult.findUnique>>
 >;
 
-function buildDirectResponse(
+async function buildDirectResponse(
   result: GunghapPairResultRow,
   myName: string | undefined,
   created: boolean,
@@ -325,7 +326,7 @@ function buildDirectResponse(
         majorId: result.majorId ?? null,
         subName: result.subName ?? null,
         categories: toFreeCategoryView(stored, result.majorId),
-        unlockCost: 100,
+        unlockCost: await getGunghapUnlockAmount(),
         created,
         // [궁합지도 핸드오프 v4 §4 — PersonPair/ElementBars 지원] join
         // route.ts와 동일한 하위호환 신규 필드(owner/member) — 기존 필드는

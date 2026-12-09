@@ -14,6 +14,26 @@
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { authenticateRequest } from "@/lib/user-auth";
+import { prisma } from "@/lib/db";
+
+/**
+ * [관리자 가격설정 연동 — 2026-12 "콘텐츠 이용료 관리자 설정" 신설]
+ * 궁합지도 상세 보고서 해금 비용을 더 이상 코드에 100으로 고정하지 않고,
+ * 귀인지도 `guinji_unlock_special`과 동일한 패턴으로 PointPolicy에서
+ * 동적 조회한다(관리자 `/reward/policies` "콘텐츠 이용료" 섹션에서 즉시
+ * 변경 가능, 앱 재배포 불필요). 정책이 아직 없거나 조회에 실패하면 기존
+ * 고정값(100)을 그대로 fallback으로 사용해 하위 호환을 보장한다.
+ */
+const GUNGHAP_UNLOCK_SOURCE_TYPE = "gunghap_detail_unlock";
+const GUNGHAP_UNLOCK_FALLBACK_AMOUNT = 100;
+
+export async function getGunghapUnlockAmount(): Promise<number> {
+  const policy = await prisma.pointPolicy.findUnique({
+    where: { sourceType: GUNGHAP_UNLOCK_SOURCE_TYPE },
+  });
+  if (!policy || policy.isActive === false) return GUNGHAP_UNLOCK_FALLBACK_AMOUNT;
+  return policy.amount;
+}
 
 export const CORS_HEADERS = { "Access-Control-Allow-Origin": "*" };
 

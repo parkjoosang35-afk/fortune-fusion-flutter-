@@ -44,7 +44,12 @@ import {
   toFreeCategoryView,
   type StoredCategoryResult,
 } from "@/lib/gunghap/gunghap-compute-helper";
-import { CORS_HEADERS, CORS_HEADERS_WITH_AUTH, toGunghapResultPublicId } from "../../../_shared";
+import {
+  CORS_HEADERS,
+  CORS_HEADERS_WITH_AUTH,
+  getGunghapUnlockAmount,
+  toGunghapResultPublicId,
+} from "../../../_shared";
 
 export const dynamic = "force-dynamic";
 
@@ -167,7 +172,7 @@ export async function POST(
     // 사람이 같은 링크에 또 입력을 시도하는 경우든 동일하게 처리한다 —
     // 스키마 설계(1:1) 자체가 "초대 1건당 응답 1건"이기 때문이다.
     if (invite.result != null) {
-      return buildJoinResponse(invite.result, invite.owner.nickname, invite.ownerName, false, invite.majorId, invite.subName);
+      return await buildJoinResponse(invite.result, invite.owner.nickname, invite.ownerName, false, invite.majorId, invite.subName);
     }
     if (invite.revokedAt != null) {
       return NextResponse.json(
@@ -266,7 +271,7 @@ export async function POST(
       }
     });
 
-    return buildJoinResponse(outcome.result, invite.owner.nickname, invite.ownerName, outcome.created, invite.majorId, invite.subName, guestSajuResult);
+    return await buildJoinResponse(outcome.result, invite.owner.nickname, invite.ownerName, outcome.created, invite.majorId, invite.subName, guestSajuResult);
   } catch (e) {
     console.error("[POST /api/public/gunghap/g/[token]/join] 실패:", e);
     return NextResponse.json(
@@ -280,7 +285,7 @@ type GunghapPairResultRow = NonNullable<
   Awaited<ReturnType<typeof prisma.gunghapPairResult.findUnique>>
 >;
 
-function buildJoinResponse(
+async function buildJoinResponse(
   result: GunghapPairResultRow,
   ownerNickname: string,
   ownerName: string | null,
@@ -315,7 +320,7 @@ function buildJoinResponse(
         majorId: majorId ?? result.majorId ?? null,
         subName: subName ?? result.subName ?? null,
         categories: toFreeCategoryView(stored, majorId ?? result.majorId),
-        unlockCost: 100,
+        unlockCost: await getGunghapUnlockAmount(),
         joined: true,
         // [궁합지도 핸드오프 v4 §4 — PersonPair/ElementBars 지원] 기존
         // top-level 필드(dayMasterKr/dayMasterElement 등)는 그대로 두고,

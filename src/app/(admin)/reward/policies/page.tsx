@@ -8,7 +8,9 @@ import PointPolicyCreateForm from "@/components/PointPolicyCreateForm";
 import PointPolicyRow from "@/components/PointPolicyRow";
 import PointAdjustForm from "@/components/PointAdjustForm";
 import EconomyConfigForm from "@/components/EconomyConfigForm";
+import ContentPriceRow from "@/components/ContentPriceRow";
 import { ECONOMY_CONFIG_KEYS } from "@/lib/economy-config-meta";
+import { CONTENT_PRICE_META, CONTENT_PRICE_GROUP_LABEL, type ContentPriceMeta } from "@/lib/content-price-meta";
 
 // 05_Admin_System_Design.md §3.3 "리워드 관리" — 1차 소단위(지갑/포인트, 04A 도메인C)
 // 화면 3종을 /reward/policies 라우트 하위 섹션으로 통합 구현:
@@ -41,6 +43,16 @@ export default async function RewardPoliciesPage() {
     where: { deletedAt: null },
     orderBy: { sourceType: "asc" },
   });
+  const policyBySourceType = new Map(policies.map((p) => [p.sourceType, p]));
+
+  // ── 0) 콘텐츠 이용료(복주머니) — 화이트리스트 기반, 그룹별로 묶어 렌더 ──
+  const contentPriceGroups = (Object.keys(CONTENT_PRICE_GROUP_LABEL) as Array<
+    ContentPriceMeta["group"]
+  >).map((group) => ({
+    group,
+    label: CONTENT_PRICE_GROUP_LABEL[group],
+    items: CONTENT_PRICE_META.filter((m) => m.group === group),
+  }));
 
   // ── 2) 포인트 조정용 회원+지갑 목록 (최대 200명, 소단위 규모 고려) ──
   const usersWithWallet = await prisma.user.findMany({
@@ -103,6 +115,45 @@ export default async function RewardPoliciesPage() {
       </div>
 
       <RewardSubNav />
+
+      {/* 0) 콘텐츠 이용료(복주머니) — 모든 유료 콘텐츠 가격을 한 화면에서 즉시 수정 */}
+      <section className="mb-8">
+        <div className="mb-3">
+          <h2 className="text-lg font-semibold text-slate-900">콘텐츠 이용료 (복주머니)</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            사주/타로/관상/손금/귀인지도/궁합지도/프리미엄 등 유료 콘텐츠의 복주머니 가격을
+            여기서 직접 바꿀 수 있습니다. 저장 즉시 앱에 반영되며 앱 재배포가 필요 없습니다.
+          </p>
+        </div>
+        {contentPriceGroups.map(
+          (g) =>
+            g.items.length > 0 && (
+              <div key={g.group} className="mb-4 overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <div className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600">
+                  {g.label}
+                </div>
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <tr>
+                      <th className="px-4 py-2">콘텐츠</th>
+                      <th className="px-4 py-2">가격 / 1일 한도 / 판매 상태</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {g.items.map((meta) => (
+                      <ContentPriceRow
+                        key={meta.sourceType}
+                        meta={meta}
+                        policy={policyBySourceType.get(meta.sourceType) ?? null}
+                        canWrite={canWrite}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ),
+        )}
+      </section>
 
       {/* 4) 복(福) 경제 설정 — Phase4(관리자 대시보드, 옵션B) */}
       <section className="mb-8">

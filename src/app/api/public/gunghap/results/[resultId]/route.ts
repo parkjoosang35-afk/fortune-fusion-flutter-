@@ -22,6 +22,7 @@ import { buildFreeNarrative7 } from "@/lib/gunghap/gunghap-sub-narrative";
 import {
   CORS_HEADERS,
   CORS_HEADERS_WITH_AUTH,
+  getGunghapUnlockAmount,
   parseGunghapResultDbId,
   requireUser,
   resolveGunghapResultOwnerId,
@@ -199,7 +200,10 @@ export async function GET(
             gradeCode: c.gradeCode,
           })),
           unlocked: unlocked != null,
-          unlockCost: 100,
+          // [관리자 가격설정 연동] 이미 해금했다면 그 당시 실제로 차감된
+          // 금액을 그대로 보여주고(가격 변동과 무관하게 과거 사실 유지),
+          // 아직 해금 전이면 "지금 해금하면 얼마인지" 현재 가격을 보여준다.
+          unlockCost: unlocked != null ? unlocked.amount : await getGunghapUnlockAmount(),
           // [유료 — 해금된 경우에만 상세 해석 포함]
           ...(unlocked ? { detail, llmSource: result.llmSource ?? "template", refunded } : {}),
           // [궁합지도 핸드오프 v4 §4 — PersonPair/ElementBars 지원] join/
