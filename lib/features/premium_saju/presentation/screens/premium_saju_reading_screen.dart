@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../auth/application/auth_provider.dart';
 import '../../domain/premium_saju_part.dart';
+import '../../domain/premium_saju_story.dart';
 import '../premium_saju_flow.dart';
 import '../premium_saju_theme.dart';
 import '../widgets/premium_saju_screen_scaffold.dart';
@@ -10,22 +11,31 @@ import '../widgets/premium_saju_widgets.dart';
 
 /// README §5 "11 풀이 열람 — 반응형 스크롤".
 ///
+/// ⚠️ 이 화면은 [kPremiumSajuParts](8개 PART)가 아니라 [kPremiumSajuStories]
+/// (9개 이야기)를 기준으로 섹션을 나눈다 — 01/10/10b의 "여덟 개 PART"는
+/// PDF 챕터 탐색용 축이고, 11 화면의 "아홉 개 이야기"는 실제 글 흐름
+/// 축으로 서로 다른 분류다(`design_files/dowannyeo/report.json`의
+/// `sections` 9개, `도완녀 풀이.html`의 `NO`/`ART` 배열 참고).
+///
 /// [DEV_PROMPT.md 4단계 반영] 웹의 IntersectionObserver와 동일한 효과를
-/// Flutter에서는 "스크롤할 때마다 각 PART 섹션의 화면상 위치(전역 좌표)를
+/// Flutter에서는 "스크롤할 때마다 각 이야기 섹션의 화면상 위치(전역 좌표)를
 /// 직접 측정해 상단 고정 칩 바로 아래(활성 기준선)를 이미 지난 섹션 중
 /// 가장 아래쪽 것을 '현재 읽는 중'으로 판정"하는 방식으로 구현한다
-/// (`_updateActivePart`). 활성 PART가 바뀌면 ① 해당 칩을 금색으로 강조하고
+/// (`_updateActivePart`). 활성 이야기가 바뀌면 ① 해당 칩을 금색으로 강조하고
 /// ② 칩 바를 가로로 자동 스크롤해 그 칩이 항상 보이게 한다
 /// (`_scrollChipIntoView`) — 탭으로 섹션 이동(기존 동작)과 스크롤에 따른
 /// 자동 하이라이트(이번 추가)가 함께 동작한다.
 ///
 /// **확대 충돌 방지:** 이 화면은 앱 전역 핀치 확대 동작을 바꾸지 않는다
 /// (DEV_PROMPT.md 금지사항) — 별도의 핀치 제스처 핸들러를 추가하지 않고
-/// 기본 스크롤만 사용한다. 활성 PART 판정도 스크롤 리스너에서 기존
+/// 기본 스크롤만 사용한다. 활성 이야기 판정도 스크롤 리스너에서 기존
 /// RenderBox 좌표를 읽기만 할 뿐, 제스처나 스크롤 물리를 바꾸지 않는다.
 class PremiumSajuReadingScreen extends StatefulWidget {
   const PremiumSajuReadingScreen({super.key, this.initialPart});
 
+  /// 10b PART 상세에서 넘어올 때의 진입 PART(8개 축) — 내부적으로
+  /// [kPremiumSajuPartToStoryNo]를 통해 가장 가까운 이야기(9개 축)로
+  /// 변환해 스크롤 위치를 잡는다.
   final PremiumSajuPart? initialPart;
 
   @override
@@ -36,34 +46,23 @@ class PremiumSajuReadingScreen extends StatefulWidget {
 class _PremiumSajuReadingScreenState extends State<PremiumSajuReadingScreen> {
   final ScrollController _scrollController = ScrollController();
   final Map<int, GlobalKey> _sectionKeys = {
-    for (final p in kPremiumSajuParts) p.no: GlobalKey(),
+    for (final s in kPremiumSajuStories) s.no: GlobalKey(),
   };
   final Map<int, GlobalKey> _chipKeys = {
-    for (final p in kPremiumSajuParts) p.no: GlobalKey(),
+    for (final s in kPremiumSajuStories) s.no: GlobalKey(),
   };
   bool _showToTop = false;
 
-  /// 지금 화면에서 "읽는 중"으로 판정된 PART 번호. 상단 고정 칩 바에서
-  /// 이 번호에 해당하는 칩만 금색으로 강조된다.
-  int _activePartNo = kPremiumSajuParts.first.no;
+  /// 지금 화면에서 "읽는 중"으로 판정된 이야기 번호(1~9). 상단 고정 칩
+  /// 바에서 이 번호에 해당하는 칩만 금색으로 강조된다.
+  int _activeStoryNo = kPremiumSajuStories.first.no;
 
   /// 상단 고정 칩 바(SliverPersistentHeader, 높이 54)의 바로 아래를
   /// "활성 기준선"으로 삼는다 — 이 선을 이미 지난(화면 위쪽으로 올라간)
-  /// PART 섹션 중 가장 아래쪽 것이 "지금 읽는 중"인 섹션이다.
+  /// 이야기 섹션 중 가장 아래쪽 것이 "지금 읽는 중"인 섹션이다.
   /// IntersectionObserver의 rootMargin을 상단 고정 바 높이만큼 준 것과
   /// 동일한 효과.
   static const double _activeLineOffset = 54 + 16;
-
-  static const List<String> _storyOrdinals = [
-    '첫째',
-    '둘째',
-    '셋째',
-    '넷째',
-    '다섯째',
-    '여섯째',
-    '일곱째',
-    '마지막',
-  ];
 
   @override
   void initState() {
@@ -71,15 +70,19 @@ class _PremiumSajuReadingScreenState extends State<PremiumSajuReadingScreen> {
     _scrollController.addListener(() {
       final show = _scrollController.offset > 400;
       if (show != _showToTop) setState(() => _showToTop = show);
-      _updateActivePart();
+      _updateActiveStory();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (widget.initialPart != null) {
-        _scrollTo(widget.initialPart!.no);
+      final initialPart = widget.initialPart;
+      if (initialPart != null) {
+        final storyNo =
+            kPremiumSajuPartToStoryNo[initialPart.no] ??
+            kPremiumSajuStories.first.no;
+        _scrollTo(storyNo);
       }
       // 최초 레이아웃 직후에도 한 번 판정해 둔다(스크롤 이벤트가 아직
       // 발생하지 않은 첫 화면에서도 올바른 칩이 강조되도록).
-      _updateActivePart();
+      _updateActiveStory();
     });
   }
 
@@ -89,8 +92,8 @@ class _PremiumSajuReadingScreenState extends State<PremiumSajuReadingScreen> {
     super.dispose();
   }
 
-  void _scrollTo(int partNo) {
-    final ctx = _sectionKeys[partNo]?.currentContext;
+  void _scrollTo(int storyNo) {
+    final ctx = _sectionKeys[storyNo]?.currentContext;
     if (ctx != null) {
       Scrollable.ensureVisible(
         ctx,
@@ -100,30 +103,30 @@ class _PremiumSajuReadingScreenState extends State<PremiumSajuReadingScreen> {
     }
   }
 
-  /// 각 PART 섹션의 현재 화면상 y좌표(전역 좌표)를 읽어 "지금 읽는 중"인
-  /// PART를 판정한다. 활성 기준선([_activeLineOffset])보다 위에 있는(이미
+  /// 각 이야기 섹션의 현재 화면상 y좌표(전역 좌표)를 읽어 "지금 읽는 중"인
+  /// 이야기를 판정한다. 활성 기준선([_activeLineOffset])보다 위에 있는(이미
   /// 지나간) 섹션 중 가장 아래쪽 것을 고른다 — 아직 아무 섹션도 기준선을
-  /// 지나지 않았으면(맨 위) 첫 PART를 기본값으로 둔다.
-  void _updateActivePart() {
-    int newActive = kPremiumSajuParts.first.no;
-    for (final part in kPremiumSajuParts) {
-      final ctx = _sectionKeys[part.no]?.currentContext;
+  /// 지나지 않았으면(맨 위) 첫 이야기를 기본값으로 둔다.
+  void _updateActiveStory() {
+    int newActive = kPremiumSajuStories.first.no;
+    for (final story in kPremiumSajuStories) {
+      final ctx = _sectionKeys[story.no]?.currentContext;
       final box = ctx?.findRenderObject() as RenderBox?;
       if (box == null || !box.attached) continue;
       final dy = box.localToGlobal(Offset.zero).dy;
       if (dy <= _activeLineOffset) {
-        newActive = part.no;
+        newActive = story.no;
       }
     }
-    if (newActive != _activePartNo) {
-      setState(() => _activePartNo = newActive);
+    if (newActive != _activeStoryNo) {
+      setState(() => _activeStoryNo = newActive);
       _scrollChipIntoView(newActive);
     }
   }
 
-  void _scrollChipIntoView(int partNo) {
+  void _scrollChipIntoView(int storyNo) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = _chipKeys[partNo]?.currentContext;
+      final ctx = _chipKeys[storyNo]?.currentContext;
       if (ctx != null) {
         Scrollable.ensureVisible(
           ctx,
@@ -235,10 +238,10 @@ class _PremiumSajuReadingScreenState extends State<PremiumSajuReadingScreen> {
                   ),
                   SliverPersistentHeader(
                     pinned: true,
-                    delegate: _PartChipsHeaderDelegate(
+                    delegate: _StoryChipsHeaderDelegate(
                       colors: colors,
                       onTap: _scrollTo,
-                      activePartNo: _activePartNo,
+                      activeStoryNo: _activeStoryNo,
                       chipKeys: _chipKeys,
                     ),
                   ),
@@ -252,16 +255,11 @@ class _PremiumSajuReadingScreenState extends State<PremiumSajuReadingScreen> {
                         const SajuSectionLabel(text: '한눈에 보기'),
                         const _OverviewGrid(),
                         const SizedBox(height: 10),
-                        ...List.generate(kPremiumSajuParts.length, (i) {
-                          final part = kPremiumSajuParts[i];
+                        ...kPremiumSajuStories.map((story) {
                           return Container(
-                            key: _sectionKeys[part.no],
+                            key: _sectionKeys[story.no],
                             padding: const EdgeInsets.only(top: 28),
-                            child: _StorySection(
-                              ordinal: _storyOrdinals[i],
-                              part: part,
-                              colors: colors,
-                            ),
+                            child: _StorySection(story: story, colors: colors),
                           );
                         }),
                         const SizedBox(height: 32),
@@ -297,20 +295,21 @@ class _PremiumSajuReadingScreenState extends State<PremiumSajuReadingScreen> {
   }
 }
 
-class _PartChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
-  _PartChipsHeaderDelegate({
+class _StoryChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
+  _StoryChipsHeaderDelegate({
     required this.colors,
     required this.onTap,
-    required this.activePartNo,
+    required this.activeStoryNo,
     required this.chipKeys,
   });
 
   final PremiumSajuColors colors;
   final ValueChanged<int> onTap;
 
-  /// 지금 "읽는 중"으로 판정된 PART 번호 — 이 번호의 칩만 금색으로 강조된다
-  /// (IntersectionObserver 기반 자동 하이라이트, README §5 "11" 요구사항).
-  final int activePartNo;
+  /// 지금 "읽는 중"으로 판정된 이야기 번호 — 이 번호의 칩만 금색으로
+  /// 강조된다(IntersectionObserver 기반 자동 하이라이트, README §5 "11"
+  /// 요구사항).
+  final int activeStoryNo;
 
   /// 각 칩의 [GlobalKey] — 활성 칩이 바뀔 때 `Scrollable.ensureVisible`로
   /// 가로 칩 바를 자동 스크롤하기 위해 상위(`_PremiumSajuReadingScreenState`)
@@ -335,14 +334,14 @@ class _PartChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
-        itemCount: kPremiumSajuParts.length,
+        itemCount: kPremiumSajuStories.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
-          final part = kPremiumSajuParts[i];
-          final active = part.no == activePartNo;
+          final story = kPremiumSajuStories[i];
+          final active = story.no == activeStoryNo;
           return InkWell(
-            key: chipKeys[part.no],
-            onTap: () => onTap(part.no),
+            key: chipKeys[story.no],
+            onTap: () => onTap(story.no),
             borderRadius: BorderRadius.circular(999),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 220),
@@ -368,7 +367,7 @@ class _PartChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
               ),
               alignment: Alignment.center,
               child: Text(
-                part.title,
+                story.title,
                 style: TextStyle(
                   fontFamily: PremiumSajuTokens.fontUi,
                   fontWeight: active ? FontWeight.w800 : FontWeight.w600,
@@ -384,8 +383,8 @@ class _PartChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  bool shouldRebuild(covariant _PartChipsHeaderDelegate oldDelegate) =>
-      oldDelegate.activePartNo != activePartNo;
+  bool shouldRebuild(covariant _StoryChipsHeaderDelegate oldDelegate) =>
+      oldDelegate.activeStoryNo != activeStoryNo;
 }
 
 class _LetterCard extends StatelessWidget {
@@ -474,14 +473,9 @@ class _OverviewGrid extends StatelessWidget {
 }
 
 class _StorySection extends StatelessWidget {
-  const _StorySection({
-    required this.ordinal,
-    required this.part,
-    required this.colors,
-  });
+  const _StorySection({required this.story, required this.colors});
 
-  final String ordinal;
-  final PremiumSajuPart part;
+  final PremiumSajuStory story;
   final PremiumSajuColors colors;
 
   @override
@@ -492,7 +486,7 @@ class _StorySection extends StatelessWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(PremiumSajuTokens.radiusCard),
           child: Image.asset(
-            part.artAsset,
+            story.artAsset,
             height: 140,
             width: double.infinity,
             fit: BoxFit.cover,
@@ -510,7 +504,7 @@ class _StorySection extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          '$ordinal 이야기 · ${part.title}',
+          '${story.ordinal} · ${story.title}',
           style: TextStyle(
             fontFamily: PremiumSajuTokens.fontDisplay,
             fontWeight: FontWeight.w800,
@@ -520,7 +514,7 @@ class _StorySection extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         SajuBodyText(
-          '${part.title}에 대한 이야기가 이 자리에 이어집니다. 도완녀 '
+          '${story.title}에 대한 이야기가 이 자리에 이어집니다. 도완녀 '
           '선생님의 시선으로 풀어낸 문장들이 한 걸음씩 당신의 삶을 '
           '비춰 줄 거예요.',
         ),
