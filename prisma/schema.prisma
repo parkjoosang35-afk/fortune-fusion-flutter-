@@ -276,6 +276,8 @@ model User {
   fortunePeriodResults          FortunePeriodResult[]
   // [귀인지도 유료/무료 복주머니 분리 — 2026-12] 구매 건별 환불 추적용.
   pouchPurchaseLots             PouchPurchaseLot[]
+  // [dowanyeo_v2(9섹션) 결제+생성 연동 — 2026-12]
+  dowanyeoReportJobs             DowanyeoReportJob[]
 
   @@map("users")
 }
@@ -5685,6 +5687,51 @@ model PremiumSajuSection {
 
   @@index([sectionKey, isActive])
   @@map("premium_saju_sections")
+}
+
+// ════════════════════════════════════════════════════════════════
+// [2026-12 dowanyeo_v2(9섹션) 결제+생성 연동] 정통종합사주(dowanyeo_v2)
+// 신청 1건 = 이 테이블 1행. 사용자 확정 설계("쉽게 설명 → 진행" 확인):
+//   1) 결제 확인은 "admin_web 지갑이 메인"이다 — 이 테이블 생성과 동시에
+//      같은 Prisma 트랜잭션 안에서 Wallet.balance를 원자적으로 차감한다
+//      (WalletService.spend 패턴과 동일: 잔액부족이면 행 자체를 만들지
+//      않는다 — §12 "임의 차감 금지"와 동일 원칙).
+//   2) Python saju_engine의 AbuseGuard(payment_id)는 "보조 안전장치"다 —
+//      이 테이블의 id(문자열화)를 payment_id로 그대로 전달해 멱등성을
+//      이중으로 보장하지만, "결제를 했는지"의 최종 판단 기준은 항상 이
+//      테이블/Wallet 쪽이다(엔진 프로세스 재시작 시 AbuseGuard의 인메모리
+//      기록은 사라지지만, 이 테이블은 DB에 영구 보존되므로 영향 없음).
+//   3) 생성에 5분 이상 걸릴 수 있어(실측 321초) 동기 HTTP 한 번으로 처리할
+//      수 없다 — "시작 API(비동기 트리거)" + "상태 확인 API(폴링)"의
+//      2단계 구조로 설계한다. status 필드가 그 상태 머신이다.
+// ════════════════════════════════════════════════════════════════
+model DowanyeoReportJob {
+  id             Int       @id @default(autoincrement())
+  userId         Int       @map("user_id")
+  // 결제 확정 시점에 차감한 복주머니 수량(현재 고정값 990 — kPremiumSajuNeedPouch와
+  // 1:1 대응). 가격이 바뀌어도 과거 레코드는 그 시점 실제 차감액을 보존한다.
+  pouchAmount    Int       @map("pouch_amount")
+  // pending(차감 완료, 엔진 호출 대기/진행 중) → success(완성) →
+  // failed(최종 실패, 환불 완료) / refunded(failed와 동의어로 쓰지 않고
+  // failed 시점에 이 행 자체에 환불완료를 같이 기록 — 별도 상태값 추가 안 함).
+  status         String    @default("pending") // pending/success/failed
+  // Python saju_engine 호출에 사용한 생년월일시 등 입력을 그대로 보존(재시도 시
+  // 재입력 없이 동일 입력으로 재호출하기 위함 — JSON 문자열).
+  requestPayload String    @map("request_payload")
+  // 엔진이 반환한 9섹션 전체 응답(JSON 문자열) — success일 때만 채워진다.
+  resultJson     String?   @map("result_json")
+  errorMessage   String?   @map("error_message")
+  refundedAt     DateTime? @map("refunded_at")
+  startedAt      DateTime? @map("started_at")
+  completedAt    DateTime? @map("completed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("dowanyeo_report_jobs")
 }
 
 // ════════════════════════════════════════════════════════════════

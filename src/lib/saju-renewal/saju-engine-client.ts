@@ -375,3 +375,87 @@ export async function getSajuFacts(
 
   return { facts, birthKey, fromCache: false, hourPillarConflict };
 }
+
+// ════════════════════════════════════════════════════════════════
+// [dowanyeo_v2(9섹션) 결제+생성 연동 — 2026-12] POST /saju/v3/dowanyeo-report
+// 호출 전용 함수. 위 getSajuFacts()/callSajuEngineFacts()와는 별도 엔드포인트
+// (계산 결과가 아니라 LLM 9섹션 해석 리포트를 반환)이고, 캐시 대상도 아니다
+// (리포트는 결제 1건=생성 1회가 원칙이라 birthKey 캐시를 적용하면 안 됨 —
+// dowanyeo-report route.ts 자체의 DowanyeoReportJob이 "이미 생성했는지"를
+// 대신 보장한다). 실측 생성 시간이 321초(5분 이상)까지 걸릴 수 있어
+// 타임아웃을 넉넉히 잡는다(nginx proxy_read_timeout도 이 값 이상으로 맞춰야
+// 함 — bokju-coupon-ai-background-client.ts의 120초 사례와 동일한 교훈).
+export const DOWANYEO_REPORT_TIMEOUT_MS = 10 * 60 * 1000; // 10분
+
+export interface DowanyeoReportResult {
+  source: string; // "llm" | "rule_fallback" | 섹션별 혼합(문서 레벨에서는 참고용)
+  sections: Array<Record<string, unknown>> | null;
+  document_qa_passed: boolean | null;
+  document_qa_fails?: string[];
+  payment_id?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * Python saju_engine의 POST /saju/v3/dowanyeo-report를 호출한다. 엔진이
+ * "이미 소비된 payment_id"(409)를 돌려주면 SajuEngineClientError(409)로
+ * 변환해 던진다 — 호출부(dowanyeo-report/start route.ts)가 이를 "엔진
+ * 보조가드가 막음" 신호로 구분해 처리할 수 있게 한다(§ 엔진은 보조
+ * 안전장치 — 메인 판단은 admin_web DowanyeoReportJob/Wallet 쪽).
+ */
+export async function callDowanyeoReport(
+  input: SajuBirthInput,
+  paymentId: string,
+  question: string | undefined,
+  options: SajuEngineClientOptions = {}
+): Promise<DowanyeoReportResult> {
+  const normalized = normalizeInput(input);
+  const baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
+  const timeoutMs = options.timeoutMs ?? DOWANYEO_REPORT_TIMEOUT_MS;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${baseUrl}/saju/v3/dowanyeo-report`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Free-Pass": freePassToken(),
+      },
+      body: JSON.stringify({
+        year: normalized.year,
+        month: normalized.month,
+        day: normalized.day,
+        hour: normalized.hour,
+        minute: normalized.minute,
+        gender: normalized.gender,
+        is_lunar: normalized.isLunar,
+        is_leap_month: normalized.isLeapMonth,
+        zihour_policy: normalized.zihourPolicy,
+        payment_id: paymentId,
+        question: question ?? "",
+      }),
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      throw new SajuEngineClientError(
+        `saju_engine /saju/v3/dowanyeo-report 호출 실패(status=${res.status}): ${body.slice(0, 300)}`,
+        res.status
+      );
+    }
+    return (await res.json()) as DowanyeoReportResult;
+  } catch (e) {
+    if (e instanceof SajuEngineClientError) throw e;
+    if (e instanceof Error && e.name === "AbortError") {
+      throw new SajuEngineClientError(
+        `saju_engine 도완녀 리포트 생성이 ${timeoutMs}ms 내에 완료되지 않았습니다(타임아웃).`
+      );
+    }
+    throw new SajuEngineClientError(
+      `saju_engine 도완녀 리포트 호출 중 알 수 없는 오류: ${e instanceof Error ? e.message : String(e)}`
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
