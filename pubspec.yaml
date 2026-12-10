@@ -259,6 +259,11 @@ flutter:
     - assets/images/guinji_home_v2/
     - assets/images/guinji_home_v2/sections/
     - assets/images/guinji_home_v2/menu/
+    # [오늘의 운세 — 도완녀체 네이비 리스킨 2026-12] 로딩/결과 화면
+    # 대표 사진(hero)·프로필(face). 원본은 .jpg로 표기되어 있었으나 실제
+    # 포맷은 PNG라 확장자를 .png로 맞춰 반입했다(design_handoff_today_
+    # fortune/design_files/assets/).
+    - assets/images/dowanyeo_today/
     - assets/gunghap/art/web/sq/
     - assets/gunghap/art/web/sub/
     - assets/images/intro/
