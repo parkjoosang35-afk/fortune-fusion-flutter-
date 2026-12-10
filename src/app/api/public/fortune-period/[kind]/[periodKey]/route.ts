@@ -72,8 +72,13 @@ export async function GET(
           kind,
           periodKey: row.periodKey,
           headline: data.headline,
-          text: data.text,
-          dayGanZhi: data.dayGanZhi,
+          headlineEmphasis: data.headlineEmphasis ?? null,
+          // [하위호환] 과거(무당체) 보관 기록엔 talks가 없을 수 있으므로
+          // text도 함께 내려 클라이언트가 존재하는 쪽을 선택하게 한다.
+          talks: data.talks ?? [],
+          text: data.text ?? null,
+          quote: data.quote ?? null,
+          dayGanZhi: data.dayGanZhi ?? null,
           luckyColor: data.luckyColor,
           luckyDirection: data.luckyDirection,
           luckyNumber: data.luckyNumber,

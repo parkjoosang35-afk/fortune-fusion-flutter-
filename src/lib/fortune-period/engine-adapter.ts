@@ -1,18 +1,23 @@
-// [귀인지도 오늘의 운세 — 2026-11 AI 무당체 전환] saju_engine 어댑터.
+// [귀인지도 오늘의 운세 — 2026-12 "도완녀체" 전환] saju_engine 어댑터.
 //
-// [배경 — 2026-11 사용자 피드백] 기존 오늘/주간/월간 3종 운세는
-// daily_fortune_rules.json/monthly_fortune_rules.json의 "십신 10종 고정
-// 템플릿"만 재배치하는 구조라 반복감이 심하다는 피드백을 받았다. 이에 따라:
-//   1. 주간운세·월간운세는 완전히 삭제한다(엔진에 전용 계산 로직이 없어
-//      3일치 일진을 짜깁기하던 임시 어댑터였다 — 제거).
-//   2. 오늘의 운세는 saju_engine의 새 AI 해석 엔드포인트
-//      `POST /fortune/today/mudang`(saju_engine_deploy 저장소, ai_layer/
-//      mudang_service.py)를 호출하도록 전환한다. 이 엔드포인트는 사주
-//      전체 FACT + 오늘 일진 FACT를 LLM에 주입해 "명확론·권위적·하대체"
-//      (반말, 단정적 어투)의 하나의 이야기로 풀어준다. LLM 미설정/오류/QA
-//      미통과 시 엔진 자체에서 기존 daily_fortune_rules.json 템플릿으로
-//      안전하게 폴백한다(이 어댑터는 그 폴백 로직을 신경 쓸 필요 없음 —
-//      엔진이 항상 200으로 일관된 스키마를 반환).
+// [배경 — 2026-11 1차 전환] 기존 오늘/주간/월간 3종 운세는 daily_fortune_
+// rules.json/monthly_fortune_rules.json의 "십신 10종 고정 템플릿"만
+// 재배치하는 구조라 반복감이 심하다는 피드백을 받아, 주간/월간은 삭제하고
+// 오늘의 운세는 `POST /fortune/today/mudang`(무당체, 반말·단정적 어투)을
+// 호출하도록 전환했었다.
+//
+// [배경 — 2026-12 2차 전환] 사용자 피드백: 무당체는 어투가 강하고 한자가
+// 섞여 나와 이해하기 어렵다. 계산 엔진/데이터는 절대 바꾸지 않고("아무것도
+// 바꾸지말고"), "해석 기준"만 도완녀(dowanyeo_v2) 스타일로 교체한다. 이에
+// 따라 호출 엔드포인트를 신규 병행 라우트 `POST /fortune/today/dowanyeo`
+// (saju_engine_deploy 저장소, ai_layer/dowanyeo_today_service.py)로
+// 전환한다. 기존 `/fortune/today/mudang`, `/fortune/today`는 엔진 쪽에
+// 그대로 남아있으며 이 변경과 무관하다(신규 병행 라우트만 호출 전환).
+// 응답 형태도 "한 문단 text" → "말풍선 여러 개(talks[])"로 바뀐다(한자
+// 완전 제거, 느낌표/명령형 금지). LLM 미설정/오류/QA 미통과 시 엔진
+// 자체에서 daily_fortune_rules.json 기반 규칙 폴백으로 안전하게 전환한다
+// (이 어댑터는 그 폴백 로직을 신경 쓸 필요 없음 — 엔진이 항상 200으로
+// 일관된 스키마를 반환).
 //
 // [절대 원칙]
 //  - saju_engine 엔진 파일(daily_fortune.py 등)은 이 변경과 무관하게
@@ -20,11 +25,19 @@
 //  - 이 어댑터 자체는 외부 AI를 직접 호출하지 않는다(엔진이 호출을
 //    대행하고 결과만 돌려준다) — 기존 "어댑터 레이어는 HTTP 클라이언트일
 //    뿐" 원칙 유지.
+//  - 기존에 DB(FortunePeriodResult.payload)에 저장된 무당체 결과(text
+//    필드만 있고 talks가 없음)는 그대로 둔다 — 과거 보관 기록 재생성/
+//    마이그레이션 없음. FortunePayload의 text/talks를 모두 optional로 두어
+//    과거 데이터와 신규 데이터가 같은 타입으로 공존하도록 한다.
 //
-// [POST /fortune/today/mudang 응답 구조]
-//   { source: "llm" | "rule_fallback", headline, text, evidence_used?,
-//     qa_passed, day_gan_zhi, lucky_color: string[], lucky_direction: string[],
+// [POST /fortune/today/dowanyeo 응답 구조]
+//   { source: "llm" | "rule_fallback" | "cache", headline, headline_emphasis,
+//     talks: [{ text, emphasis? }, ...], quote, evidence_used?, qa_passed,
+//     fallback_reason?, lucky_color: string[], lucky_direction: string[],
 //     lucky_number: number[], engine }
+//   (day_gan_zhi 원본 한자 필드는 의도적으로 응답에 포함하지 않는다 — 이
+//    기능의 목적 자체가 한자 노출 제거이므로, 필요한 한글 표기는 engine
+//    내부에서 talks/headline 문구에 이미 녹아 있다.)
 //   오류: 402 { detail: { code: "FREE_PASS_REQUIRED", ... } }
 //        422 { detail: [{ type, loc, msg, input, ctx? }, ...] } (pydantic)
 
@@ -38,6 +51,8 @@ import { kstYmd } from "./period-key";
 
 // ── 엔진 응답 타입 (실측 구조 그대로) ───────────────────────────
 
+/** @deprecated 2026-12 도완녀체 전환으로 더 이상 호출하지 않는다(무당체
+ * 엔드포인트 응답 타입 — 과거 코드/로그 대조용으로만 남겨둔다). */
 export interface MudangTodayEngineResponse {
   source: "llm" | "rule_fallback" | "cache";
   headline: string;
@@ -46,6 +61,28 @@ export interface MudangTodayEngineResponse {
   qa_passed: boolean | null;
   fallback_reason?: string;
   day_gan_zhi?: string;
+  lucky_color?: string[];
+  lucky_direction?: string[];
+  lucky_number?: number[];
+}
+
+/** 말풍선 1개 — 도완녀 선생님의 짧은 이야기 한 토막. emphasis는 본문 중
+ * 강조 표시할 부분 문자열 목록(선택, 없으면 강조 없이 평문 렌더링). */
+export interface DowanyeoTalkBubble {
+  text: string;
+  emphasis?: string[];
+}
+
+/** `POST /fortune/today/dowanyeo` 실측 응답 구조. */
+export interface DowanyeoTodayEngineResponse {
+  source: "llm" | "rule_fallback" | "cache";
+  headline: string;
+  headline_emphasis?: string | null;
+  talks: DowanyeoTalkBubble[];
+  quote?: string | null;
+  evidence_used?: string[];
+  qa_passed: boolean | null;
+  fallback_reason?: string;
   lucky_color?: string[];
   lucky_direction?: string[];
   lucky_number?: number[];
@@ -222,11 +259,22 @@ function engineBodyFor(
 /** 오늘의 운세 결과 형태(FortunePeriodResult.payload로 JSON 직렬화되어
  * 저장되고, Flutter가 그대로 소비한다). 기존 seal/title/summary/flow/
  * fields/caution 구조(섹션별 중복 노출 문제의 원인)를 전부 걷어내고,
- * "짧은 헤드라인 + 하나의 이야기 본문"으로 단순화했다. */
+ * "짧은 헤드라인 + 말풍선 여러 개"로 단순화했다.
+ *
+ * [하위호환] text/dayGanZhi는 2026-11 무당체 시절에 저장된 과거 DB 행을
+ * 그대로 파싱하기 위해 optional로 남겨둔다(재생성/마이그레이션 없음).
+ * 신규(2026-12 도완녀체) 결과는 text 대신 talks[]를, dayGanZhi 대신
+ * headlineEmphasis/quote를 채운다. 화면 쪽에서는 "talks가 있으면 talks를,
+ * 없으면 text 한 줄을 말풍선 1개로 취급"하는 방식으로 두 형태를 함께
+ * 다룰 수 있다. */
 export interface FortunePayload {
   headline: string; // 4~12자 강렬한 한 줄 제목
-  text: string; // 무당체 본문(두세 문단, 섹션 구분 없음)
-  dayGanZhi: string | null; // 오늘 일진 간지(참고 표시용)
+  headlineEmphasis?: string | null; // 헤드라인 중 강조할 부분 문자열(신규)
+  /** @deprecated 무당체 시절 필드 — 과거 저장 데이터 호환용으로만 유지 */
+  text?: string;
+  talks?: DowanyeoTalkBubble[]; // 도완녀 선생님의 이야기(신규, 3~4개 말풍선)
+  quote?: string | null; // 마무리 한 줄 글귀(신규)
+  dayGanZhi: string | null; // @deprecated 한자 포함 원본 일진(과거 데이터 호환용). 신규 결과는 항상 null.
   luckyColor: string[];
   luckyDirection: string[];
   luckyNumber: number[];
@@ -238,11 +286,15 @@ export async function fetchTodayFortune(
   todayKst: { year: number; month: number; day: number }
 ): Promise<FortunePayload> {
   const body = engineBodyFor(profile, todayKst);
-  const r = await postToEngine<MudangTodayEngineResponse>("/fortune/today/mudang", body);
+  const r = await postToEngine<DowanyeoTodayEngineResponse>("/fortune/today/dowanyeo", body);
   return {
     headline: r.headline || "오늘의 운세",
-    text: r.text || "",
-    dayGanZhi: r.day_gan_zhi ?? null,
+    headlineEmphasis: r.headline_emphasis ?? null,
+    talks: Array.isArray(r.talks) ? r.talks : [],
+    quote: r.quote ?? null,
+    // [한자 노출 제거] 신규 엔드포인트는 day_gan_zhi 원본을 내려주지 않는다
+    // (의도된 설계 — talks/headline 안에 이미 한글 표기가 녹아 있다).
+    dayGanZhi: null,
     luckyColor: r.lucky_color ?? [],
     luckyDirection: r.lucky_direction ?? [],
     luckyNumber: r.lucky_number ?? [],

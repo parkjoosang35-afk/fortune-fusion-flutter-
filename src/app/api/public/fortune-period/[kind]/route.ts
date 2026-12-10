@@ -233,8 +233,14 @@ function okResponse(
         periodKey: period.periodKey,
         period: { label: period.label, main: period.main, sub: period.sub, until: period.until },
         headline: data.headline,
-        text: data.text,
-        dayGanZhi: data.dayGanZhi,
+        headlineEmphasis: data.headlineEmphasis ?? null,
+        // [2026-12 도완녀체] 신규 결과는 talks가 채워진다.
+        // 과거(무당체) DB 행은 talks 없이 text만 있을 수 있으므로
+        // text도 함께 내려 클라이언트가 둘 중 존재하는 쪽을 선택하게 한다.
+        talks: data.talks ?? [],
+        text: data.text ?? null,
+        quote: data.quote ?? null,
+        dayGanZhi: data.dayGanZhi ?? null,
         luckyColor: data.luckyColor,
         luckyDirection: data.luckyDirection,
         luckyNumber: data.luckyNumber,
