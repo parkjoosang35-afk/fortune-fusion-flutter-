@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import '../../domain/premium_saju_story.dart';
 import '../premium_saju_theme.dart';
 
-/// 01 소개 화면 "도완녀의 아홉 개 이야기" 가로 카드 — [PartCard]와 같은
-/// 레이아웃(200×150, 모서리 12, 그림 + 아래쪽 navy 막)을 쓰되,
-/// [PremiumSajuStory](11번 풀이 열람 화면의 9개 이야기 축)를 표시한다.
+/// 01 소개 · 10 요약 · 10b 이야기 상세 화면에서 공통으로 쓰는 가로 카드
+/// (200×150, 모서리 12, 그림 + 아래쪽 navy 막) — [PremiumSajuStory](도완녀
+/// 9섹션 기준 "아홉 개 이야기")를 표시한다.
 ///
-/// 이 화면에 보여 주는 미리보기는 실제로 고객이 11번 화면에서 읽게 될
-/// 글 구성과 같아야 한다는 사용자 피드백에 따라, 기존에 쓰던
-/// [PremiumSajuPart](8개 PDF 챕터 축)를 더 이상 이 카드에 쓰지 않는다.
+/// 이 화면에 보여 주는 미리보기는 실제로 고객이 11번 풀이 열람 화면에서
+/// 읽게 될 글 구성과 같아야 한다는 사용자 피드백에 따라, 폐기된
+/// premium_saju_v2의 8-PART 축은 쓰지 않는다(2026-12 정리로 premium_saju
+/// 전체 화면이 이 Story(9개) 축 하나로 통일됨).
 class StoryCard extends StatelessWidget {
   const StoryCard({
     super.key,

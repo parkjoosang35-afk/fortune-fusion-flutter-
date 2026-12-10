@@ -1,25 +1,30 @@
 import 'package:flutter/material.dart';
 
-import '../../domain/premium_saju_part.dart';
+import '../../domain/premium_saju_story.dart';
 import '../premium_saju_flow.dart';
 import '../premium_saju_theme.dart';
 import '../widgets/premium_saju_screen_scaffold.dart';
 import '../widgets/premium_saju_widgets.dart';
 import 'premium_saju_reading_screen.dart';
 
-/// README §5 "10b PART 상세" — 페이지(꼭지) 제목 목록 + "이 PART의 조언"
-/// 카드. **페이지 번호는 쓰지 않는다**(README 명시사항 — DEV_PROMPT.md
-/// "페이지 수 언급 금지" 원칙과도 일치).
+/// README §5 "10b 이야기 상세" — 도완녀 9섹션 리포트의 이야기 하나를
+/// 미리 소개하는 화면. **페이지 번호는 쓰지 않는다**(README 명시사항 —
+/// DEV_PROMPT.md "페이지 수 언급 금지" 원칙과도 일치).
+///
+/// [2026-12 정리] 이 화면은 원래 [PremiumSajuPart](폐기된 premium_saju_v2의
+/// 8-PART PDF 챕터 축)를 기준으로 했으나, 백엔드가 dowanyeo_v2(9섹션)
+/// 단일 체계로 확정되며 [PremiumSajuStory](9개 이야기)를 바로 받도록
+/// 바꿨다 — 더 이상 PART→Story 근사 매핑을 거치지 않는다.
 class PremiumSajuPartDetailScreen extends StatelessWidget {
-  const PremiumSajuPartDetailScreen({super.key, required this.part});
+  const PremiumSajuPartDetailScreen({super.key, required this.story});
 
-  final PremiumSajuPart part;
+  final PremiumSajuStory story;
 
   @override
   Widget build(BuildContext context) {
-    final index = kPremiumSajuParts.indexOf(part);
+    final index = kPremiumSajuStories.indexOf(story);
     final hasPrev = index > 0;
-    final hasNext = index < kPremiumSajuParts.length - 1;
+    final hasNext = index < kPremiumSajuStories.length - 1;
 
     return PremiumSajuScreenScaffold(
       screenId: PremiumSajuScreenId.partDetail,
@@ -34,7 +39,7 @@ class PremiumSajuPartDetailScreen extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     Image.asset(
-                      part.artAsset,
+                      story.artAsset,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stack) =>
                           ColoredBox(color: colors.tint),
@@ -55,14 +60,14 @@ class PremiumSajuPartDetailScreen extends StatelessWidget {
                       top: 8,
                       left: 4,
                       right: 4,
-                      child: SajuHeaderBar(title: '${part.no}번째 이야기'),
+                      child: SajuHeaderBar(title: story.ordinal),
                     ),
                     Positioned(
                       left: 20,
                       right: 20,
                       bottom: 14,
                       child: Text(
-                        part.title,
+                        story.title,
                         style: TextStyle(
                           fontFamily: PremiumSajuTokens.fontDisplay,
                           fontWeight: FontWeight.w800,
@@ -82,68 +87,7 @@ class PremiumSajuPartDetailScreen extends StatelessWidget {
                     children: [
                       const SajuSectionLabel(text: '이 이야기에서 다루는 것'),
                       SajuCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: List.generate(
-                            (part.to - part.from + 1).clamp(1, 6),
-                            (i) => Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.circle,
-                                    size: 5,
-                                    color: colors.gold,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      '${part.title} · 이야기 ${i + 1}',
-                                      style: TextStyle(
-                                        fontFamily: PremiumSajuTokens.fontUi,
-                                        fontSize: 13,
-                                        color: colors.ivory,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: colors.btn.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(
-                            PremiumSajuTokens.radiusCard,
-                          ),
-                          border: Border.all(
-                            color: colors.btn.withValues(alpha: 0.4),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '이 PART의 조언',
-                              style: TextStyle(
-                                fontFamily: PremiumSajuTokens.fontUi,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 13.5,
-                                color: colors.gold,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            SajuBodyText(
-                              '서두르지 않아도 괜찮아요. 지금의 흐름은 '
-                              '앞으로의 큰 걸음을 위한 준비 과정이에요.',
-                              fontSize: 13,
-                            ),
-                          ],
-                        ),
+                        child: SajuBodyText(story.teaser, fontSize: 13.5),
                       ),
                       const SizedBox(height: 16),
                     ],
@@ -161,7 +105,7 @@ class PremiumSajuPartDetailScreen extends StatelessWidget {
                             ? () => Navigator.of(context).pushReplacement(
                                 MaterialPageRoute(
                                   builder: (_) => PremiumSajuPartDetailScreen(
-                                    part: kPremiumSajuParts[index - 1],
+                                    story: kPremiumSajuStories[index - 1],
                                   ),
                                 ),
                               )
@@ -176,7 +120,7 @@ class PremiumSajuPartDetailScreen extends StatelessWidget {
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) =>
-                                PremiumSajuReadingScreen(initialPart: part),
+                                PremiumSajuReadingScreen(initialStoryNo: story.no),
                           ),
                         ),
                       ),
@@ -189,7 +133,7 @@ class PremiumSajuPartDetailScreen extends StatelessWidget {
                             ? () => Navigator.of(context).pushReplacement(
                                 MaterialPageRoute(
                                   builder: (_) => PremiumSajuPartDetailScreen(
-                                    part: kPremiumSajuParts[index + 1],
+                                    story: kPremiumSajuStories[index + 1],
                                   ),
                                 ),
                               )

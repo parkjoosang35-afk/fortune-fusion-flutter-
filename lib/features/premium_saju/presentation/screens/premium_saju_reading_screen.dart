@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../auth/application/auth_provider.dart';
-import '../../domain/premium_saju_part.dart';
 import '../../domain/premium_saju_story.dart';
 import '../premium_saju_flow.dart';
 import '../premium_saju_theme.dart';
@@ -11,10 +10,10 @@ import '../widgets/premium_saju_widgets.dart';
 
 /// README §5 "11 풀이 열람 — 반응형 스크롤".
 ///
-/// ⚠️ 이 화면은 [kPremiumSajuParts](8개 PART)가 아니라 [kPremiumSajuStories]
-/// (9개 이야기)를 기준으로 섹션을 나눈다 — 01/10/10b의 "여덟 개 PART"는
-/// PDF 챕터 탐색용 축이고, 11 화면의 "아홉 개 이야기"는 실제 글 흐름
-/// 축으로 서로 다른 분류다(`design_files/dowannyeo/report.json`의
+/// [kPremiumSajuStories](도완녀 9섹션 기준 "아홉 개 이야기")를 기준으로
+/// 섹션을 나눈다 — 01/10/10b 또한 같은 Story 축을 쓰므로(2026-12 정리로
+/// 폐기된 8-PART 축을 제거함) 이 화면으로 넘어올 때 더 이상 축 변환 없이
+/// 이야기 번호를 그대로 전달한다(`design_files/dowannyeo/report.json`의
 /// `sections` 9개, `도완녀 풀이.html`의 `NO`/`ART` 배열 참고).
 ///
 /// [DEV_PROMPT.md 4단계 반영] 웹의 IntersectionObserver와 동일한 효과를
@@ -31,12 +30,10 @@ import '../widgets/premium_saju_widgets.dart';
 /// 기본 스크롤만 사용한다. 활성 이야기 판정도 스크롤 리스너에서 기존
 /// RenderBox 좌표를 읽기만 할 뿐, 제스처나 스크롤 물리를 바꾸지 않는다.
 class PremiumSajuReadingScreen extends StatefulWidget {
-  const PremiumSajuReadingScreen({super.key, this.initialPart});
+  const PremiumSajuReadingScreen({super.key, this.initialStoryNo});
 
-  /// 10b PART 상세에서 넘어올 때의 진입 PART(8개 축) — 내부적으로
-  /// [kPremiumSajuPartToStoryNo]를 통해 가장 가까운 이야기(9개 축)로
-  /// 변환해 스크롤 위치를 잡는다.
-  final PremiumSajuPart? initialPart;
+  /// 10b 이야기 상세에서 넘어올 때 진입할 이야기 번호(1~9).
+  final int? initialStoryNo;
 
   @override
   State<PremiumSajuReadingScreen> createState() =>
@@ -73,12 +70,9 @@ class _PremiumSajuReadingScreenState extends State<PremiumSajuReadingScreen> {
       _updateActiveStory();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final initialPart = widget.initialPart;
-      if (initialPart != null) {
-        final storyNo =
-            kPremiumSajuPartToStoryNo[initialPart.no] ??
-            kPremiumSajuStories.first.no;
-        _scrollTo(storyNo);
+      final initialStoryNo = widget.initialStoryNo;
+      if (initialStoryNo != null) {
+        _scrollTo(initialStoryNo);
       }
       // 최초 레이아웃 직후에도 한 번 판정해 둔다(스크롤 이벤트가 아직
       // 발생하지 않은 첫 화면에서도 올바른 칩이 강조되도록).

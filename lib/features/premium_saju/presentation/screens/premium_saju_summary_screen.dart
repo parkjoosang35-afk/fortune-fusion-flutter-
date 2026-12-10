@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../auth/application/auth_provider.dart';
-import '../../domain/premium_saju_part.dart';
+import '../../domain/premium_saju_story.dart';
 import '../premium_saju_flow.dart';
 import '../premium_saju_theme.dart';
-import '../widgets/part_card.dart';
 import '../widgets/premium_saju_screen_scaffold.dart';
 import '../widgets/premium_saju_widgets.dart';
+import '../widgets/story_card.dart';
 import 'premium_saju_part_detail_screen.dart';
 import 'premium_saju_reading_screen.dart';
 import 'premium_saju_share_screen.dart';
@@ -117,9 +117,9 @@ class PremiumSajuSummaryScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SajuSectionLabel(text: '여덟 개의 PART'),
-                      ...kPremiumSajuParts.map(
-                        (part) => Padding(
+                      const SajuSectionLabel(text: '아홉 개 이야기'),
+                      ...kPremiumSajuStories.map(
+                        (story) => Padding(
                           padding: const EdgeInsets.only(bottom: 10),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(
@@ -128,10 +128,10 @@ class PremiumSajuSummaryScreen extends StatelessWidget {
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) =>
-                                    PremiumSajuPartDetailScreen(part: part),
+                                    PremiumSajuPartDetailScreen(story: story),
                               ),
                             ),
-                            child: PartCard(part: part, width: double.infinity),
+                            child: StoryCard(story: story, width: double.infinity),
                           ),
                         ),
                       ),
