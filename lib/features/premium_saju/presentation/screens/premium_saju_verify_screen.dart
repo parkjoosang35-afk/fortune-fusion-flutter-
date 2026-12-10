@@ -2,20 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../wallet/application/wallet_provider.dart';
+import '../../application/premium_saju_state.dart';
+import '../../data/dowanyeo_report_api.dart';
 import '../premium_saju_flow.dart';
 import '../premium_saju_theme.dart';
 import '../widgets/premium_saju_screen_scaffold.dart';
 import '../widgets/premium_saju_widgets.dart';
 import '../widgets/sigil_painter.dart';
-import 'premium_saju_confirm_screen.dart';
 import 'premium_saju_style_screen.dart';
 
 /// README §5 "06g 복주머니 확인" (서버 처리 중, 뒤로가기 없음).
 ///
-/// 잔액을 검증한 뒤 990개를 차감하고 생성 작업(job)을 발급한다. 이 턴에서는
-/// 아직 실제 서버 job 발급 API(Step 3)가 없으므로, 기존에 이미 검증된
-/// [WalletProvider.spend] 하나만 호출해 차감을 수행한다 — 복주머니
-/// 재화/차감 로직 자체(WalletProvider/repository)는 전혀 건드리지 않는다.
+/// [Step 3 서버 연동] admin_web `POST /premium-saju/dowanyeo-report/start`
+/// 하나의 호출로 "잔액 검증 → 990개 원자적 차감 → 생성 작업(Job) 발급 →
+/// saju_engine 호출 시작"까지 서버가 전부 처리한다(§ admin_web 지갑이 결제
+/// 확인의 메인 — DowanyeoReportJob/Wallet 참고). 이 화면은 더 이상
+/// [WalletProvider.spend]를 직접 호출하지 않는다 — 복주머니 차감은 이제
+/// start API 내부(spendLuckPouch)에서 1회만 일어나며, 여기서 다시 spend()를
+/// 부르면 이중 차감이 된다. 성공 후에는 [WalletProvider.load]로 최신
+/// 잔액만 재조회해 화면 표시를 동기화한다.
 class PremiumSajuVerifyScreen extends StatefulWidget {
   const PremiumSajuVerifyScreen({super.key});
 
@@ -25,6 +30,8 @@ class PremiumSajuVerifyScreen extends StatefulWidget {
 }
 
 class _PremiumSajuVerifyScreenState extends State<PremiumSajuVerifyScreen> {
+  final _api = DowanyeoReportApi();
+
   @override
   void initState() {
     super.initState();
@@ -32,18 +39,22 @@ class _PremiumSajuVerifyScreenState extends State<PremiumSajuVerifyScreen> {
   }
 
   Future<void> _run() async {
+    final premiumState = context.read<PremiumSajuState>();
     final wallet = context.read<WalletProvider>();
-    // 사용자 체감상 "확인 중" 문구가 최소한의 시간 머무르도록 짧게 지연한다
-    // (README "잠시면 돼요" — 가짜 진행 타이머가 아니라 실제 spend() 호출
-    // 완료를 기다리는 자연스러운 지연).
-    final ok = await wallet.spend(kPremiumSajuNeedPouch, '정통종합사주');
+    final result = await _api.start(question: premiumState.reality.question);
     if (!mounted) return;
-    if (ok) {
+
+    if (result.success) {
+      premiumState.jobId = result.data!.jobId;
+      // start API가 서버 쪽에서 이미 차감을 끝냈으므로, 화면에 보이는 잔액만
+      // 최신값으로 재조회한다(여기서 spend()를 또 부르면 이중 차감이 된다).
+      await wallet.load();
+      if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const PremiumSajuStyleScreen()),
       );
     } else {
-      // 검증 시점에 잔액이 바뀌어 실패한 극히 드문 경우 — 05로 되돌린다.
+      // 잔액 부족 등 검증 실패 — 05로 되돌린다(README 기존 분기와 동일).
       Navigator.of(context).pop();
     }
   }

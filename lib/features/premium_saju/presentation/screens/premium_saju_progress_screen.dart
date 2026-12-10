@@ -1,26 +1,29 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../auth/application/auth_provider.dart';
 import '../../application/premium_saju_state.dart';
+import '../../data/dowanyeo_report_api.dart';
 import '../premium_saju_flow.dart';
 import '../premium_saju_theme.dart';
 import '../widgets/premium_saju_screen_scaffold.dart';
 import '../widgets/premium_saju_widgets.dart';
 import '../widgets/sigil_painter.dart';
 import 'premium_saju_issued_screen.dart';
+import 'premium_saju_progress_error_screen.dart';
 
 /// README §5 "07 생성 진행" — 뒤로가기·하단바 없음, 기술 단계를 숨기고
 /// 감성 문구 5단계만 보여 준다.
 ///
-/// [서버 연동에 대한 메모] README는 "가짜 타이머로 넘기지 않습니다. SSE 또는
-/// 3초 폴링으로 단계를 받습니다"라고 명시한다. Step 3(`/premium-saju/*` 실
-/// 엔드포인트)이 아직 붙지 않은 이 시점에서는 폴링할 실제 서버가 없으므로,
-/// 이 화면은 [PremiumSajuState.jobStage]를 단일 진행 소스로 삼아 구조만
-/// 미리 만들어 둔다 — Step 3에서는 아래 `_advance()`의 타이머 기반 전환을
-/// 3초 폴링(or SSE) 콜백으로 그대로 치환하면 된다(다른 코드는 변경 불필요).
+/// [Step 3 서버 연동] README "가짜 타이머로 넘기지 않습니다. SSE 또는 3초
+/// 폴링으로 단계를 받습니다"를 실제로 구현한다. 서버(DowanyeoReportJob)는
+/// "진행 단계(1~5)"를 내려주지 않고 pending/success/failed 3상태만
+/// 가지므로, 5단계 감성 문구는 이 화면이 자체 타이머로 순환 표시하되
+/// (문구가 다 돌면 마지막 문구에 머무르며 계속 폴링), 실제 화면 전환
+/// (성공→09 발급완료 / 실패→07b 오류화면)만 서버 폴링 결과를 따른다.
 class PremiumSajuProgressScreen extends StatefulWidget {
   const PremiumSajuProgressScreen({super.key});
 
@@ -39,7 +42,16 @@ class _PremiumSajuProgressScreenState
     '선생님의 마음을 담아\n인생풀이를 곱게 엮고 있어요',
   ];
 
-  Timer? _timer;
+  // 실제 생성(최대 10분, 실측 321초)보다 훨씬 긴 시간이 걸릴 수 있으므로,
+  // 문구 전환 자체는 감성 연출용으로만 쓰고 마지막 문구(5단계)에서 멈춰
+  // 폴링 결과를 기다린다(문구가 "끝났다가 처음부터 또 도는" 어색함 방지).
+  static const _messageInterval = Duration(seconds: 3);
+  static const _pollInterval = Duration(seconds: 3);
+
+  final _api = DowanyeoReportApi();
+  Timer? _messageTimer;
+  Timer? _pollTimer;
+  bool _navigated = false;
 
   @override
   void initState() {
@@ -47,41 +59,92 @@ class _PremiumSajuProgressScreenState
     final state = context.read<PremiumSajuState>();
     state.jobStage = 1;
     state.jobStatus = PremiumSajuJobStatus.running;
-    _scheduleNext();
+    _scheduleNextMessage();
+    _scheduleNextPoll();
   }
 
-  void _scheduleNext() {
-    // Step 3 연동 전 임시 전환 간격. 실 서버 연동 시 폴링/SSE 콜백으로 대체.
-    _timer = Timer(const Duration(seconds: 3), _advance);
+  void _scheduleNextMessage() {
+    _messageTimer = Timer(_messageInterval, _advanceMessage);
   }
 
-  void _advance() {
+  void _advanceMessage() {
     if (!mounted) return;
     final state = context.read<PremiumSajuState>();
     final stage = state.jobStage ?? 1;
-    if (stage >= _messages.length) {
+    if (stage >= _messages.length) return; // 마지막 문구에서 멈추고 폴링만 계속.
+    setState(() => state.jobStage = stage + 1);
+    _scheduleNextMessage();
+  }
+
+  void _scheduleNextPoll() {
+    _pollTimer = Timer(_pollInterval, _poll);
+  }
+
+  Future<void> _poll() async {
+    if (!mounted || _navigated) return;
+    final state = context.read<PremiumSajuState>();
+    final jobId = state.jobId;
+    if (jobId == null) {
+      // start 단계가 정상 통과했다면 발생할 수 없는 상태 — 방어적으로 오류
+      // 화면으로 보낸다(복주머니는 start route.ts 단계에서 이미 성공했을
+      // 때만 jobId가 생기므로, 여기 도달 자체가 비정상 상황).
+      _goToError();
+      return;
+    }
+
+    final result = await _api.status(jobId);
+    if (!mounted || _navigated) return;
+
+    if (!result.success) {
+      // 네트워크 일시 오류 — 작업 자체가 실패한 것은 아니므로 계속 재시도한다.
+      _scheduleNextPoll();
+      return;
+    }
+
+    final status = result.data!;
+    if (status.isPending) {
+      _scheduleNextPoll();
+      return;
+    }
+
+    if (status.isSuccess) {
+      _navigated = true;
       state.jobStatus = PremiumSajuJobStatus.done;
-      state.reportId ??= 'local-${DateTime.now().millisecondsSinceEpoch}';
+      state.jobStage = _messages.length;
+      state.reportId = jobId;
+      state.reportResult = status.result == null
+          ? null
+          : jsonEncode(status.result);
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const PremiumSajuIssuedScreen()),
       );
       return;
     }
-    setState(() => state.jobStage = stage + 1);
-    _scheduleNext();
+
+    // status.isFailed
+    _goToError();
+  }
+
+  void _goToError() {
+    if (_navigated || !mounted) return;
+    _navigated = true;
+    final state = context.read<PremiumSajuState>();
+    state.jobStatus = PremiumSajuJobStatus.failed;
+    final stoppedStage = state.jobStage ?? 1;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) =>
+            PremiumSajuProgressErrorScreen(stoppedStage: stoppedStage),
+      ),
+    );
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _messageTimer?.cancel();
+    _pollTimer?.cancel();
     super.dispose();
   }
-
-  // [Step 3 연동 메모] 실제 실패 분기는 서버 폴링 결과가 `failed`일 때
-  // 호출되어야 한다. 지금은 로컬 전용 진행 시뮬레이션이라 실패 사유가
-  // 없으므로 트리거 지점을 비워 두고, 화면 전환 로직만
-  // [PremiumSajuProgressErrorScreen]으로 미리 연결해 둔다(Step 3에서
-  // 폴링 콜백 안에서 이 전환을 호출하면 된다).
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().currentUser;

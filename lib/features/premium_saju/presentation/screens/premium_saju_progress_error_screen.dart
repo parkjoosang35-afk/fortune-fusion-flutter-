@@ -7,20 +7,18 @@ import '../premium_saju_theme.dart';
 import '../widgets/premium_saju_screen_scaffold.dart';
 import '../widgets/premium_saju_widgets.dart';
 import 'premium_saju_library_screen.dart';
-import 'premium_saju_progress_screen.dart';
+import 'premium_saju_verify_screen.dart';
 
 /// README §5 "07b 오류 · 재시도".
 ///
-/// 서버가 자동 재시도 1회 후에도 실패하면 이 화면을 띄우고, 최종 실패 시
-/// 990개를 자동 반환한다(README 명시 — 복주머니 재화 로직은 WalletProvider
-/// 쪽에서 처리할 몫이라 이 화면은 안내 문구와 이동만 담당한다).
+/// 서버(admin_web dowanyeo-report/start)가 생성에 최종 실패하면 자동으로
+/// 990개를 환불한다(§ "생성이 실패하면 복주머니는 그대로 돌려 드려요" —
+/// DowanyeoReportJob.refundedAt). 이 화면은 안내 문구와 이동만 담당한다.
 ///
-/// [QA 메모 — 현재 도달 불가] 실패 트리거는 Step 3(서버 폴링 결과 `failed`)
-/// 에서만 발생하므로, 서버 연동 전인 지금은 이 화면으로 진입하는 경로가
-/// 코드베이스 어디에도 없다(README "가짜 타이머로 넘기지 않습니다" 원칙상
-/// 가짜 실패를 만들어 연결하지 않았다). Step 3에서 `premium_saju_progress_
-/// screen.dart`의 폴링 콜백이 `failed` 상태를 받으면 이 화면으로
-/// push하도록 연결해야 한다.
+/// [Step 3 서버 연동] "다시 만들기"는 실패한 작업을 재폴링하지 않는다 —
+/// 실패 시 이미 환불이 끝난 상태이므로, 완전히 새로운 결제+생성 신청을
+/// 다시 시작해야 한다(06g 복주머니 확인 화면부터 재진입 — 990개를 다시
+/// 차감하고 새 Job을 발급한다).
 class PremiumSajuProgressErrorScreen extends StatelessWidget {
   const PremiumSajuProgressErrorScreen({super.key, required this.stoppedStage});
 
@@ -80,13 +78,14 @@ class PremiumSajuProgressErrorScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     GoldButton(
-                      label: '멈춘 곳부터 다시 만들기',
+                      label: '다시 만들기',
                       onPressed: () {
-                        context.read<PremiumSajuState>().jobStatus =
-                            PremiumSajuJobStatus.queued;
+                        final state = context.read<PremiumSajuState>();
+                        state.jobId = null;
+                        state.jobStatus = PremiumSajuJobStatus.queued;
                         Navigator.of(context).pushReplacement(
                           MaterialPageRoute(
-                            builder: (_) => const PremiumSajuProgressScreen(),
+                            builder: (_) => const PremiumSajuVerifyScreen(),
                           ),
                         );
                       },

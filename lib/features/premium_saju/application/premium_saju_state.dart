@@ -86,7 +86,15 @@ class PremiumSajuState extends ChangeNotifier {
   PremiumSajuJobStatus? jobStatus;
 
   /// README §6-1 `reportId` — 09 발급완료 이후 생성된 보고서 식별자.
+  /// [Step 3 서버 연동] 이제 `DowanyeoReportJob.id`(= jobId)를 그대로 쓴다.
   String? reportId;
+
+  /// [Step 3 서버 연동] admin_web status API가 success 시 내려주는 saju_engine
+  /// `/saju/v3/dowanyeo-report` 응답 전체(9섹션 JSON)를 문자열로 보관한다.
+  /// 요약/풀이 열람 화면(10/11)이 아직 이 필드를 소비하도록 연결되지는
+  /// 않았다(현재는 kPremiumSajuStories 정적 메타데이터만 표시) — 추후 실제
+  /// 생성 본문을 화면에 반영할 때 이 필드를 파싱해 사용하면 된다.
+  String? reportResult;
 
   void setTimeKnown(bool value) {
     timeKnown = value;
@@ -124,6 +132,7 @@ class PremiumSajuState extends ChangeNotifier {
     jobStage = null;
     jobStatus = null;
     reportId = null;
+    reportResult = null;
     notifyListeners();
   }
 
@@ -139,6 +148,7 @@ class PremiumSajuState extends ChangeNotifier {
     jobStage = null;
     jobStatus = null;
     reportId = null;
+    reportResult = null;
     notifyListeners();
   }
 }

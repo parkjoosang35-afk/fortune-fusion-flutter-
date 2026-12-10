@@ -1,0 +1,125 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
+import '../../../core/api/api_result.dart';
+import '../../../core/auth/auth_token_store.dart';
+import '../../../core/config/env_config.dart';
+
+/// admin_web `POST /api/public/premium-saju/dowanyeo-report/start` 응답.
+class DowanyeoReportStartResult {
+  const DowanyeoReportStartResult({required this.jobId});
+
+  final String jobId;
+}
+
+/// admin_web `GET /api/public/premium-saju/dowanyeo-report/status/[jobId]` 응답.
+///
+/// [status]는 서버의 `pending`/`success`/`failed` 세 값 중 하나를 그대로
+/// 전달한다(진행 "단계"는 서버가 내려주지 않는다 — 5단계 감성 문구는
+/// progress_screen이 자체 타이머로 순환 표시하고, 이 결과는 최종
+/// 성공/실패 판정에만 쓰인다).
+class DowanyeoReportStatusResult {
+  const DowanyeoReportStatusResult({
+    required this.jobId,
+    required this.status,
+    required this.result,
+    required this.errorMessage,
+    required this.refunded,
+  });
+
+  final String jobId;
+  final String status; // pending | success | failed
+  final Map<String, dynamic>? result;
+  final String? errorMessage;
+  final bool refunded;
+
+  bool get isPending => status == 'pending';
+  bool get isSuccess => status == 'success';
+  bool get isFailed => status == 'failed';
+}
+
+/// README §5 \"06g 복주머니 확인\" → \"07 생성 진행\"의 실 서버 연동 전용
+/// Repository. admin_web이 (1) 지갑 990개 원자적 차감 + Job 생성,
+/// (2) saju_engine `/saju/v3/dowanyeo-report` 호출(최대 10분, 실측 321초),
+/// (3) 실패 시 자동 환불까지 전부 처리하므로, 이 클래스는 start/status 두
+/// HTTP 호출만 담당한다 — 복주머니 차감 로직 자체(WalletProvider/
+/// WalletRepository)는 여기서 다시 구현하지 않는다(서버가 단일 진실원).
+class DowanyeoReportApi {
+  /// POST /dowanyeo-report/start — 로그인한 사용자의 등록된 생년월일시로
+  /// 생성을 신청한다. [question]은 README §5 04 \"현실정보\"의 자유 질문
+  /// (PremiumSajuRealityInfo.question)을 그대로 전달한다.
+  Future<ApiResult<DowanyeoReportStartResult>> start({String? question}) async {
+    final uri = Uri.parse(
+      '${EnvConfig.adminApiBaseUrl}/api/public/premium-saju/dowanyeo-report/start',
+    );
+    debugPrint('[DowanyeoReportApi] [start] 요청 시작');
+
+    try {
+      final headers = {
+        'Content-Type': 'application/json',
+        ...await AuthTokenStore.authHeader(),
+      };
+      final response = await http
+          .post(
+            uri,
+            headers: headers,
+            body: jsonEncode({if (question != null) 'question': question}),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode != 200 || decoded['success'] != true) {
+        final error = decoded['error'] as String? ?? '신청에 실패했습니다.';
+        debugPrint('[DowanyeoReportApi] [start] 실패 -> $error');
+        return ApiResult.fail(error, code: decoded['code'] as String?);
+      }
+
+      final data = decoded['data'] as Map<String, dynamic>;
+      final jobId = data['jobId'].toString();
+      debugPrint('[DowanyeoReportApi] [start] 성공 -> jobId=$jobId');
+      return ApiResult.ok(DowanyeoReportStartResult(jobId: jobId));
+    } catch (e) {
+      debugPrint('[DowanyeoReportApi] [start] 예외 -> $e');
+      return ApiResult.fail('신청 중 오류가 발생했습니다: $e');
+    }
+  }
+
+  /// GET /dowanyeo-report/status/[jobId] — 3초 간격 폴링 전용(progress_screen).
+  Future<ApiResult<DowanyeoReportStatusResult>> status(String jobId) async {
+    final uri = Uri.parse(
+      '${EnvConfig.adminApiBaseUrl}/api/public/premium-saju/dowanyeo-report/status/$jobId',
+    );
+
+    try {
+      final headers = {
+        'Accept': 'application/json',
+        ...await AuthTokenStore.authHeader(),
+      };
+      final response = await http
+          .get(uri, headers: headers)
+          .timeout(const Duration(seconds: 10));
+
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode != 200 || decoded['success'] != true) {
+        final error = decoded['error'] as String? ?? '진행 상태를 불러오지 못했습니다.';
+        debugPrint('[DowanyeoReportApi] [status] 실패 -> $error');
+        return ApiResult.fail(error, code: decoded['code'] as String?);
+      }
+
+      final data = decoded['data'] as Map<String, dynamic>;
+      return ApiResult.ok(
+        DowanyeoReportStatusResult(
+          jobId: data['jobId'].toString(),
+          status: data['status'] as String,
+          result: data['result'] as Map<String, dynamic>?,
+          errorMessage: data['errorMessage'] as String?,
+          refunded: data['refunded'] as bool? ?? false,
+        ),
+      );
+    } catch (e) {
+      debugPrint('[DowanyeoReportApi] [status] 예외 -> $e');
+      return ApiResult.fail('진행 상태 조회 중 오류가 발생했습니다: $e');
+    }
+  }
+}
