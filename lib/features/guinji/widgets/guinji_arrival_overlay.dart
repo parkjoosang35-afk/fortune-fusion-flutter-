@@ -96,12 +96,12 @@ class _PersonVisual {
   const _PersonVisual({
     required this.character,
     required this.color,
-    required this.hanja,
+    required this.icon,
   });
 
   final GuinjiCharacter? character;
   final Color color;
-  final String hanja;
+  final IconData icon;
 }
 
 _PersonVisual _visualFor(GuinjiPerson person) {
@@ -117,7 +117,7 @@ _PersonVisual _visualFor(GuinjiPerson person) {
   return _PersonVisual(
     character: character,
     color: meta.color,
-    hanja: meta.hanja,
+    icon: meta.icon,
   );
 }
 
@@ -803,14 +803,10 @@ class _ArrivalToast extends StatelessWidget {
                                 ? Container(
                                     color: visual.color.withValues(alpha: 0.22),
                                     alignment: Alignment.center,
-                                    child: Text(
-                                      visual.hanja,
-                                      style: TextStyle(
-                                        fontFamily: GmText.display,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 14,
-                                        color: visual.color,
-                                      ),
+                                    child: Icon(
+                                      visual.icon,
+                                      size: 16,
+                                      color: visual.color,
                                     ),
                                   )
                                 : Image.asset(
@@ -840,29 +836,28 @@ class _ArrivalToast extends StatelessWidget {
                                     color: GmColors.fg,
                                   ),
                                 ),
-                                Text.rich(
-                                  TextSpan(
-                                    children: [
-                                      TextSpan(
-                                        text: meta.hanja,
-                                        style: TextStyle(
-                                          fontFamily: GmText.display,
-                                          fontWeight: FontWeight.w900,
-                                          color: meta.color,
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      meta.icon,
+                                      size: 12,
+                                      color: meta.color,
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Flexible(
+                                      child: Text(
+                                        '${meta.label} · 케미 ${person.score}점',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontFamily: GmText.ui,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 12.5,
+                                          color: GmColors.muted,
                                         ),
                                       ),
-                                      TextSpan(
-                                        text:
-                                            ' ${meta.label} · 케미 ${person.score}점',
-                                      ),
-                                    ],
-                                  ),
-                                  style: const TextStyle(
-                                    fontFamily: GmText.ui,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 12.5,
-                                    color: GmColors.muted,
-                                  ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -984,7 +979,7 @@ class _ArrivalFlight extends StatelessWidget {
           character: visual.character,
           color: color,
           name: person.name,
-          hanja: visual.hanja,
+          icon: visual.icon,
         ),
       );
     }
@@ -1060,7 +1055,7 @@ class _ArrivalFlight extends StatelessWidget {
               character: visual.character,
               color: color,
               name: person.name,
-              hanja: visual.hanja,
+              icon: visual.icon,
               glow: e < _kDone,
             ),
           ),
@@ -1088,15 +1083,7 @@ class _ArrivalFlight extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Text(
-                visual.hanja,
-                style: const TextStyle(
-                  fontFamily: GmText.display,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 17,
-                  color: GmColors.onFg,
-                ),
-              ),
+              child: Icon(visual.icon, size: 16, color: GmColors.onFg),
             ),
           ),
         // [2026-12 보강 — SPEC §5-6 AT+0.5] 노란 "NEW" 뱃지, 5초 노출
@@ -1162,14 +1149,14 @@ class _ArrivalFace extends StatelessWidget {
     required this.character,
     required this.color,
     required this.name,
-    required this.hanja,
+    required this.icon,
     this.glow = true,
   });
 
   final GuinjiCharacter? character;
   final Color color;
   final String name;
-  final String hanja;
+  final IconData icon;
   final bool glow;
 
   @override
@@ -1194,15 +1181,7 @@ class _ArrivalFace extends StatelessWidget {
               ? Container(
                   color: color.withValues(alpha: 0.22),
                   alignment: Alignment.center,
-                  child: Text(
-                    hanja,
-                    style: TextStyle(
-                      fontFamily: GmText.display,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
-                      color: color,
-                    ),
-                  ),
+                  child: Icon(icon, size: 19, color: color),
                 )
               : Image.asset(
                   character!.face,
@@ -1210,15 +1189,7 @@ class _ArrivalFace extends StatelessWidget {
                   errorBuilder: (_, __, ___) => Container(
                     color: color.withValues(alpha: 0.22),
                     alignment: Alignment.center,
-                    child: Text(
-                      hanja,
-                      style: TextStyle(
-                        fontFamily: GmText.display,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                        color: color,
-                      ),
-                    ),
+                    child: Icon(icon, size: 19, color: color),
                   ),
                 ),
         ),

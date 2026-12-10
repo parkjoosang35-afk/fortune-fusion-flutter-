@@ -1075,16 +1075,14 @@ class GuinjiTempleMapPainter extends CustomPainter {
       );
       canvas.restore();
 
-      _paintTextCentered(
+      _paintIconCentered(
         canvas,
         Offset(lx, ly + .5),
-        spec.hanja,
-        13,
+        spec.icon,
+        15,
         (on ? GmColors.onFg : spec.color).withValues(
           alpha: (lit ? 1.0 : .5) * groupOpacity * stampAlpha,
         ),
-        weight: FontWeight.w900,
-        fontFamily: GmText.display,
       );
       if (lit) {
         final bx = lx + 11, by = ly - 11;
@@ -1629,6 +1627,36 @@ class GuinjiTempleMapPainter extends CustomPainter {
     // circumference 참조는 스타일 일관성을 위해 남겨둔다(향후 dash 밀도
     // 조정 시 참고용 — 현재는 step 계산에 radius로 충분).
     assert(circumference >= 0);
+  }
+
+  /// [한자 인장 → 아이콘 전환 — 2026-12] 캔버스 위에 Material [IconData]를
+  /// 직접 그린다. Material Icons 자체가 폰트(코드포인트 1글자)이므로,
+  /// 아이콘의 코드포인트를 해당 아이콘 폰트 패밀리로 [TextPainter]에
+  /// 넘겨 그리면 일반 텍스트와 동일한 방식으로 캔버스에 렌더링된다 —
+  /// `Icon` 위젯을 쓸 수 없는 `CustomPainter` 영역(중앙 코어 범례 등)의
+  /// 한자 인장(貴/生/緣/比/剋/沖)을 대체하기 위해 추가.
+  void _paintIconCentered(
+    Canvas canvas,
+    Offset o,
+    IconData icon,
+    double size,
+    Color color,
+  ) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(icon.codePoint),
+        style: TextStyle(
+          fontSize: size,
+          color: color,
+          fontFamily: icon.fontFamily,
+          package: icon.fontPackage,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.center,
+    );
+    tp.layout();
+    tp.paint(canvas, Offset(o.dx - tp.width / 2, o.dy - tp.height / 2));
   }
 
   void _paintTextCentered(

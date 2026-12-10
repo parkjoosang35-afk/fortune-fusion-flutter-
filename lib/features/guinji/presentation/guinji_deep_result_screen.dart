@@ -195,7 +195,7 @@ class GuinjiDeepResultScreen extends StatelessWidget {
                               ? person.name.substring(0, 1)
                               : '?',
                           color: color,
-                          hanja: meta.hanja,
+                          icon: meta.icon,
                           label: meta.label,
                           title: deep.title,
                           bandCaption:
@@ -542,7 +542,7 @@ class GuinjiDeepResultScreen extends StatelessWidget {
                                   myFacePath:
                                       'assets/images/guinji/chars/f30_face.jpg',
                                   typeColor: color,
-                                  typeHanja: meta.hanja,
+                                  typeIcon: meta.icon,
                                   typeLabel: meta.label,
                                   score: person.score,
                                 ),
@@ -669,7 +669,7 @@ class _DeepHero extends StatelessWidget {
     required this.character,
     required this.initial,
     required this.color,
-    required this.hanja,
+    required this.icon,
     required this.label,
     required this.title,
     required this.bandCaption,
@@ -678,7 +678,7 @@ class _DeepHero extends StatelessWidget {
   final GuinjiCharacter? character;
   final String initial;
   final Color color;
-  final String hanja;
+  final IconData icon;
   final String label;
   final String title;
   final String bandCaption;
@@ -739,15 +739,7 @@ class _DeepHero extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        hanja,
-                        style: TextStyle(
-                          fontFamily: GmText.display,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                          color: color,
-                        ),
-                      ),
+                      Icon(icon, size: 13, color: color),
                       const SizedBox(width: 4),
                       Text(
                         label,

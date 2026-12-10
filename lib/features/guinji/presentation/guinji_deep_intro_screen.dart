@@ -159,7 +159,6 @@ class _GuinjiDeepIntroScreenState extends State<GuinjiDeepIntroScreen>
                       return CustomPaint(
                         painter: _DeepIntroPainter(
                           color: color,
-                          hanja: meta.hanja,
                           spin: _spinController.value,
                           draw: _drawController.value,
                         ),
@@ -207,15 +206,7 @@ class _GuinjiDeepIntroScreenState extends State<GuinjiDeepIntroScreen>
                                   border: Border.all(color: color),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: Text(
-                                  meta.hanja,
-                                  style: TextStyle(
-                                    fontFamily: GmText.display,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 15,
-                                    color: color,
-                                  ),
-                                ),
+                                child: Icon(meta.icon, size: 15, color: color),
                               ),
                             ),
                           ],
@@ -398,13 +389,11 @@ class _IntroFace extends StatelessWidget {
 class _DeepIntroPainter extends CustomPainter {
   _DeepIntroPainter({
     required this.color,
-    required this.hanja,
     required this.spin,
     required this.draw,
   });
 
   final Color color;
-  final String hanja;
 
   /// 0→1 무한 반복(24초 1주기).
   final double spin;

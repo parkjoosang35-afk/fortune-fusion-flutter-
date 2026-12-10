@@ -126,7 +126,7 @@ class GuinjiNodeSheet extends StatelessWidget {
                       // ── 캐릭터 히어로(250) ──
                       _PersonHero(
                         name: name,
-                        hanja: spec.hanja,
+                        icon: spec.icon,
                         label: spec.label,
                         band: char?.band ?? '',
                         bodyPath: char?.body,
@@ -401,7 +401,7 @@ class GuinjiNodeSheet extends StatelessWidget {
 class _PersonHero extends StatelessWidget {
   const _PersonHero({
     required this.name,
-    required this.hanja,
+    required this.icon,
     required this.label,
     required this.band,
     required this.bodyPath,
@@ -410,7 +410,7 @@ class _PersonHero extends StatelessWidget {
   });
 
   final String name;
-  final String hanja;
+  final IconData icon;
   final String label;
   final String band;
   final String? bodyPath;
@@ -485,16 +485,17 @@ class _PersonHero extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        band.isEmpty ? hanja : '$hanja · $band',
-                        style: TextStyle(
-                          fontFamily: GmText.mono,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 2.5,
-                          color: color,
+                      if (band.isNotEmpty)
+                        Text(
+                          band,
+                          style: TextStyle(
+                            fontFamily: GmText.mono,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 2.5,
+                            color: color,
+                          ),
                         ),
-                      ),
                       const SizedBox(height: 8),
                       Text(
                         name,
@@ -532,16 +533,7 @@ class _PersonHero extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            hanja,
-                            style: TextStyle(
-                              fontFamily: GmText.display,
-                              fontSize: 26,
-                              fontWeight: FontWeight.w800,
-                              height: 1,
-                              color: GmColors.onFg,
-                            ),
-                          ),
+                          Icon(icon, size: 24, color: GmColors.onFg),
                           const SizedBox(height: 3),
                           Text(
                             label,

@@ -383,14 +383,21 @@ class _RelationBadgeSm extends StatelessWidget {
         border: Border.all(color: relation.color.withValues(alpha: 0.5)),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        '${relation.hanja} ${relation.label}',
-        style: TextStyle(
-          fontFamily: GuinjiFonts.body,
-          fontWeight: FontWeight.w600,
-          fontSize: 9,
-          color: relation.color,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(relation.icon, size: 10, color: relation.color),
+          const SizedBox(width: 3),
+          Text(
+            relation.label,
+            style: TextStyle(
+              fontFamily: GuinjiFonts.body,
+              fontWeight: FontWeight.w600,
+              fontSize: 9,
+              color: relation.color,
+            ),
+          ),
+        ],
       ),
     );
   }

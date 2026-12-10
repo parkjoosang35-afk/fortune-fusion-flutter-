@@ -63,24 +63,11 @@ class GuinjiPersonNode extends StatelessWidget {
               ],
             ),
             child: isMe
-                ? const Text(
-                    '我',
-                    style: TextStyle(
-                      fontFamily: GuinjiFonts.display,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 16,
-                      color: GuinjiColors.ink,
-                    ),
-                  )
-                : Text(
-                    meta?.hanja ?? '·',
-                    style: TextStyle(
-                      fontFamily: GuinjiFonts.mono,
-                      fontWeight: FontWeight.w700,
-                      fontSize: math.max(9, size * 0.32),
-                      letterSpacing: 1.0,
-                      color: ringColor,
-                    ),
+                ? const Icon(Icons.person, size: 16, color: GuinjiColors.ink)
+                : Icon(
+                    meta?.icon ?? Icons.diversity_1,
+                    size: math.max(11, size * 0.34),
+                    color: ringColor,
                   ),
           ),
           if (showLabel) ...[

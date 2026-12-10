@@ -128,7 +128,7 @@ class GuinjiGuestResultScreen extends StatelessWidget {
     final meta = guinjiRelationMetaOf(relationKey);
     final color = meta.color;
     final label = meta.label;
-    final hanja = meta.hanja;
+    final icon = meta.icon;
     final body = narratorText ?? meta.long;
 
     // [바이럴 페이지 개편 — "메인귀인지도 기능들이 다 나옴"] 게스트 본인을
@@ -230,7 +230,7 @@ class GuinjiGuestResultScreen extends StatelessWidget {
                 const SizedBox(height: 20),
                 _GuestResultCard(
                   label: label,
-                  hanja: hanja,
+                  icon: icon,
                   score: score,
                   color: color,
                   evidenceSummary: evidenceSummary,
@@ -797,7 +797,7 @@ class _BobbingHostMascotState extends State<_BobbingHostMascot>
 class _GuestResultCard extends StatelessWidget {
   const _GuestResultCard({
     required this.label,
-    required this.hanja,
+    required this.icon,
     required this.score,
     required this.color,
     required this.evidenceSummary,
@@ -805,7 +805,7 @@ class _GuestResultCard extends StatelessWidget {
   });
 
   final String label;
-  final String hanja;
+  final IconData icon;
   final int score;
   final Color color;
   final String evidenceSummary;
@@ -829,7 +829,8 @@ class _GuestResultCard extends StatelessWidget {
       child: Column(
         children: [
           GmChip(
-            label: '$label · $hanja人',
+            label: label,
+            leading: Icon(icon, size: 13, color: color),
             background: color.withValues(alpha: 0.12),
             foreground: color,
             borderColor: color.withValues(alpha: 0.25),

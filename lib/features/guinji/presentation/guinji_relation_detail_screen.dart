@@ -295,15 +295,7 @@ class _RelationBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            relation.hanja,
-            style: TextStyle(
-              fontFamily: GuinjiFonts.display,
-              fontWeight: FontWeight.w900,
-              fontSize: large ? 14 : 11,
-              color: relation.color,
-            ),
-          ),
+          Icon(relation.icon, size: large ? 15 : 12, color: relation.color),
           const SizedBox(width: 5),
           Text(
             relation.label,
@@ -332,29 +324,39 @@ class _TypeDescriptionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: '${relation.hanja} ${relation.label} · ',
-                  style: const TextStyle(
-                    fontFamily: GuinjiFonts.body,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                    color: GuinjiColors.textPrimary,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(relation.icon, size: 15, color: GuinjiColors.textPrimary),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '${relation.label} · ',
+                        style: const TextStyle(
+                          fontFamily: GuinjiFonts.body,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          color: GuinjiColors.textPrimary,
+                        ),
+                      ),
+                      TextSpan(
+                        text: relation.subtitle,
+                        style: const TextStyle(
+                          fontFamily: GuinjiFonts.body,
+                          fontWeight: FontWeight.w400,
+                          fontSize: 15,
+                          color: GuinjiColors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                TextSpan(
-                  text: relation.subtitle,
-                  style: const TextStyle(
-                    fontFamily: GuinjiFonts.body,
-                    fontWeight: FontWeight.w400,
-                    fontSize: 15,
-                    color: GuinjiColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
           const SizedBox(height: 6),
           Text(

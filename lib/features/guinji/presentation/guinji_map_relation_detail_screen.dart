@@ -431,7 +431,8 @@ class _GuinjiMapRelationDetailScreenState
                     ),
                     const SizedBox(height: 12),
                     GmChip(
-                      label: '${meta.hanja} ${meta.label}',
+                      label: meta.label,
+                      leading: Icon(meta.icon, size: 13, color: color),
                       background: color.withValues(alpha: 0.12),
                       foreground: color,
                       borderColor: color.withValues(alpha: 0.25),

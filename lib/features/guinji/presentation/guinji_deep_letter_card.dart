@@ -43,7 +43,7 @@ class GuinjiDeepLetterCard extends StatefulWidget {
     required this.theirCharacter,
     required this.myFacePath,
     required this.typeColor,
-    required this.typeHanja,
+    required this.typeIcon,
     required this.typeLabel,
     required this.score,
   });
@@ -56,7 +56,7 @@ class GuinjiDeepLetterCard extends StatefulWidget {
   final GuinjiCharacter? theirCharacter;
   final String myFacePath;
   final Color typeColor;
-  final String typeHanja;
+  final IconData typeIcon;
   final String typeLabel;
   final int score;
 
@@ -147,7 +147,7 @@ class _GuinjiDeepLetterCardState extends State<GuinjiDeepLetterCard> {
         myFacePath: widget.myFacePath,
         theirCharacter: widget.theirCharacter,
         typeColor: widget.typeColor,
-        typeHanja: widget.typeHanja,
+        typeIcon: widget.typeIcon,
         typeLabel: widget.typeLabel,
         score: widget.score,
       ),
@@ -435,7 +435,7 @@ class GuinjiLetterPreviewOverlay extends StatefulWidget {
     required this.myFacePath,
     required this.theirCharacter,
     required this.typeColor,
-    required this.typeHanja,
+    required this.typeIcon,
     required this.typeLabel,
     required this.score,
   });
@@ -447,7 +447,7 @@ class GuinjiLetterPreviewOverlay extends StatefulWidget {
   final String myFacePath;
   final GuinjiCharacter? theirCharacter;
   final Color typeColor;
-  final String typeHanja;
+  final IconData typeIcon;
   final String typeLabel;
   final int score;
 
@@ -604,7 +604,7 @@ class _GuinjiLetterPreviewOverlayState
                                   myFacePath: widget.myFacePath,
                                   theirCharacter: widget.theirCharacter,
                                   typeColor: widget.typeColor,
-                                  typeHanja: widget.typeHanja,
+                                  typeIcon: widget.typeIcon,
                                   typeLabel: widget.typeLabel,
                                   score: widget.score,
                                 ),
@@ -797,7 +797,7 @@ class _FeedCard extends StatelessWidget {
     required this.myFacePath,
     required this.theirCharacter,
     required this.typeColor,
-    required this.typeHanja,
+    required this.typeIcon,
     required this.typeLabel,
     required this.score,
   });
@@ -808,7 +808,7 @@ class _FeedCard extends StatelessWidget {
   final String myFacePath;
   final GuinjiCharacter? theirCharacter;
   final Color typeColor;
-  final String typeHanja;
+  final IconData typeIcon;
   final String typeLabel;
   final int score;
 
@@ -863,13 +863,10 @@ class _FeedCard extends StatelessWidget {
                                 width: 2,
                               ),
                             ),
-                            child: Text(
-                              typeHanja,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 15,
-                                color: Color(0xFF1A0D2E),
-                              ),
+                            child: Icon(
+                              typeIcon,
+                              size: 14,
+                              color: const Color(0xFF1A0D2E),
                             ),
                           ),
                         ],
@@ -913,8 +910,10 @@ class _FeedCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
+                    Icon(typeIcon, size: 12, color: typeColor),
+                    const SizedBox(width: 3),
                     Text(
-                      '$typeHanja $typeLabel',
+                      typeLabel,
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,

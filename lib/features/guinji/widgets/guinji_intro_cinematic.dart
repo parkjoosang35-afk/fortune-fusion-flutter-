@@ -779,15 +779,7 @@ class _ArrivalWidget extends StatelessWidget {
                 boxShadow: [BoxShadow(color: typeSpec.color, blurRadius: 16)],
                 border: Border.all(color: GmColors.bg, width: 2),
               ),
-              child: Text(
-                typeSpec.hanja,
-                style: const TextStyle(
-                  fontFamily: GmText.display,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                  color: GmColors.onFg,
-                ),
-              ),
+              child: Icon(typeSpec.icon, size: 15, color: GmColors.onFg),
             ),
           ),
         ),
