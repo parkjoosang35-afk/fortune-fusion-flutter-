@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../auth/application/auth_provider.dart';
+import '../../application/premium_saju_state.dart';
 import '../../domain/premium_saju_story.dart';
 import '../premium_saju_flow.dart';
 import '../premium_saju_theme.dart';
@@ -138,6 +139,11 @@ class _PremiumSajuReadingScreenState extends State<PremiumSajuReadingScreen> {
     final name = user?.realName?.trim().isNotEmpty == true
         ? user!.realName!
         : (user?.nickname ?? '회원');
+    // [reportResult 연동] 발급된 실제 생성 본문(섹션별)을 읽어 둔다. 아직
+    // 발급 전(reportResult == null)이거나 특정 섹션이 응답에 없으면
+    // sectionByNo()가 null을 반환하고, _StorySection이 정적 teaser로
+    // 자연스럽게 대체 표시한다.
+    final premiumState = context.watch<PremiumSajuState>();
 
     return PremiumSajuScreenScaffold(
       screenId: PremiumSajuScreenId.reading,
@@ -253,7 +259,11 @@ class _PremiumSajuReadingScreenState extends State<PremiumSajuReadingScreen> {
                           return Container(
                             key: _sectionKeys[story.no],
                             padding: const EdgeInsets.only(top: 28),
-                            child: _StorySection(story: story, colors: colors),
+                            child: _StorySection(
+                              story: story,
+                              colors: colors,
+                              result: premiumState.sectionByNo(story.no),
+                            ),
                           );
                         }),
                         const SizedBox(height: 32),
@@ -339,16 +349,11 @@ class _StoryChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
             borderRadius: BorderRadius.circular(999),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 220),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 8,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: active ? colors.gold : colors.card,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: active ? colors.gold : colors.line2,
-                ),
+                border: Border.all(color: active ? colors.gold : colors.line2),
                 boxShadow: active
                     ? [
                         BoxShadow(
@@ -467,13 +472,23 @@ class _OverviewGrid extends StatelessWidget {
 }
 
 class _StorySection extends StatelessWidget {
-  const _StorySection({required this.story, required this.colors});
+  const _StorySection({required this.story, required this.colors, this.result});
 
   final PremiumSajuStory story;
   final PremiumSajuColors colors;
 
+  /// [reportResult 연동] 서버가 실제로 생성한 이 이야기의 본문. null이면
+  /// 아직 발급 전이거나(미연동 상태) 응답에 이 섹션이 없는 경우로, 기존
+  /// 정적 안내 문구를 그대로 보여준다(기능 축소 없이 하위 호환 유지).
+  final PremiumSajuSectionResult? result;
+
   @override
   Widget build(BuildContext context) {
+    final bodyText = (result?.text.trim().isNotEmpty ?? false)
+        ? result!.text.trim()
+        : '${story.title}에 대한 이야기가 이 자리에 이어집니다. 도완녀 '
+              '선생님의 시선으로 풀어낸 문장들이 한 걸음씩 당신의 삶을 '
+              '비춰 줄 거예요.';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -484,18 +499,12 @@ class _StorySection extends StatelessWidget {
             height: 140,
             width: double.infinity,
             fit: BoxFit.cover,
-            errorBuilder: (context, error, stack) => Container(
-              height: 140,
-              color: colors.tint,
-            ),
+            errorBuilder: (context, error, stack) =>
+                Container(height: 140, color: colors.tint),
           ),
         ),
         const SizedBox(height: 12),
-        Container(
-          width: 3,
-          height: 16,
-          color: colors.gold,
-        ),
+        Container(width: 3, height: 16, color: colors.gold),
         const SizedBox(height: 6),
         Text(
           '${story.ordinal} · ${story.title}',
@@ -507,29 +516,27 @@ class _StorySection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        SajuBodyText(
-          '${story.title}에 대한 이야기가 이 자리에 이어집니다. 도완녀 '
-          '선생님의 시선으로 풀어낸 문장들이 한 걸음씩 당신의 삶을 '
-          '비춰 줄 거예요.',
-        ),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: colors.btn.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(10),
-            border: Border(left: BorderSide(color: colors.btn, width: 3)),
-          ),
-          child: Text(
-            '“지금의 흐름을 믿고 천천히 나아가셔도 괜찮습니다.”',
-            style: TextStyle(
-              fontFamily: PremiumSajuTokens.fontUi,
-              fontStyle: FontStyle.italic,
-              fontSize: 13,
-              color: colors.gold,
+        SajuBodyText(bodyText),
+        if (result == null) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: colors.btn.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+              border: Border(left: BorderSide(color: colors.btn, width: 3)),
+            ),
+            child: Text(
+              '“지금의 흐름을 믿고 천천히 나아가셔도 괜찮습니다.”',
+              style: TextStyle(
+                fontFamily: PremiumSajuTokens.fontUi,
+                fontStyle: FontStyle.italic,
+                fontSize: 13,
+                color: colors.gold,
+              ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }

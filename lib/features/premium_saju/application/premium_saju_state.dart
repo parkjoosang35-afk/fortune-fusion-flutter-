@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../presentation/premium_saju_theme.dart';
@@ -63,6 +65,54 @@ class PremiumSajuRealityInfo {
 /// README §6-1 `jobStatus`.
 enum PremiumSajuJobStatus { queued, running, done, failed }
 
+/// [Step 3 서버 연동 / reportResult 연동] saju_engine dowanyeo_v2가 내려주는
+/// 섹션 1건의 구조(`dowanyeo_service.generate_dowanyeo_section()` 반환
+/// dict)를 그대로 포팅한 읽기 전용 모델. [PremiumSajuState.reportResult]
+/// (전체 JSON 문자열)를 섹션 단위로 쪼개 화면에 바로 쓸 수 있게 한다.
+///
+/// [source 구분] "llm"이면 실제 LLM 생성 본문, "rule_fallback"이면 계산값
+/// 나열 폴백 본문이다(서버 LLM 키 미설정 또는 QA 재생성까지 실패한 경우 —
+/// saju_api.py 문서화에 따르면 이 경우에도 200 응답은 정상 반환된다).
+/// Dart 쪽에서 null 단정 없이 안전 캐스팅(`as num?`/`as String?`)만 쓴다
+/// (OPERATIONS_POLICY 및 본 프로젝트의 Firebase 데이터 타입 사고 사례와
+/// 동일한 이유 — 백엔드 응답 타입을 단정하지 않는다).
+class PremiumSajuSectionResult {
+  const PremiumSajuSectionResult({
+    required this.partNo,
+    required this.pdfTitle,
+    required this.source,
+    required this.text,
+  });
+
+  /// 1~9. `kPremiumSajuStories`의 `no`와 1:1 대응
+  /// (`dowanyeo_sections.py`의 `DOWANYEO_SECTIONS[*].part_no`).
+  final int partNo;
+
+  /// 서버가 내려준 한글 제목(`dowanyeo_sections.py`의 `pdf_title`) —
+  /// 화면은 이미 `kPremiumSajuStories`에 동일한 제목을 로컬로도 갖고
+  /// 있으므로 주로 교차 검증/디버그용으로만 보관한다.
+  final String pdfTitle;
+
+  /// "llm" | "rule_fallback".
+  final String source;
+
+  /// 실제 본문(LLM 생성 또는 폴백 텍스트). 서버가 섹션 생성에 완전히
+  /// 실패한 극히 드문 경우 빈 문자열일 수 있다 — 화면에서 빈 문자열이면
+  /// 정적 teaser로 대체 표시한다.
+  final String text;
+
+  bool get isFallback => source == 'rule_fallback';
+
+  factory PremiumSajuSectionResult.fromJson(Map<String, dynamic> json) {
+    return PremiumSajuSectionResult(
+      partNo: (json['part_no'] as num?)?.toInt() ?? 0,
+      pdfTitle: json['pdf_title'] as String? ?? '',
+      source: json['source'] as String? ?? 'rule_fallback',
+      text: json['text'] as String? ?? '',
+    );
+  }
+}
+
 class PremiumSajuState extends ChangeNotifier {
   /// README §5 02 "태어난 시간" — 02b 바텀시트에서 "시간 없이 진행하기"를
   /// 누르면 false로 바뀐다. 기본값은 회원 프로필의 `birthTimeUnknown`이
@@ -95,6 +145,49 @@ class PremiumSajuState extends ChangeNotifier {
   /// 않았다(현재는 kPremiumSajuStories 정적 메타데이터만 표시) — 추후 실제
   /// 생성 본문을 화면에 반영할 때 이 필드를 파싱해 사용하면 된다.
   String? reportResult;
+
+  /// [reportResult 연동] `reportResult`를 `part_no`(1~9) 키의 맵으로 파싱해
+  /// 캐시한다. `reportResult`가 바뀔 때마다(발급 직후, 재시도 등) 자동으로
+  /// 다시 파싱하고, JSON 형태가 기대와 다르면(서버 응답 스키마가 바뀌었거나
+  /// 네트워크 중간에 손상된 극히 드문 경우) 조용히 빈 맵으로 폴백한다 —
+  /// 화면은 이 경우 정적 teaser로 자연스럽게 대체 표시되므로 크래시보다
+  /// 안전하다(§Firebase 데이터 타입 안전 캐스팅 원칙과 동일한 방어 패턴).
+  Map<int, PremiumSajuSectionResult> get sections {
+    final raw = reportResult;
+    if (raw == null || raw.isEmpty) return const {};
+    if (_sectionsCache != null && _sectionsCacheSource == raw) {
+      return _sectionsCache!;
+    }
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final list = decoded['sections'] as List<dynamic>?;
+      if (list == null) {
+        _sectionsCache = const {};
+      } else {
+        final map = <int, PremiumSajuSectionResult>{};
+        for (final item in list) {
+          if (item is! Map<String, dynamic>) continue;
+          final section = PremiumSajuSectionResult.fromJson(item);
+          if (section.partNo > 0) map[section.partNo] = section;
+        }
+        _sectionsCache = map;
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[PremiumSajuState] reportResult 파싱 실패: $e');
+      }
+      _sectionsCache = const {};
+    }
+    _sectionsCacheSource = raw;
+    return _sectionsCache!;
+  }
+
+  Map<int, PremiumSajuSectionResult>? _sectionsCache;
+  String? _sectionsCacheSource;
+
+  /// 이야기 번호(1~9)로 섹션 본문을 바로 찾는 헬퍼. 아직 발급 전이거나
+  /// 해당 섹션이 응답에 없으면 null(화면이 정적 teaser로 대체 표시).
+  PremiumSajuSectionResult? sectionByNo(int no) => sections[no];
 
   void setTimeKnown(bool value) {
     timeKnown = value;

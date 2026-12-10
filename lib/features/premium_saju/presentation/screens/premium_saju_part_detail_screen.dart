@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../application/premium_saju_state.dart';
 import '../../domain/premium_saju_story.dart';
 import '../premium_saju_flow.dart';
 import '../premium_saju_theme.dart';
@@ -25,6 +27,12 @@ class PremiumSajuPartDetailScreen extends StatelessWidget {
     final index = kPremiumSajuStories.indexOf(story);
     final hasPrev = index > 0;
     final hasNext = index < kPremiumSajuStories.length - 1;
+    // [reportResult 연동] 이미 발급된 리포트라면 실제 생성 본문의 앞부분을
+    // 미리보기로 보여준다 — 없으면(미발급) 기존 정적 teaser를 그대로 쓴다.
+    final result = context.watch<PremiumSajuState>().sectionByNo(story.no);
+    final previewText = (result?.text.trim().isNotEmpty ?? false)
+        ? _preview(result!.text.trim())
+        : story.teaser;
 
     return PremiumSajuScreenScaffold(
       screenId: PremiumSajuScreenId.partDetail,
@@ -87,7 +95,7 @@ class PremiumSajuPartDetailScreen extends StatelessWidget {
                     children: [
                       const SajuSectionLabel(text: '이 이야기에서 다루는 것'),
                       SajuCard(
-                        child: SajuBodyText(story.teaser, fontSize: 13.5),
+                        child: SajuBodyText(previewText, fontSize: 13.5),
                       ),
                       const SizedBox(height: 16),
                     ],
@@ -119,8 +127,9 @@ class PremiumSajuPartDetailScreen extends StatelessWidget {
                         label: '풀이서에서 읽기',
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) =>
-                                PremiumSajuReadingScreen(initialStoryNo: story.no),
+                            builder: (_) => PremiumSajuReadingScreen(
+                              initialStoryNo: story.no,
+                            ),
                           ),
                         ),
                       ),
@@ -148,5 +157,17 @@ class PremiumSajuPartDetailScreen extends StatelessWidget {
         },
       ),
     );
+  }
+
+  /// 실제 생성 본문은 2500~5000자(섹션당)로 매우 길어 이 미리보기 카드에는
+  /// 어울리지 않는다 — 문장 단위로 안전하게 잘라 요약 느낌만 보여주고,
+  /// 전체 본문은 "풀이서에서 읽기" 버튼으로 11 화면에서 보도록 한다.
+  static String _preview(String text) {
+    const maxLen = 140;
+    if (text.length <= maxLen) return text;
+    final cut = text.substring(0, maxLen);
+    final lastDot = cut.lastIndexOf('. ');
+    final trimmed = lastDot > 40 ? cut.substring(0, lastDot + 1) : cut;
+    return '$trimmed…';
   }
 }
