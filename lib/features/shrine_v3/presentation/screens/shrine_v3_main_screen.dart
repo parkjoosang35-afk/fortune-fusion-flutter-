@@ -483,24 +483,34 @@ class _SuneungFeatureCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          // [버그 수정 2026-12-08] 사용자 추가 요청: "밑에
-                          // 빨간 박스 크기을 좀 크게해" — 높이/좌우 패딩/
-                          // 글자 크기를 모두 키워 배지를 더 크고 눈에 띄게
-                          // 만든다.
-                          height: 32,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: ShrineV3Colors.seal,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: const Text(
-                            '2027 수능 시즌',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
+                        // [버그 수정 2026-12 — 배지 가로 길이 축소] 사용자
+                        // 리포트: "빨간박스가 가로로 너무 길어 박스 길이을
+                        // 줄이고". 기존에는 `Container`에 `alignment:
+                        // Alignment.center`만 주고 `width`를 지정하지
+                        // 않아, `Align`이 부모(Column, 화면 가로폭 기준)의
+                        // bounded 제약을 그대로 받아 텍스트 내용과 무관하게
+                        // 가로로 끝까지 늘어나 있었다(오른쪽에 불필요한
+                        // 여백이 선생님 사진 쪽까지 이어짐). `IntrinsicWidth`
+                        // 로 감싸 텍스트+패딩 크기에 딱 맞게 줄인다(높이·
+                        // 좌우 패딩·글자 크기는 2026-12-08 요청대로 유지).
+                        IntrinsicWidth(
+                          child: Container(
+                            height: 32,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                            ),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: ShrineV3Colors.seal,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Text(
+                              '2027 수능 시즌',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                         ),

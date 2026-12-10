@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/router/main_bottom_nav_bar.dart';
 import '../../domain/premium_saju_story.dart';
 import '../premium_saju_flow.dart';
 import '../premium_saju_theme.dart';
@@ -10,12 +11,28 @@ import 'premium_saju_basic_screen.dart';
 
 /// README §5 "01 정통종합사주 소개" — `app3-screens.jsx`의 `A3Intro` 1:1 포팅.
 ///
-/// 00 메인 배너를 누르면 이 화면으로 들어온다. 여기서는 하단바가 보이지
-/// 않는 화면(결제/생성류)이 아니므로 README 공통 규칙("상단: 왼쪽
-/// 뒤로가기 · 가운데 제목 · 오른쪽 선택 아이콘")에 맞춰 상단에 ✕ 버튼만
-/// 두고(원본 JSX와 동일), 전역 하단바는 이 화면이 `Navigator.push`로
-/// 진입하는 보조 플로우라 그대로 숨겨진 채 유지한다(기존 앱 전역
-/// 하단바/네비게이션 동작을 바꾸지 않음 — DEV_PROMPT.md 금지사항).
+/// 00 메인 배너를 누르면 이 화면으로 들어온다.
+///
+/// [2026-12 UX 보완 — 사용자 리포트]
+/// "기본정보 추가질문 pdf소장이 잇는데 크릭하면 3가지 아무것도 안눌러져
+/// ... 클릭시 내용이 나오게 ... 그리고 뒤로가기가 없어 뒤로가기 넣어주고
+/// 밑에 하단바가 없어 전체 하단바 다 넣어주고 그리고 반응형 스크롤
+/// 레이아웃으로 만들어줘" 4가지를 모두 반영한다.
+/// 1) 안내 카드 3개(`_InfoCardsRow`)를 탭하면 각 카드의 상세 설명을
+///    바텀시트로 보여준다(README §5 "02/04/13" 등 실제 해당 단계의
+///    설명을 요약해 미리 안내).
+/// 2) 기존에는 `showBack: false`로 X(닫기) 아이콘만 있었는데, 시스템
+///    뒤로가기/제스처는 이미 `PremiumSajuScreenScaffold`가 막지 않아
+///    동작은 했지만 화면 안에 명시적인 "←" 버튼이 없어 사용자가 찾지
+///    못했다 — 헤더를 `showBack: true`(기본 ← 아이콘)로 바꾸고, 기존 X
+///    닫기 기능은 오른쪽 trailing 아이콘으로 그대로 유지한다(둘 다 같은
+///    동작 — `Navigator.maybePop`).
+/// 3) 이 화면은 `Navigator.push`로 전역 하단바 셸 밖에서 열리므로
+///    `bottomNavigationBar: MainBottomNavBar(currentIndex: 0)`를 직접
+///    달아준다(다른 정통사주/타로 push 화면과 동일한 패턴).
+/// 4) 본문은 이미 `SingleChildScrollView`로 감싸여 있어 작은 화면에서도
+///    넘치지 않지만, 하단바가 추가되며 생기는 여백을 `SafeArea`가 자동
+///    보정하도록 구조는 그대로 두고 패딩만 보정한다(반응형 스크롤 유지).
 class PremiumSajuIntroScreen extends StatelessWidget {
   const PremiumSajuIntroScreen({super.key});
 
@@ -25,6 +42,7 @@ class PremiumSajuIntroScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return PremiumSajuScreenScaffold(
       screenId: PremiumSajuScreenId.intro,
+      bottomNavigationBar: const MainBottomNavBar(currentIndex: 0),
       child: Builder(
         builder: (context) {
           final colors = PremiumSajuTheme.of(context);
@@ -69,7 +87,9 @@ class PremiumSajuIntroScreen extends StatelessWidget {
                               right: 4,
                               child: SajuHeaderBar(
                                 title: '정통종합사주',
-                                showBack: false,
+                                // [뒤로가기 추가] 기존 X(닫기) 전용에서
+                                // 기본 ← 아이콘도 함께 보이도록 변경.
+                                onBack: () => Navigator.of(context).maybePop(),
                                 trailing: IconCircleButton(
                                   onPressed: () =>
                                       Navigator.of(context).maybePop(),
@@ -135,7 +155,8 @@ class PremiumSajuIntroScreen extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            _InfoCardsRow(),
+                            const _InfoCardsRow(),
+                            const SizedBox(height: 16),
                           ],
                         ),
                       ),
@@ -166,38 +187,77 @@ class PremiumSajuIntroScreen extends StatelessWidget {
 
 /// README §5 01 "안내 카드" — 2칸 배열("기존 정보 · 자동 연결",
 /// "추가 질문 · 선택 사항") + 2칸을 다 쓰는 넓은 카드("PDF · 평생 소장").
+///
+/// [2026-12 탭 가능하게 수정 — 사용자 리포트 "클릭하면 3가지 아무것도
+/// 안눌러져"] 기존에는 단순 장식용 `Column`/`Text`라 탭 영역 자체가 없었다.
+/// 각 카드에 `InkWell`을 씌우고, 탭하면 그 카드가 실제로 의미하는 단계를
+/// 미리 설명하는 바텀시트를 띄운다(아직 해당 단계로 들어가지 않고도 무엇을
+/// 하는 카드인지 확인할 수 있게 — README §5 02/04/13 요약).
 class _InfoCardsRow extends StatelessWidget {
   const _InfoCardsRow();
 
-  static const List<(String, String)> _rows = [
-    ('기존 정보', '자동 연결'),
-    ('추가 질문', '선택 사항'),
-    ('PDF', '평생 소장'),
+  static const List<(String, String, String)> _rows = [
+    (
+      '기존 정보',
+      '자동 연결',
+      '회원가입 때 입력하신 생년월일 · 성별 · 태어난 시간 정보를 다시 묻지 '
+          '않고 자동으로 불러와요. 정보가 없거나 틀리면 다음 단계(기본정보 '
+          '확인 화면)에서 바로 수정할 수 있어요.',
+    ),
+    (
+      '추가 질문',
+      '선택 사항',
+      '결혼 · 자녀 · 직업 · 연애 등 현재 상황을 몇 가지 더 알려주시면 '
+          '풀이가 더 구체적이고 현실적으로 깊어져요. 모두 선택 사항이라 '
+          '답하지 않고 넘어가도 괜찮아요.',
+    ),
+    (
+      'PDF',
+      '평생 소장',
+      '완성된 정통종합사주 풀이는 PDF 파일로 제작돼 보관함에 평생 저장돼요. '
+          '언제든 다시 열람하거나 다운로드해서 소장할 수 있어요.',
+    ),
   ];
+
+  void _showDetail(BuildContext context, (String, String, String) r) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.6),
+      builder: (ctx) => BottomSheetScaffoldContent(
+        child: _InfoCardDetailSheet(title: r.$1, subtitle: r.$2, body: r.$3),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = PremiumSajuTheme.of(context);
-    Widget cell((String, String) r) => SajuCard(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            r.$1,
-            style: TextStyle(
-              fontFamily: PremiumSajuTokens.fontUi,
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-              color: colors.ivory,
+    Widget cell((String, String, String) r) => InkWell(
+      borderRadius: BorderRadius.circular(PremiumSajuTokens.radiusCard),
+      onTap: () => _showDetail(context, r),
+      child: SajuCard(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              r.$1,
+              style: TextStyle(
+                fontFamily: PremiumSajuTokens.fontUi,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: colors.ivory,
+              ),
             ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            r.$2,
-            style: TextStyle(fontSize: 12, color: colors.ivory2),
-          ),
-        ],
+            const SizedBox(height: 3),
+            Text(
+              r.$2,
+              style: TextStyle(fontSize: 12, color: colors.ivory2),
+            ),
+          ],
+        ),
       ),
     );
     return Column(
@@ -216,3 +276,47 @@ class _InfoCardsRow extends StatelessWidget {
   }
 }
 
+/// 안내 카드 탭 시 뜨는 상세 설명 바텀시트 — 제목 + 보조 라벨 + 본문.
+class _InfoCardDetailSheet extends StatelessWidget {
+  const _InfoCardDetailSheet({
+    required this.title,
+    required this.subtitle,
+    required this.body,
+  });
+
+  final String title;
+  final String subtitle;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = PremiumSajuTheme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Center(
+          child: Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: colors.line,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        SajuCaptionLabel(subtitle, color: colors.gold),
+        const SizedBox(height: 6),
+        SajuScreenTitle(title, fontSize: 20),
+        const SizedBox(height: 12),
+        SajuBodyText(body),
+        const SizedBox(height: 20),
+        GoldButton(
+          label: '확인했어요',
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+      ],
+    );
+  }
+}
