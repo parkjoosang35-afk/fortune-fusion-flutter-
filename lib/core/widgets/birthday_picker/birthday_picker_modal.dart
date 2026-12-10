@@ -24,6 +24,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../theme/app_background.dart';
 import 'birthday_picker_palette.dart';
 import 'birthday_picker_sigil.dart';
 import 'birthday_picker_types.dart';
@@ -153,7 +154,6 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
   bool _unknownConfirming = false;
 
   late AnimationController _shakeCtrl;
-  late AnimationController _sigilCtrl;
   late AnimationController _caretCtrl;
 
   @override
@@ -182,10 +182,6 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
       vsync: this,
       duration: const Duration(milliseconds: 450),
     );
-    _sigilCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 60),
-    )..repeat();
     _caretCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1100),
@@ -195,7 +191,6 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
   @override
   void dispose() {
     _shakeCtrl.dispose();
-    _sigilCtrl.dispose();
     _caretCtrl.dispose();
     super.dispose();
   }
@@ -306,6 +301,18 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
 
   /// 확인 패널 "그래도 모름으로 진행할게요" — 여기서 비로소
   /// [_unknownSelected]를 확정한다(기존 동작과 동일한 최종 상태).
+  ///
+  /// [버그 수정 — 2026-12 "사주 입력창으로 회귀" 요청] 생년월일을 아직
+  /// 입력하지 않은 채(= `_canGoStep2`가 false, "생년월일 미입력" 상태)
+  /// "태어난 시간" 박스의 "모름"을 눌러 STEP2로 바로 들어온 경우, 이
+  /// 버튼을 누르면 제출할 날짜가 없어 [_handleFinalSubmit]이 아무 동작도
+  /// 하지 않고(`_canSubmitFinal`이 false) `_unknownConfirming`만 false로
+  /// 바뀌어 다시 STEP2 그리드 화면(태어난 시간 창)에 멈춰 있는 것처럼
+  /// 보였다 — 사용자 리포트: "그래도 모름으로 진행할게요 누르면 사주
+  /// 입력창으로 회귀을 해야지 태어난 시간창으로 가면 어떻게해". 날짜가
+  /// 아직 없으면 STEP1(생년월일 입력 = "사주 입력창")로 돌려보내고, 날짜가
+  /// 이미 있으면(STEP1을 거쳐 정상 진입한 경우) 기존처럼 곧바로 최종
+  /// 제출한다.
   void _confirmUnknown() {
     HapticFeedback.selectionClick();
     setState(() {
@@ -313,6 +320,11 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
       _selectedZhi = null;
       _unknownSelected = true;
     });
+    if (_canGoStep2) {
+      unawaited(_handleFinalSubmit());
+    } else {
+      setState(() => _step = 1);
+    }
   }
 
   /// 확인 패널 "다시 시간 선택할게요" — 그리드로 복귀, 아무것도 선택되지
@@ -404,61 +416,18 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
               child: Container(color: p.backdrop),
             ),
           ),
+          // [2026-12 배경 단일화 — 사용자 요청] "사주입력창 생년월일 및
+          // 시간창 배경색 우리 귀인지도 배경 통일 네이비로... 안에 애니메이션
+          // 다 삭제 단일 배경 네이비로 바꿔". 기존 그라디언트(bg1→bg2→tail) +
+          // 회전하는 마법진(sigil)/배경 라디얼 워시/별 입자/한지 질감 등
+          // 장식 애니메이션을 모두 제거하고, 귀인지도 등 앱 전역에서 쓰는
+          // 단일 네이비(AppBackground.base, #111C33)로 통일한다.
+          const Positioned.fill(
+            child: ColoredBox(color: AppBackground.base),
+          ),
           Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [p.bg1, p.bg2, p.tail],
-                  stops: const [0.0, 0.6, 1.0],
-                ),
-              ),
-              child: Stack(
-                children: [
-                  // background radial washes (decorative, simplified)
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: _BgWashPainter(colors: p.bgWashes),
-                    ),
-                  ),
-                  // rotating sigil
-                  Positioned(
-                    top: 40,
-                    left: 0,
-                    right: 0,
-                    child: Center(
-                      child: AnimatedBuilder(
-                        animation: _sigilCtrl,
-                        builder: (context, child) {
-                          return Opacity(
-                            opacity: widget.palette == BirthdayPickerPalette.hanji
-                                ? 0.2
-                                : 0.28,
-                            child: Transform.rotate(
-                              angle: _sigilCtrl.value * 2 * math.pi,
-                              child: BirthdaySigil(
-                                size: 420,
-                                color: p.sigilColor,
-                                opacity: p.sigilOpacity,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  if (p.hanjiGrain)
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: Opacity(
-                          opacity: 0.35,
-                          child: CustomPaint(painter: _HanjiGrainPainter()),
-                        ),
-                      ),
-                    ),
-                  if (p.stars) Positioned.fill(child: _StarField(count: 70)),
-
+            child: Stack(
+              children: [
                   SafeArea(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
@@ -534,7 +503,6 @@ class _BirthdayPickerModalState extends State<BirthdayPickerModal>
                 ],
               ),
             ),
-          ),
         ],
       ),
     );
@@ -1601,86 +1569,10 @@ class BackdropDecoratedBox extends StatelessWidget {
   }
 }
 
-// ============================================================
-// Star field background (midnight palette only)
-// ============================================================
-class _StarField extends StatelessWidget {
-  const _StarField({required this.count});
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: CustomPaint(painter: _StarFieldPainter(count: count)),
-    );
-  }
-}
-
-class _StarFieldPainter extends CustomPainter {
-  _StarFieldPainter({required this.count});
-  final int count;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    for (var i = 0; i < count; i++) {
-      final left = ((i * 137.5 + 13) % 100) / 100 * size.width;
-      final top = ((i * 89.3 + 7) % 100) / 100 * size.height;
-      final s = 1 + (i % 3) * 0.5;
-      final op = 0.2 + ((i % 5) / 5) * 0.6;
-      final paint = Paint()..color = Colors.white.withValues(alpha: op);
-      canvas.drawCircle(Offset(left, top), s, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _StarFieldPainter oldDelegate) => false;
-}
-
-// ============================================================
-// Background radial washes (simplified decorative gradient)
-// ============================================================
-class _BgWashPainter extends CustomPainter {
-  _BgWashPainter({required this.colors});
-  final List<Color> colors;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final spots = [
-      Offset(size.width * 0.2, size.height * -0.05),
-      Offset(size.width * 0.9, size.height * 0.2),
-      Offset(size.width * 0.5, size.height * 1.1),
-    ];
-    for (var i = 0; i < colors.length && i < spots.length; i++) {
-      final paint = Paint()
-        ..shader = RadialGradient(
-          colors: [colors[i], colors[i].withValues(alpha: 0)],
-        ).createShader(Rect.fromCircle(center: spots[i], radius: size.width * 0.9));
-      canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _BgWashPainter oldDelegate) => false;
-}
-
-// ============================================================
-// Hanji grain texture (hanji palette only, simplified)
-// ============================================================
-class _HanjiGrainPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFF8B5A2B).withValues(alpha: 0.04)
-      ..strokeWidth = 1;
-    const gap = 3.0;
-    for (double x = -size.height; x < size.width; x += gap) {
-      canvas.drawLine(Offset(x, 0), Offset(x + size.height, size.height), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _HanjiGrainPainter oldDelegate) => false;
-}
+// [2026-12 배경 단일화 — 사용자 요청] 입력창 배경을 단일 네이비로 바꾸며
+// 더 이상 쓰이지 않는 장식용 CustomPainter 3종(별 입자/배경 라디얼
+// 워시/한지 질감)을 제거했다 — `_StarField`/`_StarFieldPainter`,
+// `_BgWashPainter`, `_HanjiGrainPainter`.
 
 extension _FirstOrNullExt<T> on Iterable<T> {
   T? get firstOrNull => isEmpty ? null : first;
