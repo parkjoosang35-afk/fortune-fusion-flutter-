@@ -221,8 +221,21 @@ class _DowanyeoLoadingViewState extends State<DowanyeoLoadingView>
                   ),
                 ),
                 const SizedBox(height: 22),
+                // [버그 수정 — 문구 전환 시 글자 겹침, 실기기 리포트]
+                // AnimatedSwitcher의 기본 layoutBuilder는 사라지는 이전
+                // 문구와 나타나는 새 문구를 같은 Stack에 겹쳐 그린다. 전환
+                // 지속시간(500ms)이 문구 교체 주기(1350ms)의 약 37%를
+                // 차지해, 두 한글 문구가 알파 블렌딩되며 겹쳐 보이는("밤하
+                // 오늘위 일진을 짚는 중 중") 현상이 실기기에서 포착됐다.
+                // layoutBuilder를 오버라이드해 이전 문구를 레이아웃에서
+                // 즉시 제외하고(겹침 원천 차단) 새 문구만 페이드인시킨다.
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 500),
+                  duration: const Duration(milliseconds: 260),
+                  layoutBuilder: (currentChild, previousChildren) {
+                    return currentChild ?? const SizedBox.shrink();
+                  },
+                  transitionBuilder: (child, animation) =>
+                      FadeTransition(opacity: animation, child: child),
                   child: Text(
                     _kLoadingPhrases[_phraseIndex],
                     key: ValueKey(_phraseIndex),

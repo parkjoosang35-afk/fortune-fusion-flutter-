@@ -370,9 +370,25 @@ class _SplashScreenState extends State<SplashScreen>
     // [핸드오프 §기준 캔버스] 368×822pt 기준 좌표를 실제 화면 너비
     // 비율로 균일 스케일한다. 모든 요소는 상단 safe area 기준으로 같은
     // 간격을 유지하고, 가로는 중앙 정렬한다(핸드오프 §다른 기기 권장사항).
+    //
+    // [버그 수정 — 하단 "귀인지도" 타이틀 잘림, 실기기 리포트 2026-12]
+    // 기존에는 가로 비율(`size.width / 368.0`)만으로 스케일을 정해, 세로가
+    // 짧거나(화면비가 368×822보다 납작하거나) 하단에 소프트 내비게이션
+    // 바가 화면 높이를 잠식하는 기종(사용자 리포트 기기 포함)에서는 문구
+    // 2줄 + 구분선 + 심볼(393pt) + 브랜드 타이틀을 합한 전체 콘텐츠 높이가
+    // 실제 보이는 영역보다 커져 맨 아래 "귀인지도" 타이틀이 화면 밖으로
+    // 밀려났다. 기준 캔버스의 세로 비율(`(가용 높이) / 822.0`)도 함께
+    // 계산해 더 작은 쪽을 택하면, 세로가 좁은 기기에서는 전체 구성이
+    // 비율을 유지한 채 함께 작아져 항상 화면 안에 들어온다(가로가 더
+    // 좁은 일반적인 기기에서는 종전과 동일하게 가로 비율이 그대로
+    // 쓰인다 — 회귀 없음).
     final size = MediaQuery.of(context).size;
     final safeTop = MediaQuery.of(context).padding.top;
-    final scale = size.width / 368.0;
+    final safeBottom = MediaQuery.of(context).padding.bottom;
+    final widthScale = size.width / 368.0;
+    final availableHeight = size.height - safeTop - safeBottom;
+    final heightScale = availableHeight / 822.0;
+    final scale = math.min(widthScale, heightScale);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -421,14 +437,14 @@ class _SplashScreenState extends State<SplashScreen>
               animation: _outroController,
               builder: (context, _) {
                 if (_outroController.value <= 0) return const SizedBox.shrink();
-                final fadeP = (_outroController.value /
-                        _SplashTiming.exitContentFade)
-                    .clamp(0.0, 1.0);
+                final fadeP =
+                    (_outroController.value / _SplashTiming.exitContentFade)
+                        .clamp(0.0, 1.0);
                 final fadeEased = _SplashEase.contentOut.transform(fadeP);
-                final overlayP = ((_outroController.value -
-                            _SplashTiming.exitOverlayDelay) /
-                        _SplashTiming.exitOverlayDuration)
-                    .clamp(0.0, 1.0);
+                final overlayP =
+                    ((_outroController.value - _SplashTiming.exitOverlayDelay) /
+                            _SplashTiming.exitOverlayDuration)
+                        .clamp(0.0, 1.0);
                 return IgnorePointer(
                   child: Stack(
                     fit: StackFit.expand,
@@ -564,7 +580,10 @@ class _SplashContent extends StatelessWidget {
               start: _SplashTiming.line1Start,
               duration: _SplashTiming.line1Duration,
               curve: _SplashEase.riseIn,
-              child: _HeadlineLine1(elapsed: elapsed, reduceMotion: reduceMotion),
+              child: _HeadlineLine1(
+                elapsed: elapsed,
+                reduceMotion: reduceMotion,
+              ),
             ),
             SizedBox(height: 0),
             _Ink(
@@ -573,10 +592,17 @@ class _SplashContent extends StatelessWidget {
               start: _SplashTiming.line2Start,
               duration: _SplashTiming.line2Duration,
               curve: _SplashEase.riseIn,
-              child: _HeadlineLine2(elapsed: elapsed, reduceMotion: reduceMotion),
+              child: _HeadlineLine2(
+                elapsed: elapsed,
+                reduceMotion: reduceMotion,
+              ),
             ),
             SizedBox(height: 16 * scale),
-            _Divider(elapsed: elapsed, reduceMotion: reduceMotion, scale: scale),
+            _Divider(
+              elapsed: elapsed,
+              reduceMotion: reduceMotion,
+              scale: scale,
+            ),
             SizedBox(height: 36 * scale),
             _Ink(
               elapsed: elapsed,
@@ -628,12 +654,21 @@ class _HeadlineLine1 extends StatelessWidget {
     final (blur, alpha) = reduceMotion
         ? (18.0, 0.55)
         : _glowPulse(
-            _progress(elapsed, _SplashTiming.glowDowanStart, _SplashTiming.glowDuration),
+            _progress(
+              elapsed,
+              _SplashTiming.glowDowanStart,
+              _SplashTiming.glowDuration,
+            ),
           );
     final goldStyle = base.copyWith(
       color: _SplashColors.gold,
       shadows: alpha > 0
-          ? [Shadow(color: _SplashColors.goldGlow.withValues(alpha: alpha), blurRadius: blur)]
+          ? [
+              Shadow(
+                color: _SplashColors.goldGlow.withValues(alpha: alpha),
+                blurRadius: blur,
+              ),
+            ]
           : const [],
     );
     return Padding(
@@ -660,7 +695,13 @@ class _HeadlineLine1 extends StatelessWidget {
     height: 1.42,
     letterSpacing: _letterSpacing,
     color: _SplashColors.ink,
-    shadows: const [Shadow(color: _SplashColors.textShadow, blurRadius: 10, offset: Offset(0, 2))],
+    shadows: const [
+      Shadow(
+        color: _SplashColors.textShadow,
+        blurRadius: 10,
+        offset: Offset(0, 2),
+      ),
+    ],
   );
 }
 
@@ -681,12 +722,21 @@ class _HeadlineLine2 extends StatelessWidget {
     final (blur, alpha) = reduceMotion
         ? (18.0, 0.55)
         : _glowPulse(
-            _progress(elapsed, _SplashTiming.glowGilStart, _SplashTiming.glowDuration),
+            _progress(
+              elapsed,
+              _SplashTiming.glowGilStart,
+              _SplashTiming.glowDuration,
+            ),
           );
     final goldGlowStyle = base.copyWith(
       color: _SplashColors.gold,
       shadows: alpha > 0
-          ? [Shadow(color: _SplashColors.goldGlow.withValues(alpha: alpha), blurRadius: blur)]
+          ? [
+              Shadow(
+                color: _SplashColors.goldGlow.withValues(alpha: alpha),
+                blurRadius: blur,
+              ),
+            ]
           : const [],
     );
     final goldPlainStyle = base.copyWith(color: _SplashColors.gold);
@@ -801,7 +851,10 @@ class _BrandTitle extends StatelessWidget {
       color: _SplashColors.ink,
       height: 1.0,
       shadows: const [
-        Shadow(color: Color(0x3AF5CF6A), blurRadius: 22), // rgba(245,207,106,.22)
+        Shadow(
+          color: Color(0x3AF5CF6A),
+          blurRadius: 22,
+        ), // rgba(245,207,106,.22)
       ],
     );
 

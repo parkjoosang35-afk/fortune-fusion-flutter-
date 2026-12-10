@@ -26,7 +26,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../core/router/main_bottom_nav_bar.dart';
 import '../../../core/util/original_result_capture.dart';
 import '../../../core/util/save_filename.dart';
 import '../../share/application/share_service.dart';
@@ -163,6 +162,13 @@ class _FortunePeriodScreenState extends State<FortunePeriodScreen> {
     });
   }
 
+  // [하단 내비게이션 — 2026-12 버그 수정] 이 화면은 `/fortune-period`라는
+  // 이름 있는 라우트로 등록되어 있고, 전역 라우터(`app_router.dart`의
+  // `_pageNamed` → `wrapWithGlobalBottomNav`)가 이미 바깥쪽 Scaffold에
+  // `MainBottomNavBar`를 자동으로 씌워준다. 이 화면 자체 Scaffold에도
+  // `bottomNavigationBar`를 중복으로 넣으면 하단바가 두 줄로 겹쳐 보이는
+  // 버그가 생긴다(실기기 리포트 확인) — 그래서 여기서는 절대 추가하지
+  // 않는다. 로딩 화면이든 결과 화면이든 동일하게 전역 바 하나만 뜬다.
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -170,7 +176,6 @@ class _FortunePeriodScreenState extends State<FortunePeriodScreen> {
       extendBodyBehindAppBar: true,
       appBar: _buildAppBar(context),
       body: _buildBody(),
-      bottomNavigationBar: const MainBottomNavBar(currentIndex: 0),
     );
   }
 
