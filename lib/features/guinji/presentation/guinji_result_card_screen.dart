@@ -764,8 +764,7 @@ class _TheCard extends StatelessWidget {
                       // 라벨이 지금까지 누락돼 있었다.
                       if (dominantMeta != null) ...[
                         Text(
-                          '가장 많은 인연 · ${dominantMeta!.hanja} '
-                          '${dominantMeta!.label}',
+                          '가장 많은 인연 · ${dominantMeta!.label}',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontFamily: GuinjiFonts.body,

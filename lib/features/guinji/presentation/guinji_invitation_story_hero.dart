@@ -47,7 +47,10 @@ class _GuinjiInvitationStoryHeroState extends State<GuinjiInvitationStoryHero>
     _InviteCut(
       asset: '$_assetBase/story-0-hanbok.jpg',
       captionLines: [
-        TextSpan(text: '귀인', style: TextStyle(color: GiColors.glow)),
+        TextSpan(
+          text: '귀인',
+          style: TextStyle(color: GiColors.glow),
+        ),
         TextSpan(text: '이\n당신을 기다리고 있어요'),
       ],
     ),
@@ -55,14 +58,20 @@ class _GuinjiInvitationStoryHeroState extends State<GuinjiInvitationStoryHero>
       asset: '$_assetBase/story-1-forest.jpg',
       captionLines: [
         TextSpan(text: '밤길에도\n당신을 이끄는 '),
-        TextSpan(text: '발걸음', style: TextStyle(color: GiColors.glow)),
+        TextSpan(
+          text: '발걸음',
+          style: TextStyle(color: GiColors.glow),
+        ),
       ],
     ),
     _InviteCut(
       asset: '$_assetBase/story-2-tower.jpg',
       captionLines: [
         TextSpan(text: '먼 곳에서도\n'),
-        TextSpan(text: '인연', style: TextStyle(color: GiColors.glow)),
+        TextSpan(
+          text: '인연',
+          style: TextStyle(color: GiColors.glow),
+        ),
         TextSpan(text: '은 이어져요'),
       ],
     ),
@@ -70,7 +79,10 @@ class _GuinjiInvitationStoryHeroState extends State<GuinjiInvitationStoryHero>
       asset: '$_assetBase/story-3-apothecary.jpg',
       captionLines: [
         TextSpan(text: '당신의 사주가\n'),
-        TextSpan(text: '이야기', style: TextStyle(color: GiColors.glow)),
+        TextSpan(
+          text: '이야기',
+          style: TextStyle(color: GiColors.glow),
+        ),
         TextSpan(text: '를 풀어줘요'),
       ],
     ),
@@ -78,7 +90,10 @@ class _GuinjiInvitationStoryHeroState extends State<GuinjiInvitationStoryHero>
       asset: '$_assetBase/story-4-village.jpg',
       captionLines: [
         TextSpan(text: '두 사람의 '),
-        TextSpan(text: '귀인지도', style: TextStyle(color: GiColors.glow)),
+        TextSpan(
+          text: '귀인지도',
+          style: TextStyle(color: GiColors.glow),
+        ),
         TextSpan(text: '가\n펼쳐질 시간이에요'),
       ],
     ),
@@ -223,7 +238,9 @@ class _GuinjiInvitationStoryHeroState extends State<GuinjiInvitationStoryHero>
               ),
             ),
             // 4) 금가루 파티클 — 14개, 하단에서 위로 420px 상승
-            const Positioned.fill(child: IgnorePointer(child: _GoldDustLayer())),
+            const Positioned.fill(
+              child: IgnorePointer(child: _GoldDustLayer()),
+            ),
             // 5) 캡션
             Positioned(
               left: 24,
@@ -281,8 +298,7 @@ class _GuinjiInvitationStoryHeroState extends State<GuinjiInvitationStoryHero>
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTapDown: (_) => setState(() => _storyBtnPressed = true),
-                    onTapCancel: () =>
-                        setState(() => _storyBtnPressed = false),
+                    onTapCancel: () => setState(() => _storyBtnPressed = false),
                     onTapUp: (_) => setState(() => _storyBtnPressed = false),
                     onTap: _restartStory,
                     child: AnimatedScale(
@@ -617,7 +633,8 @@ class _GoldDustLayerState extends State<_GoldDustLayer>
                 }
                 final dy = -420 * phase;
                 return Positioned(
-                  left: particle.left * constraints.maxWidth - particle.size / 2,
+                  left:
+                      particle.left * constraints.maxWidth - particle.size / 2,
                   bottom: -10,
                   child: Transform.translate(
                     offset: Offset(0, dy),
@@ -630,10 +647,7 @@ class _GoldDustLayerState extends State<_GoldDustLayer>
                           color: GiColors.glow,
                           shape: BoxShape.circle,
                           boxShadow: const [
-                            BoxShadow(
-                              color: GiColors.glow,
-                              blurRadius: 8,
-                            ),
+                            BoxShadow(color: GiColors.glow, blurRadius: 8),
                           ],
                         ),
                       ),

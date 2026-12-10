@@ -20,6 +20,7 @@ class GuinjiRelationMeta {
     required this.key,
     required this.label,
     required this.hanja,
+    required this.icon,
     required this.subtitle,
     required this.color,
     required this.orbit,
@@ -33,7 +34,15 @@ class GuinjiRelationMeta {
 
   final String key;
   final String label;
+
+  /// (레거시 호환용 — 화면 노출에는 더 이상 쓰지 않고 항상
+  /// [icon]을 사용한다. `guinji_type_spec.dart`의 한자→아이콘
+  /// 전환과 동일한 이유.)
   final String hanja;
+
+  /// 한자 인장을 대체하는 아이콘(`guinji_type_spec.dart`의
+  /// [GuinjiTypeSpec.icon]과 동일한 매핑 사용).
+  final IconData icon;
   final String subtitle;
   final Color color;
 
@@ -68,6 +77,7 @@ const Map<String, GuinjiRelationMeta> guinjiRelationTypes = {
     key: 'CHEON_GWII',
     label: '천생귀인',
     hanja: '貴',
+    icon: Icons.stars,
     subtitle: '타고난 인연 · 서로를 살림',
     color: GuinjiColors.relationCheonGwii,
     orbit: 0,
@@ -87,6 +97,7 @@ const Map<String, GuinjiRelationMeta> guinjiRelationTypes = {
     key: 'HAP',
     label: '인연합',
     hanja: '緣',
+    icon: Icons.favorite,
     subtitle: '일지가 합을 이룸',
     color: GuinjiColors.relationHap,
     orbit: 1,
@@ -107,6 +118,7 @@ const Map<String, GuinjiRelationMeta> guinjiRelationTypes = {
     key: 'SANG_SAENG',
     label: '상생동행',
     hanja: '生',
+    icon: Icons.volunteer_activism,
     subtitle: '한쪽이 다른 쪽을 살림',
     color: GuinjiColors.relationSangSaeng,
     orbit: 2,
@@ -124,6 +136,7 @@ const Map<String, GuinjiRelationMeta> guinjiRelationTypes = {
     key: 'SANG_GEUK',
     label: '상극조율',
     hanja: '剋',
+    icon: Icons.balance,
     subtitle: '서로 극하는 기운의 조율',
     color: GuinjiColors.relationSangGeuk,
     orbit: 3,
@@ -141,6 +154,7 @@ const Map<String, GuinjiRelationMeta> guinjiRelationTypes = {
     key: 'BI_HWA',
     label: '동류동반',
     hanja: '比',
+    icon: Icons.groups,
     subtitle: '같은 오행 · 결이 비슷함',
     color: GuinjiColors.relationBiHwa,
     orbit: 4,
@@ -158,6 +172,7 @@ const Map<String, GuinjiRelationMeta> guinjiRelationTypes = {
     key: 'CHUNG',
     label: '충돌극복',
     hanja: '沖',
+    icon: Icons.bolt,
     subtitle: '일지가 충함 · 그만큼 성장',
     color: GuinjiColors.relationChung,
     orbit: 5,

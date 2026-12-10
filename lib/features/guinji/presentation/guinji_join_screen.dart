@@ -206,7 +206,7 @@ class _GuinjiJoinScreenState extends State<GuinjiJoinScreen> {
         content: Text(
           meta == null
               ? '관계 판정이 완료되었습니다.'
-              : '$_ownerName님과 당신은 ${meta.hanja} ${meta.label}의 결이에요.\n케미 점수 $chemistryScore점',
+              : '$_ownerName님과 당신은 ${meta.label}의 결이에요.\n케미 점수 $chemistryScore점',
           style: const TextStyle(
             fontFamily: GuinjiFonts.body,
             color: GuinjiColors.textSecondary,

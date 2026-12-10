@@ -518,14 +518,10 @@ class _GuinjiTypeInfoSheetBody extends StatelessWidget {
                                 ],
                               ),
                               alignment: Alignment.center,
-                              child: Text(
-                                spec.hanja,
-                                style: const TextStyle(
-                                  fontFamily: GmText.display,
-                                  fontSize: 34,
-                                  fontWeight: FontWeight.w900,
-                                  color: GmColors.onFg,
-                                ),
+                              child: Icon(
+                                spec.icon,
+                                size: 32,
+                                color: GmColors.onFg,
                               ),
                             ),
                           ),
@@ -594,14 +590,10 @@ class _GuinjiTypeInfoSheetBody extends StatelessWidget {
                                   color: color,
                                   borderRadius: BorderRadius.circular(5),
                                 ),
-                                child: Text(
-                                  spec.hanja,
-                                  style: const TextStyle(
-                                    fontFamily: GmText.display,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w900,
-                                    color: GmColors.onFg,
-                                  ),
+                                child: Icon(
+                                  spec.icon,
+                                  size: 13,
+                                  color: GmColors.onFg,
                                 ),
                               ),
                               child: RichText(
@@ -613,12 +605,13 @@ class _GuinjiTypeInfoSheetBody extends StatelessWidget {
                                     color: GmColors.fg,
                                   ),
                                   children: [
-                                    const TextSpan(text: '인장 '),
-                                    TextSpan(
-                                      text: spec.hanja,
-                                      style: TextStyle(
+                                    const TextSpan(text: '아이콘 '),
+                                    WidgetSpan(
+                                      alignment: PlaceholderAlignment.middle,
+                                      child: Icon(
+                                        spec.icon,
+                                        size: 14,
                                         color: color,
-                                        fontWeight: FontWeight.w800,
                                       ),
                                     ),
                                     const TextSpan(text: ' · 사진 오른쪽 아래에 찍혀요'),
@@ -830,7 +823,11 @@ class _GjShowRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
-      children: [leading, const SizedBox(width: 14), Expanded(child: child)],
+      children: [
+        leading,
+        const SizedBox(width: 14),
+        Expanded(child: child),
+      ],
     );
   }
 }

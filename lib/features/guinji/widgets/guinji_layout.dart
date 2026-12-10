@@ -222,8 +222,5 @@ const int tpSlotTotal = 8;
 (double, double) tpTypeLegendPos(int typeIndex) {
   final base = typeIndex * 60 - 90.0;
   final la = tpRad(base);
-  return (
-    tpCenterX + math.cos(la) * 176,
-    tpCenterY + math.sin(la) * 240,
-  );
+  return (tpCenterX + math.cos(la) * 176, tpCenterY + math.sin(la) * 240);
 }

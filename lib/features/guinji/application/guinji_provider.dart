@@ -23,8 +23,11 @@ import '../domain/guinji_saju_adapter.dart';
 /// 서버 트랜잭션 내부에서만 발생 — 클라이언트는 결과를 조회할 뿐이다).
 /// 로딩/에러 상태는 "느낌표 금지" 원칙에 따라 문구에 느낌표를 쓰지 않는다.
 class GuinjiProvider extends ChangeNotifier {
-  GuinjiProvider(this._repository, {JeontongPythonEngineGateway? jeontongGateway})
-    : _jeontongGateway = jeontongGateway ?? const DefaultJeontongPythonEngineGateway();
+  GuinjiProvider(
+    this._repository, {
+    JeontongPythonEngineGateway? jeontongGateway,
+  }) : _jeontongGateway =
+           jeontongGateway ?? const DefaultJeontongPythonEngineGateway();
 
   final GuinjiRepository _repository;
 
@@ -257,19 +260,21 @@ class GuinjiProvider extends ChangeNotifier {
     // 캐릭터에 반영한다(서버 멤버 응답에 성별이 없어 해시 폴백으로 그려지던 문제).
     if (_ownerGender != null) {
       result = result
-          .map((person) => person.id == 'owner'
-              ? GuinjiPerson(
-                  id: person.id,
-                  name: person.name,
-                  birth: person.birth,
-                  ohaeng: person.ohaeng,
-                  relation: person.relation,
-                  score: person.score,
-                  note: person.note,
-                  unlocked: person.unlocked,
-                  gender: _ownerGender,
-                )
-              : person)
+          .map(
+            (person) => person.id == 'owner'
+                ? GuinjiPerson(
+                    id: person.id,
+                    name: person.name,
+                    birth: person.birth,
+                    ohaeng: person.ohaeng,
+                    relation: person.relation,
+                    score: person.score,
+                    note: person.note,
+                    unlocked: person.unlocked,
+                    gender: _ownerGender,
+                  )
+                : person,
+          )
           .toList();
     }
     return result;
@@ -313,7 +318,10 @@ class GuinjiProvider extends ChangeNotifier {
           );
       final SajuProfile profile = built.profile;
       final sajuJson = guinjiSajuInputFromProfile(profile);
-      _cacheOwnerSajuSummary(built.saju, timeUnknown: jeontongInput.birthTimeUnknown);
+      _cacheOwnerSajuSummary(
+        built.saju,
+        timeUnknown: jeontongInput.birthTimeUnknown,
+      );
 
       final result = await _repository.createMap(saju: sajuJson);
       if (!result.success) {

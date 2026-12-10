@@ -67,13 +67,13 @@ class GuinjiHostCharacterType {
 
   /// 오행별 대표 이모지(서버는 텍스트만 내려주므로 클라이언트에서 매핑).
   String get emoji => switch (element) {
-        '목' => '🌳',
-        '화' => '🔥',
-        '토' => '⛰️',
-        '금' => '💎',
-        '수' => '🌊',
-        _ => '✨',
-      };
+    '목' => '🌳',
+    '화' => '🔥',
+    '토' => '⛰️',
+    '금' => '💎',
+    '수' => '🌊',
+    _ => '✨',
+  };
 }
 
 class GuinjiInvitationLetter extends StatefulWidget {
@@ -107,8 +107,7 @@ class GuinjiInvitationLetter extends StatefulWidget {
       '밤하늘 어딘가에서 우리 인연이 어떻게 이어져 있는지, 함께 보고 싶었어요';
 
   @override
-  State<GuinjiInvitationLetter> createState() =>
-      _GuinjiInvitationLetterState();
+  State<GuinjiInvitationLetter> createState() => _GuinjiInvitationLetterState();
 }
 
 class _GuinjiInvitationLetterState extends State<GuinjiInvitationLetter>
@@ -150,7 +149,8 @@ class _GuinjiInvitationLetterState extends State<GuinjiInvitationLetter>
     final hostName = widget.hostName;
     final hasHostName = hostName != null && hostName.isNotEmpty;
 
-    final hasSig = widget.inviterRegion != null || widget.inviterAgeGroup != null;
+    final hasSig =
+        widget.inviterRegion != null || widget.inviterAgeGroup != null;
     final sigParts = [
       if (widget.inviterRegion != null) widget.inviterRegion!,
       if (widget.inviterAgeGroup != null) widget.inviterAgeGroup!,
@@ -168,12 +168,7 @@ class _GuinjiInvitationLetterState extends State<GuinjiInvitationLetter>
         clipBehavior: Clip.none,
         children: [
           // 나무 봉 상단
-          Positioned(
-            top: -4,
-            left: -6,
-            right: -6,
-            child: _WoodenRod(),
-          ),
+          Positioned(top: -4, left: -6, right: -6, child: _WoodenRod()),
           Container(
             padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
             decoration: BoxDecoration(
@@ -181,7 +176,11 @@ class _GuinjiInvitationLetterState extends State<GuinjiInvitationLetter>
               gradient: const RadialGradient(
                 center: Alignment(0, -1),
                 radius: 1.6,
-                colors: [Color(0xFFFFFAF0), Color(0xFFF3E7CC), Color(0xFFEAD9B4)],
+                colors: [
+                  Color(0xFFFFFAF0),
+                  Color(0xFFF3E7CC),
+                  Color(0xFFEAD9B4),
+                ],
                 stops: [0.0, 0.55, 1.0],
               ),
               boxShadow: [
@@ -321,10 +320,7 @@ class _GuinjiInvitationLetterState extends State<GuinjiInvitationLetter>
                     padding: const EdgeInsets.only(top: 12),
                     decoration: const BoxDecoration(
                       border: Border(
-                        top: BorderSide(
-                          color: Color(0x383C2D1E),
-                          width: 1,
-                        ),
+                        top: BorderSide(color: Color(0x383C2D1E), width: 1),
                       ),
                     ),
                     child: Text(
@@ -365,12 +361,7 @@ class _GuinjiInvitationLetterState extends State<GuinjiInvitationLetter>
             ),
           ),
           // 나무 봉 하단
-          Positioned(
-            bottom: -4,
-            left: -6,
-            right: -6,
-            child: _WoodenRod(),
-          ),
+          Positioned(bottom: -4, left: -6, right: -6, child: _WoodenRod()),
         ],
       ),
     );
@@ -446,10 +437,7 @@ class _SealBadge extends StatelessWidget {
         decoration: BoxDecoration(
           color: GiColors.accent,
           borderRadius: BorderRadius.circular(GiRadius.seal),
-          border: Border.all(
-            color: const Color(0x59FFE6D2),
-            width: 2,
-          ),
+          border: Border.all(color: const Color(0x59FFE6D2), width: 2),
           boxShadow: const [
             BoxShadow(
               color: Color(0x668B3A2B),

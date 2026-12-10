@@ -851,7 +851,10 @@ class _ArrivalToast extends StatelessWidget {
                                           color: meta.color,
                                         ),
                                       ),
-                                      TextSpan(text: ' ${meta.label} · 케미 ${person.score}점'),
+                                      TextSpan(
+                                        text:
+                                            ' ${meta.label} · 케미 ${person.score}점',
+                                      ),
                                     ],
                                   ),
                                   style: const TextStyle(

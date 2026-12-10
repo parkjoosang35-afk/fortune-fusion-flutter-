@@ -759,15 +759,7 @@ class _RankRow extends StatelessWidget {
                   const SizedBox(height: 5),
                   Row(
                     children: [
-                      Text(
-                        type.hanja,
-                        style: TextStyle(
-                          fontFamily: GmText.display,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: type.color,
-                        ),
-                      ),
+                      Icon(type.icon, size: 13, color: type.color),
                       const SizedBox(width: 4),
                       Text(
                         type.label,
@@ -884,7 +876,7 @@ class _ListTab extends StatelessWidget {
                 // GmColors.fg(크림 흰색)를 써서 전체 선택 시 다른
                 // 유형 칩과 시각적으로 구분되지 않았다.
                 label: '전체 ${list.length}',
-                hanja: null,
+                icon: null,
                 color: GmColors.gold,
                 active: filter == null,
                 onTap: () => onFilter(null),
@@ -894,7 +886,7 @@ class _ListTab extends StatelessWidget {
                   padding: const EdgeInsets.only(left: 6),
                   child: _FilterChip(
                     label: '${guinjiTypeOf(t).short} ${counts[t] ?? 0}',
-                    hanja: guinjiTypeOf(t).hanja,
+                    icon: guinjiTypeOf(t).icon,
                     color: guinjiTypeOf(t).color,
                     active: filter == t,
                     onTap: () => onFilter(t),
@@ -923,13 +915,13 @@ class _ListTab extends StatelessWidget {
 class _FilterChip extends StatelessWidget {
   const _FilterChip({
     required this.label,
-    required this.hanja,
+    required this.icon,
     required this.color,
     required this.active,
     required this.onTap,
   });
   final String label;
-  final String? hanja;
+  final IconData? icon;
   final Color color;
   final bool active;
   final VoidCallback onTap;
@@ -953,23 +945,19 @@ class _FilterChip extends StatelessWidget {
           // 하드코딩해 둬서, 호출부에서 color 파라미터를 금색으로
           // 바꿔도 배경에는 반영되지 않는 버그가 있었다.
           color: active
-              ? (hanja != null ? color.withValues(alpha: 0.13) : color)
+              ? (icon != null ? color.withValues(alpha: 0.13) : color)
               : Colors.transparent,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (hanja != null)
+            if (icon != null)
               Padding(
                 padding: const EdgeInsets.only(right: 4),
-                child: Text(
-                  hanja!,
-                  style: TextStyle(
-                    fontFamily: GmText.display,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                    color: active ? color : GmColors.muted,
-                  ),
+                child: Icon(
+                  icon,
+                  size: 14,
+                  color: active ? color : GmColors.muted,
                 ),
               ),
             Text(
@@ -979,7 +967,7 @@ class _FilterChip extends StatelessWidget {
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: active
-                    ? (hanja != null ? color : GmColors.onFg)
+                    ? (icon != null ? color : GmColors.onFg)
                     : GmColors.muted,
               ),
             ),
@@ -1040,15 +1028,7 @@ class _TypeGroup extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: spec.color),
                 ),
-                child: Text(
-                  spec.hanja,
-                  style: TextStyle(
-                    fontFamily: GmText.display,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 12,
-                    color: spec.color,
-                  ),
-                ),
+                child: Icon(spec.icon, size: 13, color: spec.color),
               ),
               const SizedBox(width: 8),
               Text(

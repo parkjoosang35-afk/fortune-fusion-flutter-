@@ -259,9 +259,7 @@ class GuinjiRepository {
   ///
   /// 반환: {ownerName, characterType: {element, hanja, title, tagline,
   /// description, color} | null}
-  Future<ApiResult<Map<String, dynamic>>> fetchHostProfile(
-    String token,
-  ) async {
+  Future<ApiResult<Map<String, dynamic>>> fetchHostProfile(String token) async {
     final uri = Uri.parse(
       '${EnvConfig.adminApiBaseUrl}/api/public/guinji/g/$token/profile',
     );

@@ -407,7 +407,9 @@ class _OverlapFaces extends StatelessWidget {
       height: 40,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        boxShadow: [BoxShadow(color: ringColor, blurRadius: 0, spreadRadius: 1.5)],
+        boxShadow: [
+          BoxShadow(color: ringColor, blurRadius: 0, spreadRadius: 1.5),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: path == null
@@ -639,7 +641,7 @@ class _GuinjiLetterPreviewOverlayState
                             _checklistRow(
                               '✓',
                               '두 사람의 관계 유형 · 케미 점수 '
-                              '(${widget.typeLabel} · ${widget.score}점)',
+                                  '(${widget.typeLabel} · ${widget.score}점)',
                               const Color(0xFF8FE0B6),
                             ),
                             _checklistRow(
@@ -764,10 +766,7 @@ class _GuinjiLetterPreviewOverlayState
             child: Text(
               glyph,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: glyphColor,
-                fontWeight: FontWeight.w800,
-              ),
+              style: TextStyle(color: glyphColor, fontWeight: FontWeight.w800),
             ),
           ),
           const SizedBox(width: 10),
@@ -965,7 +964,9 @@ class _FeedCard extends StatelessWidget {
       height: 54,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        boxShadow: [BoxShadow(color: ringColor, blurRadius: 0, spreadRadius: 2)],
+        boxShadow: [
+          BoxShadow(color: ringColor, blurRadius: 0, spreadRadius: 2),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: path == null

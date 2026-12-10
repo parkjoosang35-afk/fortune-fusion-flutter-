@@ -37,8 +37,6 @@ class PolicyWebView extends StatelessWidget {
     // 뷰(HtmlElementView는 실제 DOM 요소)는 별도 합성 레이어로 렌더링되어
     // RenderRepaintBoundary.toImage() 캐처에 포함되지 않거나 빈 영역으로
     // 나타나므로 제외한다.
-    return PinchZoomDisabled(
-      child: HtmlElementView(viewType: viewType),
-    );
+    return PinchZoomDisabled(child: HtmlElementView(viewType: viewType));
   }
 }

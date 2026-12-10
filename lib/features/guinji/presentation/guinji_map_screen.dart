@@ -141,7 +141,6 @@ class _GuinjiMapScreenState extends State<GuinjiMapScreen> {
                         for (final key in guinjiRelationOrder) ...[
                           _FilterChip(
                             label:
-                                '${guinjiRelationMetaOf(key).hanja} '
                                 '${guinjiRelationMetaOf(key).label} · '
                                 '${widget.people.where((p) => p.relation == key).length}',
                             active: _filter == key,

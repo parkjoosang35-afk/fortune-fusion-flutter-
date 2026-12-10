@@ -48,9 +48,7 @@ class _PolicyWebViewState extends State<PolicyWebView> {
         children: [
           WebViewWidget(controller: _controller),
           if (_loading)
-            const Center(
-              child: CircularProgressIndicator(strokeWidth: 2.4),
-            ),
+            const Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
         ],
       ),
     );

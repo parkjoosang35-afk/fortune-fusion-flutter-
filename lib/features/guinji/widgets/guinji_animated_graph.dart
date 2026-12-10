@@ -688,7 +688,14 @@ class _TpDustSpec {
 }
 
 class _TpSparkSpec {
-  const _TpSparkSpec(this.x, this.y, this.r, this.duration, this.delay, this.color);
+  const _TpSparkSpec(
+    this.x,
+    this.y,
+    this.r,
+    this.duration,
+    this.delay,
+    this.color,
+  );
   final double x, y, r, duration, delay;
   final Color color;
 }
@@ -816,7 +823,9 @@ class GuinjiTempleMapPainter extends CustomPainter {
     const cx = tpCenterX, cy = tpCenterY;
     final many = people.length > 12;
     final counts = guinjiTpCounts(
-      people.map((p) => GuinjiNodeIn(p.id, p.name, p.relation, p.score)).toList(),
+      people
+          .map((p) => GuinjiNodeIn(p.id, p.name, p.relation, p.score))
+          .toList(),
     );
 
     _paintAurora(canvas, counts);
@@ -839,11 +848,16 @@ class GuinjiTempleMapPainter extends CustomPainter {
     const cx = tpCenterX, cy = tpCenterY;
     // 중앙 보라 성운 바탕(`tp-neb`).
     final nebPaint = Paint()
-      ..shader = ui.Gradient.radial(const Offset(cx, cy), 190, [
-        const Color(0xFF7A3FC0).withValues(alpha: .34),
-        const Color(0xFF4A2380).withValues(alpha: .12),
-        const Color(0xFF2A1050).withValues(alpha: 0),
-      ], [0, 0.6, 1])
+      ..shader = ui.Gradient.radial(
+        const Offset(cx, cy),
+        190,
+        [
+          const Color(0xFF7A3FC0).withValues(alpha: .34),
+          const Color(0xFF4A2380).withValues(alpha: .12),
+          const Color(0xFF2A1050).withValues(alpha: 0),
+        ],
+        [0, 0.6, 1],
+      )
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18)
       ..blendMode = BlendMode.screen;
     canvas.drawOval(
@@ -863,10 +877,15 @@ class GuinjiTempleMapPainter extends CustomPainter {
       final period = 7 + k;
       final delay = k * .6;
       final breathe =
-          1 + 0.09 * (1 + math.sin((elapsedSeconds - delay) / period * _twoPi)) / 2 * 1.3;
+          1 +
+          0.09 *
+              (1 + math.sin((elapsedSeconds - delay) / period * _twoPi)) /
+              2 *
+              1.3;
       final rx = (52 + math.min(n, 6) * 6) * breathe;
       final ry = (70 + math.min(n, 6) * 8) * breathe;
-      final rot = k * 60 * math.pi / 180 +
+      final rot =
+          k * 60 * math.pi / 180 +
           math.sin((elapsedSeconds - delay) / period * _twoPi) * .1;
       canvas.save();
       canvas.translate(ax, ay);
@@ -909,14 +928,10 @@ class GuinjiTempleMapPainter extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..shader = ui.Gradient.linear(
-            Offset(cx, cy),
-            Offset(tipX, tipY),
-            [
-              const Color(0xFFFFE9A8).withValues(alpha: .55),
-              const Color(0xFFFFE9A8).withValues(alpha: 0),
-            ],
-          )
+          ..shader = ui.Gradient.linear(Offset(cx, cy), Offset(tipX, tipY), [
+            const Color(0xFFFFE9A8).withValues(alpha: .55),
+            const Color(0xFFFFE9A8).withValues(alpha: 0),
+          ])
           ..color = Color.fromRGBO(255, 233, 168, opacity.clamp(0.0, 1.0))
           ..blendMode = BlendMode.screen,
       );
@@ -945,8 +960,9 @@ class GuinjiTempleMapPainter extends CustomPainter {
         Offset(s.x, s.y + dy),
         s.r,
         Paint()
-          ..color = (i % 4 == 0 ? GmColors.gold : Colors.white)
-              .withValues(alpha: opacity.clamp(0.0, 1.0)),
+          ..color = (i % 4 == 0 ? GmColors.gold : Colors.white).withValues(
+            alpha: opacity.clamp(0.0, 1.0),
+          ),
       );
     }
     for (final s in _tpSparks) {
@@ -970,8 +986,15 @@ class GuinjiTempleMapPainter extends CustomPainter {
         ..lineTo(s.r * 4, 0)
         ..lineTo(0, -s.r * .5)
         ..close();
-      canvas.drawPath(path, Paint()..color = s.color.withValues(alpha: opacity));
-      canvas.drawCircle(Offset.zero, s.r * .8, Paint()..color = Colors.white.withValues(alpha: opacity));
+      canvas.drawPath(
+        path,
+        Paint()..color = s.color.withValues(alpha: opacity),
+      );
+      canvas.drawCircle(
+        Offset.zero,
+        s.r * .8,
+        Paint()..color = Colors.white.withValues(alpha: opacity),
+      );
       canvas.restore();
     }
   }
@@ -1018,8 +1041,7 @@ class GuinjiTempleMapPainter extends CustomPainter {
       final legendT = _legendEntranceFor(k);
       final stampScale = legendT >= 1
           ? 1.0
-          : (2.2 - 1.2 * Curves.easeOutBack.transform(legendT))
-                .clamp(1.0, 2.2);
+          : (2.2 - 1.2 * Curves.easeOutBack.transform(legendT)).clamp(1.0, 2.2);
       final stampAlpha = legendT.clamp(0.0, 1.0);
 
       canvas.save();
@@ -1031,11 +1053,15 @@ class GuinjiTempleMapPainter extends CustomPainter {
         const Radius.circular(6),
       );
       if (on) {
-        canvas.drawRRect(rrect, Paint()..color = spec.color.withValues(alpha: groupOpacity));
+        canvas.drawRRect(
+          rrect,
+          Paint()..color = spec.color.withValues(alpha: groupOpacity),
+        );
       } else if (lit) {
         canvas.drawRRect(
           rrect,
-          Paint()..color = const Color(0xFF1D1130).withValues(alpha: groupOpacity),
+          Paint()
+            ..color = const Color(0xFF1D1130).withValues(alpha: groupOpacity),
         );
       }
       canvas.drawRRect(
@@ -1043,7 +1069,9 @@ class GuinjiTempleMapPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.3
-          ..color = spec.color.withValues(alpha: (lit ? 1.0 : .35) * groupOpacity),
+          ..color = spec.color.withValues(
+            alpha: (lit ? 1.0 : .35) * groupOpacity,
+          ),
       );
       canvas.restore();
 
@@ -1063,7 +1091,8 @@ class GuinjiTempleMapPainter extends CustomPainter {
         canvas.drawCircle(
           Offset(bx, by),
           7,
-          Paint()..color = spec.color.withValues(alpha: groupOpacity * stampAlpha),
+          Paint()
+            ..color = spec.color.withValues(alpha: groupOpacity * stampAlpha),
         );
         canvas.drawCircle(
           Offset(bx, by),
@@ -1071,7 +1100,9 @@ class GuinjiTempleMapPainter extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.5
-            ..color = const Color(0xFF120A22).withValues(alpha: groupOpacity * stampAlpha),
+            ..color = const Color(
+              0xFF120A22,
+            ).withValues(alpha: groupOpacity * stampAlpha),
         );
         _paintTextCentered(
           canvas,
@@ -1103,33 +1134,51 @@ class GuinjiTempleMapPainter extends CustomPainter {
       const Offset(cx, cy),
       96 * breathe,
       Paint()
-        ..shader = ui.Gradient.radial(const Offset(cx, cy), 96 * breathe, [
-          GmColors.gold.withValues(alpha: .5),
-          GmColors.gold.withValues(alpha: .12),
-          GmColors.gold.withValues(alpha: 0),
-        ], [0, 0.4, 1]),
+        ..shader = ui.Gradient.radial(
+          const Offset(cx, cy),
+          96 * breathe,
+          [
+            GmColors.gold.withValues(alpha: .5),
+            GmColors.gold.withValues(alpha: .12),
+            GmColors.gold.withValues(alpha: 0),
+          ],
+          [0, 0.4, 1],
+        ),
     );
     final flareBreathe = 1 + math.sin(elapsedSeconds / 3 * _twoPi) * 0.12;
     final flarePaint = Paint()
       ..color = Colors.white.withValues(alpha: .18 * flareBreathe)
       ..blendMode = BlendMode.screen;
     canvas.drawOval(
-      Rect.fromCenter(center: const Offset(cx, cy), width: 240 * flareBreathe, height: 4.4),
+      Rect.fromCenter(
+        center: const Offset(cx, cy),
+        width: 240 * flareBreathe,
+        height: 4.4,
+      ),
       flarePaint,
     );
     canvas.drawOval(
-      Rect.fromCenter(center: const Offset(cx, cy), width: 4.4, height: 300 * flareBreathe),
+      Rect.fromCenter(
+        center: const Offset(cx, cy),
+        width: 4.4,
+        height: 300 * flareBreathe,
+      ),
       flarePaint,
     );
     canvas.drawCircle(
       const Offset(cx, cy),
       54 * flareBreathe * .7,
       Paint()
-        ..shader = ui.Gradient.radial(const Offset(cx, cy), 54 * flareBreathe, [
-          const Color(0xFFFFF6D8).withValues(alpha: .63),
-          GmColors.gold.withValues(alpha: .3),
-          GmColors.gold.withValues(alpha: 0),
-        ], [0, 0.25, 1]),
+        ..shader = ui.Gradient.radial(
+          const Offset(cx, cy),
+          54 * flareBreathe,
+          [
+            const Color(0xFFFFF6D8).withValues(alpha: .63),
+            GmColors.gold.withValues(alpha: .3),
+            GmColors.gold.withValues(alpha: 0),
+          ],
+          [0, 0.25, 1],
+        ),
     );
   }
 
@@ -1142,7 +1191,8 @@ class GuinjiTempleMapPainter extends CustomPainter {
       final nodeEntrance = _entranceForNode(i, nodes.length);
       final spec = guinjiTypeOf(n.type);
       final isSel = selectedPerson == n.person;
-      final dim = (filter != null && filter != n.type) ||
+      final dim =
+          (filter != null && filter != n.type) ||
           (selectedPerson != null && !isSel);
 
       final ex = cx + (n.x - cx) * nodeEntrance;
@@ -1168,7 +1218,13 @@ class GuinjiTempleMapPainter extends CustomPainter {
       }
       final linePaint = Paint()
         ..color = spec.color.withValues(
-          alpha: (isSel ? 1.0 : many ? .5 : .75) * opacity,
+          alpha:
+              (isSel
+                  ? 1.0
+                  : many
+                  ? .5
+                  : .75) *
+              opacity,
         )
         ..strokeWidth = isSel ? w + 1.2 : w
         ..strokeCap = StrokeCap.round;
@@ -1195,7 +1251,10 @@ class GuinjiTempleMapPainter extends CustomPainter {
           canvas.drawCircle(
             Offset(fx, fy),
             isSel ? 2.6 : 1.7,
-            Paint()..color = const Color(0xFFFFF8E6).withValues(alpha: fade.clamp(0.0, 1.0)),
+            Paint()
+              ..color = const Color(
+                0xFFFFF8E6,
+              ).withValues(alpha: fade.clamp(0.0, 1.0)),
           );
         }
       }
@@ -1216,7 +1275,8 @@ class GuinjiTempleMapPainter extends CustomPainter {
       final seed = n.person.name.hashCode % 1000 / 1000.0;
       final floatY = isDragging
           ? 0.0
-          : math.sin(elapsedSeconds / (4 + (i % 3)) * _twoPi + seed * _twoPi) * 2.5;
+          : math.sin(elapsedSeconds / (4 + (i % 3)) * _twoPi + seed * _twoPi) *
+                2.5;
       final ox = cx(n), oy = cy(n) + floatY;
       final selR = isSel ? nr + 3 : nr;
       final r = selR * nodeEntrance.clamp(0.0, 1.0);
@@ -1267,7 +1327,11 @@ class GuinjiTempleMapPainter extends CustomPainter {
       if (faceImage != null && r > 0) {
         _drawFaceImage(canvas, faceImage, Offset(ox, oy), r, alpha);
       } else {
-        canvas.drawCircle(Offset(ox, oy), r, Paint()..color = const Color(0xFF2A1D40).withValues(alpha: alpha));
+        canvas.drawCircle(
+          Offset(ox, oy),
+          r,
+          Paint()..color = const Color(0xFF2A1D40).withValues(alpha: alpha),
+        );
         if (alpha > 0.5 && n.person.name.isNotEmpty) {
           _paintTextCentered(
             canvas,
@@ -1352,11 +1416,13 @@ class GuinjiTempleMapPainter extends CustomPainter {
           ..strokeWidth = .8
           ..color = GmColors.gold.withValues(alpha: (1 - pulseT) * .6 * fadeIn),
       );
-      final seatT = (0.5 + 0.5 * math.sin((elapsedSeconds + i * .3) / 2.4 * _twoPi));
+      final seatT =
+          (0.5 + 0.5 * math.sin((elapsedSeconds + i * .3) / 2.4 * _twoPi));
       canvas.drawCircle(
         Offset(x, y),
         13,
-        Paint()..color = const Color(0xFF1A0D2E).withValues(alpha: .75 * fadeIn),
+        Paint()
+          ..color = const Color(0xFF1A0D2E).withValues(alpha: .75 * fadeIn),
       );
       _drawDashedCircle(
         canvas,
@@ -1449,7 +1515,11 @@ class GuinjiTempleMapPainter extends CustomPainter {
       dashPattern: const [1.5, 5],
       rotation: spin,
     );
-    canvas.drawCircle(Offset(cx, cy), r, Paint()..color = const Color(0xFF2A1D40));
+    canvas.drawCircle(
+      Offset(cx, cy),
+      r,
+      Paint()..color = const Color(0xFF2A1D40),
+    );
     if (ownerFaceImage != null) {
       _drawFaceImage(canvas, ownerFaceImage!, Offset(cx, cy), r, 1.0);
     }
@@ -1478,7 +1548,13 @@ class GuinjiTempleMapPainter extends CustomPainter {
   }
 
   // ── 그리기 헬퍼 ──────────────────────────────────────────────
-  void _drawFaceImage(Canvas canvas, ui.Image image, Offset o, double r, double alpha) {
+  void _drawFaceImage(
+    Canvas canvas,
+    ui.Image image,
+    Offset o,
+    double r,
+    double alpha,
+  ) {
     if (r <= 0) return;
     final rect = Rect.fromCircle(center: o, radius: r);
     canvas.save();
@@ -1533,13 +1609,20 @@ class GuinjiTempleMapPainter extends CustomPainter {
     double rotation = 0,
   }) {
     final circumference = _twoPi * radius;
-    final dashLen = dashPattern[0], gapLen = dashPattern.length > 1 ? dashPattern[1] : dashPattern[0];
+    final dashLen = dashPattern[0],
+        gapLen = dashPattern.length > 1 ? dashPattern[1] : dashPattern[0];
     final step = (dashLen + gapLen) / radius;
     for (double a = rotation; a < _twoPi + rotation; a += step) {
       final a2 = a + dashLen / radius;
       canvas.drawLine(
-        Offset(center.dx + math.cos(a) * radius, center.dy + math.sin(a) * radius),
-        Offset(center.dx + math.cos(a2) * radius, center.dy + math.sin(a2) * radius),
+        Offset(
+          center.dx + math.cos(a) * radius,
+          center.dy + math.sin(a) * radius,
+        ),
+        Offset(
+          center.dx + math.cos(a2) * radius,
+          center.dy + math.sin(a2) * radius,
+        ),
         paint,
       );
     }
@@ -1597,14 +1680,20 @@ class GuinjiTempleMapPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
     )..layout();
-    strokeTp.paint(canvas, Offset(center.dx - strokeTp.width / 2, center.dy - strokeTp.height / 2));
+    strokeTp.paint(
+      canvas,
+      Offset(center.dx - strokeTp.width / 2, center.dy - strokeTp.height / 2),
+    );
 
     final fillTp = TextPainter(
       text: span,
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
     )..layout();
-    fillTp.paint(canvas, Offset(center.dx - fillTp.width / 2, center.dy - fillTp.height / 2));
+    fillTp.paint(
+      canvas,
+      Offset(center.dx - fillTp.width / 2, center.dy - fillTp.height / 2),
+    );
   }
 
   @override

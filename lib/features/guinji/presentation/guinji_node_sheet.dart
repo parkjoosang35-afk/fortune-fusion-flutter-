@@ -92,7 +92,9 @@ class GuinjiNodeSheet extends StatelessWidget {
               stops: [0, 0.4],
             ),
             borderRadius: BorderRadius.circular(GmRadius.sheet),
-            border: Border(top: BorderSide(color: color.withValues(alpha: 0.4))),
+            border: Border(
+              top: BorderSide(color: color.withValues(alpha: 0.4)),
+            ),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x66000000),
@@ -199,7 +201,11 @@ class GuinjiNodeSheet extends StatelessWidget {
                             ),
 
                             const SizedBox(height: 14),
-                            _ScoreCard(score: score, grade: grade, color: color),
+                            _ScoreCard(
+                              score: score,
+                              grade: grade,
+                              color: color,
+                            ),
 
                             const SizedBox(height: 18),
                             const GmLabelMini('관계의 결'),
@@ -425,10 +431,8 @@ class _PersonHero extends StatelessWidget {
               bodyPath!,
               fit: BoxFit.cover,
               alignment: const Alignment(0, -0.7),
-              errorBuilder: (_, __, ___) => _HeroFallback(
-                color: color,
-                initial: initial,
-              ),
+              errorBuilder: (_, __, ___) =>
+                  _HeroFallback(color: color, initial: initial),
             )
           else
             _HeroFallback(color: color, initial: initial),
@@ -681,9 +685,7 @@ class _ScoreCard extends StatelessWidget {
                     child: Stack(
                       children: [
                         const DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: Color(0x1AFFEBC8),
-                          ),
+                          decoration: BoxDecoration(color: Color(0x1AFFEBC8)),
                         ),
                         FractionallySizedBox(
                           widthFactor: (score.clamp(0, 100)) / 100,

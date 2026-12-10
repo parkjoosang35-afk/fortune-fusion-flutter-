@@ -219,14 +219,16 @@ FeedTemplate guinjiRelationDetailTemplate({
 /// 있는 라벨을 다시 매핑해야 하는 비효율이 생긴다 — 가장 자주 쓰이는
 /// 2종만 로컬 상수로 복제한다(값 자체는 `guinjiRelationTypes`와 100%
 /// 동일, README §12-3 예시 "귀인/인연/상생"과도 일치).
-String _relationShortLabel(String key) => const {
-  'CHEON_GWII': '귀인',
-  'HAP': '인연',
-  'SANG_SAENG': '상생',
-  'SANG_GEUK': '상극',
-  'BI_HWA': '동류',
-  'CHUNG': '충돌',
-}[key] ?? key;
+String _relationShortLabel(String key) =>
+    const {
+      'CHEON_GWII': '귀인',
+      'HAP': '인연',
+      'SANG_SAENG': '상생',
+      'SANG_GEUK': '상극',
+      'BI_HWA': '동류',
+      'CHUNG': '충돌',
+    }[key] ??
+    key;
 
 // 공유 시트 버튼 (앱 · !kIsWeb): 카카오톡 · 문자(sms:) · 더보기(OS 공유) + 링크 복사
 //   (인스타그램 버튼은 공개 공유 API 부재로 기존 프로젝트에서 이미 제거됨

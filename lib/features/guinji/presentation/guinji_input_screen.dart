@@ -864,7 +864,9 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
                         options: const ['여성', '남성'],
                         value: _gender == 'male' ? '남성' : '여성',
                         onChange: (v) {
-                          setState(() => _gender = v == '남성' ? 'male' : 'female');
+                          setState(
+                            () => _gender = v == '남성' ? 'male' : 'female',
+                          );
                           unawaited(_recomputePreview());
                         },
                       ),

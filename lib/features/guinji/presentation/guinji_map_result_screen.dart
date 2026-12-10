@@ -19,7 +19,8 @@ import '../widgets/guinji_animated_graph.dart';
 import '../widgets/guinji_arrival_overlay.dart';
 import '../widgets/guinji_layout.dart' show GuinjiTpSlot;
 import '../widgets/guinji_map_widgets.dart';
-import '../../saju_renewal/widgets/saju_visual_widgets.dart' show SajuPillarGrid;
+import '../../saju_renewal/widgets/saju_visual_widgets.dart'
+    show SajuPillarGrid;
 import 'guinji_h4_sheets.dart';
 import 'guinji_map_relation_detail_screen.dart';
 import 'guinji_node_sheet.dart';
@@ -379,23 +380,18 @@ class _GuinjiMapResultScreenState extends State<GuinjiMapResultScreen> {
   /// 완전히 분리한다. 기존에는 이 그리드 카드도 [_handleTypeTap]을 그대로
   /// 재사용해, 인원이 있는 유형(상생동행·인연합·상극조율 포함)을 눌러도
   /// 화면상 눈에 띄는 변화 없이 지도 필터만 조용히 토글되어 "카드가 눌리지
-  /// 않는다"는 리포트로 이어졌다. 이제 카드를 누르면 항상 명확한 "상세
-  /// 결과 화면"으로 이동한다:
-  ///  - 해당 유형의 사람이 1명이면 그 사람의 [GuinjiMapRelationDetailScreen]
-  ///    으로 바로 이동한다.
-  ///  - 2명 이상이면 먼저 [showGuinjiTypeInfoSheet](유형 설명 + 해당 유형
-  ///    사람 목록)을 보여주고, 목록에서 사람을 고르면 그 사람의 상세
-  ///    결과 화면으로 이동한다(기존 onPerson 콜백 그대로 재사용).
-  ///  - 인원이 0명이면 기존과 동일하게 유형 안내 시트만 보여준다(상세
-  ///    결과 화면으로 갈 "사람" 자체가 없으므로).
+  /// 않는다"는 리포트로 이어졌다.
+  ///
+  /// [버그 수정 — "상생동행 눌렀는데 유형 안내 대신 사람 결과가 바로 뜬다"]
+  /// 이전에는 해당 유형의 사람이 정확히 1명이면 유형 안내 시트를 건너뛰고
+  /// 바로 그 사람의 [GuinjiMapRelationDetailScreen]으로 직행했다. 하지만
+  /// 이 카드는 "여섯 가지 인연 알아보기"(그 관계 유형 자체가 무엇인지
+  /// 설명하는 가이드) 섹션에 있으므로, 사용자는 항상 유형 설명을 먼저
+  /// 기대한다. 이제 인원 수와 무관하게 항상 [showGuinjiTypeInfoSheet]
+  /// (유형 설명 + 해당 유형 사람 목록, 인원 0이어도 설명은 보여줌)을 먼저
+  /// 보여주고, 목록에서 사람을 고르면 그 사람의 상세 결과 화면으로
+  /// 이동한다(기존 onPerson 콜백 재사용).
   void _handleTypeGuideCardTap(String key) {
-    final matched = widget.people.where((p) => p.relation == key).toList();
-    if (matched.length == 1) {
-      Navigator.of(context).push(
-        guinjiPageRoute(GuinjiMapRelationDetailScreen(person: matched.first)),
-      );
-      return;
-    }
     showGuinjiTypeInfoSheet(
       context: context,
       typeKey: key,
@@ -1100,15 +1096,7 @@ class _TypeGuideCard extends StatelessWidget {
                     color: spec.color,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Text(
-                    spec.hanja,
-                    style: const TextStyle(
-                      fontFamily: GmText.display,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      color: GmColors.onFg,
-                    ),
-                  ),
+                  child: Icon(spec.icon, size: 15, color: GmColors.onFg),
                 ),
                 const SizedBox(width: 8),
                 // [2026-12 overflow 수정] `maxLines:1`+`ellipsis`는 쓰지
@@ -1298,24 +1286,20 @@ class _RecentRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: spec.hanja,
-                          style: const TextStyle(
-                            fontFamily: GmText.display,
-                            fontWeight: FontWeight.w900,
-                          ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(spec.icon, size: 13, color: spec.color),
+                      const SizedBox(width: 4),
+                      Text(
+                        spec.label,
+                        style: TextStyle(
+                          fontFamily: GmText.ui,
+                          fontSize: 12,
+                          color: spec.color,
                         ),
-                        TextSpan(text: ' ${spec.label}'),
-                      ],
-                    ),
-                    style: TextStyle(
-                      fontFamily: GmText.ui,
-                      fontSize: 12,
-                      color: spec.color,
-                    ),
+                      ),
+                    ],
                   ),
                   // [COPY.md "badge.unlocked" = "풀이 열림"] QA_CHECKLIST.md
                   // H4 행 "최근 3명 + 풀이 열림 뱃지" 요구 — person.unlocked가

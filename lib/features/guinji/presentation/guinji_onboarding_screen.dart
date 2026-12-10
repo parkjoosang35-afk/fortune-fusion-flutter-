@@ -172,80 +172,81 @@ class _GuinjiOnboardingScreenState extends State<GuinjiOnboardingScreen> {
     return SoundRouteTrigger(
       routeKey: 'guide',
       child: Scaffold(
-      backgroundColor: AppBackground.base,
-      body: Stack(
-        children: [
-          const Positioned.fill(child: GuinjiBgAtmosphere()),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _Header(onBack: () => Navigator.of(context).maybePop()),
-                  const SizedBox(height: 6),
-                  if (needsLogin)
-                    Expanded(
-                      child: _GateCard(
-                        title: '로그인하고\n귀인지도를 열어봐요',
-                        message: '지도를 만들려면 로그인이 필요해요.\n로그인 후 이 화면으로 자동으로 돌아와요.',
-                        ctaLabel: '로그인 / 회원가입',
-                        onPressed: _goToLogin,
-                      ),
-                    )
-                  else if (needsProfile)
-                    Expanded(
-                      child: _GateCard(
-                        title: '생년월일을 알려주면\n귀인지도를 열어드려요',
-                        message:
-                            '지도를 만들려면 생년월일이 필요해요.\n아래 버튼을 누르면 바로 입력할 수 있어요.',
-                        ctaLabel: '프로필 완성하기',
-                        onPressed: () => _goToProfileCheck(),
-                        isLoading: _isSavingProfile,
-                      ),
-                    )
-                  else
-                    Expanded(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          children: [
-                            const SizedBox(height: 6),
-                            _DoryeongGreeting(nickname: nickname),
-                            const SizedBox(height: 24),
-                            _ProfileCard(
-                              nickname: nickname,
-                              calendarLabel: calendarLabel,
-                              birthDateLabel: birthDateLabel,
-                              birthTimeLabel: birthTimeLabel,
-                            ),
-                            const SizedBox(height: 24),
-                          ],
+        backgroundColor: AppBackground.base,
+        body: Stack(
+          children: [
+            const Positioned.fill(child: GuinjiBgAtmosphere()),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Header(onBack: () => Navigator.of(context).maybePop()),
+                    const SizedBox(height: 6),
+                    if (needsLogin)
+                      Expanded(
+                        child: _GateCard(
+                          title: '로그인하고\n귀인지도를 열어봐요',
+                          message:
+                              '지도를 만들려면 로그인이 필요해요.\n로그인 후 이 화면으로 자동으로 돌아와요.',
+                          ctaLabel: '로그인 / 회원가입',
+                          onPressed: _goToLogin,
+                        ),
+                      )
+                    else if (needsProfile)
+                      Expanded(
+                        child: _GateCard(
+                          title: '생년월일을 알려주면\n귀인지도를 열어드려요',
+                          message:
+                              '지도를 만들려면 생년월일이 필요해요.\n아래 버튼을 누르면 바로 입력할 수 있어요.',
+                          ctaLabel: '프로필 완성하기',
+                          onPressed: () => _goToProfileCheck(),
+                          isLoading: _isSavingProfile,
+                        ),
+                      )
+                    else
+                      Expanded(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            children: [
+                              const SizedBox(height: 6),
+                              _DoryeongGreeting(nickname: nickname),
+                              const SizedBox(height: 24),
+                              _ProfileCard(
+                                nickname: nickname,
+                                calendarLabel: calendarLabel,
+                                birthDateLabel: birthDateLabel,
+                                birthTimeLabel: birthTimeLabel,
+                              ),
+                              const SizedBox(height: 24),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  if (!needsLogin && !needsProfile) ...[
-                    _PrimaryCta(
-                      onPressed: () {
-                        // [귀인지도 실구현] 이 시점에는 이미 로그인 + 생년월일
-                        // 보유가 보장되므로(위 게이트에서 걸러짐), 실제 사주
-                        // 계산 + POST /guinji/maps 호출을 로딩 화면(S3)에서
-                        // 곧바로 진행한다.
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => GuinjiLoadingScreen(user: user!),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    const _DisclaimerText(),
+                    if (!needsLogin && !needsProfile) ...[
+                      _PrimaryCta(
+                        onPressed: () {
+                          // [귀인지도 실구현] 이 시점에는 이미 로그인 + 생년월일
+                          // 보유가 보장되므로(위 게이트에서 걸러짐), 실제 사주
+                          // 계산 + POST /guinji/maps 호출을 로딩 화면(S3)에서
+                          // 곧바로 진행한다.
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => GuinjiLoadingScreen(user: user!),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      const _DisclaimerText(),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }

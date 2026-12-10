@@ -12,13 +12,27 @@
 // `guinjiRelationTypes`(상세 해설)는 계속 유지한다 — 둘 다 같은 6종 키를
 // 쓰므로 혼용 가능. 단, `guinjiRelationMetaOf()`의 `hanja`/`color`도 v5 값과
 // 어긋나지 않도록 같은 턴에 맞춰 둔다(아래 `guinji_relation_meta.dart` 참고).
+//
+// [한자 인장 → 아이콘 전환 — 2026-12 사용자 피드백] "한문으로 된 아이콘들을
+// 사람들이 무슨 뜻인지 모른다"는 피드백에 따라, 지도/카드/칩 등에서 인장
+// 역할을 하던 한자 한 글자(貴/生/緣/比/剋/沖)를 Material Icon으로
+// 교체한다. [hanja] 필드 자체는 레거시 호환을 위해 유지하되(혹시 모를
+// 외부 참조 대비), 화면에 직접 노출하는 용도로는 더 이상 쓰지 않고 항상
+// [icon]을 사용한다. 아이콘은 각 관계의 의미에 맞게 선정:
+//  - 천생귀인(최고 등급 귀인) → stars(별, 귀하고 빛나는 존재)
+//  - 상생동행(서로 살리고 키워줌) → volunteer_activism(돕는 손길)
+//  - 인연합(자연스럽게 끌림) → favorite(마음이 끌리는 관계)
+//  - 동류동반(결이 비슷해 편안함) → groups(같은 결의 무리)
+//  - 상극조율(긴장과 조율) → balance(저울 — 조율의 의미)
+//  - 충돌극복(부딪히며 성장) → bolt(부딪힘의 자극, 번개)
 import 'package:flutter/material.dart';
 
 class GuinjiTypeSpec {
   final String code;
   final String label; // 천생귀인
   final String short; // 귀인
-  final String hanja; // 貴
+  final String hanja; // 貴 (레거시 호환용 — 화면 노출에는 더 이상 쓰지 않음)
+  final IconData icon; // 한자 인장을 대체하는 아이콘
   final Color color;
   final List<double>? dash; // null = 실선
   final String desc; // relationTypeDesc 폴백
@@ -27,6 +41,7 @@ class GuinjiTypeSpec {
     this.label,
     this.short,
     this.hanja,
+    this.icon,
     this.color,
     this.dash,
     this.desc,
@@ -58,6 +73,7 @@ const guinjiTypes = <String, GuinjiTypeSpec>{
     '천생귀인',
     '귀인',
     '貴',
+    Icons.stars,
     Color(0xFFF5CF6A),
     null,
     '타고난 인연으로 서로를 살리고 크게 이끌어 주는 관계',
@@ -67,6 +83,7 @@ const guinjiTypes = <String, GuinjiTypeSpec>{
     '인연합',
     '인연',
     '緣',
+    Icons.favorite,
     Color(0xFFF08AA6),
     null,
     '일지가 합을 이루어 자연스럽게 끌리고 정이 깊어지는 관계',
@@ -76,6 +93,7 @@ const guinjiTypes = <String, GuinjiTypeSpec>{
     '상생동행',
     '상생',
     '生',
+    Icons.volunteer_activism,
     Color(0xFF6FD3A0),
     null,
     '한쪽이 다른 쪽을 살리고 키워주는 상생의 관계',
@@ -85,6 +103,7 @@ const guinjiTypes = <String, GuinjiTypeSpec>{
     '동류동반',
     '동반',
     '比',
+    Icons.groups,
     Color(0xFF8DBFD6),
     null,
     '같은 오행으로 결이 비슷해 편안하게 동행하는 관계',
@@ -94,6 +113,7 @@ const guinjiTypes = <String, GuinjiTypeSpec>{
     '상극조율',
     '조율',
     '剋',
+    Icons.balance,
     Color(0xFFB59CF0),
     // [귀인지도 v5 — web/ JSON 대조 수정] SPEC.md §3 "점선 [5,4]×0.55"
     // (소비처 `guinji_animated_graph.dart`가 이 원값에 ×.55를 곱해
@@ -109,6 +129,7 @@ const guinjiTypes = <String, GuinjiTypeSpec>{
     '충돌극복',
     '극복',
     '沖',
+    Icons.bolt,
     Color(0xFFEF7A55),
     // SPEC.md §3 "점선 [1.1,3.9]×0.55" — 위 SANG_GEUK과 동일한 이유로
     // 구버전 `guinji-data.js`(`dash: '2 7'`)에서 잘못 이식된 [2,7]을
@@ -126,6 +147,7 @@ GuinjiTypeSpec guinjiTypeOf(String? code) =>
       '인연',
       '인연',
       '人',
+      Icons.diversity_1,
       Color(0xFF9A9AA0),
       null,
       '',
