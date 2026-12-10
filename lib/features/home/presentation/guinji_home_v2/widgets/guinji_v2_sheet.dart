@@ -28,9 +28,10 @@ import 'package:flutter/material.dart';
 
 import '../../../../saju_renewal/navigation/saju_dimension_transition.dart';
 import '../../guinji_home/widgets/guinji_free_pass_bar.dart';
-// [2026-12 숨김 처리] 아래쪽에서 PremiumSajuBanner 진입점을 주석 처리했으므로
-// import도 함께 주석 처리(미사용 경고 방지). 복구 시 이 줄도 함께 복원한다.
-// import '../../../../premium_saju/presentation/widgets/premium_saju_banner.dart';
+// [2026-12 복구] premium_saju가 8-PART(premium-saju-report, 404로 막힘)에서
+// dowanyeo_v2 9섹션(/saju/v3/dowanyeo-report, 운영 배포 완료)으로 완전히
+// 전환되어 더 이상 숨길 이유가 없으므로 배너 진입점을 다시 노출한다.
+import '../../../../premium_saju/presentation/widgets/premium_saju_banner.dart';
 import '../guinji_home_v2_data.dart';
 import '../guinji_home_v2_routing.dart';
 import '../guinji_home_v2_tokens.dart';
@@ -159,21 +160,20 @@ class _GuinjiV2SheetState extends State<GuinjiV2Sheet> {
                           ],
                         ),
                 ),
-                // [2026-12 숨김 처리] 정통종합사주(premium_saju, 8-PART)
-                // 체계를 사용자가 최종 거부하고 dowanyeo_v2(9섹션)만 쓰기로
-                // 결정했다. 배너 위젯/화면 코드는 전혀 지우지 않고(나중에
-                // 다시 필요해지면 바로 복구 가능하도록) 홈 화면 진입점만
-                // 주석 처리해 숨긴다. 복구하려면 아래 블록 주석만 풀면 된다.
-                // Padding(
-                //   padding: const EdgeInsets.fromLTRB(
-                //     GHomeV2Spacing.gridHPad,
-                //     14,
-                //     GHomeV2Spacing.gridHPad,
-                //     0,
-                //   ),
-                //   child: const PremiumSajuBanner(),
-                // ),
-                // const SizedBox(height: 18),
+                // [2026-12 복구] dowanyeo_v2(9섹션) 체계로 완전히 전환되고
+                // 운영 서버(saju_engine /saju/v3/dowanyeo-report, admin_web
+                // dowanyeo-report/start·status)에 정상 배포된 것을 확인하여
+                // 홈 화면 진입점을 다시 노출한다.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    GHomeV2Spacing.gridHPad,
+                    14,
+                    GHomeV2Spacing.gridHPad,
+                    0,
+                  ),
+                  child: const PremiumSajuBanner(),
+                ),
+                const SizedBox(height: 18),
                 // [복원] v1 프리패스 바 그대로 재사용(검정 pill + 자물쇠 +
                 // 실시간 잔여시간 + 초록 원형 화살표).
                 const Padding(
