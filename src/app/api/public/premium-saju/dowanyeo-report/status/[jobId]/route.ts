@@ -10,6 +10,21 @@ import { authenticateRequest } from "@/lib/user-auth";
 
 export const dynamic = "force-dynamic";
 
+// [CORS — start/route.ts와 동일한 이유] Flutter Web 프리뷰에서 폴링이
+// 막히지 않도록 연다.
+const CORS_HEADERS = { "Access-Control-Allow-Origin": "*" };
+
+export async function OPTIONS() {
+  return new NextResponse(null, {
+    status: 204,
+    headers: {
+      ...CORS_HEADERS,
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    },
+  });
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ jobId: string }> }
@@ -19,7 +34,7 @@ export async function GET(
     if (!auth) {
       return NextResponse.json(
         { success: false, error: "로그인이 필요합니다.", code: "LOGIN_REQUIRED" },
-        { status: 401 }
+        { status: 401, headers: CORS_HEADERS }
       );
     }
 
@@ -28,7 +43,7 @@ export async function GET(
     if (!Number.isInteger(jobId)) {
       return NextResponse.json(
         { success: false, error: "잘못된 요청입니다.", code: "INVALID_JOB_ID" },
-        { status: 400 }
+        { status: 400, headers: CORS_HEADERS }
       );
     }
 
@@ -36,7 +51,7 @@ export async function GET(
     if (!job || job.userId !== auth.userId) {
       return NextResponse.json(
         { success: false, error: "신청 내역을 찾을 수 없습니다.", code: "JOB_NOT_FOUND" },
-        { status: 404 }
+        { status: 404, headers: CORS_HEADERS }
       );
     }
 
@@ -52,18 +67,24 @@ export async function GET(
       }
     }
 
-    return NextResponse.json({
-      success: true,
-      data: {
-        jobId: job.id,
-        status: job.status,
-        result,
-        errorMessage: job.status === "failed" ? job.errorMessage : null,
-        refunded: job.refundedAt != null,
+    return NextResponse.json(
+      {
+        success: true,
+        data: {
+          jobId: job.id,
+          status: job.status,
+          result,
+          errorMessage: job.status === "failed" ? job.errorMessage : null,
+          refunded: job.refundedAt != null,
+        },
       },
-    });
+      { headers: CORS_HEADERS }
+    );
   } catch (e) {
     console.error("[GET /api/public/premium-saju/dowanyeo-report/status/[jobId]] 알 수 없는 오류:", e);
-    return NextResponse.json({ success: false, error: "서버 오류가 발생했습니다." }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: "서버 오류가 발생했습니다." },
+      { status: 500, headers: CORS_HEADERS }
+    );
   }
 }

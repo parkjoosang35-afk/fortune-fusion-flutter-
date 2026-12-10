@@ -31,6 +31,23 @@ import {
 
 export const dynamic = "force-dynamic";
 
+// [CORS — Flutter 웹 프리뷰 대응] wallet/route.ts 등 기존 공개 API와 동일하게
+// Access-Control-Allow-Origin을 연다. 이 라우트가 없으면 Flutter Web(다른
+// 오리진의 브라우저)에서 결제+생성 신청 자체가 막힌다(Android/iOS 네이티브는
+// CORS 영향을 받지 않지만, 웹 프리뷰 테스트를 위해 동일하게 적용).
+const CORS_HEADERS = { "Access-Control-Allow-Origin": "*" };
+
+export async function OPTIONS() {
+  return new NextResponse(null, {
+    status: 204,
+    headers: {
+      ...CORS_HEADERS,
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    },
+  });
+}
+
 /** README §5 06g와 동일 값(Flutter kPremiumSajuNeedPouch=990). 가격 변경 시
  * 이 상수만 바꾸면 된다 — 과거 Job 행은 당시 실제 차감액(pouchAmount)을
  * 그대로 보존하므로 영향 없다. */
@@ -242,15 +259,21 @@ export async function POST(request: NextRequest) {
       DOWANYEO_REPORT_PRICE
     );
 
-    return NextResponse.json({ success: true, data: { jobId: job.id } });
+    return NextResponse.json(
+      { success: true, data: { jobId: job.id } },
+      { headers: CORS_HEADERS }
+    );
   } catch (e) {
     if (e instanceof DowanyeoStartError) {
       return NextResponse.json(
         { success: false, error: e.message, code: e.code },
-        { status: ERROR_STATUS[e.code] ?? 400 }
+        { status: ERROR_STATUS[e.code] ?? 400, headers: CORS_HEADERS }
       );
     }
     console.error("[POST /api/public/premium-saju/dowanyeo-report/start] 알 수 없는 오류:", e);
-    return NextResponse.json({ success: false, error: "서버 오류가 발생했습니다." }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: "서버 오류가 발생했습니다." },
+      { status: 500, headers: CORS_HEADERS }
+    );
   }
 }
