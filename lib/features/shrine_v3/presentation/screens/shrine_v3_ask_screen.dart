@@ -59,12 +59,17 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
     duration: const Duration(milliseconds: 1600),
   )..repeat();
 
-  static const _say = [
-    '서연님의 소망, 잘 들었습니다.',
+  // 01_부탁하기 지시서(2026-12-11 최신) §1: 화면의 모든 「○○님」은
+  // 로그인한 회원 이름이어야 한다(고정값 「서연님」 금지). 이 목록을
+  // build()에서 widget.order.ownerName으로 보간한다(List<String>
+  // Function(String) 형태로 바꿔 고정 문자열을 없앤다).
+  static List<String> _say(String name) => [
+    '$name님의 소망, 잘 들었습니다.',
     '한 획 한 획, 소망을 옮겨 적습니다.',
     '다 썼습니다. 부적을 눌러 하늘에 올려 보내십시오.',
     '불길이 소망을 하늘로 데려갑니다.',
-    '태운 것은 끝이 아닙니다. 서연님 몫으로 한 장 더 옮겨 적었습니다.',
+    // app.jsx 원문: '... ' + ME.name + '님 몫으로 한 장 더 써 두었습니다.'
+    '태운 것은 끝이 아닙니다. $name님 몫으로 한 장 더 써 두었습니다.',
     '받으십시오. 세상에 한 장뿐인 부적입니다.',
   ];
   static const _lab = ['듣기', '쓰기', '태우기', '받기'];
@@ -223,7 +228,10 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
             // 쓰기/다씀/태우기(p 1~3) 구간 — 부적 종이(먹물 번짐 + 타들어감).
             if (_p >= 1 && _p <= 3)
               Positioned(
-                top: screenH * 0.12,
+                // v5.css 최종 override: `.rt .tw{top:56px;width:124px;
+                // height:auto}` — 이전 top:12%(비율)는 디자인 스펙과
+                // 다른 고정 px 값(56)으로 교체한다.
+                top: 56,
                 left: 0,
                 right: 0,
                 child: Center(
@@ -246,7 +254,7 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
               ),
             if (_p == 2)
               Positioned(
-                top: screenH * 0.12 + 350,
+                top: 56 + 180,
                 left: 0,
                 right: 0,
                 child: Center(
@@ -263,13 +271,15 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
             // 두지 않는다. 받은 부적(p>=4)은 화면 상단 12%에 고정 노출.
             if (_p >= 4)
               Positioned(
-                top: screenH * 0.12,
+                // v5.css 최종 override: `.rt .recv{top:56px;width:124px}`
+                // (S4 전용 — S5 결과 화면의 150px과는 다른 스펙이다).
+                top: 56,
                 left: 0,
                 right: 0,
                 child: Center(
                   child: UniqueTalismanOverlay(
                     order: widget.order,
-                    width: 150,
+                    width: 124,
                     useThumb: true,
                   ),
                 ),
@@ -331,7 +341,7 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      _say[_p],
+                      _say(widget.order.ownerName)[_p],
                       style: ShrineV3TextStyles.body.copyWith(
                         color: ShrineV3Colors.ink,
                         fontSize: 14,
@@ -428,8 +438,12 @@ class _TalismanPaper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // v5.css `.rt .tw{width:150px;height:340px}`.
-    const w = 150.0, h = 340.0;
+    // v5.css 최종 override: `.rt .tw{top:56px;width:124px;height:auto}` +
+    // `.rt .paper img{width:100%;height:auto;object-fit:contain}` — 부적
+    // 그림 전체가 잘리지 않고 보여야 한다(이전 150×340/cover는 위아래가
+    // 잘리는 결함이었다). 원본 비율 2.3(가로:세로)을 그대로 적용해 높이를
+    // 계산한다.
+    const w = 124.0, h = 124.0 * 2.3;
     final imgPath = shrineAssetPath(
       (talisman.thumbPath != null &&
               (talisman.thumbPath as String).isNotEmpty)
@@ -472,7 +486,7 @@ class _TalismanPaper extends StatelessWidget {
                   },
                   child: Image.asset(
                     imgPath,
-                    fit: BoxFit.cover,
+                    fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) => Container(
                       color: ShrineV3Colors.ink,
                       alignment: Alignment.center,

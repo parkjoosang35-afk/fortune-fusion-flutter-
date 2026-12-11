@@ -95,12 +95,12 @@ class _ShrineV3ResultScreenState extends State<ShrineV3ResultScreen> {
                     style: ShrineV3TextStyles.ui.copyWith(fontSize: 12),
                   ),
                   const SizedBox(height: 16),
-                  // README S5: "선생님 박스(크게) — 도완녀 선생님이 직접
-                  // 써 드린 부적이에요 / 서연님의 소망이 닿기를 정성껏
-                  // 빌었습니다."
+                  // 01_부탁하기 지시서(2026-12-11) §1/§2: 선생님 표기는
+                  // 「서울대 무당 도완녀」로, 「○○님」은 회원 이름으로
+                  // 바인딩("서연님" 고정값 금지).
                   ShrineTeacherBox(
-                    title: '도완녀 선생님이 직접 써 드린 부적이에요',
-                    subtitle: '"서연님의 소망이 닿기를 정성껏 빌었습니다."',
+                    title: '서울대 무당 도완녀',
+                    subtitle: '"${order.ownerName}님의 소망이 닿기를 정성껏 빌었습니다."',
                   ),
                   const SizedBox(height: 16),
                   UniqueRecordCard(order: order),

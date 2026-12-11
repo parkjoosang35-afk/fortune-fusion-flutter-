@@ -313,8 +313,11 @@ class _ShrineV3DetailScreenState extends State<ShrineV3DetailScreen> {
             ),
             const SizedBox(height: 16),
             // README S3-2: "선생님 박스(크게)" — 사진 + 소개 + M1 진입.
-            ShrineTeacherBox(
-              title: '도완녀 선생님이 직접 써 드려요',
+            // 01_부탁하기 지시서(2026-12-11) §1: "「직접 써 드려요」 등
+            // 선생님이 직접 쓴다는 표현 금지" — 「서울대 무당 도완녀」
+            // 프레이밍으로 교체.
+            const ShrineTeacherBox(
+              title: '서울대 무당 도완녀',
               subtitle: '첼리스트 · 무속인 · 문학박사',
             ),
             const SizedBox(height: 18),

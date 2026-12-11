@@ -37,17 +37,34 @@ class ShrineV3TopBar extends StatelessWidget implements PreferredSizeWidget {
             bottom: false,
             child: Row(
               children: [
-                IconButton(
-                  onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-                  icon: const Text(
-                    '‹',
-                    style: TextStyle(
-                      color: ShrineV3Colors.gold,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w600,
+                const SizedBox(width: 20),
+                // QA 1차 §1: 뒤로가기는 원형 36×36 + 테두리 1px 금색 22%
+                // (v5.css `.tb .back{width:36px;height:36px;border-radius:
+                // 50%;border:1px solid var(--line)}`) — 기존 IconButton은
+                // 테두리 없는 '‹' 텍스트만 있어 디자인과 달랐다.
+                InkWell(
+                  onTap: onBack ?? () => Navigator.of(context).maybePop(),
+                  customBorder: const CircleBorder(),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: ShrineV3Colors.line, width: 1),
+                    ),
+                    child: const Text(
+                      '‹',
+                      style: TextStyle(
+                        color: ShrineV3Colors.gold,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        height: 1,
+                      ),
                     ),
                   ),
                 ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     '서울대 무당 도완녀의 부적',

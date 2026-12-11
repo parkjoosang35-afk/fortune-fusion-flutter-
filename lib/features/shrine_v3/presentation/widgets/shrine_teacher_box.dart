@@ -28,10 +28,23 @@ class ShrineTeacherBox extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: ShrineV3Colors.card,
-          borderRadius: BorderRadius.circular(16),
+          // v5.css `.by.big{border-radius:20px;border-color:var(--gold);
+          // background:radial-gradient(80% 120% at 0% 50%,rgba(217,181,
+          // 106,.18),transparent 70%),var(--card)}` — 기존 flat
+          // radius:16 card 배경은 방사형 금빛 그라데이션 오버레이가
+          // 빠져 있었다.
+          gradient: RadialGradient(
+            center: const Alignment(-1.0, 0.0),
+            radius: 1.4,
+            colors: [
+              ShrineV3Colors.gold.withValues(alpha: 0.18),
+              ShrineV3Colors.card,
+            ],
+            stops: const [0.0, 0.7],
+          ),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: ShrineV3Colors.gold, width: 1.2),
         ),
         child: Row(
@@ -56,13 +69,12 @@ class ShrineTeacherBox extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // v5.css `.by.big b{font:900 16px/1.35 var(--font-display)}`
+                  // — 제목은 body(Pretendard)가 아니라 display(세리프)
+                  // 폰트여야 한다.
                   Text(
                     title,
-                    style: ShrineV3TextStyles.body.copyWith(
-                      fontSize: 14,
-                      color: ShrineV3Colors.ink,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: ShrineV3TextStyles.title.copyWith(fontSize: 16),
                   ),
                   const SizedBox(height: 4),
                   Text(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../auth/application/auth_provider.dart';
 import '../../application/shrine_v3_provider.dart';
 import '../../domain/shrine_categories.dart';
 import '../../domain/talisman_item.dart';
@@ -179,6 +180,14 @@ class _HeroSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.of(context).padding.top;
+    // 01_부탁하기 지시서(2026-12-11) §1: "「○○님」은 로그인한 회원
+    // 이름" — 고정값 "서연님" 대신 현재 로그인 사용자의 닉네임/실명을
+    // 쓴다(비로그인 상태에서는 README의 "탐색 자유" 원칙에 따라 중립
+    // 문구로 대체한다).
+    final user = context.watch<AuthProvider>().currentUser;
+    final heroName = user?.realName?.isNotEmpty == true
+        ? user!.realName!
+        : (user?.nickname ?? '당신');
     return Stack(
       children: [
         // 도완녀 사진 — 상단 정렬, 높이 330, 아래쪽으로 갈수록 투명해지는
@@ -257,7 +266,7 @@ class _HeroSection extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                '서연님의 소망을\n정성껏 써 올립니다',
+                '$heroName님의 소망을\n정성껏 써 올립니다',
                 textAlign: TextAlign.center,
                 style: ShrineV3TextStyles.title.copyWith(fontSize: 28),
               ),
