@@ -266,8 +266,19 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
                   ),
                 ),
               ),
-            Align(
-              alignment: Alignment.bottomCenter,
+            // [버그 수정 — 2026-12-11, 사용자 확인: "영상으로 보내준 게
+            // 버그"] 캡션(아바타+대사+단계바) 블록을 `Align(bottomCenter)`로
+            // 화면의 실제 바닥에 고정하면, 프로토타입 목업(390×844) 밖의
+            // 실제 기기/브라우저 화면(세로로 더 긴 경우)에서는 부적과
+            // 캡션 사이에 불필요하게 큰 암흑 공백이 생긴다(사용자가 영상
+            // 녹화로 보여준 바로 그 증상). v5.css `.rt .tw{top:56px}` 바로
+            // 다음에 `.rt .cap`이 오는 문서 순서를 그대로 따라 — 화면
+            // 바닥이 아니라 부적/받은 부적 바로 아래 고정 위치에 캡션을
+            // 배치한다. 부적 높이는 `_TalismanPaper`와 동일한 124×2.3.
+            Positioned(
+              top: 56 + 124 * 2.3 + 24,
+              left: 0,
+              right: 0,
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
