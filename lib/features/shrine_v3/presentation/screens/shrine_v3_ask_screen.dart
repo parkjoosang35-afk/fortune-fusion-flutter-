@@ -12,20 +12,21 @@ import '../../../../theme/app_background.dart';
 
 /// 신당(THE SHRINE) v3 — 07 부탁 연출.
 ///
-/// [배경 전면 교체 — 2026-12 버그 수정] 기존 구현은 구버전 "신당"
-/// 핸드오프의 사실적 삽화/영상(write.mp4·burn.mp4·give.mp4)을 배경으로
-/// 깔고 있었다. 이는 design_handoff_doawannyeo_app이 요구하는 디자인과
-/// 완전히 다른 그림체라, 상·하단바는 새 남색/금색 디자인인데 가운데
-/// 연출 화면만 구버전 어두운 삽화가 "믹스"되어 보이는 치명적 불일치의
-/// 원인이었다(사용자 리포트 — 캡처 2장). prototype/app.jsx `Ask`
-/// 컴포넌트 + v5.css `.rt` 규칙을 그대로 재현한다:
-///   - 영상 없음. 배경은 방사형 남색 그라데이션 2겹
-///     (`radial-gradient(60% 45% at 50% 40%, rgba(217,181,106,.18),
-///     transparent 70%), radial-gradient(120% 80% at 50% 0%, #1c2c5e,
-///     #070c20 70%)`)
-///   - 도완녀 선생님 사진(투명 배경 PNG/WebP, 실사)을 화면 하단
-///     중앙에 흐릿하게(opacity .5, 채도 낮춤) 배치 — 삽화가 아니라
-///     선생님 실제 사진 한 장만 사용한다.
+/// [배경 인물 사진 완전 제거 — 2026-12-11 버그 수정] 사용자 리포트:
+/// "야 아ㅏ직도 그대로잔아 바귄게 없네" — 직전 수정에서도 화면 하단
+/// 65~70%를 선생님 실사 사진이 뒤덮고 있었다(스크린샷 확인). 원인은
+/// v5.css에 `.rt .dw{...}` 셀렉터가 "정의"는 되어 있지만, 실제
+/// prototype/app.jsx `Ask()` 컴포넌트의 JSX(`<div className="rt">
+/// <div className="shade"/>{...tw...}{...recv...}{...cap...}</div>`)
+/// 안에는 `className="dw"`를 가진 엘리먼트가 **단 하나도 렌더링되지
+/// 않는다** — 즉 그 CSS 룰은 구버전에서 쓰다 만 죽은 코드이고, 실제
+/// 화면에는 배경 인물 사진이 전혀 없다. 01_부탁하기_이후_화면_개발지시서
+/// §2 "사람 사진을 부적 뒤에 깔지 않음"이 가리키는 게 바로 이것이다.
+/// 배경은 오직 방사형 남색 그라데이션 2겹만 남긴다
+/// (`radial-gradient(60% 45% at 50% 40%, rgba(217,181,106,.18),
+/// transparent 70%), radial-gradient(120% 80% at 50% 0%, #1c2c5e,
+/// #070c20 70%)`) — 선생님 사진은 하단 대사 칸(`.cap .spk .av`,
+/// 64×64 원형)에만 작게 등장한다.
 ///   - 부적 종이는 "먹물이 위→아래로 번지며 글씨가 채워지는" 마스크
 ///     애니메이션(쓰기 단계) → 아래에서부터 타 들어가는 경계선(태우기
 ///     단계) + 잉걸불 파티클로 표현한다(모두 벡터/CustomPainter,
@@ -159,7 +160,6 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
   @override
   Widget build(BuildContext context) {
     final t = widget.order.talisman;
-    final screenH = MediaQuery.of(context).size.height;
 
     return Scaffold(
       backgroundColor: AppBackground.base,
@@ -191,29 +191,11 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
                 ),
               ),
             ),
-            // v5.css `.rt .dw` — 도완녀 선생님 실사 사진, 화면 하단
-            // 중앙에 저채도·반투명으로 배치(삽화가 아니라 사진 1장).
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Opacity(
-                opacity: 0.5,
-                child: ColorFiltered(
-                  colorFilter: const ColorFilter.matrix(<double>[
-                    0.75, 0.25, 0.0, 0, 0,
-                    0.1, 0.9, 0.0, 0, 0,
-                    0.1, 0.1, 0.8, 0, 0,
-                    0, 0, 0, 1, 0,
-                  ]),
-                  child: Image.asset(
-                    shrineSceneImage('dowannyeo'),
-                    height: (screenH * 0.78).clamp(0, 720),
-                    fit: BoxFit.fitHeight,
-                    alignment: Alignment.bottomCenter,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                  ),
-                ),
-              ),
-            ),
+            // [배경 인물 사진 제거] 여기 있던 도완녀 선생님 실사 사진(화면
+            // 하단 65~70% 차지)은 app.jsx `Ask()`의 실제 JSX에 대응하는
+            // 엘리먼트가 없는 — v5.css에만 죽어 있던 `.rt .dw` 셀렉터를
+            // 잘못 구현한 것이었다. 완전히 삭제했다. 선생님 사진은 아래
+            // `.cap .spk .av`(64×64 원형)에만 등장한다.
             // v5.css `.rt .shade` — 아래쪽을 짙게 덮는 그라데이션.
             const DecoratedBox(
               decoration: BoxDecoration(
