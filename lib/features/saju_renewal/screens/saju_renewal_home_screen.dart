@@ -376,20 +376,19 @@ class _SajuRenewalHomeScreenState extends State<SajuRenewalHomeScreen> {
                             label: '내 사주 분석하기',
                             onTap: () => _start(context),
                           ),
-                          // [질문 입구(직접 물어보기) 2026-12 — "똑같이"
-                          // 요청 반영] 메인 CTA와 다른 모양(카드/텍스트
-                          // 링크)이 아니라, 사용자 요청대로 동일한
-                          // [SajuButton] 컴포넌트를 그대로 재사용해 똑같은
-                          // 크기·테두리·그림자의 버튼으로 맞춘다. 단,
-                          // "추천형이 여전히 1순위"임을 구분할 수 있도록
-                          // variant만 secondary(투명 배경 + 골드 테두리 —
-                          // SajuButton이 이미 제공하는 기존 톤, 신규 색
-                          // 추가 없음)로 둬서 바로 위 골드 꽉 찬 버튼과
-                          // 시각적으로 구별되게 한다.
+                          // [질문 입구(직접 물어보기) 2026-12 — "색상까지
+                          // 완전히 똑같이" 요청 반영] variant를 지정하지
+                          // 않으면 SajuButton의 기본값이 primary이므로,
+                          // 위 '내 사주 분석하기'와 배경(SajuGold.g100 꽉
+                          // 찬 골드)·글자색(SajuInk.i900 — 골드 위에서
+                          // 읽히도록 어둡게, 거의 검정에 가까운 네이비)·
+                          // 테두리·그림자가 1px도 다르지 않은 완전히
+                          // 동일한 버튼이 된다(secondary로 뒀던 이전 시도는
+                          // 테두리만 있는 반투명 배경이라 똑같아 보이지
+                          // 않았다 — 그 실수를 바로잡음).
                           const SizedBox(height: 12),
                           SajuButton(
                             label: '궁금한 거 직접 골라보기',
-                            variant: SajuButtonVariant.secondary,
                             onTap: () => _openQuestionPicker(context),
                           ),
                         ],
