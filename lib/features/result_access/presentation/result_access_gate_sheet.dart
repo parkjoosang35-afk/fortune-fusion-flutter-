@@ -3,12 +3,15 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/auth/auth_token_store.dart';
+import '../../auth/application/auth_provider.dart';
 import '../../auth/application/login_required_navigator.dart';
 import '../../mypage/presentation/theme/mypage_minimal_theme.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../ads_test/domain/admob_ad_ids.dart';
 import '../../pass/presentation/coupang_pass_sheet.dart';
 import '../../pass/application/pass_provider.dart';
+import '../../shrine_v3/presentation/theme/shrine_v3_theme.dart';
+import '../../shrine_v3/presentation/widgets/shrine_asset_path.dart';
 import '../application/result_access_provider.dart';
 import '../data/result_access_repository.dart';
 import '../domain/pending_result_access_return.dart';
@@ -97,6 +100,11 @@ Future<ResultAccessBeginResult?> showResultAccessGateSheet(
   String? selectedCategory,
   String? question,
   String? resultRequestId,
+  // [01_부탁하기_이후_화면_개발지시서 §2 P1 g-top] shrine_bujeok 전용 —
+  // "{부적 한 줄 설명}. {회원이름}님 몫으로 한 장, 정성껏 올리겠습니다."에
+  // 들어갈 부적 한 줄 설명(app.jsx의 `k.info.sub || k.aim`에 대응). 다른
+  // contentType은 이 값을 쓰지 않으므로 항상 null로 전달해도 무방하다.
+  String? shrineTalismanAim,
 }) async {
   // [Freepass-first 강제 퍼널, 2026-11] 결제 게이트(프리패스/복주머니/광고
   // 3택)를 열기 전에, 지금 쓸 수 있는 프리패스가 0개이고 오늘(KST) 쿠팡
@@ -148,17 +156,26 @@ Future<ResultAccessBeginResult?> showResultAccessGateSheet(
   }
 
   if (!context.mounted) return null;
+  // [01_부탁하기_이후_화면_개발지시서 §2 P1] shrine_bujeok(도완녀의 부적)만
+  // v5.css `.sheet`의 남색 그라데이션(#16224a→#0d1534) + 반투명 검정 dim으로
+  // 띄운다 — 그 외 콘텐츠(사주/타로/운세 등)는 기존 한지 크림 톤을 그대로
+  // 유지한다(§8.1 공통화 원칙 — 다른 콘텐츠의 기존 동작은 1px도 바뀌지 않음).
+  final isShrine = contentType == 'shrine_bujeok';
   return showModalBottomSheet<ResultAccessBeginResult>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: MyPageColors.surface,
+    backgroundColor: isShrine ? Colors.transparent : MyPageColors.surface,
     // [결과보기 게이트 시각 통일] 쿠팡 프리패스 시트(coupang_pass_sheet.dart)와
     // 동일한 한지 크림 톤 dim으로 맞춰, 같은 플로우 안에서 배경 톤이
     // 갑자기 다크→라이트로 튀어 보이지 않게 한다.
-    barrierColor: const Color(0x731E120A),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(MyPageRadius.sheet)),
-    ),
+    barrierColor: isShrine
+        ? const Color(0xB8050814) // v5.css `.ov{background:rgba(5,8,20,.72)}`
+        : const Color(0x731E120A),
+    shape: isShrine
+        ? null
+        : const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(MyPageRadius.sheet)),
+          ),
     builder: (ctx) => ResultAccessGateSheet(
       contentType: contentType,
       contentId: contentId,
@@ -169,6 +186,7 @@ Future<ResultAccessBeginResult?> showResultAccessGateSheet(
       selectedCategory: selectedCategory,
       question: question,
       resultRequestId: resultRequestId,
+      shrineTalismanAim: shrineTalismanAim,
     ),
   );
 }
@@ -185,6 +203,7 @@ class ResultAccessGateSheet extends StatefulWidget {
     this.selectedCategory,
     this.question,
     this.resultRequestId,
+    this.shrineTalismanAim,
   });
 
   final String contentType;
@@ -196,6 +215,12 @@ class ResultAccessGateSheet extends StatefulWidget {
   final String? selectedCategory;
   final String? question;
   final String? resultRequestId;
+  final String? shrineTalismanAim;
+
+  /// shrine_bujeok(도완녀의 부적) 전용 P1 결제 게이트 여부 — 이 플래그가
+  /// true일 때만 v5.css 남색/금색 스타일 + "...부탁하기" 문구로 렌더링하고,
+  /// 그 외 모든 contentType은 기존 MyPage 한지 톤 렌더링을 그대로 쓴다.
+  bool get isShrineBujeok => contentType == 'shrine_bujeok';
 
   @override
   State<ResultAccessGateSheet> createState() => _ResultAccessGateSheetState();
@@ -460,6 +485,8 @@ class _ResultAccessGateSheetState extends State<ResultAccessGateSheet> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.isShrineBujeok) return _buildShrine(context);
+
     final provider = context.watch<ResultAccessProvider>();
     // [반응형 전수 점검 · 2026-11-11] 이 시트는 옵션이 최대 4개
     // (프리패스/복주머니/광고/쿠팡 클레임) + 안내문구까지 포함돼 다른
@@ -519,6 +546,374 @@ class _ResultAccessGateSheetState extends State<ResultAccessGateSheet> {
           ),
         ),
       ),
+    );
+  }
+
+  /// [01_부탁하기_이후_화면_개발지시서 §2 P1] shrine_bujeok(도완녀의 부적)
+  /// 전용 렌더링 — v5.css `.ov`/`.sheet`/`.g-top`/`.opt` 스타일 그대로.
+  /// 결제 로직(_handleFreePass/_handlePouch/_handleAd/_beginAndClose 등)은
+  /// 전혀 건드리지 않고 재사용한다 — contentType에 따라 "그릴 모양"만
+  /// 달라질 뿐, "무엇을 하는지"는 다른 콘텐츠와 완전히 동일하다(§8.1).
+  Widget _buildShrine(BuildContext context) {
+    final provider = context.watch<ResultAccessProvider>();
+    final user = context.watch<AuthProvider>().currentUser;
+    final heroName = (user?.realName?.isNotEmpty == true)
+        ? user!.realName!
+        : (user?.nickname ?? '회원');
+
+    return GestureDetector(
+      // v5.css `.ov{display:flex;align-items:flex-end}` — 바깥(배경) 탭하면
+      // 닫힘(진행 중에는 막는다). showModalBottomSheet의 barrierColor가
+      // `.ov` 배경을 대신하므로 여기서는 시트 자체 탭 전파만 막으면 된다.
+      onTap: _busy ? null : () => Navigator.of(context).maybePop(),
+      behavior: HitTestBehavior.opaque,
+      child: GestureDetector(
+        onTap: () {}, // .sheet { onClick: stopPropagation }
+        child: SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 520,
+              maxHeight: MediaQuery.of(context).size.height * 0.92,
+            ),
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.fromLTRB(
+                20,
+                14,
+                20,
+                28 + MediaQuery.of(context).viewInsets.bottom,
+              ),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF16224A), Color(0xFF0D1534)],
+                ),
+                border: Border.fromBorderSide(
+                  BorderSide(color: ShrineV3Colors.line, width: 1),
+                ),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Stack(
+                      alignment: Alignment.topCenter,
+                      children: [
+                        // v5.css `.grab{width:44px;height:4px;radius:2px;
+                        // background:rgba(243,234,215,.25);margin:0 auto 12}`
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12, top: 2),
+                          child: Container(
+                            width: 44,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: ShrineV3Colors.ink.withValues(alpha: 0.25),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        if (!_busy)
+                          Positioned(
+                            right: -6,
+                            top: -2,
+                            // v5.css `.x{width:32px;height:32px;radius:50%;
+                            // border:1px solid line;background:card}`
+                            child: InkWell(
+                              onTap: () => Navigator.of(context).maybePop(),
+                              customBorder: const CircleBorder(),
+                              child: Container(
+                                width: 32,
+                                height: 32,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: ShrineV3Colors.card,
+                                  border: Border.all(
+                                    color: ShrineV3Colors.line,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: const Text(
+                                  '✕',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: ShrineV3Colors.ink,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    // v5.css `.g-top` — 선생님 사진(원형52) + 개인화 인용구
+                    // + "◆ {부적명} · 도완녀 선생님 부적 의뢰".
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: ShrineV3Colors.card,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: ShrineV3Colors.line, width: 1),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(26),
+                            child: Image.asset(
+                              shrineSceneImage('dowannyeo'),
+                              width: 52,
+                              height: 52,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
+                              errorBuilder: (_, __, ___) => Container(
+                                width: 52,
+                                height: 52,
+                                color: const Color(0xFF1C2C5E),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '"${widget.shrineTalismanAim ?? widget.contentTitle}. $heroName님 몫으로 한 장, 정성껏 올리겠습니다."',
+                                  style: ShrineV3TextStyles.body.copyWith(
+                                    fontSize: 13,
+                                    height: 1.55,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '◆ ${widget.contentTitle} · 도완녀 선생님 부적 의뢰',
+                                  style: ShrineV3TextStyles.ui.copyWith(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: ShrineV3Colors.gold,
+                                    height: 1,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      '이 부적을\n도완녀 선생님께 부탁할까요?',
+                      textAlign: TextAlign.center,
+                      style: ShrineV3TextStyles.title.copyWith(
+                        fontSize: 21,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '아래 3가지 중 하나로 열 수 있어요',
+                      textAlign: TextAlign.center,
+                      style: ShrineV3TextStyles.ui.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: ShrineV3Colors.ink3,
+                        height: 1,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    if (provider.isLoadingQuote)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 32),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: ShrineV3Colors.gold,
+                          ),
+                        ),
+                      )
+                    else if (provider.quote == null)
+                      _buildShrineLoadError(provider)
+                    else
+                      _buildShrineOptions(provider.quote!),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildShrineLoadError(ResultAccessProvider provider) {
+    final needsLogin = provider.lastErrorReason == 'UNAUTHORIZED';
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Text(
+            needsLogin
+                ? '로그인 후 부탁할 수 있어요.'
+                : (provider.lastError ?? '정보를 불러오지 못했습니다.'),
+            style: ShrineV3TextStyles.ui.copyWith(fontSize: 13),
+            textAlign: TextAlign.center,
+          ),
+        ),
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: ElevatedButton(
+            onPressed: needsLogin ? _handleLoginRequired : _loadQuote,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: ShrineV3Colors.gold,
+              foregroundColor: ShrineV3Colors.paper,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            child: Text(
+              needsLogin ? '로그인하고 부탁하기' : '다시 시도',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// v5.css `.opt` 3택 — 프리패스/복주머니/광고 "...부탁하기" (app.jsx `Pay()`
+  /// 의 `O` 배열과 1:1 동일한 문구/조건).
+  Widget _buildShrineOptions(ResultAccessQuote quote) {
+    final showCoupangClaim = !quote.freePassAvailable && !quote.todayClaimed;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ShrineOptionButton(
+          icon: const Text(
+            'P',
+            style: TextStyle(
+              fontFamily: 'NotoSerifKR',
+              fontWeight: FontWeight.w900,
+              fontSize: 18,
+              color: Color(0xFF3A220C),
+            ),
+          ),
+          iconDecoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFE8C88A), Color(0xFFA9783A)],
+            ),
+            borderRadius: BorderRadius.all(Radius.circular(10)),
+          ),
+          title: '프리패스로 부탁하기',
+          subtitle: '프리패스 1회 사용',
+          trailing: quote.freePassHasLegacyUnlimited &&
+                  quote.freePassRemaining <= 0
+              ? '무제한 이용중'
+              : '보유 ${quote.freePassRemaining}회',
+          enabled: quote.freePassAvailable && !_busy,
+          loading: _processingMethod == ResultAccessPaymentMethod.freepass,
+          onTap: _handleFreePass,
+        ),
+        const SizedBox(height: 9),
+        _ShrineOptionButton(
+          icon: const Text(
+            '✦',
+            style: TextStyle(
+              fontFamily: 'NotoSerifKR',
+              fontWeight: FontWeight.w900,
+              fontSize: 18,
+              color: Color(0xFFF0D595),
+            ),
+          ),
+          iconDecoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0, -0.3),
+              colors: [Color(0xFFE0412F), Color(0xFF8F1712)],
+            ),
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(12),
+              topRight: Radius.circular(12),
+              bottomLeft: Radius.circular(16),
+              bottomRight: Radius.circular(16),
+            ),
+          ),
+          title: '복주머니로 부탁하기',
+          subtitle: '복주머니 ${quote.pouchPrice}개 사용',
+          trailing: '보유 ${quote.pouchBalance}개',
+          enabled: quote.pouchAvailable && quote.pouchSufficient && !_busy,
+          loading: _processingMethod == ResultAccessPaymentMethod.pouch,
+          onTap: _handlePouch,
+        ),
+        const SizedBox(height: 9),
+        _ShrineOptionButton(
+          icon: const Text(
+            '▶',
+            style: TextStyle(fontSize: 14, color: ShrineV3Colors.gold),
+          ),
+          iconDecoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: ShrineV3Colors.line, width: 1),
+          ),
+          title: '광고 보고 무료로 부탁하기',
+          subtitle: quote.adUsedToday
+              ? '오늘의 무료 부탁을 이미 쓰셨어요'
+              : '짧은 광고 한 편이면 열려요',
+          trailing: '무료',
+          enabled: quote.adAvailable &&
+              !quote.adUsedToday &&
+              AdmobAdIds.isSupportedPlatform &&
+              !_busy,
+          loading: _processingMethod == ResultAccessPaymentMethod.ad,
+          onTap: _handleAd,
+        ),
+        if (showCoupangClaim) ...[
+          const SizedBox(height: 14),
+          Container(height: 1, color: ShrineV3Colors.line),
+          const SizedBox(height: 14),
+          _ShrineOptionButton(
+            icon: const Text('🎁', style: TextStyle(fontSize: 16)),
+            iconDecoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: ShrineV3Colors.line, width: 1),
+            ),
+            title: '오늘의 프리패스 2회 받기',
+            subtitle: '쿠팡 방문',
+            trailing: '',
+            enabled: !_busy,
+            loading: _launchingCoupang,
+            onTap: _handleCoupangClaim,
+          ),
+        ] else if (!quote.freePassAvailable && quote.todayClaimed)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              '오늘의 프리패스는 이미 받았어요. 내일 다시 받을 수 있어요.',
+              style: ShrineV3TextStyles.ui.copyWith(
+                fontSize: 11.5,
+                color: ShrineV3Colors.ink3,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        // v5.css `.fine{margin:10px 0 0;font:600 11.5px/1.5 ui;color:ink3}`
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(
+            '신통방통 지갑에서 차감돼요 · 의식이 시작되면 되돌릴 수 없어요',
+            textAlign: TextAlign.center,
+            style: ShrineV3TextStyles.ui.copyWith(
+              fontSize: 11.5,
+              height: 1.5,
+              color: ShrineV3Colors.ink3,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -794,6 +1189,108 @@ class _GateOptionButton extends StatelessWidget {
                     ],
                   ],
                 ),
+        ),
+      ),
+    );
+  }
+}
+
+/// shrine_bujeok(도완녀의 부적) 전용 P1 옵션 버튼 — v5.css `.opt{min-height:66px;
+/// border-radius:14px;background:card;border:1px solid line}` 그대로.
+/// `_GateOptionButton`(MyPage 톤)과는 완전히 별개 위젯이라 다른 콘텐츠의
+/// 기존 옵션 버튼 스타일에는 전혀 영향을 주지 않는다.
+class _ShrineOptionButton extends StatelessWidget {
+  const _ShrineOptionButton({
+    required this.icon,
+    required this.iconDecoration,
+    required this.title,
+    required this.subtitle,
+    required this.trailing,
+    required this.enabled,
+    required this.loading,
+    required this.onTap,
+  });
+
+  final Widget icon;
+  final BoxDecoration iconDecoration;
+  final String title;
+  final String subtitle;
+  final String trailing;
+  final bool enabled;
+  final bool loading;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      // v5.css `.opt:disabled{opacity:.38}`
+      opacity: enabled ? 1 : 0.38,
+      child: Material(
+        color: ShrineV3Colors.card,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 66),
+            padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: ShrineV3Colors.line, width: 1),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: iconDecoration,
+                  child: icon,
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: ShrineV3TextStyles.body.copyWith(fontSize: 15),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: ShrineV3TextStyles.ui.copyWith(
+                          fontSize: 11.5,
+                          color: ShrineV3Colors.ink3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (loading)
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: ShrineV3Colors.gold2,
+                    ),
+                  )
+                else
+                  Text(
+                    trailing,
+                    style: ShrineV3TextStyles.ui.copyWith(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: ShrineV3Colors.gold2,
+                      height: 1,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -212,6 +212,9 @@ class _ShrineV3DetailScreenState extends State<ShrineV3DetailScreen> {
       categoryKey: k.category,
       contentTitle: k.name,
       returnRoute: '/shrine',
+      // [01_부탁하기_이후_화면_개발지시서 §2 P1 g-top] app.jsx `k.info.sub ||
+      // k.aim`과 동일 — 부적 한 줄 설명(상세 화면의 부제와 동일한 문구).
+      shrineTalismanAim: k.sub ?? k.aim,
     );
     if (!mounted) {
       return;

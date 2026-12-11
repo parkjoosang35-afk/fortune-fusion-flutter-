@@ -81,22 +81,43 @@ class _TalismanZoomDialogState extends State<_TalismanZoomDialog> {
                               width: 200,
                               useThumb: _isSuneung,
                             )
-                          : ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.asset(
-                                shrineAssetPath(_plainImagePath),
-                                width: 220,
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) => Container(
-                                  width: 220,
-                                  height: 220 * 2.3,
-                                  color: ShrineV3Colors.paperDark,
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    t.hanja,
-                                    style: ShrineV3TextStyles.title.copyWith(
-                                      fontSize: 72,
-                                      color: ShrineV3Colors.seal,
+                          : ConstrainedBox(
+                              // v5.css `Zoom(){maxHeight:86vh}` — 화면
+                              // 높이의 86%를 넘지 않게 제한한다(기존에는
+                              // width만 고정하고 높이 제한이 없었다).
+                              constraints: BoxConstraints(
+                                maxHeight: MediaQuery.of(context).size.height * 0.86,
+                              ),
+                              child: DecoratedBox(
+                                // v5.css `box-shadow:0 20px 60px rgba(0,0,0,.6)`
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(6),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x99000000),
+                                      blurRadius: 60,
+                                      offset: Offset(0, 20),
+                                    ),
+                                  ],
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: Image.asset(
+                                    shrineAssetPath(_plainImagePath),
+                                    width: 220,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, __, ___) => Container(
+                                      width: 220,
+                                      height: 220 * 2.3,
+                                      color: ShrineV3Colors.paperDark,
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        t.hanja,
+                                        style: ShrineV3TextStyles.title.copyWith(
+                                          fontSize: 72,
+                                          color: ShrineV3Colors.seal,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),

@@ -118,25 +118,28 @@ class _BoxItemTile extends StatelessWidget {
       ),
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(10),
+        // v5.css `.bi{padding:12px;border-radius:16px;gap:14px}`
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: ShrineV3Colors.card,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: ShrineV3Colors.line),
         ),
         child: Row(
           children: [
+            // v5.css `.bi .im{width:52px;height:118px;border-radius:5px}`
+            // — 기존 44×70은 spec보다 작고 세로 비율도 달랐다.
             ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(5),
               child: Image.asset(
                 'assets/shrine_v3/${t.thumbPath ?? t.imagePath}',
-                width: 44,
-                height: 70,
+                width: 52,
+                height: 118,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(width: 44, height: 70, color: ShrineV3Colors.paperDark),
+                errorBuilder: (_, __, ___) => Container(width: 52, height: 118, color: ShrineV3Colors.paperDark),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
