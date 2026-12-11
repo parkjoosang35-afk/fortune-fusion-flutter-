@@ -423,6 +423,25 @@ class SajuRenewalProvider extends ChangeNotifier {
     await _loadTopics();
   }
 
+  /// [질문 입구(직접 물어보기) 2026-12] 사용자가 [QuestionPickerScreen]에서
+  /// 25개 중 하나를 "직접 선택"했을 때 호출한다. [startCalculating]과
+  /// 거의 동일하지만, `topics/select`(엔진이 추천 주제를 고르는 호출)를
+  /// 부르는 [_loadTopics] 대신 이미 사용자가 정한 [topic]으로 바로
+  /// [loadPreview]를 호출한다 — 그 결과 CalculatingScreen(03, 9단계
+  /// 세레모니)→AnalysisCompleteScreen(04)→StoryPreviewScreen(05)으로
+  /// 이어지는 "내 사주 분석하기"와 동일한 체감 흐름을 그대로 재사용하게
+  /// 된다(두 화면 모두 `provider.status`만 보고 전환하므로, 그 상태를
+  /// 만드는 경로가 추천형인지 직접선택형인지는 구분하지 않는다). 근거
+  /// 판정·결제 게이트·캐시 등 서버 파이프라인은 [loadPreview]가 그대로
+  /// 재사용하므로 전혀 변경되지 않는다.
+  Future<void> startCalculatingForTopic(TopicCard topic) async {
+    _status = SajuRenewalFlowStatus.calculating;
+    _errorMessage = null;
+    _errorReason = null;
+    notifyListeners();
+    await loadPreview(topic);
+  }
+
   /// [버그 수정 — C-08b(docs/08) 결함 발견] 화면⑧ "[↻ 새로운 이야기]"
   /// 버튼의 실제 동작. docs/03_화면명세.md §08 "[새로운 이야기]: 남은
   /// 후보로 교체(애니 rise 재생). 남은 후보 < 3 → `topics/select`

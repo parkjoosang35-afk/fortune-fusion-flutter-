@@ -6,8 +6,7 @@ import '../data/question_topic_catalog.dart';
 import '../state/saju_renewal_provider.dart';
 import '../theme/saju_dark_tokens.dart';
 import '../widgets/saju_base_widgets.dart';
-import 'story_preview_screen.dart';
-import 'error_screen.dart';
+import 'calculating_screen.dart';
 
 /// [귀인지도 정통사주 — 질문 입구(직접 물어보기) 2026-12]
 ///
@@ -37,29 +36,26 @@ class QuestionPickerScreen extends StatefulWidget {
 class _QuestionPickerScreenState extends State<QuestionPickerScreen> {
   bool _selecting = false;
 
-  Future<void> _selectQuestion(QuestionTopicEntry entry) async {
+  /// [로딩 연출 통일 2026-12] "내 사주 분석하기"(01의 [_start])를 눌렀을
+  /// 때와 똑같은 체감을 주기 위해, 여기서도 바로 05(미리보기)로 넘어가지
+  /// 않고 03(CalculatingScreen, 9단계 세레모니)을 거친다 —
+  /// [SajuRenewalProvider.startCalculatingForTopic]이 상태를 calculating
+  /// 으로 올려두면 CalculatingScreen이 그 상태를 보고 자체적으로 다음
+  /// 화면(04 분석완료→05 미리보기)까지 안내한다(두 화면 모두 "어떻게 이
+  /// 상태가 됐는지"는 신경 쓰지 않음 — 추천형이든 직접선택형이든 동일한
+  /// 세레모니/화면 전환 로직을 그대로 재사용). 서버 호출·근거 재검증·
+  /// 결제 게이트는 전혀 바뀌지 않는다(loadPreview를 그대로 내부에서 호출).
+  void _selectQuestion(QuestionTopicEntry entry) {
     if (_selecting) return; // [중복클릭 방어]
     setState(() => _selecting = true);
     final provider = context.read<SajuRenewalProvider>();
-
-    // [재사용] 기존 추천 흐름과 완전히 동일한 경로 — interpretSummary를
-    // 호출해 05(미리보기) 화면으로 이어간다. 서버가 topic_id 하나만으로
-    // 근거를 다시 계산하므로(validateTopicForInterpret), 근거가 약하면
-    // 여기서 TOPIC_CONDITION_NOT_SATISFIED 등으로 거부되고 에러 화면으로
-    // 안내된다 — Flutter가 미리 걸러내지 않는다(서버 재검증 신뢰 원칙).
-    await provider.loadPreview(questionEntryToTopicCard(entry));
-    if (!mounted) return;
-    setState(() => _selecting = false);
-
-    if (provider.status == SajuRenewalFlowStatus.storyPreview) {
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const StoryPreviewScreen()));
-    } else if (provider.status == SajuRenewalFlowStatus.error) {
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const ErrorScreen()));
-    }
+    // [saju_renewal_home_screen.dart _start()와 동일 패턴] 상태 전환
+    // 호출은 await하지 않고 바로 CalculatingScreen을 띄운다 — 그 화면이
+    // Provider 상태를 watch하며 로딩/완료/오류를 스스로 처리한다.
+    provider.startCalculatingForTopic(questionEntryToTopicCard(entry));
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const CalculatingScreen()));
   }
 
   void _goHome(BuildContext context) {

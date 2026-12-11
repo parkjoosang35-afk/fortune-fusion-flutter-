@@ -9,7 +9,6 @@ import '../../auth/application/login_required_navigator.dart';
 import '../../auth/domain/saju_profile_completeness.dart';
 import '../../auth/domain/user_model.dart';
 import '../data/models/topic_card.dart';
-import '../data/question_topic_catalog.dart';
 import '../data/saju_recent_story_store.dart';
 import '../state/saju_renewal_provider.dart';
 import '../theme/saju_dark_tokens.dart';
@@ -377,19 +376,20 @@ class _SajuRenewalHomeScreenState extends State<SajuRenewalHomeScreen> {
                             label: '내 사주 분석하기',
                             onTap: () => _start(context),
                           ),
-                          // [질문 입구(직접 물어보기) 2026-12 — 박스 카드화]
-                          // 추천 흐름 CTA 바로 아래, 처음부터 보이는 보조
-                          // 입구 — 텍스트 링크보다 눈에 띄게 박스 카드로
-                          // 바꾸되, 메인 CTA(골드 꽉 찬 배경)보다는 한 단
-                          // 낮은 위계를 유지한다(여전히 "추천형이 앱의
-                          // 중심 매력"이라는 원칙 유지). 색상은 신규 톤
-                          // 추가 없이 기존 `SajuViolet`(카드 서피스) +
-                          // `SajuGold`(강조) 조합을 그대로 재사용 —
-                          // 질문 고르기 화면(`_QuestionCard`)과 같은
-                          // 배경 톤이라 "같은 기능의 다른 화면"임이
-                          // 시각적으로도 자연스럽게 이어진다.
-                          const SizedBox(height: 14),
-                          _QuestionEntryCard(
+                          // [질문 입구(직접 물어보기) 2026-12 — "똑같이"
+                          // 요청 반영] 메인 CTA와 다른 모양(카드/텍스트
+                          // 링크)이 아니라, 사용자 요청대로 동일한
+                          // [SajuButton] 컴포넌트를 그대로 재사용해 똑같은
+                          // 크기·테두리·그림자의 버튼으로 맞춘다. 단,
+                          // "추천형이 여전히 1순위"임을 구분할 수 있도록
+                          // variant만 secondary(투명 배경 + 골드 테두리 —
+                          // SajuButton이 이미 제공하는 기존 톤, 신규 색
+                          // 추가 없음)로 둬서 바로 위 골드 꽉 찬 버튼과
+                          // 시각적으로 구별되게 한다.
+                          const SizedBox(height: 12),
+                          SajuButton(
+                            label: '궁금한 거 직접 골라보기',
+                            variant: SajuButtonVariant.secondary,
                             onTap: () => _openQuestionPicker(context),
                           ),
                         ],
@@ -432,99 +432,6 @@ class _SajuRenewalHomeScreenState extends State<SajuRenewalHomeScreen> {
         // 변경 없음, 탭 0=홈 고정).
         bottomNavigationBar: const MainBottomNavBar(currentIndex: 0),
       ),
-      ),
-    );
-  }
-}
-
-/// [질문 입구(직접 물어보기) 2026-12] 01 메인 화면 보조 입구 박스 카드.
-/// `question_picker_screen.dart`의 `_QuestionCard`와 같은 자수정 다크
-/// 그라데이션(`SajuViolet.v800→v900`) + 골드 보더를 재사용해 "같은
-/// 기능으로 이어지는 화면"임을 시각적으로 연결한다. 메인 CTA(꽉 찬
-/// 골드 배경)보다 한 단 낮은 위계를 유지하도록 배경은 어둡게, 포인트만
-/// 골드로 둔다 — 신규 색상 추가 없음.
-class _QuestionEntryCard extends StatelessWidget {
-  const _QuestionEntryCard({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: SajuText.lineGold),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [SajuViolet.v800, SajuViolet.v900],
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: SajuText.lineGold),
-                  gradient: RadialGradient(
-                    center: const Alignment(0, -0.4),
-                    colors: [
-                      SajuGold.g300.withValues(alpha: 0.28),
-                      SajuInk.i850,
-                    ],
-                  ),
-                ),
-                child: const Text(
-                  '✦',
-                  style: TextStyle(color: SajuGold.g300, fontSize: 15),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      '궁금한 거 직접 골라보기',
-                      style: TextStyle(
-                        fontFamily: SajuType.body,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                        color: SajuGold.g100,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${kQuestionTopicCatalog.length}개의 질문 중에서 직접 선택',
-                      style: const TextStyle(
-                        fontFamily: SajuType.ui,
-                        fontSize: 12,
-                        color: SajuText.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '→',
-                style: TextStyle(fontSize: 16, color: SajuGold.g300),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
