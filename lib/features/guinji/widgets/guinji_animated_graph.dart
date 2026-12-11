@@ -194,12 +194,29 @@ class _GuinjiAnimatedRelationGraphState
     extends State<GuinjiAnimatedRelationGraph>
     with TickerProviderStateMixin {
   static const double _minScale = 1.0;
-  static const double _maxScale = 1.8;
+  // [2026-귀인지도 수정요청 — "핑거확대 잘 안됨" ②] 기존 1.8배는 앱의
+  // 다른 화면들이 쓰는 전역 핀치 확대 엔진(GlobalPinchZoomOverlay,
+  // 최대 3.0배)에 비해 눈에 띄게 작아 "다른 데는 잘 커지는데 여기만
+  // 덜 커진다"는 체감의 또 다른 원인이었다. 지도는 확대 중에도 노드
+  // 탭/드래그가 계속 가능해야 해 전역 엔진(스크린샷 오버레이 방식)을
+  // 쓸 수 없는 구조라 그대로 두되, 배율 상한만 다른 화면과 비슷한
+  // 수준으로 올린다.
+  static const double _maxScale = 2.6;
 
   final _key = GlobalKey();
   double _scale = 1;
   double _panX = 0, _panY = 0;
   double _pinchStart = 1;
+  // [2026-귀인지도 수정요청 — "핑거확대 잘 안됨" ① 손가락 중점 기준 확대]
+  // 핀치 시작 시점의 pan/focal 스냅샷. 매 onScaleUpdate 프레임마다 이
+  // 시작 값을 기준으로 "시작 시점 focal 아래에 있던 캔버스 지점이 현재
+  // focal 아래에 그대로 유지되도록" panX/panY를 역산한다 — 다른 화면의
+  // 전역 핀치 확대 엔진(PinchZoomTransformController)과 동일한 "손가락
+  // 위치 기준 확대" 체감을 지도에도 맞춘다. 기존에는 scale만 갱신하고
+  // pan은 그대로 둬 항상 캔버스 좌상단(0,0) 기준으로 커지는 것처럼
+  // 보여, 손가락을 벌린 지점과 실제로 확대되는 중심이 어긋나 보였다.
+  double _pinchStartPanX = 0, _pinchStartPanY = 0;
+  Offset _pinchStartFocal = Offset.zero;
   List<GuinjiTpRenderNode> _nodes = const [];
   GuinjiPerson? _dragging;
   bool _panning = false;
@@ -425,6 +442,12 @@ class _GuinjiAnimatedRelationGraphState
                 _dragging = null;
               }
               _pinchStart = _scale;
+              // [손가락 중점 기준 확대] 이번 핀치가 시작되는 순간의
+              // pan/focal을 스냅샷으로 저장 — 2손가락 분기에서 이 값을
+              // 기준으로 "시작 focal 아래의 캔버스 지점"을 역산한다.
+              _pinchStartPanX = _panX;
+              _pinchStartPanY = _panY;
+              _pinchStartFocal = details.localFocalPoint;
             },
             onScaleUpdate: (details) {
               if (details.pointerCount >= 2) {
@@ -442,10 +465,25 @@ class _GuinjiAnimatedRelationGraphState
                 _dragging = null;
                 _panning = false;
                 setState(() {
-                  _scale = (_pinchStart * details.scale).clamp(
+                  final newScale = (_pinchStart * details.scale).clamp(
                     _minScale,
                     _maxScale,
                   );
+                  // [손가락 중점 기준 확대] 다른 화면의 전역 핀치 확대
+                  // 엔진(PinchZoomTransformController)과 동일한 방식 —
+                  // 핀치 시작 시점의 focal 아래에 있던 캔버스 지점이
+                  // 배율이 바뀌는 동안에도, 그리고 두 손가락의 중점이
+                  // 이동하는 동안에도 계속 같은 화면 지점(현재 focal)
+                  // 아래에 남아 있도록 panX/panY를 역산한다. 기존에는
+                  // scale만 바꾸고 pan은 그대로 둬 항상 캔버스 좌상단
+                  // 기준으로 확대되는 것처럼 보였다.
+                  final anchorX =
+                      (_pinchStartFocal.dx - _pinchStartPanX) / _pinchStart;
+                  final anchorY =
+                      (_pinchStartFocal.dy - _pinchStartPanY) / _pinchStart;
+                  _scale = newScale;
+                  _panX = details.localFocalPoint.dx - anchorX * newScale;
+                  _panY = details.localFocalPoint.dy - anchorY * newScale;
                 });
                 return;
               }
