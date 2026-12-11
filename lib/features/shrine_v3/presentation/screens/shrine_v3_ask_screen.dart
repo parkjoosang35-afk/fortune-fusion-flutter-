@@ -1,6 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
 
 import '../../domain/shrine_order.dart';
 import '../theme/shrine_v3_theme.dart';
@@ -11,11 +12,24 @@ import '../../../../theme/app_background.dart';
 
 /// 신당(THE SHRINE) v3 — 07 부탁 연출.
 ///
-/// README/HTML 프로토타입 `Ask` 컴포넌트와 동일한 6단계 상태 전이(0 듣기→
-/// 1 쓰기→2 다씀(탭 대기)→3 태우기→4 받기→5 완료)를 Timer 기반으로
-/// 재현한다. 이 화면은 결제가 이미 끝난 뒤(05에서 결제 게이트 통과 +
-/// [ShrineV3Provider.createOrder] 성공)에만 진입하므로, 여기서는 서버
-/// 호출을 전혀 하지 않고 이미 발급된 [order]를 그대로 표시만 한다.
+/// [배경 전면 교체 — 2026-12 버그 수정] 기존 구현은 구버전 "신당"
+/// 핸드오프의 사실적 삽화/영상(write.mp4·burn.mp4·give.mp4)을 배경으로
+/// 깔고 있었다. 이는 design_handoff_doawannyeo_app이 요구하는 디자인과
+/// 완전히 다른 그림체라, 상·하단바는 새 남색/금색 디자인인데 가운데
+/// 연출 화면만 구버전 어두운 삽화가 "믹스"되어 보이는 치명적 불일치의
+/// 원인이었다(사용자 리포트 — 캡처 2장). prototype/app.jsx `Ask`
+/// 컴포넌트 + v5.css `.rt` 규칙을 그대로 재현한다:
+///   - 영상 없음. 배경은 방사형 남색 그라데이션 2겹
+///     (`radial-gradient(60% 45% at 50% 40%, rgba(217,181,106,.18),
+///     transparent 70%), radial-gradient(120% 80% at 50% 0%, #1c2c5e,
+///     #070c20 70%)`)
+///   - 도완녀 선생님 사진(투명 배경 PNG/WebP, 실사)을 화면 하단
+///     중앙에 흐릿하게(opacity .5, 채도 낮춤) 배치 — 삽화가 아니라
+///     선생님 실제 사진 한 장만 사용한다.
+///   - 부적 종이는 "먹물이 위→아래로 번지며 글씨가 채워지는" 마스크
+///     애니메이션(쓰기 단계) → 아래에서부터 타 들어가는 경계선(태우기
+///     단계) + 잉걸불 파티클로 표현한다(모두 벡터/CustomPainter,
+///     영상·래스터 삽화 불사용).
 class ShrineV3AskScreen extends StatefulWidget {
   const ShrineV3AskScreen({super.key, required this.order});
   final ShrineOrder order;
@@ -24,13 +38,26 @@ class ShrineV3AskScreen extends StatefulWidget {
   State<ShrineV3AskScreen> createState() => _ShrineV3AskScreenState();
 }
 
-class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
+class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
+    with TickerProviderStateMixin {
   int _p = 0; // 0 듣기, 1 쓰기, 2 탭 대기, 3 태우기, 4 받기, 5 완료
   double _burn = 0;
   final List<Timer> _timers = [];
   Timer? _burnTimer;
-  VideoPlayerController? _video;
-  String _vidName = 'write';
+
+  // v5.css `.ink{animation:ink 4.2s linear .3s forwards}` — 먹물이 위→아래로
+  // 번지며 부적 그림이 드러나는 진행도(0=백지, 1=완전히 드러남).
+  late final AnimationController _inkController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 4200),
+  );
+  // v5.css `.nm{animation:fdIn .8s ease 4.4s forwards}` — 이름표 페이드인.
+  bool _nameVisible = false;
+  // 태우기 단계의 잉걸불/재 파티클 루프.
+  late final AnimationController _emberController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  )..repeat();
 
   static const _say = [
     '서연님의 소망, 잘 들었습니다.',
@@ -45,44 +72,28 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
   @override
   void initState() {
     super.initState();
-    _loadVideo('write');
     _timers.add(Timer(const Duration(milliseconds: 1400), () => _setPhase(1)));
   }
 
   int get _step => _p == 0 ? 0 : (_p <= 2 ? 1 : (_p == 3 ? 2 : 3));
 
-  Future<void> _loadVideo(String name) async {
-    final old = _video;
-    final controller = VideoPlayerController.asset(shrineSceneVideo(name));
-    try {
-      await controller.initialize();
-      if (!mounted) {
-        controller.dispose();
-        return;
-      }
-      await controller.setLooping(name != 'give');
-      await controller.play();
-      setState(() {
-        _video = controller;
-        _vidName = name;
-      });
-    } catch (_) {
-      // 영상 로드 실패해도 연출 자체는 계속 진행(정적 배경으로 대체).
-      if (mounted) setState(() => _vidName = name);
-    }
-    await old?.dispose();
-  }
-
   void _setPhase(int p) {
     if (!mounted) return;
     setState(() => _p = p);
     if (p == 1) {
-      _loadVideo('write');
+      _nameVisible = false;
+      _inkController
+        ..reset()
+        ..forward();
+      _timers.add(
+        Timer(const Duration(milliseconds: 4400), () {
+          if (mounted) setState(() => _nameVisible = true);
+        }),
+      );
       _timers.add(
         Timer(const Duration(milliseconds: 5000), () => _setPhase(2)),
       );
     } else if (p == 3) {
-      _loadVideo('burn');
       _burn = 0;
       _burnTimer = Timer.periodic(const Duration(milliseconds: 60), (t) {
         if (!mounted) {
@@ -98,7 +109,6 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
         }
       });
     } else if (p == 4) {
-      _loadVideo('give');
       _timers.add(
         Timer(const Duration(milliseconds: 2600), () => _setPhase(5)),
       );
@@ -114,6 +124,11 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
       t.cancel();
     }
     _burnTimer?.cancel();
+    _inkController.stop();
+    setState(() {
+      _burn = 1;
+      _nameVisible = true;
+    });
     _setPhase(5);
   }
 
@@ -131,13 +146,16 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
       t.cancel();
     }
     _burnTimer?.cancel();
-    _video?.dispose();
+    _inkController.dispose();
+    _emberController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final t = widget.order.talisman;
+    final screenH = MediaQuery.of(context).size.height;
+
     return Scaffold(
       backgroundColor: AppBackground.base,
       body: GestureDetector(
@@ -145,79 +163,93 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (_video != null && _video!.value.isInitialized)
-              FittedBox(
-                fit: BoxFit.cover,
-                child: SizedBox(
-                  width: _video!.value.size.width,
-                  height: _video!.value.size.height,
-                  child: VideoPlayer(_video!),
-                ),
-              )
-            else
-              Image.asset(
-                shrineSceneImage(_vidName == 'burn' ? 'paper' : _vidName),
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) =>
-                    Container(color: ShrineV3Colors.ink),
-              ),
-            DecoratedBox(
+            // v5.css `.rt` — 방사형 남색 그라데이션 배경(영상/삽화 없음).
+            const DecoratedBox(
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.4),
+                gradient: RadialGradient(
+                  center: Alignment(0, -1.0),
+                  radius: 1.3,
+                  colors: [Color(0xFF1C2C5E), Color(0xFF070C20)],
+                  stops: [0.0, 0.7],
+                ),
               ),
             ),
-            // 쓰기/다씀/태우기(p 1~3) 구간 — 프로토타입 `GenImg`처럼 실제 부적
-            // 원본 이미지를 그대로 보여준다(§기존 버그: 색상 박스 + 이름
-            // 텍스트 placeholder만 뜨던 것을 수정 — 이미지 로드 실패 시에만
-            // 한자 placeholder로 대체).
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0, -0.2),
+                  radius: 0.9,
+                  colors: [
+                    ShrineV3Colors.gold.withValues(alpha: 0.18),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+            // v5.css `.rt .dw` — 도완녀 선생님 실사 사진, 화면 하단
+            // 중앙에 저채도·반투명으로 배치(삽화가 아니라 사진 1장).
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Opacity(
+                opacity: 0.5,
+                child: ColorFiltered(
+                  colorFilter: const ColorFilter.matrix(<double>[
+                    0.75, 0.25, 0.0, 0, 0,
+                    0.1, 0.9, 0.0, 0, 0,
+                    0.1, 0.1, 0.8, 0, 0,
+                    0, 0, 0, 1, 0,
+                  ]),
+                  child: Image.asset(
+                    shrineSceneImage('dowannyeo'),
+                    height: (screenH * 0.78).clamp(0, 720),
+                    fit: BoxFit.fitHeight,
+                    alignment: Alignment.bottomCenter,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
+            // v5.css `.rt .shade` — 아래쪽을 짙게 덮는 그라데이션.
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Color(0xD9070C20)],
+                  stops: [0.3, 0.8],
+                ),
+              ),
+            ),
+            // 쓰기/다씀/태우기(p 1~3) 구간 — 부적 종이(먹물 번짐 + 타들어감).
             if (_p >= 1 && _p <= 3)
-              Center(
-                child: Opacity(
-                  opacity: _p == 3 ? (1 - _burn).clamp(0.0, 1.0) : 1,
-                  child: Container(
-                    // QA 1차 §4 / v5.css `.rt .tw{width:150px;height:340px}`
-                    // — 부탁 연출(쓰기/다씀/태우기)의 부적 그림 칸 크기.
-                    width: 150,
-                    height: 340,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.4),
-                          blurRadius: 20,
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.asset(
-                        shrineAssetPath(
-                          (t.thumbPath != null && t.thumbPath!.isNotEmpty)
-                              ? t.thumbPath!
-                              : t.imagePath,
-                        ),
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: ShrineV3Colors.ink,
-                          alignment: Alignment.center,
-                          child: Text(
-                            t.hanja,
-                            style: ShrineV3TextStyles.title.copyWith(
-                              fontSize: 40,
-                              color: ShrineV3Colors.seal,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+              Positioned(
+                top: screenH * 0.12,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: _TalismanPaper(
+                    talisman: t,
+                    inkController: _inkController,
+                    // [버그수정] 이전 코드가 `_p >= 2 ? 1 : 0`로 되어 있어
+                    // p==2(탭 대기) 단계에서 burn=1(완전 소각)이 적용되어
+                    // 부적이 화면에서 통째로 사라지는 결함이 있었다. burn은
+                    // 오직 p==3(태우기) 진행 중에만 올라가야 하고, 그 외
+                    // 단계(쓰기 완료 직후·탭 대기)에서는 0(안 탐)이어야
+                    // 완성된 부적이 그대로 보인다.
+                    burn: _p == 3 ? _burn : 0,
+                    isBurning: _p == 3,
+                    emberController: _emberController,
+                    nameVisible: _nameVisible,
+                    ownerName: widget.order.ownerName,
                   ),
                 ),
               ),
             if (_p == 2)
-              Align(
-                alignment: Alignment.center,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 200),
+              Positioned(
+                top: screenH * 0.12 + 350,
+                left: 0,
+                right: 0,
+                child: Center(
                   child: Text(
                     '부적을 눌러 태우기',
                     style: ShrineV3TextStyles.ui.copyWith(
@@ -227,23 +259,14 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
                   ),
                 ),
               ),
-            // [사용자 버그 리포트 — 디자인 핸드오프 불일치 #4] "부적 받기
-            // 버튼 위치가 이상하게 바뀌었어요" — 원인은 부적 자체가 HTML
-            // `.recv3`(top:150px, 화면 상단 고정)와 달리 `Center`로 화면
-            // 수직 중앙에 떠 있었기 때문(그 아래 캡션/스테퍼/버튼까지 전부
-            // 밀려 보임). `top: 150`에 가깝게 비율로 고정한다.
-            // [v5 디자인 교체 — README §9-5] 이전 버전(신당 v3/v4)에서
-            // 남아 있던 `.seal3`(부적 우측하단 한자 1자 배지)는 현재
-            // app.jsx `Ask` 컴포넌트에 더 이상 존재하지 않고, README
-            // "화면에 한자 표기가 없다" 점검 항목에도 위배되므로 제거한다.
+            // README §9-5 — 화면에 한자 단독 표기(이전 `.seal3` 배지)는
+            // 두지 않는다. 받은 부적(p>=4)은 화면 상단 12%에 고정 노출.
             if (_p >= 4)
               Positioned(
-                top: 150,
+                top: screenH * 0.12,
                 left: 0,
                 right: 0,
                 child: Center(
-                  // QA 1차: v5.css `.recv{width:150px}` 스펙대로 복원
-                  // (기존 110px은 디자인 불일치).
                   child: UniqueTalismanOverlay(
                     order: widget.order,
                     width: 150,
@@ -270,10 +293,9 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // README S4: "선생님 사진 64×64(radius 16, 금색
-                    // 테두리) + 「도완녀 선생님」 이름표"
-                    // — 사진은 이 대사 칸에만 두고, 부적 뒤(위 Stack)에는
-                    // 깔지 않는다(README "사진은 대사 칸에만 두고, 부적
-                    // 뒤에는 깔지 않습니다").
+                    // 테두리) + 「도완녀 선생님」 이름표" — 사진은 이
+                    // 대사 칸에만 두고, 부적 뒤(위 Stack)에는 큰 배경
+                    // 삽화로 깔지 않는다.
                     Row(
                       children: [
                         Container(
@@ -380,4 +402,297 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen> {
       ),
     );
   }
+}
+
+/// 부적 종이 한 장 — 백지(gold) 위에 먹물(부적 그림)이 위→아래로
+/// 번지며 드러나고(쓰기), 그 다음 아래에서부터 타 들어가며(태우기)
+/// 사라지는 애니메이션. v5.css `.rt .tw/.paper/.ink/.blank/.fx` 재현.
+class _TalismanPaper extends StatelessWidget {
+  const _TalismanPaper({
+    required this.talisman,
+    required this.inkController,
+    required this.burn,
+    required this.isBurning,
+    required this.emberController,
+    required this.nameVisible,
+    required this.ownerName,
+  });
+
+  final dynamic talisman;
+  final AnimationController inkController;
+  final double burn;
+  final bool isBurning;
+  final AnimationController emberController;
+  final bool nameVisible;
+  final String ownerName;
+
+  @override
+  Widget build(BuildContext context) {
+    // v5.css `.rt .tw{width:150px;height:340px}`.
+    const w = 150.0, h = 340.0;
+    final imgPath = shrineAssetPath(
+      (talisman.thumbPath != null &&
+              (talisman.thumbPath as String).isNotEmpty)
+          ? talisman.thumbPath as String
+          : talisman.imagePath as String,
+    );
+
+    return SizedBox(
+      width: w,
+      height: h,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // 백지(먹물이 아직 닿지 않은 부분) + 그 위에 먹물로 드러나는
+          // 부적 그림을 위→아래 마스크로 겹쳐 그린다. 태우기 단계에서는
+          // 아래쪽부터(burn 진행도만큼) 잘려 사라진다.
+          ClipRect(
+            clipper: _BottomBurnClipper(burn),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // 백지(gold) 배경.
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFFF3D98A), Color(0xFFE6BF5A)],
+                    ),
+                  ),
+                ),
+                // 먹물로 드러나는 부적 그림(위→아래 reveal).
+                AnimatedBuilder(
+                  animation: inkController,
+                  builder: (context, child) {
+                    return ClipRect(
+                      clipper: _TopRevealClipper(inkController.value),
+                      child: child,
+                    );
+                  },
+                  child: Image.asset(
+                    imgPath,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: ShrineV3Colors.ink,
+                      alignment: Alignment.center,
+                      child: Text(
+                        talisman.hanja as String,
+                        style: ShrineV3TextStyles.title.copyWith(
+                          fontSize: 40,
+                          color: ShrineV3Colors.seal,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // v5.css `.rt .nm` — 이름 세로쓰기 라벨, 쓰기 단계 중반 이후 페이드인.
+          Positioned(
+            right: 10,
+            top: h * 0.4,
+            child: AnimatedOpacity(
+              opacity: nameVisible ? 1 : 0,
+              duration: const Duration(milliseconds: 800),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 2,
+                  vertical: 6,
+                ),
+                color: const Color(0x99F3D98A),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final ch in ownerName.characters)
+                      Text(
+                        ch,
+                        style: const TextStyle(
+                          color: Color(0xFF8F120B),
+                          fontFamily: 'Pretendard',
+                          fontWeight: FontWeight.w900,
+                          fontSize: 14,
+                          height: 1.3,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // 테두리 그림자(종이 입체감).
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(4),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.5),
+                      blurRadius: 20,
+                      offset: const Offset(0, 12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // 태우기 단계 — 타는 경계선의 불빛 + 잉걸불/재 파티클.
+          //
+          // [버그수정] `_BottomBurnClipper`는 종이의 위쪽(top-좌표 기준
+          // 0~h*(1-burn))을 남기고 아래쪽을 잘라내므로, 타들어가는
+          // 경계선(잘려나가는 선)은 top-좌표 `h*(1-burn)` 위치다. 이 이펙트
+          // 박스는 높이 120에 경계선 그림(`_BurnEdgePainter`의 edgeY=10)이
+          // 박스 맨 위에서 10px 아래 있으므로, 그 그림이 실제 경계선과
+          // 겹치려면 `Positioned(bottom:)` 값이
+          // `h - h*(1-burn) - (120 - 10) = h*burn - 110`이어야 한다.
+          // 이전 코드(`h*(1-burn)`, 이후 `h*burn`)는 모두 이 보정을 빠뜨려
+          // 경계선이 종이 바깥(맨 위 또는 엉뚱한 위치)에 그려지던 결함이
+          // 있었다.
+          if (isBurning)
+            Positioned(
+              left: -10,
+              right: -10,
+              bottom: h * burn - (120 - 10),
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: emberController,
+                  builder: (context, _) => CustomPaint(
+                    size: const Size(w + 20, 120),
+                    painter: _BurnEdgePainter(emberController.value),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 위에서 아래로 reveal(0=안 보임, 1=전체 보임).
+class _TopRevealClipper extends CustomClipper<Rect> {
+  _TopRevealClipper(this.progress);
+  final double progress;
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTWH(0, 0, size.width, size.height * progress.clamp(0.0, 1.0));
+
+  @override
+  bool shouldReclip(covariant _TopRevealClipper oldClipper) =>
+      oldClipper.progress != progress;
+}
+
+/// 아래에서부터 burn 비율만큼 잘라낸다(타서 사라짐).
+class _BottomBurnClipper extends CustomClipper<Rect> {
+  _BottomBurnClipper(this.burn);
+  final double burn;
+
+  @override
+  Rect getClip(Size size) {
+    final visibleH = size.height * (1 - burn.clamp(0.0, 1.0));
+    return Rect.fromLTWH(0, 0, size.width, visibleH);
+  }
+
+  @override
+  bool shouldReclip(covariant _BottomBurnClipper oldClipper) =>
+      oldClipper.burn != burn;
+}
+
+/// v5.css `.fx .edge`(불빛 경계선) + `.em`(잉걸불, 위로 떠오름) +
+/// `.as`(재, 아래로 떨어지며 회전) 파티클을 CustomPainter로 재현.
+class _BurnEdgePainter extends CustomPainter {
+  _BurnEdgePainter(this.t);
+  final double t; // 0..1 루프 진행도
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final midX = size.width / 2;
+    final edgeY = 10.0;
+
+    // 타는 경계선의 주황빛 광선.
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFFFFF2C0),
+          const Color(0xB3FF7A30),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.45, 0.72],
+      ).createShader(Rect.fromCircle(center: Offset(midX, edgeY), radius: 46))
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+    canvas.drawCircle(Offset(midX, edgeY), 46, glowPaint);
+
+    // 불꽃.
+    final flamePaint = Paint()
+      ..shader =
+          RadialGradient(
+            colors: [
+              const Color(0xE6FFE6A0),
+              const Color(0x99FF6E28),
+              Colors.transparent,
+            ],
+            stops: const [0.0, 0.4, 0.7],
+          ).createShader(
+            Rect.fromCenter(
+              center: Offset(midX, edgeY + 10),
+              width: 130,
+              height: 90,
+            ),
+          )
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+    final flameScale = 1.0 + (math.sin(t * 2 * math.pi) * 0.12).abs();
+    canvas.save();
+    canvas.translate(midX, edgeY);
+    canvas.scale(1, flameScale);
+    canvas.translate(-midX, -edgeY);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(midX, edgeY + 10),
+        width: 130,
+        height: 90,
+      ),
+      flamePaint,
+    );
+    canvas.restore();
+
+    // 잉걸불(위로 떠오름) 20개.
+    final emberPaint = Paint()..color = const Color(0xFFFFD28A);
+    for (var i = 0; i < 20; i++) {
+      final phase = ((t + (i * 0.13) % 1.4) % 1.4) / 1.4;
+      final left = (5 + (i * 41) % 90) / 100 * size.width;
+      final dx = ((i % 7) - 3) * 9.0 * phase;
+      final dy = -phase * 180;
+      final opacity = (1 - phase).clamp(0.0, 1.0);
+      final p = Paint()
+        ..color = emberPaint.color.withValues(alpha: opacity)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+      canvas.drawCircle(Offset(left + dx, edgeY + dy), 2, p);
+    }
+
+    // 재(아래로 떨어지며 회전) 9개.
+    final ashPaint = Paint()..color = const Color(0xFF2A1A12);
+    for (var i = 0; i < 9; i++) {
+      final phase = ((t + (i * 0.27) % 2.0) % 2.0) / 2.0;
+      final left = (8 + (i * 37) % 84) / 100 * size.width;
+      final dx = ((i % 5) - 2) * 14.0 * phase;
+      final dy = phase * 100;
+      final opacity = (1 - phase).clamp(0.0, 1.0);
+      canvas.save();
+      canvas.translate(left + dx, edgeY + dy);
+      canvas.rotate(phase * 320 * math.pi / 180);
+      canvas.drawRect(
+        Rect.fromCenter(center: Offset.zero, width: 7, height: 5),
+        ashPaint..color = const Color(0xFF2A1A12).withValues(alpha: opacity),
+      );
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BurnEdgePainter oldDelegate) =>
+      oldDelegate.t != t;
 }
