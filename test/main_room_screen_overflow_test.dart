@@ -103,13 +103,22 @@ void main() {
     (const Size(320, 568), 1.5),
     (const Size(320, 568), 2.0),
     (const Size(320, 568), 2.5),
-    // [사용자 지적 — contentHeight:800 vs 캔버스 실제 844 불일치 검증]
-    // WrCanvasScaler(contentHeight:800)는 "캔버스 844 전체가 화면에 들어옴"을
+    // [사용자 지적 — contentHeight vs 캔버스 실제 844 불일치 검증]
+    // WrCanvasScaler(contentHeight:820)는 "캔버스 844 전체가 화면에 들어옴"을
     // 보장하지 않는다(의도적 트레이드업 — wr_canvas.dart 128-141번 줄 참고:
     // 실제 콘텐츠만 보존하고 배율을 키워 필러박싱을 줄인다). 높이가 병목인
-    // 화면(900x1200, 320x568)에서 캔버스 바닥은 844×scale/800×scale≈5.5%
+    // 화면(900x1200, 320x568)에서 캔버스 바닥은 844×scale/820×scale만큼
     // 화면 밖으로 밀려난다 — 아래 '정성 버튼이 잘리지 않는다' 테스트가 그
     // 영역에 실제 UI가 없음을 bottomDock 실측으로 직접 검증한다.
+    //
+    // [버그수정 — 폴드8급(900×1200) bottomDock 여유 부족, docs/phase2_step5_
+    // baseline_result.md §8-2/§14] contentHeight가 800이던 시절엔 이 케이스의
+    // bottomDock 하단 여유가 21px까지 떨어져(간신히 걸침, 별도 티켓으로 보류)
+    // 실기기 제스처 내비게이션 바에 잠식될 위험이 있었다. main_room_screen.dart의
+    // 8곳 WrCanvasScaler(contentHeight)를 800→820으로 일괄 상향해(bottomDock
+    // 좌표 자체는 top:690 그대로, 좌표계 공유 원칙 유지) 이 케이스의 여유를
+    // 79px로 늘렸다 — 390×844(폭이 병목이라 이 값의 영향을 받지 않는 기준
+    // 비율)의 골든/rect 기준선은 그대로 유지된다.
     (const Size(900, 1200), 1.0),
   ];
 

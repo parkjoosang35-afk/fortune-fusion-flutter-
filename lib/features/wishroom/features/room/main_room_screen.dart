@@ -796,7 +796,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                       children: [
                         RoomBackdrop(
                           imageAsset: RoomVisual.imageFor(room),
-                          contentHeight: 800,
+                          contentHeight: 820,
                         ),
                         WrCanvasScaler(
                           // [필러박싱 버그 수정 — 사용자 리포트 "내 소원방 화면 좌우 비대칭"]
@@ -804,11 +804,32 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                           // 뷰포트(제스처바 제외 실측)가 844보다 짧아 좌우에 불필요한
                           // 여백이 생긴다. 이 화면의 실제 콘텐츠 최하단은 정성 버튼
                           // (top:690, 최대 지름 96 → 786)까지이고, 다른 오버레이(투어21
-                          // 완료 카드 등)의 하단 여유까지 고려해 14px 버퍼를 더한
-                          // contentHeight:800으로 배율을 끌어올린다 —
+                          // 완료 카드 등)의 하단 여유까지 고려해 버퍼를 더한
+                          // contentHeight로 배율을 끌어올린다 —
                           // 8곳의 WrCanvasScaler(룸·FX·오버레이·투어·레벨업 등)가 전부 같은
                           // 좌표계를 공유하므로 반드시 동일한 값을 함께 적용해야 한다.
-                          contentHeight: 800,
+                          //
+                          // [버그수정 — 폴드8급 와이드·짧은 화면(900×1200) bottomDock 여유
+                          // 부족, docs/phase2_step5_baseline_result.md §8-2/§14 "별도
+                          // 티켓"으로 명시 보류했던 항목] contentHeight:800이던 기존 값은
+                          // bottomDock(top:690~786, 정성 버튼 지름 최대 96px)의 하단이
+                          // 캔버스 바닥(800)에서 겨우 14px 위라, 폭이 넓고 세로가 짧아
+                          // "세로폭이 병목"이 되는 화면(900×1200 폴드8 와이드 펼침 기준
+                          // 실측)에서는 전체 배율이 작아지며 그 14px 여유까지 함께
+                          // 줄어들어 실화면 하단 여백이 21px까지 떨어졌다(간신히 걸침,
+                          // 제스처 내비게이션 바가 덮으면 완전히 잠식될 수 있는 수준).
+                          // bottomDock 자체는 top:690 그대로 두고(390×844 기준 좌표는
+                          // 1px도 바꾸지 않음 — 다른 7곳의 WrCanvasScaler와 좌표계를
+                          // 공유하므로 좌표 자체를 바꾸면 다른 연출이 깨진다), 캔버스
+                          // "바닥" 기준점만 800→820으로 20px 늘려 bottomDock 아래쪽
+                          // 여유를 34px(14→34)로 키웠다. 390×844(폭이 병목인 기준
+                          // 비율)에서는 이 값이 배율 계산에 전혀 영향을 주지 않아(폭 기준
+                          // 배율이 그대로 적용됨) 골든/rect 기준선이 그대로 유지되고,
+                          // 900×1200에서는 bottomDock 하단 여유가 21px→79px로 넉넉해진다
+                          // (test/main_room_screen_overflow_test.dart 900×1200 케이스로
+                          // 검증). 실기기(실제 Fold8) 최종 확인은 위젯 테스트로 증명할 수
+                          // 없는 영역이라 별도로 필요하다.
+                          contentHeight: 820,
                           child: GestureDetector(
                             onTap: _peek
                                 ? () => setState(() => _peek = false)
@@ -860,7 +881,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                     key: const ValueKey('fxOverlay'),
                     child: IgnorePointer(
                       child: WrCanvasScaler(
-                        contentHeight: 800,
+                        contentHeight: 820,
                         child: SizedBox(
                           width: 390,
                           height: 844,
@@ -878,7 +899,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                   SafeArea(
                     key: const ValueKey('mainOverlay'),
                     child: WrCanvasScaler(
-                      contentHeight: 800,
+                      contentHeight: 820,
                       child: Stack(
                         children: [
                           // TopBar — app2/fx2.jsx › TopBar({nav=true, right}) 1:1: 좌측 NavPill(뒤로가기+
@@ -1169,7 +1190,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                     key: const ValueKey('unsealChip'),
                     child: SafeArea(
                       child: WrCanvasScaler(
-                        contentHeight: 800,
+                        contentHeight: 820,
                         child: Stack(
                           children: [
                             WrUnsealChip(onOpen: () => _openCapsule(room)),
@@ -1183,7 +1204,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                   Positioned.fill(
                     key: const ValueKey('tour'),
                     child: WrCanvasScaler(
-                      contentHeight: 800,
+                      contentHeight: 820,
                       child: WrTour(
                         onDone: () {
                           setState(() => _tour = false);
@@ -1199,7 +1220,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                   Positioned.fill(
                     key: const ValueKey('tour21'),
                     child: WrCanvasScaler(
-                      contentHeight: 800,
+                      contentHeight: 820,
                       child: Tour21Screen(
                         onEnd: (remind) {
                           setState(() => _tour21 = false);
@@ -1229,7 +1250,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                 if (_levelUp != null)
                   Positioned.fill(
                     child: WrCanvasScaler(
-                      contentHeight: 800,
+                      contentHeight: 820,
                       child: WrLevelUp(
                         level: _levelUp!,
                         wallpaperNotice: _levelUpWpNotice,
@@ -1260,7 +1281,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                   Positioned.fill(
                     key: const ValueKey('unlockCard'),
                     child: WrCanvasScaler(
-                      contentHeight: 800,
+                      contentHeight: 820,
                       child: UnlockCard(
                         roomId: room.id,
                         unlockKey: room.pendingUnlock!,
@@ -1287,7 +1308,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                   Positioned.fill(
                     key: const ValueKey('entrustBackCard'),
                     child: WrCanvasScaler(
-                      contentHeight: 800,
+                      contentHeight: 820,
                       child: EntrustBackCard(
                         roomId: room.id,
                         entrust: room.entrustDone!,
@@ -1313,7 +1334,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                   Positioned.fill(
                     key: const ValueKey('dispatchBackCard'),
                     child: WrCanvasScaler(
-                      contentHeight: 800,
+                      contentHeight: 820,
                       child: DispatchBackCard(dispatch: p.me!.dispatchDone!),
                     ),
                   ),
@@ -1325,7 +1346,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                   Positioned.fill(
                     key: const ValueKey('tomorrowCard'),
                     child: WrCanvasScaler(
-                      contentHeight: 800,
+                      contentHeight: 820,
                       child: TomorrowCard(
                         dayN: room.dayN,
                         onClose: () => setState(() => _tmr = false),
@@ -1341,7 +1362,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                   Positioned.fill(
                     key: const ValueKey('morningCard'),
                     child: WrCanvasScaler(
-                      contentHeight: 800,
+                      contentHeight: 820,
                       child: MorningCard(
                         room: room,
                         guardianName:
