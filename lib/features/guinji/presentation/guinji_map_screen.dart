@@ -169,7 +169,8 @@ class _GuinjiMapScreenState extends State<GuinjiMapScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: _PrimaryActionButton(
-                          label: '+ 지인 초대하기',
+                          // [2027-03 초대 용어 통일 — 안 A] "초대장 보내기"로 통일.
+                          label: '+ 초대장 보내기',
                           onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => const GuinjiShareScreen(),

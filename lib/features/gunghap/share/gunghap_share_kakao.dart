@@ -106,7 +106,11 @@ FeedTemplate gunghapInviteTemplate({
         link: Link(webUrl: inviteLink, mobileWebUrl: inviteLink),
       ),
       Button(
-        title: '앱에서 열기', // 미설치 시 카카오가 마켓으로 이동
+        // [2027-03 "설계 리포트" 안 B — 귀인지도 guinjiInviteTemplate과
+        // 동일 원칙] 받는 사람이 "둘 중 하나는 설치해야 하나?"로 오인하지
+        // 않도록 선택사항임을 문구에 명시한다. 동작(미설치 시 카카오가
+        // 마켓으로 이동)은 변경하지 않는다.
+        title: '앱으로 보기(선택)', // 미설치 시 카카오가 마켓으로 이동
         link: Link(androidExecutionParams: {'gh': token}),
       ),
     ],

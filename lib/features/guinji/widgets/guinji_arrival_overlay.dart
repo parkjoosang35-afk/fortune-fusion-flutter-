@@ -536,7 +536,8 @@ class _GuinjiArrivalOverlayState extends State<GuinjiArrivalOverlay>
                 right: 24,
                 bottom: 40,
                 child: GmRoseButton(
-                  label: '지인 초대하기',
+                  // [2027-03 초대 용어 통일 — 안 A] "초대장 보내기"로 통일.
+                  label: '초대장 보내기',
                   onPressed: widget.onClose,
                 ),
               ),

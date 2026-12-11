@@ -105,7 +105,13 @@ class GuinjiEmptyMapScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   _PrimaryCta(
-                    label: '첫 지인 초대하기',
+                    // [2027-03 초대 용어 통일 — "설계 리포트" 승인분 안 A]
+                    // 귀인지도/궁합지도 전역에서 "지인 초대하기"·"귀인
+                    // 초대하기"·"초대장 만들기" 등으로 제각각이던 문구를
+                    // "초대장 보내기" 하나로 통일한다(대표 피드백 — 같은
+                    // 기능인데 이름이 달라 혼란). 동작(ShareScreen 이동)은
+                    // 변경하지 않는다.
+                    label: '첫 초대장 보내기',
                     onPressed: () {
                       // [Phase G-6] 공유(S8) 화면이 완성되어 실제로 연결한다.
                       Navigator.of(context).push(

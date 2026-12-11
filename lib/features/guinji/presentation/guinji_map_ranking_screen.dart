@@ -422,7 +422,8 @@ class _RankTab extends StatelessWidget {
                 child: ElevatedButton(
                   style: gmPrimary(),
                   onPressed: onInvite,
-                  child: const Text('지인 초대하기'),
+                  // [2027-03 초대 용어 통일 — 안 A] "초대장 보내기"로 통일.
+                  child: const Text('초대장 보내기'),
                 ),
               ),
             ],

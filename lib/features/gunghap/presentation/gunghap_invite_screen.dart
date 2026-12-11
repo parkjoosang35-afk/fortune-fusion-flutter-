@@ -289,7 +289,10 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           GHButton(
-            label: _creating ? '초대장을 만드는 중…' : '✉ 초대장 만들기',
+            // [2027-03 초대 용어 통일 — 안 A] 귀인지도 쪽 "초대장 보내기"와
+            // 동일한 문구로 통일(기존 "초대장 만들기"는 받는 사람이 아니라
+            // 발급 단계를 가리키는 느낌이라 더 혼동을 줬다).
+            label: _creating ? '초대장을 만드는 중…' : '✉ 초대장 보내기',
             onPressed: _creating ? null : _createInvite,
           ),
           const SizedBox(height: 8),

@@ -407,7 +407,8 @@ class _GuinjiMapShareScreenState extends State<GuinjiMapShareScreen> {
                           children: [
                             const Expanded(
                               child: Text(
-                                '귀인 초대하기',
+                                // [2027-03 초대 용어 통일 — 안 A] "초대장 보내기"로 통일.
+                                '초대장 보내기',
                                 style: TextStyle(
                                   fontFamily: GmText.display,
                                   fontSize: 20,

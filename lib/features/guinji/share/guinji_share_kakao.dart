@@ -91,7 +91,13 @@ FeedTemplate guinjiInviteTemplate({
       ),
     ),
     Button(
-      title: '앱에서 열기', // K-4 · 미설치 시 카카오가 마켓으로 이동
+      // [2027-03 "설계 리포트" 안 B] 기존 "앱에서 열기"는 주 버튼("내 인연
+      // 확인하기")과 나란히 있어, 받는 사람이 "둘 중 하나는 설치해야
+      // 하는 건가?"로 오인하기 쉬웠다 — 실제로는 주 버튼만 눌러도
+      // 설치 없이 웹에서 결과가 바로 완결된다(admin_web `/g/[token]`).
+      // 이 버튼은 어디까지나 선택적인 대안임을 문구로 명시한다. 동작
+      // (미설치 시 카카오가 마켓으로 보내는 것)은 변경하지 않았다.
+      title: '앱으로 보기(선택)', // K-4 · 미설치 시 카카오가 마켓으로 이동
       link: Link(androidExecutionParams: {'g': token}),
     ),
   ],
@@ -142,7 +148,9 @@ FeedTemplate guinjiResultTemplate({
       ),
     ),
     Button(
-      title: '앱에서 열기', // L2 버튼2 · 미설치 시 카카오가 마켓으로 이동
+      // [2027-03 "설계 리포트" 안 B] 위 guinjiInviteTemplate과 동일한
+      // 이유로 "선택사항"임을 문구에 명시.
+      title: '앱으로 보기(선택)', // L2 버튼2 · 미설치 시 카카오가 마켓으로 이동
       link: Link(androidExecutionParams: {'g': token}),
     ),
   ],
