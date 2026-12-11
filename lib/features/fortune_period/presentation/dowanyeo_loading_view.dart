@@ -18,7 +18,7 @@ const List<String> _kLoadingPhrases = [
   '밤하늘의 별자리를 살피는 중',
   '오늘의 일진을 짚는 중',
   '당신 곁의 귀인을 찾는 중',
-  '운세를 정성껏 적는 중',
+  '오늘의 기운을 담고 있어요',
 ];
 
 const String _kHeroAsset = 'assets/images/dowanyeo_today/dowanyeo_hero.png';
@@ -235,26 +235,9 @@ class _DowanyeoLoadingViewState extends State<DowanyeoLoadingView>
             bottom: 64 + bottomPad + 32,
             child: Column(
               children: [
-                RichText(
-                  textAlign: TextAlign.center,
-                  text: const TextSpan(
-                    children: [
-                      TextSpan(
-                        text: '도완녀 선생님이\n',
-                        style: DowanyeoType.loadingBody,
-                      ),
-                      TextSpan(
-                        text: '오늘의 기운',
-                        style: DowanyeoType.loadingBodyEmphasis,
-                      ),
-                      TextSpan(
-                        text: '을 읽고 있어요',
-                        style: DowanyeoType.loadingBody,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 22),
+                // [2026-12 문구 정리] "도완녀 선생님이 오늘의 기운을 읽고
+                // 있어요" 고정 문구는 삭제 — 바로 아래 순환 문구(마지막
+                // 항목 "오늘의 기운을 담고 있어요")가 그 역할을 대신한다.
                 // [버그 수정 — 문구 전환 시 글자 겹침, 실기기 리포트]
                 // AnimatedSwitcher의 기본 layoutBuilder는 사라지는 이전
                 // 문구와 나타나는 새 문구를 같은 Stack에 겹쳐 그린다. 전환
@@ -279,10 +262,7 @@ class _DowanyeoLoadingViewState extends State<DowanyeoLoadingView>
                 const SizedBox(height: 12),
                 _ProgressBar(controller: _progressCtrl),
                 const SizedBox(height: 22),
-                const Text(
-                  '서울대 음대 출신 무당 도완녀 · 민속학 문학박사',
-                  style: DowanyeoType.bio,
-                ),
+                const Text('서울대 무당 도완녀', style: DowanyeoType.bio),
                 const SizedBox(height: 16),
                 const _FreeBadge(),
               ],

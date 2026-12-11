@@ -394,7 +394,7 @@ class _HeroSection extends StatelessWidget {
                       const Text('도완녀 선생님', style: DowanyeoType.heroName),
                       const SizedBox(height: 4),
                       const Text(
-                        '서울대 음대 출신 무당 · 민속학 문학박사',
+                        '서울대 무당 도완녀의 오늘의 운세',
                         style: DowanyeoType.heroBio,
                       ),
                     ],
