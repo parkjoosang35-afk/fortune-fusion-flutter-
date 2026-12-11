@@ -17,6 +17,7 @@ import '../widgets/saju_story_widgets.dart';
 import '../widgets/saju_visual_widgets.dart';
 import 'birth_input_screen.dart';
 import 'calculating_screen.dart';
+import 'question_picker_screen.dart';
 import 'story_preview_screen.dart';
 import '../../../core/sound/sound_route_trigger.dart';
 
@@ -208,6 +209,34 @@ class _SajuRenewalHomeScreenState extends State<SajuRenewalHomeScreen> {
     ).push(MaterialPageRoute(builder: (_) => const BirthInputScreen()));
   }
 
+  /// [질문 입구(직접 물어보기) 2026-12] 01 메인 화면 보조 링크 —
+  /// 추천 흐름("내 사주 분석하기")은 그대로 메인 CTA로 유지하고, 그
+  /// 옆에 "지금 궁금한 걸 직접 골라보기" 입구를 하나 더 연다. 큰 변화
+  /// 없이, 프로필 완비 여부에 따라 기존 02(출생정보 입력)/03(계산중)과
+  /// 똑같은 분기를 재사용한다 — 다만 목적지만 03(계산중→04 추천형)이
+  /// 아니라 [QuestionPickerScreen](25개 중 직접 선택)으로 바뀐다.
+  Future<void> _openQuestionPicker(BuildContext context) async {
+    final auth = context.read<AuthProvider>();
+    if (_isProfileComplete(auth.currentUser)) {
+      // [C3 — 캐시 재사용] 서버가 이미 저장된 facts를 birthKey로 재사용
+      // 하므로(SajuFactsCache), 03(계산중 연출)을 거칠 필요가 없다 —
+      // 질문 고르기 화면은 "선택"이 핵심이지 "계산 연출"이 아니다.
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const QuestionPickerScreen()));
+      return;
+    }
+    // 프로필이 아직 없으면 02(출생정보 입력)부터 — 저장 완료 후
+    // [BirthInputScreen.goToQuestionPickerAfterSave]가 질문 고르기로
+    // 바로 이어준다(추천 흐름의 03 계산중을 거치지 않음).
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            const BirthInputScreen(goToQuestionPickerAfterSave: true),
+      ),
+    );
+  }
+
   /// 재방문 카드 탭 — "그 이야기의 05(해제 여부 유지)"로 이동한다. 이미
   /// 해제된 주제인지 여부는 서버가 interpret 호출 시 재판단하므로,
   /// 여기서는 summary(미리보기) 재조회만 수행하고 05 화면으로 보낸다.
@@ -346,6 +375,27 @@ class _SajuRenewalHomeScreenState extends State<SajuRenewalHomeScreen> {
                           SajuButton(
                             label: '내 사주 분석하기',
                             onTap: () => _start(context),
+                          ),
+                          // [질문 입구(직접 물어보기) 2026-12] 추천 흐름
+                          // CTA 바로 아래, 처음부터 보이는 보조 링크 —
+                          // "이탈 방지"(사용자님 조언 ②)와 "추천형이
+                          // 앱의 중심 매력"(제 조언) 양쪽을 다 지키기
+                          // 위해 메인 버튼보다 작고 눈에 덜 띄는 텍스트
+                          // 링크로 둔다(새 색/새 톤 없음 — 기존
+                          // SajuText.muted 재사용).
+                          Padding(
+                            padding: const EdgeInsets.only(top: 14),
+                            child: GestureDetector(
+                              onTap: () => _openQuestionPicker(context),
+                              child: Text(
+                                '궁금한 거 직접 골라보기 →',
+                                style: TextStyle(
+                                  fontFamily: SajuType.ui,
+                                  fontSize: 13,
+                                  color: SajuText.muted,
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ),

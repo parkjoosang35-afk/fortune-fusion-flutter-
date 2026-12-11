@@ -22,6 +22,7 @@ import '../theme/saju_dark_tokens.dart';
 import '../widgets/saju_base_widgets.dart';
 import '../widgets/saju_visual_widgets.dart';
 import 'calculating_screen.dart';
+import 'question_picker_screen.dart';
 
 /// [비회원 둘러보기 및 로그인 연속성 — 정통사주] 로그인 완료 후 저장된 02
 /// (출생정보 입력) 화면 재진입 요청이 있으면, 원래 입력하던 값 그대로
@@ -104,6 +105,7 @@ class BirthInputScreen extends StatefulWidget {
     this.isEditMode = false,
     this.initialDraft,
     this.isSignupFlow = false,
+    this.goToQuestionPickerAfterSave = false,
   });
 
   /// true면 "수정 모드"로 진입 — 타이틀/버튼 문구가 바뀌고, 저장 후
@@ -128,6 +130,15 @@ class BirthInputScreen extends StatefulWidget {
   ///   안내 토스트만 띄운다(로그아웃 후 가입 선택 화면으로 돌아가고
   ///   싶으면 설정에서 가능 — 임의로 세션을 끊지 않는다).
   final bool isSignupFlow;
+
+  /// [질문 입구(직접 물어보기) 2026-12] 프로필이 아직 없는 사용자가
+  /// "질문 고르기" 입구(01 메인 화면 보조 링크)로 들어와 이 화면에서
+  /// 출생정보를 처음 저장하는 경우 true. `isSignupFlow`/`isEditMode`와
+  /// 동시에 쓰이지 않는다. 저장 성공 시 03(계산중 — 추천 흐름 전용)으로
+  /// 보내지 않고, 바로 [QuestionPickerScreen]으로 이동한다 — 질문
+  /// 입구는 "엔진이 먼저 추천하는" 단계를 거칠 필요가 없기 때문이다
+  /// (사용자가 이미 무엇을 볼지 직접 고르러 왔음).
+  final bool goToQuestionPickerAfterSave;
 
   @override
   State<BirthInputScreen> createState() => _BirthInputScreenState();
@@ -741,6 +752,18 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
       // 이어진다).
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const SignupCompleteScreen()),
+      );
+      return;
+    }
+
+    // [질문 입구(직접 물어보기) 2026-12] 질문 고르기에서 들어온 신규
+    // 사용자는 추천 흐름(03 계산중→04)을 거치지 않고, 저장이 끝난
+    // facts를 그대로 쓸 수 있는 질문 고르기 화면으로 바로 보낸다.
+    if (widget.goToQuestionPickerAfterSave) {
+      Navigator.of(
+        context,
+      ).pushReplacement(
+        MaterialPageRoute(builder: (_) => const QuestionPickerScreen()),
       );
       return;
     }
