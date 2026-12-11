@@ -79,12 +79,46 @@ class _DowanyeoLoadingViewState extends State<DowanyeoLoadingView>
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
     final topPad = MediaQuery.of(context).padding.top;
     final bottomPad = MediaQuery.of(context).padding.bottom;
-    final titleFontSize = (size.width * 0.115).clamp(40.0, 54.0);
-    final topBlockOffset = (size.height * 0.11).clamp(72.0, 120.0);
 
+    // [버그 수정 — 사진과 글씨 겹침, 실기기 리포트 2026-12]
+    // 기존에는 배경 사진·문구 위치 비율 계산에 `MediaQuery.of(context).size`
+    // (기기 전체 화면 높이)를 썼다. 그런데 이 위젯은 하단바(MainBottomNavBar)가
+    // 달린 Scaffold의 body 안에서 그려지고, Scaffold는 기본적으로
+    // bottomNavigationBar 높이만큼 body에 줄어든 공간만 내준다 — 즉 이
+    // 위젯이 실제로 그려지는 캔버스 높이는 전체 화면 높이보다 하단바
+    // 높이(약 90~110px)만큼 더 작다. 전체 화면 높이 기준으로 계산한
+    // 비율(상단 문구 오프셋·배경 사진 크기·별/반딧불 위치)이 실제보다
+    // 더 큰 캔버스를 가정하게 되어, 사진은 줄어든 실제 공간에 맞춰
+    // 다시 잘리는데 문구는 어긋난 기준으로 배치되면서 서로 겹치거나
+    // 밀리는 현상이 발생했다. `LayoutBuilder`로 이 위젯이 실제로 받는
+    // 제약(constraints)의 크기를 직접 써서, 어떤 상위 레이아웃(하단바
+    // 유무, 세이프에어리어 등)에서도 항상 "실제 그려지는 캔버스" 기준으로
+    // 일관되게 배치되도록 한다.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = Size(constraints.maxWidth, constraints.maxHeight);
+        final titleFontSize = (size.width * 0.115).clamp(40.0, 54.0);
+        final topBlockOffset = (size.height * 0.11).clamp(72.0, 120.0);
+        return _buildStack(
+          size,
+          topPad,
+          bottomPad,
+          titleFontSize,
+          topBlockOffset,
+        );
+      },
+    );
+  }
+
+  Widget _buildStack(
+    Size size,
+    double topPad,
+    double bottomPad,
+    double titleFontSize,
+    double topBlockOffset,
+  ) {
     return Container(
       color: const Color(0xFF0D172E),
       child: Stack(
