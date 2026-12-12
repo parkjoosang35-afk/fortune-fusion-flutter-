@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../../../core/widgets/sized_asset_image.dart';
 import '../oz_category_illustrations.dart';
 import '../oz_theme.dart';
 import 'oz_primary_button.dart';
@@ -125,7 +126,8 @@ class _HeroSlide extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Image.asset(slide.image, fit: BoxFit.cover),
+        // [이미지 순차 로딩 버그 수정] 실제 표시 크기 기준으로만 디코딩.
+        SizedAssetImage(path: slide.image, fit: BoxFit.cover),
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(

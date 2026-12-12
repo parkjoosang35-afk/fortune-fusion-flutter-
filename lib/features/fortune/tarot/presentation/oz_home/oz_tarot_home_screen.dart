@@ -537,8 +537,22 @@ class _HeroSlideView extends StatelessWidget {
     return Stack(
       children: [
         // Background
+        // [이미지 순차 로딩 버그 수정] 원본 해상도 그대로 디코딩하면 여러
+        // 슬라이드/카드가 한 번에 안 뜨고 한 장씩 순서대로 "팝"하며
+        // 나타나 보인다 — 실제 표시 폭(화면 전체 너비) 기준으로만
+        // 디코딩하도록 cacheWidth를 지정한다.
         Positioned.fill(
-          child: Image.asset(slide.imageAsset, fit: BoxFit.cover),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Image.asset(
+              slide.imageAsset,
+              fit: BoxFit.cover,
+              cacheWidth: constraints.maxWidth.isFinite
+                  ? (constraints.maxWidth *
+                            MediaQuery.devicePixelRatioOf(context))
+                        .round()
+                  : null,
+            ),
+          ),
         ),
         // Scrim (bottom gradient)
         Positioned.fill(
@@ -657,8 +671,20 @@ class _OzHomeCategoryBanner extends StatelessWidget {
         child: Stack(
           children: [
             // Background image
+            // [이미지 순차 로딩 버그 수정] 배너 실제 표시 폭 기준으로만
+            // 디코딩(원본 전체 디코딩 방지).
             Positioned.fill(
-              child: Image.asset(data.imageAsset, fit: BoxFit.cover),
+              child: LayoutBuilder(
+                builder: (context, constraints) => Image.asset(
+                  data.imageAsset,
+                  fit: BoxFit.cover,
+                  cacheWidth: constraints.maxWidth.isFinite
+                      ? (constraints.maxWidth *
+                                MediaQuery.devicePixelRatioOf(context))
+                            .round()
+                      : null,
+                ),
+              ),
             ),
             // Scrim (left dark → right transparent, character sits on right)
             Positioned.fill(
@@ -834,8 +860,20 @@ class _OzHomeThemeCard extends StatelessWidget {
         child: Stack(
           children: [
             // Background
+            // [이미지 순차 로딩 버그 수정] 2열 그리드 카드 실제 표시 폭
+            // 기준으로만 디코딩(원본 전체 디코딩 방지).
             Positioned.fill(
-              child: Image.asset(data.imageAsset, fit: BoxFit.cover),
+              child: LayoutBuilder(
+                builder: (context, constraints) => Image.asset(
+                  data.imageAsset,
+                  fit: BoxFit.cover,
+                  cacheWidth: constraints.maxWidth.isFinite
+                      ? (constraints.maxWidth *
+                                MediaQuery.devicePixelRatioOf(context))
+                            .round()
+                      : null,
+                ),
+              ),
             ),
             // Scrim (bottom gradient)
             Positioned.fill(

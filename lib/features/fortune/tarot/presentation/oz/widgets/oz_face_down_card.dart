@@ -55,6 +55,12 @@ class OzFaceDownCard extends StatelessWidget {
           width: width,
           height: height,
           fit: BoxFit.cover,
+          // [이미지 순차 로딩 버그 수정] 카드 뒷면이 78장까지 동시에
+          // 깔릴 수 있어(셔플/드로우 화면), 표시 크기 기준으로만 디코딩.
+          cacheWidth: (width * MediaQuery.devicePixelRatioOf(context))
+              .round(),
+          cacheHeight: (height * MediaQuery.devicePixelRatioOf(context))
+              .round(),
           errorBuilder: (_, __, ___) => Container(
             decoration: const BoxDecoration(
               gradient: OzColors.cardGemGradient,

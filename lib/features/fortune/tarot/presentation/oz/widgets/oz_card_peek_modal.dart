@@ -203,6 +203,8 @@ class _PeekFront extends StatelessWidget {
           width: 200,
           height: 300,
           fit: BoxFit.cover,
+          cacheWidth: (200 * MediaQuery.devicePixelRatioOf(context)).round(),
+          cacheHeight: (300 * MediaQuery.devicePixelRatioOf(context)).round(),
           errorBuilder: (_, __, ___) => Center(
             child: Text(
               meta.symbol,

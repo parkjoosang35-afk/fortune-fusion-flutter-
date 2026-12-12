@@ -359,13 +359,25 @@ class _GridCardFace extends StatelessWidget {
       borderRadius: BorderRadius.circular(6),
       child: Container(
         color: const Color(0xFFF4ECD8),
-        child: Image.asset(
-          tarotCardImagePath(meta.name),
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Center(
-            child: Text(
-              meta.symbol,
-              style: TextStyle(fontSize: 22, color: OzColors.goldDeep),
+        // [이미지 순차 로딩 버그 수정] 78장이 5열 그리드로 한 번에 깔리는데
+        // 각 카드 원본이 수백x수백 해상도라, 디코딩 없이 그냥 그리면
+        // 카드들이 한꺼번에 뜨지 않고 디코딩 완료 순서대로 하나씩 "팝"
+        // 하며 나타나 보인다 — 실제 표시 폭 기준으로만 디코딩하도록
+        // LayoutBuilder + cacheWidth를 적용한다.
+        child: LayoutBuilder(
+          builder: (context, constraints) => Image.asset(
+            tarotCardImagePath(meta.name),
+            fit: BoxFit.cover,
+            cacheWidth: constraints.maxWidth.isFinite
+                ? (constraints.maxWidth *
+                          MediaQuery.devicePixelRatioOf(context))
+                      .round()
+                : null,
+            errorBuilder: (_, __, ___) => Center(
+              child: Text(
+                meta.symbol,
+                style: TextStyle(fontSize: 22, color: OzColors.goldDeep),
+              ),
             ),
           ),
         ),

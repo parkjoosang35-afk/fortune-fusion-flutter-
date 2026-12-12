@@ -36,7 +36,19 @@ class OzThemeCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(image, fit: BoxFit.cover),
+            // [이미지 순차 로딩 버그 수정] 카드 실제 표시 폭 기준으로만
+            // 디코딩해(원본 전체 디코딩 방지) 여러 카드가 동시에 뜨도록 한다.
+            LayoutBuilder(
+              builder: (context, constraints) => Image.asset(
+                image,
+                fit: BoxFit.cover,
+                cacheWidth: constraints.maxWidth.isFinite
+                    ? (constraints.maxWidth *
+                              MediaQuery.devicePixelRatioOf(context))
+                          .round()
+                    : null,
+              ),
+            ),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(

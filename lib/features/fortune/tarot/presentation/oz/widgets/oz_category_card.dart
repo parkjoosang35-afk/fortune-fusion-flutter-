@@ -46,7 +46,23 @@ class OzCategoryCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       border: Border.all(color: OzColors.borderStrong),
                     ),
-                    child: Image.asset(image, fit: BoxFit.cover),
+                    child: Image.asset(
+                      image,
+                      fit: BoxFit.cover,
+                      // [이미지 순차 로딩(팝업) 버그 수정] 이 카드는 62x62로만
+                      // 보여지는데 원본 파일은 수백x수백 해상도라, 디코더가
+                      // 매번 원본 전체를 디코딩하느라 여러 장이 동시에 뜨지
+                      // 않고 한 장씩 "팝" 하고 나타나는 것처럼 보였다.
+                      // cacheWidth/cacheHeight로 실제 표시 크기(+DPR)만큼만
+                      // 디코딩하도록 강제해 디코딩 비용을 줄이고 동시 로딩
+                      // 체감을 개선한다.
+                      cacheWidth:
+                          (62 * MediaQuery.devicePixelRatioOf(context))
+                              .round(),
+                      cacheHeight:
+                          (62 * MediaQuery.devicePixelRatioOf(context))
+                              .round(),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 6),

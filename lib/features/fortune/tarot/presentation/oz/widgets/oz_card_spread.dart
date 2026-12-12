@@ -699,6 +699,10 @@ class _CardFace extends StatelessWidget {
           width: width,
           height: height,
           fit: BoxFit.cover,
+          // [이미지 순차 로딩 버그 수정]
+          cacheWidth: (width * MediaQuery.devicePixelRatioOf(context)).round(),
+          cacheHeight: (height * MediaQuery.devicePixelRatioOf(context))
+              .round(),
           errorBuilder: (_, __, ___) => Center(
             child: Text(
               meta.symbol,
@@ -724,15 +728,23 @@ class OzFaceDownCardArt extends StatelessWidget {
         border: Border.all(color: OzColors.borderStrong, width: 0.6),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Image.asset(
-        OzCategoryIllustrations.cardBack,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Container(
-          decoration: const BoxDecoration(gradient: OzColors.cardGemGradient),
-          alignment: Alignment.center,
-          child: Text(
-            '✨',
-            style: TextStyle(fontSize: 8, color: OzColors.gold.withValues(alpha: 0.85)),
+      // [이미지 순차 로딩 버그 수정] 78장이 동시 진열될 수 있어
+      // 실제 표시 폭 기준으로만 디코딩한다.
+      child: LayoutBuilder(
+        builder: (context, constraints) => Image.asset(
+          OzCategoryIllustrations.cardBack,
+          fit: BoxFit.cover,
+          cacheWidth: constraints.maxWidth.isFinite
+              ? (constraints.maxWidth * MediaQuery.devicePixelRatioOf(context))
+                    .round()
+              : null,
+          errorBuilder: (_, __, ___) => Container(
+            decoration: const BoxDecoration(gradient: OzColors.cardGemGradient),
+            alignment: Alignment.center,
+            child: Text(
+              '✨',
+              style: TextStyle(fontSize: 8, color: OzColors.gold.withValues(alpha: 0.85)),
+            ),
           ),
         ),
       ),

@@ -403,13 +403,21 @@ class _ScrollCardFace extends StatelessWidget {
       borderRadius: BorderRadius.circular(4),
       child: Container(
         color: const Color(0xFFF4ECD8),
-        child: Image.asset(
-          tarotCardImagePath(meta.name),
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Center(
-            child: Text(
-              meta.symbol,
-              style: TextStyle(fontSize: 22, color: OzColors.goldDeep),
+        // [이미지 순차 로딩 버그 수정] 실제 표시 폭 기준으로만 디코딩.
+        child: LayoutBuilder(
+          builder: (context, constraints) => Image.asset(
+            tarotCardImagePath(meta.name),
+            fit: BoxFit.cover,
+            cacheWidth: constraints.maxWidth.isFinite
+                ? (constraints.maxWidth *
+                          MediaQuery.devicePixelRatioOf(context))
+                      .round()
+                : null,
+            errorBuilder: (_, __, ___) => Center(
+              child: Text(
+                meta.symbol,
+                style: TextStyle(fontSize: 22, color: OzColors.goldDeep),
+              ),
             ),
           ),
         ),
