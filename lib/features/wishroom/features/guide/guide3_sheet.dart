@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/wr_theme.dart';
 import 'guide3_data.dart';
 import 'guide_prefs.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// 잠금 모드 전용 부가 정보 — 원본 `lock={day,left}` 1:1 + 진행 막대 계산용
 /// `dayN`(오늘 며칠째인지) 추가. [대표님 판정 — "잠김 안내는 한 가지 모양으로"]
@@ -117,8 +118,8 @@ class _Guide3Sheet extends StatelessWidget {
                     if (item.isBg)
                       Opacity(
                         opacity: .8,
-                        child: Image.asset(
-                          'assets/wishroom/${item.img}',
+                        child: SizedAssetImage(
+                          path: 'assets/wishroom/${item.img}',
                           fit: BoxFit.cover,
                         ),
                       )
@@ -127,8 +128,8 @@ class _Guide3Sheet extends StatelessWidget {
                         alignment: Alignment.bottomCenter,
                         child: Padding(
                           padding: const EdgeInsets.only(bottom: 4),
-                          child: Image.asset(
-                            'assets/wishroom/${item.img}',
+                          child: SizedAssetImage(
+                            path: 'assets/wishroom/${item.img}',
                             height: 120,
                             fit: BoxFit.contain,
                           ),

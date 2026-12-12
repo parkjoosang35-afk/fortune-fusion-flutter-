@@ -8,6 +8,7 @@ import '../theme/shrine_v3_theme.dart';
 import '../widgets/shrine_asset_path.dart';
 import 'shrine_v3_main_screen.dart';
 import '../../../../theme/app_background.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// 신당(THE SHRINE) v3 — 02 입장 연출.
 ///
@@ -110,8 +111,8 @@ class _ShrineV3GateScreenState extends State<ShrineV3GateScreen>
               curve: Curves.easeOutCubic,
               builder: (context, scale, child) =>
                   Transform.scale(scale: scale, child: child),
-              child: Image.asset(
-                shrineSceneImage('hall'),
+              child: SizedAssetImage(
+                path: shrineSceneImage('hall'),
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) =>
                     Container(color: ShrineV3Colors.ink),

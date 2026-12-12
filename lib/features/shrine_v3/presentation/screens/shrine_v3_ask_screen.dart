@@ -9,6 +9,7 @@ import '../widgets/shrine_asset_path.dart';
 import '../widgets/unique_talisman_overlay.dart';
 import 'shrine_v3_result_screen.dart';
 import '../../../../theme/app_background.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// 신당(THE SHRINE) v3 — 07 부탁 연출.
 ///
@@ -313,8 +314,8 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(14.5),
-                            child: Image.asset(
-                              shrineSceneImage('dowannyeo'),
+                            child: SizedAssetImage(
+                              path: shrineSceneImage('dowannyeo'),
                               fit: BoxFit.cover,
                               alignment: Alignment.topCenter,
                               errorBuilder: (_, __, ___) =>
@@ -477,8 +478,10 @@ class _TalismanPaper extends StatelessWidget {
                       child: child,
                     );
                   },
-                  child: Image.asset(
-                    imgPath,
+                  child: SizedAssetImage(
+                    path: imgPath,
+                    width: w,
+                    height: h,
                     fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) => Container(
                       color: ShrineV3Colors.ink,

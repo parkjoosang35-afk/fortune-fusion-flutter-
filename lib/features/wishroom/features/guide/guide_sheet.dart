@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/wr_theme.dart';
 import 'guide_data.dart';
 import 'guide_prefs.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// app2/guide2.jsx › GuideBook — 소원방 안내서(펼침 목록). focus 항목을 펼친 채로 연다.
 /// onStartTour가 주어지면(= room이 있을 때) 상단에 "한 바퀴 둘러보기" 버튼을 보여준다.
@@ -43,7 +44,7 @@ class _GuideBookState extends State<GuideBook> {
         Container(width: 36, height: 4, margin: const EdgeInsets.only(bottom: 16), alignment: Alignment.center,
           decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Image.asset('assets/wishroom/items/chest.png', width: 52, height: 52, errorBuilder: (_, __, ___) => const SizedBox(width: 52, height: 52)),
+          SizedAssetImage(path: 'assets/wishroom/items/chest.png', width: 52, height: 52, errorBuilder: (_, __, ___) => const SizedBox(width: 52, height: 52)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('GUIDE · 소원방 안내서', style: WrF.mono(size: 10, color: WrC.blossom2)),
@@ -106,7 +107,7 @@ class _GuideBookState extends State<GuideBook> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(children: [
-                Image.asset('assets/wishroom/items/${g.icon}.png', width: 36, height: 36, errorBuilder: (_, __, ___) => const SizedBox(width: 36, height: 36)),
+                SizedAssetImage(path: 'assets/wishroom/items/${g.icon}.png', width: 36, height: 36, errorBuilder: (_, __, ___) => const SizedBox(width: 36, height: 36)),
                 const SizedBox(width: 12),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(g.title, style: WrF.body(14, w: FontWeight.w700, color: Colors.white)),
@@ -181,7 +182,7 @@ class _WrTourState extends State<WrTour> {
               boxShadow: const [BoxShadow(color: Color(0x8C000000), blurRadius: 34, offset: Offset(0, 12))]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Image.asset('assets/wishroom/items/${g.icon}.png', width: 38, height: 38, errorBuilder: (_, __, ___) => const SizedBox(width: 38, height: 38)),
+                SizedAssetImage(path: 'assets/wishroom/items/${g.icon}.png', width: 38, height: 38, errorBuilder: (_, __, ___) => const SizedBox(width: 38, height: 38)),
                 const SizedBox(width: 10),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('TOUR · ${_i + 1} / ${kTour.length}', style: WrF.mono(size: 10, color: WrC.blossom2)),

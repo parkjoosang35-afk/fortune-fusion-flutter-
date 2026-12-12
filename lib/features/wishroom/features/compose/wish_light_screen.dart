@@ -20,6 +20,7 @@ import '../../core/fx/wr_fx.dart';
 import '../../core/wr_canvas.dart';
 import '../../data/wr_catalog.dart';
 import '../../../../theme/app_background.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 class WishLightScreen extends StatefulWidget {
   const WishLightScreen({
@@ -91,8 +92,8 @@ class _WishLightScreenState extends State<WishLightScreen> {
               opacity: _ph >= 2 ? 1 : (_ph >= 1 ? .55 : .25),
               child: ImageFiltered(
                 imageFilter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                child: Image.asset(
-                  'assets/wishroom/room-empty.jpg',
+                child: SizedAssetImage(
+                  path: 'assets/wishroom/room-empty.jpg',
                   fit: BoxFit.cover,
                 ),
               ),

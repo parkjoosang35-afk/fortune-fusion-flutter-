@@ -32,6 +32,7 @@ import '../../core/fx/wr_fx.dart';
 import '../../core/motion/wr_motion.dart';
 import 'room_layout.dart';
 import 'room_visual.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 class RoomScene extends StatefulWidget {
   final WishRoom room;
@@ -209,7 +210,7 @@ class _RoomSceneState extends State<RoomScene> with TickerProviderStateMixin, Wi
       },
         child: AnimatedSwitcher(duration: const Duration(milliseconds: 2400), child: ColorFiltered(key: ValueKey('$roomImg$light'),
           colorFilter: ColorFilter.matrix(_brightSat(.22 + .78 * math.min(1, light) + (light > 1 ? (light - 1) * .5 : 0), .6 + .4 * math.min(1, light))),
-          child: Image.asset(roomImg, width: 390, height: 844, fit: BoxFit.cover, alignment: const Alignment(0, -.2),
+          child: SizedAssetImage(path: roomImg, width: 390, height: 844, fit: BoxFit.cover, alignment: const Alignment(0, -.2),
             // [W-10] 방 자산 디코딩 실패 시 검은 화면 대신 야간 톤 단색으로 대체 —
             // 마지막 정상 장면이 없는 최초 로드 실패 상황의 최소 안전망.
             errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF1A1226)))))),
@@ -275,10 +276,10 @@ class _RoomSceneState extends State<RoomScene> with TickerProviderStateMixin, Wi
         builder: (_, c) => Transform.scale(alignment: Alignment.bottomCenter, scaleY: 1 + .012 * breathe.value, child: c),
         child: ShaderMask(shaderCallback: (b) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black, Colors.black, Colors.transparent], stops: [0, .7, 1]).createShader(b), blendMode: BlendMode.dstIn,
           child: ColorFiltered(colorFilter: ColorFilter.matrix(_brightness(widget.charGlow ? 1.1 : .4 + .6 * math.min(1, bright))), child: Stack(fit: StackFit.expand, children: [
-            AnimatedOpacity(opacity: widget.pray && poseImg != null ? 0 : 1, duration: const Duration(milliseconds: 700), child: Image.asset(cat.charImage(r.char, r.outfitNow, outfitId: r.outfitId), fit: BoxFit.contain, alignment: Alignment.bottomCenter,
+            AnimatedOpacity(opacity: widget.pray && poseImg != null ? 0 : 1, duration: const Duration(milliseconds: 700), child: SizedAssetImage(path: cat.charImage(r.char, r.outfitNow, outfitId: r.outfitId), fit: BoxFit.contain, alignment: Alignment.bottomCenter,
               // [W-10] 캐릭터 자산 디코딩 실패 — 빈 영역 대신 자리표시 아이콘으로 "캐릭터가 사라짐"을 숨기지 않는다.
               errorBuilder: (_, __, ___) => const SizedBox.shrink())),
-            if (poseImg != null) AnimatedOpacity(opacity: widget.pray ? 1 : 0, duration: const Duration(milliseconds: 700), child: Image.asset(poseImg, fit: BoxFit.contain, alignment: Alignment.bottomCenter,
+            if (poseImg != null) AnimatedOpacity(opacity: widget.pray ? 1 : 0, duration: const Duration(milliseconds: 700), child: SizedAssetImage(path: poseImg, fit: BoxFit.contain, alignment: Alignment.bottomCenter,
               errorBuilder: (_, __, ___) => const SizedBox.shrink())),
             if (widget.pray) Positioned(left: 162 * .64 - 50, top: 226 * .40 - 50, child: IgnorePointer(child: FadeTransition(opacity: Tween(begin: .6, end: 1.0).animate(pulse),
               child: Container(width: 100, height: 100, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x80FFE1A0), Colors.transparent], stops: [0, .65])))))),
@@ -321,7 +322,7 @@ class _RoomSceneState extends State<RoomScene> with TickerProviderStateMixin, Wi
       child: Container(width: s, height: s, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFFF6D0), boxShadow: [BoxShadow(color: Color(0xFFFFD070), blurRadius: 8)])))); }); }
 
   Widget _stand(String asset, double x, double y, double s, {bool sway = false, Animation<double>? swayClock}) {
-    final img = Image.asset(asset, fit: BoxFit.contain, alignment: Alignment.bottomCenter);
+    final img = SizedAssetImage(path: asset, width: s, height: s, fit: BoxFit.contain, alignment: Alignment.bottomCenter);
     if (!sway || swayClock == null) return Positioned(left: x - s / 2, top: y - s, width: s, height: s, child: img);
     return Positioned(left: x - s / 2, top: y - s, width: s, height: s, child: AnimatedBuilder(animation: swayClock,
       builder: (_, c) => Transform.rotate(angle: .035 * math.sin(swayClock.value * math.pi * 2), alignment: Alignment.topCenter, child: c), child: img));
@@ -330,7 +331,7 @@ class _RoomSceneState extends State<RoomScene> with TickerProviderStateMixin, Wi
   Widget _deco(PlacedDeco d) {
     if (d.item.slot == Slot.SEAL) return Positioned(left: d.x - d.s / 2, top: d.y - d.s, child: _Seal(text: d.item.hanja ?? '願', color: _hex(d.item.color ?? '#c94a3b'), size: d.s, clock: pulse));
     final asset = d.item.asset;
-    final child = asset != null ? Image.asset(asset, width: d.s, height: d.s, fit: BoxFit.contain) : _Glyph(glyph: d.item.glyph ?? '✦', tier: d.item.tier, size: d.s);
+    final child = asset != null ? SizedAssetImage(path: asset, width: d.s, height: d.s, fit: BoxFit.contain) : _Glyph(glyph: d.item.glyph ?? '✦', tier: d.item.tier, size: d.s);
     switch (d.kind) {
       case 'hang': return Positioned(left: d.x - d.s / 2, top: d.y, child: AnimatedBuilder(animation: breathe, builder: (_, c) => Transform.rotate(alignment: Alignment.topCenter, angle: .05 * (breathe.value - .5), child: c),
           child: Column(children: [Container(width: 1.5, height: d.len, color: const Color(0xCCFFD28C)), child])));
@@ -341,7 +342,7 @@ class _RoomSceneState extends State<RoomScene> with TickerProviderStateMixin, Wi
 
   Widget _unlockObj(Map it, {bool isNew = false, int delayIdx = 0}) {
     final s = (it['s'] as num).toDouble(), x = (it['x'] as num).toDouble(), y = (it['y'] as num).toDouble();
-    final img = Image.asset('assets/wishroom/items/${it['img']}.png', width: s, height: s,
+    final img = SizedAssetImage(path: 'assets/wishroom/items/${it['img']}.png', width: s, height: s,
         errorBuilder: (_, __, ___) => SizedBox(width: s, height: s, child: Icon(Icons.auto_awesome, size: s * .6, color: const Color(0xFFFFD28C))));
     Widget wrapped;
     final glowRing = (it['glow'] == true) ? Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
@@ -680,7 +681,7 @@ class _WindowView extends StatelessWidget {
         width: RoomLayout.windowR * 2, height: RoomLayout.windowR * 2,
         child: Stack(children: [
           if (win != null) ColorFiltered(colorFilter: ColorFilter.matrix(_brightness(.3 + .7 * math.min(1, light))),
-            child: Image.asset('assets/wishroom/${win.replaceFirst('assets/', '')}', width: RoomLayout.windowR * 2, height: RoomLayout.windowR * 2, fit: BoxFit.cover,
+            child: SizedAssetImage(path: 'assets/wishroom/${win.replaceFirst('assets/', '')}', width: RoomLayout.windowR * 2, height: RoomLayout.windowR * 2, fit: BoxFit.cover,
               // [W-10] 창밖 그림 디코딩 실패 — 기본 밤하늘(아래 비네트)만 보이도록 투명 처리, 검은 원 금지.
               errorBuilder: (_, __, ___) => const SizedBox.shrink())),
           const DecoratedBox(decoration: BoxDecoration(boxShadow: [BoxShadow(color: Color(0xBF281208), blurRadius: 18, spreadRadius: -12, offset: Offset(0, 0))])),

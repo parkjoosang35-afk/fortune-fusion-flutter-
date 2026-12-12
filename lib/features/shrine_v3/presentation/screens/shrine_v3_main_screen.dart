@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/widgets/sized_asset_image.dart';
 import '../../../auth/application/auth_provider.dart';
 import '../../application/shrine_v3_provider.dart';
 import '../../domain/shrine_categories.dart';
@@ -223,8 +224,10 @@ class _HeroSection extends StatelessWidget {
                   widthFactor: 0.56,
                   child: AspectRatio(
                     aspectRatio: 845 / 1024,
-                    child: Image.asset(
-                      shrineSceneImage('dowannyeo'),
+                    // [이미지 로딩 버그 수정] 레이아웃 크기 기준
+                    // cacheWidth/cacheHeight 제한(LayoutBuilder 기반).
+                    child: SizedAssetImage(
+                      path: shrineSceneImage('dowannyeo'),
                       fit: BoxFit.contain,
                       alignment: Alignment.topCenter,
                       errorBuilder: (_, __, ___) =>
@@ -546,8 +549,8 @@ class _SuneungFeatureCard extends StatelessWidget {
                       stops: [0.0, 0.45],
                     ).createShader(rect),
                     blendMode: BlendMode.dstIn,
-                    child: Image.asset(
-                      shrineSceneImage('dowannyeo'),
+                    child: SizedAssetImage(
+                      path: shrineSceneImage('dowannyeo'),
                       height: 150,
                       fit: BoxFit.cover,
                       alignment: Alignment.topCenter,
@@ -777,8 +780,8 @@ class _TeacherIntroBand extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: Image.asset(
-                shrineSceneImage('dowannyeo'),
+              child: SizedAssetImage(
+                path: shrineSceneImage('dowannyeo'),
                 width: 110,
                 height: 130,
                 fit: BoxFit.cover,

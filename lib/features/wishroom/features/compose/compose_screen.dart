@@ -24,6 +24,7 @@ import '../../core/wr_toast.dart';
 import '../../../fortune/shared/domain/reading_artifact.dart';
 import '../../../fortune/shared/data/reading_wish_link_store.dart';
 import '../../../../theme/app_background.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// app3/start.jsx `WC_ORDER` 1:1 — 갈래 인장 UI 표시 순서(바람이 맨 앞).
 const _wcOrder = [
@@ -314,8 +315,8 @@ class _ComposeScreenState extends State<ComposeScreen> {
                   0, 0, .45, 0, 0, //
                   0, 0, 0, 1, 0,
                 ]),
-                child: Image.asset(
-                  'assets/wishroom/room-main.jpg',
+                child: SizedAssetImage(
+                  path: 'assets/wishroom/room-main.jpg',
                   fit: BoxFit.cover,
                 ),
               ),

@@ -8,6 +8,7 @@ import '../../data/models.dart';
 import '../../core/theme/wr_theme.dart';
 import '../../core/wr_nav_pill.dart';
 import '../../../../theme/app_background.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 enum _NotiFilter { all, support, pouch, comment, system }
 
@@ -152,7 +153,7 @@ class _NotiRow extends StatelessWidget {
           decoration: BoxDecoration(shape: BoxShape.circle,
             gradient: const RadialGradient(colors: [Color(0x40FFA0BE), Color(0x33000000)]),
             border: Border.all(color: WrC.line)),
-          child: Image.asset('assets/wishroom/items/$img.png', width: 36, height: 36,
+          child: SizedAssetImage(path: 'assets/wishroom/items/$img.png', width: 36, height: 36,
             errorBuilder: (_, __, ___) => const Text('✦', style: TextStyle(fontSize: 18, color: WrC.glow)))),
         const SizedBox(width: 12),
         Expanded(child: Text(n.text, style: WrF.body(13, color: n.read ? WrC.muted : WrC.fg, height: 1.45), maxLines: 3, overflow: TextOverflow.ellipsis)),
@@ -168,7 +169,7 @@ class _EmptyState extends StatelessWidget {
   const _EmptyState();
   @override
   Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.only(bottom: 100), child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Opacity(opacity: .6, child: Image.asset('assets/wishroom/items/moon.png', width: 80,
+        Opacity(opacity: .6, child: SizedAssetImage(path: 'assets/wishroom/items/moon.png', width: 80,
           errorBuilder: (_, __, ___) => Text('☾', style: TextStyle(fontSize: 56, color: WrC.muted)))),
         const SizedBox(height: 12),
         Text('아직 조용한 밤이에요', textAlign: TextAlign.center, style: WrF.body(14, color: WrC.muted, height: 1.7)),

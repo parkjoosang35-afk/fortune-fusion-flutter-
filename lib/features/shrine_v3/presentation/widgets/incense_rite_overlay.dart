@@ -7,6 +7,7 @@ import '../../domain/shrine_order.dart';
 import '../theme/shrine_v3_theme.dart';
 import 'shrine_asset_path.dart';
 import '../../../../theme/app_background.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// README/HTML 프로토타입 `IncenseRite3` — 향 올리기 6단계 연출을 그대로
 /// 옮긴 전체화면 다이얼로그. 실제 "+3일" 계산은 전혀 하지 않는다 — 연출이
@@ -454,8 +455,8 @@ class _HangingTalisman extends StatelessWidget {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(6),
-                child: Image.asset(
-                  path,
+                child: SizedAssetImage(
+                  path: path,
                   width: w,
                   height: h,
                   fit: BoxFit.cover,

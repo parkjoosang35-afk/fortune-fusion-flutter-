@@ -13,6 +13,7 @@ import '../../data/wr_catalog.dart';
 import '../motion/wr_motion.dart';
 import '../theme/wr_theme.dart';
 import 'wr_fx.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// 레벨별 해금 메타 — app/room-layout.js › UNLOCKS 1:1(아이콘 자산 경로 포함).
 class WrUnlocks {
@@ -137,8 +138,8 @@ class _ContentState extends State<_Content> with SingleTickerProviderStateMixin 
       AnimatedBuilder(animation: Listenable.merge([_pop, _bob]), builder: (_, __) {
         final popT = Curves.easeOutBack.transform(_pop.value);
         final bobDy = math.sin(_bob.value * math.pi) * 6;
-        return Transform.scale(scale: .4 + .6 * popT, child: Transform.translate(offset: Offset(0, bobDy), child: Image.asset(
-          'assets/wishroom/items/${widget.icon}.png', width: 130, height: 130, fit: BoxFit.contain,
+        return Transform.scale(scale: .4 + .6 * popT, child: Transform.translate(offset: Offset(0, bobDy), child: SizedAssetImage(
+          path: 'assets/wishroom/items/${widget.icon}.png', width: 130, height: 130, fit: BoxFit.contain,
           errorBuilder: (_, __, ___) => const Icon(Icons.auto_awesome, size: 90, color: WrC.glow),
         )));
       }),

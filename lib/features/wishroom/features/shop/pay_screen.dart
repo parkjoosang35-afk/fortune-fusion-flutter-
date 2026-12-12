@@ -24,6 +24,7 @@ import '../guide/guide3_sheet.dart';
 // [S5 복주머니 결제] "충전하기" 버튼이 실제로 곳간(Store)을 열도록 연결한다.
 import '../../../pouch_pay/presentation/shortage_quick_sheet.dart';
 import '../../../../theme/app_background.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// 결제창에 전달하는 "주문" 정보 — app3/pay.jsx `order` prop 1:1.
 class PayOrder {
@@ -200,8 +201,8 @@ class _PayScreenState extends State<PayScreen> {
       child: order.img != null
           ? ClipRRect(
               borderRadius: BorderRadius.circular(20),
-              child: Image.asset(
-                order.img!,
+              child: SizedAssetImage(
+                path: order.img!,
                 fit: BoxFit.contain,
                 width: size * .8,
                 height: size * .8,
@@ -535,8 +536,8 @@ class _ShakingPouchState extends State<_ShakingPouch>
         final angle = (_c.value - .5) * .18;
         return Transform.rotate(
           angle: angle,
-          child: Image.asset(
-            'assets/wishroom/items/pouch.png',
+          child: SizedAssetImage(
+            path: 'assets/wishroom/items/pouch.png',
             width: widget.size,
             errorBuilder: (_, __, ___) =>
                 Text('💰', style: TextStyle(fontSize: widget.size * .6)),

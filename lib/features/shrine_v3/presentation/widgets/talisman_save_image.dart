@@ -48,7 +48,15 @@ Future<Uint8List> buildTalismanSaveImageBytes(ShrineOrder order) async {
       order.talisman.thumbPath ?? order.talisman.imagePath,
     );
     final data = await rootBundle.load(assetPath);
-    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+    // [이미지 로딩 버그 — 저우선 보완] 갤러리 저장용 1회성 합성이라
+    // 원본 전체 해상도 디코딩이 지연을 유발해도 체감 "팝업" 버그와는
+    // 무관하지만, 목적지 사각형(tw×th=470×1360)의 2배 정도로 제한해
+    // 불필요한 초대형 디코딩 비용만 줄인다(저장 화질에는 영향 없음).
+    final codec = await ui.instantiateImageCodec(
+      data.buffer.asUint8List(),
+      targetWidth: (tw * 2).round(),
+      targetHeight: (th * 2).round(),
+    );
     final frame = await codec.getNextFrame();
     talismanImage = frame.image;
   } catch (_) {

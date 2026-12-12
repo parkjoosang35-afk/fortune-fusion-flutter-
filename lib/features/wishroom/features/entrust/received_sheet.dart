@@ -9,6 +9,7 @@ import '../../data/models.dart';
 import '../../data/wr_catalog.dart';
 import '../../core/theme/wr_theme.dart';
 import '../../core/wr_toast.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// 어디서든(소원방 돌보기 메뉴 "찾아온 수호자") 호출 가능한 오프너.
 void openReceivedSheet(BuildContext context) {
@@ -185,8 +186,8 @@ class _ReceivedSheetState extends State<ReceivedSheet> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Image.asset(
-            cat.charImage(x.guardian, WrTheme.free),
+          SizedAssetImage(
+            path: cat.charImage(x.guardian, WrTheme.free),
             width: 54, height: 66, fit: BoxFit.contain, alignment: Alignment.bottomCenter,
             errorBuilder: (_, __, ___) => const SizedBox(width: 54, height: 66),
           ),

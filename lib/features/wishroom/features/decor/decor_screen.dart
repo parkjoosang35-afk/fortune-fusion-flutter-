@@ -28,6 +28,7 @@ import '../shop/shop_screen.dart';
 import '../guide/guide3_sheet.dart';
 import '../guide/guide3_data.dart';
 import '../../../../theme/app_background.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 class DecorScreen extends StatefulWidget {
   const DecorScreen({super.key});
@@ -656,8 +657,9 @@ class _DecorScreenState extends State<DecorScreen> {
                                                         mainAxisSize:
                                                             MainAxisSize.min,
                                                         children: [
-                                                          Image.asset(
-                                                            'assets/wishroom/items/pouch.png',
+                                                          SizedAssetImage(
+                                                            path:
+                                                                'assets/wishroom/items/pouch.png',
                                                             width: 16,
                                                             height: 16,
                                                             errorBuilder:
@@ -2562,8 +2564,8 @@ class _NoRoom extends StatelessWidget {
         Positioned.fill(
           child: ImageFiltered(
             imageFilter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Image.asset(
-              'assets/wishroom/room-lv1.jpg',
+            child: SizedAssetImage(
+              path: 'assets/wishroom/room-lv1.jpg',
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Container(color: WrC.bg2),
             ),
@@ -2581,8 +2583,8 @@ class _NoRoom extends StatelessWidget {
                     colorFilter: const ColorFilter.matrix(
                       _grayscale50Brightness70,
                     ),
-                    child: Image.asset(
-                      'assets/wishroom/items/c_basic.png',
+                    child: SizedAssetImage(
+                      path: 'assets/wishroom/items/c_basic.png',
                       width: 120,
                       errorBuilder: (_, __, ___) => const Icon(
                         Icons.local_fire_department,

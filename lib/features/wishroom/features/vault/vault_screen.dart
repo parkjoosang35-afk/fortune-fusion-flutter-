@@ -23,6 +23,7 @@ import '../guide/guide3_sheet.dart';
 import '../../core/wr_nav_pill.dart';
 import '../../core/wr_toast.dart';
 import '../../../../theme/app_background.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 class VaultScreen extends StatefulWidget {
   const VaultScreen({super.key});
@@ -604,15 +605,15 @@ class _ClaimOverlayState extends State<_ClaimOverlay> with SingleTickerProviderS
             AnimatedBuilder(animation: _c, builder: (_, __) {
               final t = Curves.easeOut.transform(_c.value);
               return Positioned(top: 60, child: Opacity(opacity: (t * 3).clamp(0.0, 1.0), child: Transform.scale(scale: .7 + .3 * t,
-                child: Image.asset('assets/wishroom/items/chest.png', width: 90, errorBuilder: (_, __, ___) => const Text('🧰', style: TextStyle(fontSize: 60))))));
+                child: SizedAssetImage(path: 'assets/wishroom/items/chest.png', width: 90, errorBuilder: (_, __, ___) => const Text('🧰', style: TextStyle(fontSize: 60))))));
             }),
             AnimatedBuilder(animation: _c, builder: (_, __) {
               final raw = ((_c.value - .55) / .45).clamp(0.0, 1.0);
               final t = Curves.easeOutCubic.transform(raw);
               return Positioned(top: 20 - 20 * t, child: Opacity(opacity: raw, child:
                 itemImg != null
-                  ? Image.asset('assets/wishroom/items/$itemImg.png', width: 96, errorBuilder: (_, __, ___) => const Text('🎁', style: TextStyle(fontSize: 70)))
-                  : Image.asset('assets/wishroom/items/pouch.png', width: 90, errorBuilder: (_, __, ___) => const Text('💰', style: TextStyle(fontSize: 60)))));
+                  ? SizedAssetImage(path: 'assets/wishroom/items/$itemImg.png', width: 96, errorBuilder: (_, __, ___) => const Text('🎁', style: TextStyle(fontSize: 70)))
+                  : SizedAssetImage(path: 'assets/wishroom/items/pouch.png', width: 90, errorBuilder: (_, __, ___) => const Text('💰', style: TextStyle(fontSize: 60)))));
             }),
             if (_c.value > .5) WrBurst(x: 0, y: 70, n: 26, spread: 150, color: const Color(0xFFFFE0A0)),
           ])),

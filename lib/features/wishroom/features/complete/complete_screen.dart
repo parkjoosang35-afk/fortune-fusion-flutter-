@@ -23,6 +23,7 @@ import '../../../share/domain/share_result_model.dart';
 import '../../../../core/util/original_result_capture.dart';
 import '../../../../core/util/save_filename.dart';
 import '../../../../theme/app_background.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 class CompleteScreen extends StatefulWidget {
   const CompleteScreen({
@@ -573,8 +574,8 @@ class _LotusPopState extends State<_LotusPop>
           scale: CurvedAnimation(parent: _c, curve: WrCurves.overshoot),
           child: FadeTransition(
             opacity: _c,
-            child: Image.asset(
-              'assets/wishroom/items/lotus.png',
+            child: SizedAssetImage(
+              path: 'assets/wishroom/items/lotus.png',
               width: 70,
               errorBuilder: (_, __, ___) =>
                   const Text('🪷', style: TextStyle(fontSize: 44)),
@@ -852,8 +853,8 @@ class _SealedBody extends StatelessWidget {
         Positioned.fill(
           child: ImageFiltered(
             imageFilter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Image.asset(
-              'assets/wishroom/room-lv10.jpg',
+            child: SizedAssetImage(
+              path: 'assets/wishroom/room-lv10.jpg',
               fit: BoxFit.cover,
             ),
           ),

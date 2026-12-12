@@ -16,6 +16,7 @@ import '../room/room_visual.dart';
 import '../../core/wr_nav_pill.dart';
 import '../../core/wr_toast.dart';
 import '../../../../theme/app_background.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 class OtherRoomScreen extends StatefulWidget {
   const OtherRoomScreen({super.key, required this.roomId});
@@ -508,8 +509,9 @@ class _OtherRoomScreenState extends State<OtherRoomScreen> {
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
-                                                Image.asset(
-                                                  'assets/wishroom/items/pouch.png',
+                                                SizedAssetImage(
+                                                  path:
+                                                      'assets/wishroom/items/pouch.png',
                                                   width: 18,
                                                   height: 18,
                                                 ),
@@ -1287,7 +1289,10 @@ class _OtherRoomScreenState extends State<OtherRoomScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Image.asset('assets/wishroom/items/pouch.png', width: 110),
+                  SizedAssetImage(
+                    path: 'assets/wishroom/items/pouch.png',
+                    width: 110,
+                  ),
                   const SizedBox(height: 14),
                   // [반응형 화면 규격 통일 — 잘림 현상 수정] 금액 칩 4개를 고정 Row로 배치하면
                   // 좁은 화면(320px) + 글자 확대(1.3배) 조합에서 칩 폭의 합이 화면 폭을 넘어
@@ -1498,8 +1503,8 @@ class _OtherRoomScreenState extends State<OtherRoomScreen> {
                                     child: Column(
                                       children: [
                                         Expanded(
-                                          child: Image.asset(
-                                            WrCatalog.I.charImage(
+                                          child: SizedAssetImage(
+                                            path: WrCatalog.I.charImage(
                                               c,
                                               room.theme,
                                             ),

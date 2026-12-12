@@ -23,6 +23,7 @@ import '../../wishroom_shell.dart';
 import '../compose/compose_screen.dart';
 import '../../../../core/sound/sound_route_trigger.dart';
 import '../../../../theme/app_background.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 class WishRoomIntroScreen extends StatefulWidget {
   const WishRoomIntroScreen({super.key});
@@ -471,8 +472,8 @@ class _SplashStageState extends State<_SplashStage>
                     colorFilter: ColorFilter.matrix(
                       _brightnessMatrix(brightness),
                     ),
-                    child: Image.asset(
-                      'assets/wishroom/splash.jpg',
+                    child: SizedAssetImage(
+                      path: 'assets/wishroom/splash.jpg',
                       fit: BoxFit.cover,
                     ),
                   ),
@@ -589,8 +590,8 @@ class _GateStageState extends State<_GateStage> with TickerProviderStateMixin {
               scale: scale,
               child: ColorFiltered(
                 colorFilter: ColorFilter.matrix(_brightnessMatrix(brightness)),
-                child: Image.asset(
-                  'assets/wishroom/gate.jpg',
+                child: SizedAssetImage(
+                  path: 'assets/wishroom/gate.jpg',
                   fit: BoxFit.cover,
                   alignment: const Alignment(0, .1),
                 ),
@@ -925,7 +926,10 @@ class _DriftBgState extends State<_DriftBg>
           child: Transform.scale(
             scale: scale,
             alignment: Alignment.center,
-            child: Image.asset('assets/wishroom/splash.jpg', fit: BoxFit.cover),
+            child: SizedAssetImage(
+              path: 'assets/wishroom/splash.jpg',
+              fit: BoxFit.cover,
+            ),
           ),
         );
       },

@@ -7,6 +7,7 @@ import '../theme/shrine_v3_theme.dart';
 import '../widgets/shrine_asset_path.dart';
 import 'shrine_v3_gate_screen.dart';
 import '../../../../theme/app_background.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// 신당(THE SHRINE) v3 — 01 입장 화면.
 ///
@@ -58,8 +59,8 @@ class _ShrineV3EntryScreenState extends State<ShrineV3EntryScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            shrineSceneImage('entry'),
+          SizedAssetImage(
+            path: shrineSceneImage('entry'),
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => Container(color: ShrineV3Colors.ink),
           ),

@@ -29,6 +29,7 @@ import '../../core/fx/wr_fx.dart';
 import '../characters/character_shop_screen.dart';
 import '../decor/decor_screen.dart';
 import '../../core/wr_toast.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 // 바텀탭 인덱스(wishroom_shell.dart `_tabs` 순서) 1:1 대응.
 const int _kTabExplore = 1;
@@ -257,7 +258,7 @@ class _BobbingPouchIconState extends State<_BobbingPouchIcon> with SingleTickerP
   Widget build(BuildContext context) {
     return AnimatedBuilder(animation: _c, builder: (_, __) {
       final dy = -6 * Curves.easeInOut.transform(_c.value);
-      return Transform.translate(offset: Offset(0, dy), child: Image.asset('assets/wishroom/items/pouch.png', width: 78,
+      return Transform.translate(offset: Offset(0, dy), child: SizedAssetImage(path: 'assets/wishroom/items/pouch.png', width: 78,
         errorBuilder: (_, __, ___) => const Text('💰', style: TextStyle(fontSize: 56))));
     });
   }
@@ -273,7 +274,7 @@ class _UseCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(color: WrC.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: WrC.cardBorder)),
       child: Column(children: [
-        Image.asset(asset, width: 34, height: 34, errorBuilder: (_, __, ___) => Text(fallback, style: const TextStyle(fontSize: 24))),
+        SizedAssetImage(path: asset, width: 34, height: 34, errorBuilder: (_, __, ___) => Text(fallback, style: const TextStyle(fontSize: 24))),
         const SizedBox(height: 3),
         Text(label, style: WrF.body(12, w: FontWeight.w700, color: WrC.fg)),
         Text(value, style: WrF.body(10.5, color: WrC.glow)),

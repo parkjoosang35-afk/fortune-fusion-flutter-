@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../application/wishroom_provider.dart';
 import '../../core/theme/wr_theme.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 class UnlockCardData {
   final String icon; // assets/wishroom/ 기준 상대경로
@@ -91,7 +92,7 @@ class UnlockCard extends StatelessWidget {
                         decoration: BoxDecoration(shape: BoxShape.circle,
                           border: Border.all(color: const Color(0x99FFDC96), width: 3),
                           image: DecorationImage(image: AssetImage('assets/wishroom/${data.icon}'), fit: BoxFit.cover)))
-                    : Image.asset('assets/wishroom/${data.icon}', width: 120, height: 120, fit: BoxFit.contain,
+                    : SizedAssetImage(path: 'assets/wishroom/${data.icon}', width: 120, height: 120, fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => const SizedBox(width: 120, height: 120)),
               ]),
             ),

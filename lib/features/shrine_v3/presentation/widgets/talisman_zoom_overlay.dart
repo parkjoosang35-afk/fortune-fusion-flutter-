@@ -5,6 +5,7 @@ import '../../domain/talisman_item.dart';
 import 'unique_talisman_overlay.dart';
 import 'shrine_asset_path.dart';
 import '../theme/shrine_v3_theme.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// README/HTML 프로토타입 `Zoom()` 컴포넌트 — "부적 크게 보기" 전체화면
 /// 오버레이. 05(상세)/09(부적함)/10(부적함 상세) 세 화면이 공용으로 쓴다.
@@ -102,8 +103,8 @@ class _TalismanZoomDialogState extends State<_TalismanZoomDialog> {
                                 ),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(6),
-                                  child: Image.asset(
-                                    shrineAssetPath(_plainImagePath),
+                                  child: SizedAssetImage(
+                                    path: shrineAssetPath(_plainImagePath),
                                     width: 220,
                                     fit: BoxFit.contain,
                                     errorBuilder: (_, __, ___) => Container(

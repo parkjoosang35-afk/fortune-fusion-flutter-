@@ -19,6 +19,7 @@ import '../../core/theme/wr_theme.dart';
 import '../../core/wr_toast.dart';
 import '../shop/pay_screen.dart';
 import '../wardrobe/wardrobe_screen.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// 어디서든(수호자 탭 · 방 화면) 동일하게 호출하는 수호자 자세히 시트 오프너.
 void showGuardianDetailSheet(BuildContext context, String characterId) {
@@ -360,8 +361,8 @@ class _GuardianDetailSheetState extends State<GuardianDetailSheet> {
                       right: 0,
                       bottom: 0,
                       child: Center(
-                        child: Image.asset(
-                          imgPath,
+                        child: SizedAssetImage(
+                          path: imgPath,
                           key: ValueKey(look),
                           height: 240,
                           fit: BoxFit.contain,

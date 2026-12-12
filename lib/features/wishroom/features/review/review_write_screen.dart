@@ -16,6 +16,7 @@ import '../../core/theme/wr_theme.dart';
 import '../../core/motion/wr_motion.dart';
 import '../../core/fx/wr_fx.dart';
 import '../../../../theme/app_background.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 Color _hex(String h) => Color(int.parse('FF${h.replaceFirst('#', '')}', radix: 16));
 
@@ -266,7 +267,7 @@ class _RewardBodyState extends State<_RewardBody> with SingleTickerProviderState
             Positioned(top: 10, child: AnimatedBuilder(animation: _c, builder: (_, __) => Opacity(opacity: .45,
               child: Transform.rotate(angle: _c.value * 6.28, child: SizedBox(width: 260, height: 260, child: CustomPaint(painter: _RaysPainter())))))),
             ScaleTransition(scale: CurvedAnimation(parent: _c, curve: WrCurves.overshoot),
-              child: Image.asset('assets/wishroom/items/pouch.png', width: 110, errorBuilder: (_, __, ___) => const Text('🧧', style: TextStyle(fontSize: 64)))),
+              child: SizedAssetImage(path: 'assets/wishroom/items/pouch.png', width: 110, errorBuilder: (_, __, ___) => const Text('🧧', style: TextStyle(fontSize: 64)))),
             if (rw != null) const WrBurst(x: 0, y: -40, n: 22, spread: 150, color: WrC.glow),
           ])),
           if (held) ...[

@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/wr_theme.dart';
 import 'care_menu_info.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// [v5 S2] app3/shop.jsx Menu3 Row `tap()` 1:1 — 잠겨 있으면 항상 안내(lock
 /// 모드), 열려 있고 처음 보는 항목이면 안내(바로가기 모드), 이미 한 번 본
@@ -69,7 +70,7 @@ class _CareMenuInfoSheet extends StatelessWidget {
             ),
             child: Stack(fit: StackFit.expand, children: [
               if (info.isBg)
-                Opacity(opacity: .85, child: Image.asset('assets/wishroom/${info.img}', fit: BoxFit.cover))
+                Opacity(opacity: .85, child: SizedAssetImage(path: 'assets/wishroom/${info.img}', fit: BoxFit.cover))
               else
                 Align(
                   alignment: Alignment.bottomCenter,
@@ -84,7 +85,7 @@ class _CareMenuInfoSheet extends StatelessWidget {
                               0, 0, 0, 0.7, 0,
                             ])
                           : const ColorFilter.mode(Colors.transparent, BlendMode.multiply),
-                      child: Image.asset('assets/wishroom/${info.img}', height: 148, fit: BoxFit.contain),
+                      child: SizedAssetImage(path: 'assets/wishroom/${info.img}', height: 148, fit: BoxFit.contain),
                     ),
                   ),
                 ),
