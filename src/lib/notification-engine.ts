@@ -104,3 +104,16 @@ export async function createNotification(
 export function wishDeepLink(wishPublicId: string): string {
   return `wish:${wishPublicId}`;
 }
+
+/**
+ * [정통종합사주(도완녀) 완료 알림 — Task D2] Flutter가 파싱할
+ * "saju:{jobId}" 딥링크 포맷. `wishDeepLink`와 동일한 "type:id" 관례이며,
+ * Flutter 쪽 `_handleTap`(notifications_screen_v3.dart 등)이 이 접두어를
+ * 받아 13 보관함 화면으로 이동시킨다(건별 상세 화면이 따로 없어 wish처럼
+ * 특정 화면으로 직행하지 않고, PremiumSajuState가 이미 들고 있는 "현재
+ * 세션의 리포트 1건"을 보여주는 보관함으로 보낸다 — jobId 자체는 현재
+ * Flutter 쪽에서 별도 조회에 사용하지 않고 단순 식별자로만 실어 보낸다).
+ */
+export function sajuReportDeepLink(jobId: number): string {
+  return `saju:${jobId}`;
+}

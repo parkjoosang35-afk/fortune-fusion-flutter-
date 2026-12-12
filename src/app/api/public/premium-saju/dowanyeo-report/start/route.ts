@@ -23,6 +23,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { authenticateRequest } from "@/lib/user-auth";
 import { spendLuckPouch } from "@/lib/luck-pouch-engine";
+import { createNotification, sajuReportDeepLink } from "@/lib/notification-engine";
 import {
   callDowanyeoReport,
   SajuEngineClientError,
@@ -120,13 +121,30 @@ async function runDowanyeoGenerationInBackground(
 
     const result = await callDowanyeoReport(birthInput, String(jobId), question);
 
-    await prisma.dowanyeoReportJob.updateMany({
-      where: { id: jobId, status: "pending" },
-      data: {
-        status: "success",
-        resultJson: JSON.stringify(result),
-        completedAt: new Date(),
-      },
+    // [완료 알림 — Task D2] Job 상태 갱신과 알림 생성을 하나의 트랜잭션으로
+    // 묶는다(createNotification은 tx를 받는 전제이므로 — notification-engine.ts
+    // 관례와 동일). 실제 OS 푸시(FCM)는 존재하지 않으므로 여기서 생성되는
+    // 것은 앱 내 알림센터(벨) 항목뿐이다 — Flutter NotificationProvider가
+    // `/api/public/notifications` 폴링/진입 시 조회로 받아본다.
+    await prisma.$transaction(async (tx) => {
+      const claimed = await tx.dowanyeoReportJob.updateMany({
+        where: { id: jobId, status: "pending" },
+        data: {
+          status: "success",
+          resultJson: JSON.stringify(result),
+          completedAt: new Date(),
+        },
+      });
+      // count !== 1이면 이미 다른 경로로 종결된 것 — 중복 알림 방지.
+      if (claimed.count !== 1) return;
+
+      await createNotification(tx, {
+        userId,
+        category: "fortune_update",
+        title: "정통종합사주 풀이서가 도착했어요",
+        body: "도완녀 선생님의 정통종합사주 9가지 이야기가 모두 완성됐어요.",
+        deepLink: sajuReportDeepLink(jobId),
+      });
     });
   } catch (e) {
     const message =
