@@ -40,6 +40,13 @@ class PremiumSajuLibraryScreen extends StatelessWidget {
         : (user?.nickname ?? '회원');
     final hasReport = premiumState.reportId != null;
     final isFailed = premiumState.jobStatus == PremiumSajuJobStatus.failed;
+    // [Task D2 — 앱 재시작 대응] 스플래시에서 restorePersistedJob()이
+    // 복원한 jobId가 있지만 아직 reportResult(완료)도 failed도 아닌 경우
+    // — 즉 생성 도중 앱이 종료됐다가 재시작된 상태. jobId 자체는 유효하므로
+    // 07 진행 화면으로 다시 들어가면 그 jobId로 폴링이 재개된다(서버
+    // DowanyeoReportJob은 이미 백그라운드에서 계속 생성 중이었을 것).
+    final isResumable =
+        !hasReport && !isFailed && premiumState.jobId != null;
 
     return PremiumSajuScreenScaffold(
       screenId: PremiumSajuScreenId.library,
@@ -70,6 +77,25 @@ class PremiumSajuLibraryScreen extends StatelessWidget {
                           statusLabel: '● 생성 실패 · 다시 시도 가능',
                           statusColor: kPremiumSajuWarning,
                           actionLabel: '다시 시도',
+                          onAction: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const PremiumSajuProgressScreen(),
+                            ),
+                          ),
+                          colors: colors,
+                        )
+                      else if (isResumable)
+                        // [Task D2 — 앱 재시작 대응] 생성 도중 앱이
+                        // 종료됐다가 재시작된 경우 — jobId는 복원됐지만
+                        // 완료 여부를 아직 모른다. "이어서 확인하기"를
+                        // 누르면 07 진행 화면이 같은 jobId로 폴링을
+                        // 재개한다(서버는 이미 백그라운드에서 계속 생성
+                        // 중이었을 것).
+                        _LibraryCard(
+                          name: name,
+                          statusLabel: '● 생성 중이었어요 · 이어서 확인할게요',
+                          statusColor: colors.gold,
+                          actionLabel: '이어서 확인하기',
                           onAction: () => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => const PremiumSajuProgressScreen(),

@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../../intro/application/intro_state_provider.dart';
 import '../../intro/application/intro_config_provider.dart';
 import '../../home/domain/jeontong_local_to_server_migration.dart';
+import '../../premium_saju/application/premium_saju_state.dart';
 import '../../result_access/domain/pending_result_access_return.dart';
 import '../../../core/router/web_share_entry.dart';
 import '../application/auth_provider.dart';
@@ -272,6 +273,16 @@ class _SplashScreenState extends State<SplashScreen>
       introConfig.load(),
     ]);
 
+    if (!mounted) return;
+
+    // [Task D2 — 앱 재시작 대응] 정통종합사주 생성 중/완료 직후 앱이
+    // 종료됐다가 재시작된 경우, 로컬에 저장해 둔 jobId/reportResult를
+    // 복원한다. 로그인 여부와 무관하게 항상 시도한다(비로그인 상태에서도
+    // 저장소 자체는 비어 있을 뿐 조회가 안전하다) — 실패해도 스플래시
+    // 화면 전환을 막지 않는 부가 기능이므로 await만 하고 별도 분기하지
+    // 않는다(13 보관함 화면이 복원된 jobStatus를 보고 재폴링 여부를
+    // 스스로 판단한다).
+    await context.read<PremiumSajuState>().restorePersistedJob();
     if (!mounted) return;
 
     // [핸드오프 §로딩과의 관계 "4.50s까지는 반드시 재생"] 부트스트랩이
