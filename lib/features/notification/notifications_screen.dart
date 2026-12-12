@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_empty_state.dart';
+import '../premium_saju/presentation/screens/premium_saju_library_screen.dart';
 import '../wishroom/features/explore/other_room_screen.dart';
 import 'notification_provider.dart';
 import '../../core/theme/dark_page_theme.dart';
@@ -116,6 +117,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         MaterialPageRoute(
           builder: (_) => OtherRoomScreen(roomId: targetId),
         ),
+      );
+    } else if (type == 'saju') {
+      // [Task D2 — 정통종합사주 완료 알림] "saju:{jobId}" → 13 보관함으로.
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const PremiumSajuLibraryScreen()),
       );
     }
   }

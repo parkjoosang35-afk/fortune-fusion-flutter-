@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../mypage/presentation/theme/mypage_minimal_theme.dart';
+import '../../premium_saju/presentation/screens/premium_saju_library_screen.dart';
 import '../../wishroom/features/explore/other_room_screen.dart';
 import '../notification_provider.dart';
 import '../../../theme/app_background.dart';
@@ -63,6 +64,11 @@ class _NotificationsMinimalScreenState
     if (type == 'wish' && targetId.isNotEmpty) {
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => OtherRoomScreen(roomId: targetId)),
+      );
+    } else if (type == 'saju') {
+      // [Task D2 — 정통종합사주 완료 알림] "saju:{jobId}" → 13 보관함으로.
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const PremiumSajuLibraryScreen()),
       );
     }
   }

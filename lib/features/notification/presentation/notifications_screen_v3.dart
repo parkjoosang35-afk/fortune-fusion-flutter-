@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../mypage/presentation/theme/mypage_v3_icons.dart';
 import '../../mypage/presentation/theme/mypage_v3_theme.dart';
 import '../../mypage/presentation/theme/mypage_v3_widgets.dart';
+import '../../premium_saju/presentation/screens/premium_saju_library_screen.dart';
 import '../../wishroom/features/explore/other_room_screen.dart';
 import '../notification_provider.dart';
 
@@ -65,6 +66,12 @@ class _NotificationsScreenV3State extends State<NotificationsScreenV3> {
 
   /// [알림 실제 발송 연동] 탭 시 서버가 내려준 deepLink("wish:w_123")를
   /// 파싱해 소원 상세 화면으로 이동한다(미니멀 버전과 동일 로직).
+  ///
+  /// [Task D2 — 정통종합사주 완료 알림] "saju:{jobId}"(admin_web
+  /// `sajuReportDeepLink`)는 건별 상세 화면이 따로 없으므로, 13 나의 사주
+  /// 보관함으로 보낸다 — [PremiumSajuState]가 이미 들고 있는 "현재 세션의
+  /// 리포트 1건"을 그 화면이 그대로 보여준다(jobId 자체는 여기서 별도
+  /// 조회에 쓰지 않는다. 다건 이력 조회는 아직 Step 3 영역).
   void _handleTap(BuildContext context, NotificationItem item) {
     context.read<NotificationProvider>().markRead(item.id);
     final deepLink = item.deepLink;
@@ -76,6 +83,10 @@ class _NotificationsScreenV3State extends State<NotificationsScreenV3> {
     if (type == 'wish' && targetId.isNotEmpty) {
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => OtherRoomScreen(roomId: targetId)),
+      );
+    } else if (type == 'saju') {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const PremiumSajuLibraryScreen()),
       );
     }
   }
