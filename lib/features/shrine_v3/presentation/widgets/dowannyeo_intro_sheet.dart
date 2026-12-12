@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/shrine_v3_theme.dart';
 import 'shrine_asset_path.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// M1 "도완녀 선생님 소개" 바텀시트 — 기존 "민세레나"(가상 캐릭터) 소개를
 /// 완전히 대체한다. design_handoff_doawannyeo_app/prototype/app.jsx의
@@ -121,8 +122,11 @@ class _DowannyeoIntroSheetState extends State<_DowannyeoIntroSheet> {
                                   alignment: Alignment.topCenter,
                                   child: SizedBox(
                                     width: 250,
-                                    child: Image.asset(
-                                      shrineSceneImage('dowannyeo'),
+                                    // [이미지 로딩 버그 수정] 원본 해상도
+                                    // 대신 표시 폭(250) 기준으로 디코딩.
+                                    child: SizedAssetImage(
+                                      path: shrineSceneImage('dowannyeo'),
+                                      width: 250,
                                       fit: BoxFit.fitWidth,
                                       alignment: Alignment.topCenter,
                                       errorBuilder: (_, __, ___) => Container(

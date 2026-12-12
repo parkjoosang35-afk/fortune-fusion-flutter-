@@ -317,6 +317,22 @@ class _GuinjiAnimatedRelationGraphState
     return widget.ownerFacePath ?? fallback;
   }
 
+  // [2026-귀인지도 "느리다/무겁다/확대가 부자연스럽다" 근본 수정] 얼굴
+  // 사진은 지도 위에서 지름 21~64px(= tpOwnerRadius 32 또는
+  // GuinjiTpDensity.nr 10.5~16, 양쪽 다 2배해야 지름)짜리 아주 작은
+  // 원으로만 그려지는데, 원본 자산은 최대 600×800px(f30_body류)·최소도
+  // 256×256px(f30_face류)이다. 기존에는 `instantiateImageCodec`에 크기
+  // 힌트를 주지 않아 Skia가 원본 해상도 그대로 비동기 디코딩했다 —
+  // 사람 수만큼(최대 20명) 이 무거운 디코딩이 동시에 돌면서 메인
+  // 스레드/GPU 업로드 경합을 일으켜 "지도가 무겁다"는 체감과, 특히 핀치
+  // 확대 중 매 프레임 `CustomPaint`가 다시 그려질 때 이 경합이 같이
+  // 끼어들어 "다른 화면 확대는 매끈한데 지도만 뚝뚝 끊긴다"는 체감의
+  // 핵심 원인이었다. 화면에서 가장 큰 쓰임(소유자 노드, 반지름
+  // [tpOwnerRadius]=32 → 지름 64)의 2배(고밀도 디스플레이 대비)인
+  // 128px로 디코딩 해상도를 미리 제한해, 작은 원 안에 그릴 때 필요한
+  // 것보다 훨씬 큰 비트맵을 들고 있지 않게 한다.
+  static const int _faceDecodeSize = 128;
+
   Future<void> _loadFaceImage(String assetPath, {bool isOwner = false}) async {
     final cached = _faceImageCache[assetPath];
     if (cached != null) {
@@ -327,7 +343,11 @@ class _GuinjiAnimatedRelationGraphState
     _faceLoading.add(assetPath);
     try {
       final data = await rootBundle.load(assetPath);
-      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+      final codec = await ui.instantiateImageCodec(
+        data.buffer.asUint8List(),
+        targetWidth: _faceDecodeSize,
+        targetHeight: _faceDecodeSize,
+      );
       final frame = await codec.getNextFrame();
       if (!mounted) return;
       setState(() {

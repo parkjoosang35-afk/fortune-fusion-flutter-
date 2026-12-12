@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/shrine_order.dart';
 import '../theme/shrine_v3_theme.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// 유일(unique) 부적 오버레이 — README/HTML 프로토타입의 `UOver`/`Uniq`를
 /// Flutter로 옮긴 것. 부적 이미지 위에 "이름 + 사주(세로쓰기)"와
@@ -43,8 +44,11 @@ class UniqueTalismanOverlay extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: Image.asset(
-              'assets/shrine_v3/$path',
+            // [이미지 로딩 버그 수정] cacheWidth/cacheHeight 없이 원본
+            // 해상도(407×1360 등)로 디코딩되던 것을 실제 표시 크기 기준
+            // 디코딩으로 바꾼다(SizedAssetImage, LayoutBuilder 기반).
+            child: SizedAssetImage(
+              path: 'assets/shrine_v3/$path',
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Container(
                 color: ShrineV3Colors.paperDark,

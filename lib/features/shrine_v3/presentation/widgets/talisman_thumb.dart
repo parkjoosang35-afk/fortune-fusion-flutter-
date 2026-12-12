@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/talisman_item.dart';
 import '../theme/shrine_v3_theme.dart';
 import 'shrine_asset_path.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// 03/04/05/06/09/10 화면이 공용으로 쓰는 부적 썸네일(README/HTML
 /// 프로토타입 `PH`/`GenImg` 역할). [thumb]가 true면 목록/카드용 썸네일
@@ -41,8 +42,10 @@ class TalismanThumb extends StatelessWidget {
     if (preserveAspectRatio) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(borderRadius),
-        child: Image.asset(
-          path,
+        // [이미지 로딩 버그 수정] 원본 해상도 그대로 디코딩되던 것을
+        // 실제 표시 폭 기준으로 제한한다(SizedAssetImage).
+        child: SizedAssetImage(
+          path: path,
           width: width,
           fit: BoxFit.contain,
           errorBuilder: (_, __, ___) => SizedBox(
@@ -66,8 +69,8 @@ class TalismanThumb extends StatelessWidget {
     final h = height ?? width * 2.3;
     return ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),
-      child: Image.asset(
-        path,
+      child: SizedAssetImage(
+        path: path,
         width: width,
         height: h,
         fit: BoxFit.cover,

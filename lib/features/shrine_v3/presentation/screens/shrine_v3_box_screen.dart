@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 import '../../application/shrine_v3_provider.dart';
 import '../../domain/shrine_order.dart';
 import '../theme/shrine_v3_theme.dart';
@@ -131,8 +132,11 @@ class _BoxItemTile extends StatelessWidget {
             // — 기존 44×70은 spec보다 작고 세로 비율도 달랐다.
             ClipRRect(
               borderRadius: BorderRadius.circular(5),
-              child: Image.asset(
-                'assets/shrine_v3/${t.thumbPath ?? t.imagePath}',
+              // [이미지 로딩 버그 수정] cacheWidth/cacheHeight 지정 없이
+              // 원본 해상도로 디코딩되던 것을 52×118 표시 크기 기준으로
+              // 제한한다.
+              child: SizedAssetImage(
+                path: 'assets/shrine_v3/${t.thumbPath ?? t.imagePath}',
                 width: 52,
                 height: 118,
                 fit: BoxFit.cover,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/shrine_v3_theme.dart';
 import 'dowannyeo_intro_sheet.dart';
 import 'shrine_asset_path.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 
 /// README §3 "선생님 박스(크게)" — S3 상세 / S5 결과 화면이 공용으로 쓰는
 /// 카드. 사진 84×96(radius 16) + 제목 + 부제 + "선생님 소개 보기 ›".
@@ -51,8 +52,11 @@ class ShrineTeacherBox extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: Image.asset(
-                shrineSceneImage('dowannyeo'),
+              // [이미지 로딩 버그 수정] cacheWidth/cacheHeight 없이 원본
+              // 해상도(845×1024)로 디코딩되던 것을 실제 표시 크기(84×96)
+              // 기준 디코딩으로 바꾼다.
+              child: SizedAssetImage(
+                path: shrineSceneImage('dowannyeo'),
                 width: 84,
                 height: 96,
                 fit: BoxFit.cover,
