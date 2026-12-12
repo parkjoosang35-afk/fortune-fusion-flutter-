@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 import '../premium_saju_theme.dart';
 
 /// README §5 "미니 표지 컴포넌트"(05·09·12·13 공통) — A4 비율(1:1.414),
@@ -45,8 +46,10 @@ class MiniCover extends StatelessWidget {
             left: 0,
             right: 0,
             height: height * 0.78,
-            child: Image.asset(
-              _coverAsset,
+            // [이미지 로딩 버그 수정] 레이아웃 크기 기준
+            // cacheWidth/cacheHeight 제한(LayoutBuilder 기반).
+            child: SizedAssetImage(
+              path: _coverAsset,
               fit: BoxFit.cover,
               alignment: const Alignment(0, -0.7),
               errorBuilder: (context, error, stack) =>

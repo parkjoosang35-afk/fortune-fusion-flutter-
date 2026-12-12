@@ -13,6 +13,7 @@
 //   - 그 외 img 없음: ◇ 플레이스홀더
 //   - img 있음: 일반 PNG
 import 'package:flutter/material.dart';
+import '../../../core/widgets/sized_asset_image.dart';
 import '../data/models.dart';
 import '../data/wr_catalog.dart';
 import 'theme/wr_theme.dart';
@@ -81,7 +82,10 @@ class WrItemIcon extends StatelessWidget {
       return SizedBox(width: size * 1.2, height: size * 1.2, child: Stack(alignment: Alignment.center, children: [
         Container(width: size * .9, height: size * .9, decoration: BoxDecoration(shape: BoxShape.circle,
           boxShadow: [BoxShadow(color: c.withValues(alpha: .53), blurRadius: 16)])),
-        Image.asset('assets/wishroom/items/${it.id}.png', width: size * 1.2, height: size * 1.2,
+        // [이미지 로딩 버그 수정 — 상점/시트 아이템 그리드] 여러 장이
+        // 동시에 뜨는데 cacheWidth/cacheHeight가 없어 하나씩 뜨는
+        // 것처럼 보였다.
+        SizedAssetImage(path: 'assets/wishroom/items/${it.id}.png', width: size * 1.2, height: size * 1.2,
           errorBuilder: (_, __, ___) => Text(glyph ?? '🕯', style: TextStyle(fontSize: size * .6))),
       ]));
     }
@@ -101,7 +105,7 @@ class WrItemIcon extends StatelessWidget {
           boxShadow: [BoxShadow(color: glowColor, blurRadius: 14)]),
         child: ClipOval(child: Stack(fit: StackFit.expand, children: [
           Transform.scale(scale: 2.3, alignment: const Alignment(0, -.68),
-            child: Image.asset(asset, fit: BoxFit.cover, alignment: const Alignment(0, -.68),
+            child: SizedAssetImage(path: asset, width: size, height: size, fit: BoxFit.cover, alignment: const Alignment(0, -.68),
               errorBuilder: (_, __, ___) => Container(color: const Color(0xFF2A1230)))),
         ])),
       );
@@ -111,7 +115,7 @@ class WrItemIcon extends StatelessWidget {
       return SizedBox(width: size, height: size,
         child: Center(child: Text('◇', style: TextStyle(color: WrC.muted, fontSize: 22))));
     }
-    return Image.asset(it.asset!, width: size, height: size, fit: BoxFit.contain,
+    return SizedAssetImage(path: it.asset!, width: size, height: size, fit: BoxFit.contain,
       errorBuilder: (_, __, ___) => Center(child: Text(glyph ?? '✦', style: TextStyle(fontSize: size * .7))));
   }
 

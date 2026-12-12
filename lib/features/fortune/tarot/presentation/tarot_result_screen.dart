@@ -15,6 +15,7 @@ import '../../../../core/web_ads/widgets/web_ad_in_page.dart';
 import '../../../../core/widgets/app_error_state.dart';
 import '../../../../core/widgets/result_text_scale_overlay.dart';
 import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 import '../../../../core/widgets/zoomable_content.dart';
 import '../application/tarot_audio_controller.dart';
 import '../application/tarot_provider.dart';
@@ -913,8 +914,10 @@ class _HeroCardFront extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         child: Transform.rotate(
           angle: card.isReversed ? pi : 0,
-          child: Image.asset(
-            card.imageAssetPath,
+          // [이미지 로딩 버그 수정] 원본 525×900을 148×228 표시 크기
+          // 기준으로 cacheWidth/cacheHeight 제한.
+          child: SizedAssetImage(
+            path: card.imageAssetPath,
             width: 148,
             height: 228,
             fit: BoxFit.cover,
@@ -1364,8 +1367,10 @@ class _SectionHeaderCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                heroCard.thumbAssetPath,
+              // [이미지 로딩 버그 수정] 64×96 표시 크기 기준
+              // cacheWidth/cacheHeight 제한.
+              child: SizedAssetImage(
+                path: heroCard.thumbAssetPath,
                 width: 64,
                 height: 96,
                 fit: BoxFit.cover,
@@ -1706,8 +1711,13 @@ class _PositionCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(OzTokens.radiusSm),
                     child: Transform.rotate(
                       angle: card.isReversed ? pi : 0,
-                      child: Image.asset(
-                        card.thumbAssetPath,
+                      // [이미지 로딩 버그 수정 — 포지션 카드 리스트]
+                      // 과거/현재/미래 등 여러 장이 한 화면에 동시에
+                      // 뜨는데 원본(525×900) 그대로 디코딩되어 완료
+                      // 순서가 제각각이라 하나씩 뜨는 것처럼 보였다.
+                      // 56×84 표시 크기 기준으로 제한.
+                      child: SizedAssetImage(
+                        path: card.thumbAssetPath,
                         width: 56,
                         height: 84,
                         fit: BoxFit.cover,
@@ -1940,8 +1950,13 @@ class _PositionDetailSheet extends StatelessWidget {
                                 ),
                                 child: Transform.rotate(
                                   angle: card.isReversed ? pi : 0,
-                                  child: Image.asset(
-                                    card.imageAssetPath,
+                                  // [이미지 로딩 버그 수정] 170×255 표시
+                                  // 크기 기준 cacheWidth/cacheHeight
+                                  // 제한(확대 전 미리보기용 — 확대
+                                  // 전체화면은 바로 위 fullScreenBuilder가
+                                  // 원본 그대로 쓰므로 화질 저하 없음).
+                                  child: SizedAssetImage(
+                                    path: card.imageAssetPath,
                                     width: 170,
                                     height: 255,
                                     fit: BoxFit.cover,

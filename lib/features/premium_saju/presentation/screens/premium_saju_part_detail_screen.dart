@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/widgets/sized_asset_image.dart';
 import '../../application/premium_saju_state.dart';
 import '../../domain/premium_saju_story.dart';
 import '../premium_saju_flow.dart';
@@ -46,8 +47,10 @@ class PremiumSajuPartDetailScreen extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.asset(
-                      story.artAsset,
+                    // [이미지 로딩 버그 수정] 레이아웃 크기(180 높이) 기준
+                    // cacheWidth/cacheHeight 제한.
+                    SizedAssetImage(
+                      path: story.artAsset,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stack) =>
                           ColoredBox(color: colors.tint),

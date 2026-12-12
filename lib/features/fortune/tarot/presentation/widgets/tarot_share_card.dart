@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/widgets/sized_asset_image.dart';
 import '../theme/tarot_colors.dart';
 import '../theme/tarot_text_styles.dart';
 import '../theme/tarot_tokens.dart';
@@ -74,8 +75,10 @@ class TarotShareCard extends StatelessWidget {
                     ? Text(cardIcon, style: const TextStyle(fontSize: 48))
                     : ClipRRect(
                         borderRadius: BorderRadius.circular(10),
-                        child: Image.asset(
-                          cardImagePath!,
+                        // [이미지 로딩 버그 수정] 90×138 표시 크기 기준
+                        // cacheWidth/cacheHeight 제한.
+                        child: SizedAssetImage(
+                          path: cardImagePath!,
                           width: 90,
                           height: 138,
                           fit: BoxFit.cover,

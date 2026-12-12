@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/widgets/sized_asset_image.dart';
 import '../../../auth/application/auth_provider.dart';
 import '../../application/premium_saju_state.dart';
 import '../../domain/premium_saju_story.dart';
@@ -173,8 +174,10 @@ class _PremiumSajuReadingScreenState extends State<PremiumSajuReadingScreen> {
                       background: Stack(
                         fit: StackFit.expand,
                         children: [
-                          Image.asset(
-                            'assets/premium_saju/art/hero.png',
+                          // [이미지 로딩 버그 수정] 레이아웃 크기(320 높이)
+                          // 기준 cacheWidth/cacheHeight 제한.
+                          SizedAssetImage(
+                            path: 'assets/premium_saju/art/hero.png',
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stack) =>
                                 ColoredBox(color: colors.navy),
@@ -494,10 +497,12 @@ class _StorySection extends StatelessWidget {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(PremiumSajuTokens.radiusCard),
-          child: Image.asset(
-            story.artAsset,
+          // [이미지 로딩 버그 수정] 9개 이야기 본문 헤더 이미지가
+          // 화면마다 다르게 뜨는데 cacheWidth/cacheHeight 없이
+          // 원본 해상도로 디코딩되던 것을 140 높이 기준으로 제한.
+          child: SizedAssetImage(
+            path: story.artAsset,
             height: 140,
-            width: double.infinity,
             fit: BoxFit.cover,
             errorBuilder: (context, error, stack) =>
                 Container(height: 140, color: colors.tint),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/widgets/sized_asset_image.dart';
 import '../theme/tarot_colors.dart';
 import '../theme/tarot_text_styles.dart';
 import '../theme/tarot_tokens.dart';
@@ -81,8 +82,10 @@ class TarotShareReportCard extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.asset(
-                    view.heroCard.imageAssetPath,
+                  // [이미지 로딩 버그 수정] 96×148 표시 크기 기준
+                  // cacheWidth/cacheHeight 제한.
+                  child: SizedAssetImage(
+                    path: view.heroCard.imageAssetPath,
                     width: 96,
                     height: 148,
                     fit: BoxFit.cover,

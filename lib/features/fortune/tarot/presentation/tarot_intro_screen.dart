@@ -33,6 +33,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/router/app_router.dart' show AppRouter;
+import '../../../../core/widgets/sized_asset_image.dart';
 import '../../../../theme/app_background.dart';
 
 /// 핸드오프 `:root` 디자인 토큰 그대로.
@@ -201,12 +202,13 @@ class _HeroImage extends StatelessWidget {
         scale: scale,
         child: ColorFiltered(
           colorFilter: ColorFilter.matrix(_saturationMatrix(saturation)),
-          child: Image.asset(
-            'assets/images/tarot/tarot_loading_hero.png',
+          // [이미지 로딩 버그 수정] 전체화면 배경이지만
+          // cacheWidth/cacheHeight 없이 원본 해상도 그대로 디코딩되던
+          // 것을 실제 레이아웃 크기 기준(LayoutBuilder)으로 제한한다.
+          child: SizedAssetImage(
+            path: 'assets/images/tarot/tarot_loading_hero.png',
             fit: BoxFit.cover,
             alignment: const Alignment(0, -0.15),
-            width: double.infinity,
-            height: double.infinity,
           ),
         ),
       ),

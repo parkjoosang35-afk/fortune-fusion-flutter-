@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../domain/tarot_model.dart';
 import '../domain/tarot_reading_extras.dart';
 import '../domain/tarot_text_engine.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 import 'theme/tarot_colors.dart';
 import 'theme/tarot_perf_config.dart';
 import 'theme/tarot_text_styles.dart';
@@ -97,8 +98,10 @@ class _HeroChip extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: Image.asset(
-              card.thumbAssetPath,
+            // [이미지 로딩 버그 수정] 48×72 표시 크기 기준
+            // cacheWidth/cacheHeight 제한.
+            child: SizedAssetImage(
+              path: card.thumbAssetPath,
               width: 48,
               height: 72,
               fit: BoxFit.cover,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/router/main_bottom_nav_bar.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 import '../../domain/premium_saju_story.dart';
 import '../premium_saju_flow.dart';
 import '../premium_saju_theme.dart';
@@ -59,8 +60,10 @@ class PremiumSajuIntroScreen extends StatelessWidget {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            Image.asset(
-                              _heroAsset,
+                            // [이미지 로딩 버그 수정] 레이아웃 크기(500
+                            // 높이) 기준 cacheWidth/cacheHeight 제한.
+                            SizedAssetImage(
+                              path: _heroAsset,
                               fit: BoxFit.cover,
                               alignment: const Alignment(0, -0.76),
                               errorBuilder: (context, error, stack) =>

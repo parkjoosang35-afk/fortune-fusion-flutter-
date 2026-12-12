@@ -13,6 +13,7 @@ import 'package:flutter/services.dart'
     show Clipboard, ClipboardData, HapticFeedback;
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 import '../../application/wishroom_provider.dart';
 import '../../data/models.dart';
 import '../../data/wr_catalog.dart';
@@ -2814,8 +2815,8 @@ class _QuoteCardState extends State<_QuoteCard>
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Image.asset(
-                                  'assets/wishroom/items/pouch.png',
+                                SizedAssetImage(
+                                  path: 'assets/wishroom/items/pouch.png',
                                   width: 16,
                                   errorBuilder: (_, __, ___) => const Text(
                                     '🧧',
@@ -4770,8 +4771,8 @@ class _PouchPillTapState extends State<_PouchPillTap>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Image.asset(
-                'assets/wishroom/items/pouch.png',
+              SizedAssetImage(
+                path: 'assets/wishroom/items/pouch.png',
                 width: 18,
                 height: 18,
                 errorBuilder: (_, __, ___) =>
@@ -4811,8 +4812,10 @@ class _NoRoomMain extends StatelessWidget {
         Positioned.fill(
           child: ImageFiltered(
             imageFilter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Image.asset(
-              'assets/wishroom/room-lv1.jpg',
+            // [이미지 로딩 버그 수정] 전체화면 배경을 레이아웃
+            // 크기 기준으로 제한.
+            child: SizedAssetImage(
+              path: 'assets/wishroom/room-lv1.jpg',
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Container(color: WrC.bg2),
             ),

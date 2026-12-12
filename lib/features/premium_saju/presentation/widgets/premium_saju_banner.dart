@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 import '../premium_saju_theme.dart';
 import '../screens/premium_saju_intro_screen.dart';
 import 'sigil_painter.dart';
@@ -50,8 +51,10 @@ class PremiumSajuBanner extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   // 배경 — hero.png cover, position 50% 22%.
-                  Image.asset(
-                    _heroAsset,
+                  // [이미지 로딩 버그 수정] 레이아웃 크기(176 높이) 기준
+                  // cacheWidth/cacheHeight 제한.
+                  SizedAssetImage(
+                    path: _heroAsset,
                     fit: BoxFit.cover,
                     alignment: const Alignment(0, -0.56),
                     errorBuilder: (context, error, stack) =>

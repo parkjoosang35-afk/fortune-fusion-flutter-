@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../../core/widgets/sized_asset_image.dart';
 import '../../../domain/tarot_category_model.dart';
 import '../oz_category_illustrations.dart';
 import '../oz_theme.dart';
@@ -34,7 +35,9 @@ class OzThemeHero extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.asset(image, fit: BoxFit.cover),
+              // [이미지 로딩 버그 수정] 레이아웃 크기(180 높이) 기준
+              // cacheWidth/cacheHeight 제한.
+              SizedAssetImage(path: image, fit: BoxFit.cover),
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(

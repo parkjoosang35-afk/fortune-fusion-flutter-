@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 import '../../domain/premium_saju_story.dart';
 import '../premium_saju_theme.dart';
 
@@ -40,8 +41,14 @@ class StoryCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              story.artAsset,
+            // [이미지 로딩 버그 수정 — 9개 이야기 카드 그리드] 여러 장이
+            // 동시에 뜨는 화면에서 cacheWidth/cacheHeight 없이 원본
+            // 해상도로 디코딩되며 완료 순서가 제각각이라 한 장씩 뜨는
+            // 것처럼 보였다. width×height 표시 크기로 제한한다.
+            SizedAssetImage(
+              path: story.artAsset,
+              width: width,
+              height: height,
               fit: BoxFit.cover,
               alignment: const Alignment(0.4, 0),
               errorBuilder: (context, error, stack) =>

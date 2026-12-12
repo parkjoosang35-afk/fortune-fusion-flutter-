@@ -9,6 +9,7 @@
 //   3) 22명 그리드 — 탭하면 전부 「수호자 자세히」 시트(guardian_detail_sheet.dart)로
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 import '../../application/wishroom_provider.dart';
 import '../../data/models.dart';
 import '../../data/wr_catalog.dart';
@@ -212,8 +213,8 @@ class _CharacterShopScreenState extends State<CharacterShopScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Image.asset(
-                                  'assets/wishroom/items/pouch.png',
+                                SizedAssetImage(
+                                  path: 'assets/wishroom/items/pouch.png',
                                   width: 16,
                                   height: 16,
                                   errorBuilder: (_, __, ___) => const Text(
@@ -436,12 +437,16 @@ class _CharacterShopScreenState extends State<CharacterShopScreen> {
                 SizedBox(
                   width: 128,
                   height: 156,
-                  child: Image.asset(
-                    cat.charImage(
+                  // [이미지 로딩 버그 수정] 128×156 표시 크기 기준
+                  // cacheWidth/cacheHeight 제한.
+                  child: SizedAssetImage(
+                    path: cat.charImage(
                       cur.id,
                       room.outfitNow,
                       outfitId: room.outfitId,
                     ),
+                    width: 128,
+                    height: 156,
                     fit: BoxFit.contain,
                     alignment: Alignment.bottomCenter,
                     errorBuilder: (_, __, ___) => Center(
@@ -611,13 +616,15 @@ class _CharacterShopScreenState extends State<CharacterShopScreen> {
                   ),
                   child: Opacity(
                     opacity: own ? 1 : .75,
-                    child: Image.asset(
-                      cat.charImage(
+                    // [이미지 로딩 버그 수정 — 캐릭터 상점 그리드] 여러
+                    // 캐릭터가 동시에 뜨는데 cacheWidth/cacheHeight가
+                    // 없어 하나씩 뜨는 것처럼 보였다.
+                    child: SizedAssetImage(
+                      path: cat.charImage(
                         c.id,
                         on ? (room?.outfitNow ?? WrTheme.free) : WrTheme.free,
                       ),
                       fit: BoxFit.cover,
-                      width: double.infinity,
                       errorBuilder: (_, __, ___) => Center(
                         child: Text(
                           c.emblem,

@@ -4,6 +4,7 @@
 // + 응원 시 하트 8개 연출(heart-up 2.2s)
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 import '../../application/wishroom_provider.dart';
 import '../../data/models.dart';
 import '../../data/wr_catalog.dart';
@@ -731,12 +732,19 @@ class _FeedCardState extends State<_FeedCard> {
                                     width: 1.5,
                                   ),
                                 ),
-                                child: Image.asset(
-                                  WrCatalog.I.charImage(
+                                // [이미지 로딩 버그 수정 — 피드 아바타
+                                // 리스트] 여러 개 동시에 뜨는데
+                                // cacheWidth/cacheHeight가 없어 하나씩
+                                // 뜨는 것처럼 보였다. 30×30 표시 크기
+                                // 기준으로 제한.
+                                child: SizedAssetImage(
+                                  path: WrCatalog.I.charImage(
                                     room.char,
                                     room.outfitNow,
                                     outfitId: room.outfitId,
                                   ),
+                                  width: 30,
+                                  height: 30,
                                   fit: BoxFit.cover,
                                   alignment: Alignment.topCenter,
                                   errorBuilder: (_, __, ___) => const Icon(

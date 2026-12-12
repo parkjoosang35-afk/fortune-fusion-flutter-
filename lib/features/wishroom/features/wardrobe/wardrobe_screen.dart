@@ -21,6 +21,7 @@
 //      연결(기획상 최종 목적지는 "수호자 자세히")
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/widgets/sized_asset_image.dart';
 import '../../application/wishroom_provider.dart';
 import '../../data/models.dart';
 import '../../data/wr_catalog.dart';
@@ -278,8 +279,10 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                         bottom: 0,
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 500),
-                          child: Image.asset(
-                            WrCatalog.I.charImage(
+                          // [이미지 로딩 버그 수정] 229×320 표시
+                          // 크기 기준 cacheWidth/cacheHeight 제한.
+                          child: SizedAssetImage(
+                            path: WrCatalog.I.charImage(
                               c.id,
                               outfitTheme,
                               outfitId: _newOutfitId,
@@ -587,8 +590,12 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                                       : (o.hasArt || o.theme == WrTheme.free
                                             ? 1
                                             : .4),
-                                  child: Image.asset(
-                                    o.isNew
+                                  // [이미지 로딩 버그 수정 — 옷장 그리드]
+                                  // 여러 벨이 동시에 뜨는데
+                                  // cacheWidth/cacheHeight가 없어 하나씩
+                                  // 뜨는 것처럼 보였다.
+                                  child: SizedAssetImage(
+                                    path: o.isNew
                                         ? o.asset
                                         : cat.charImage(c.id, o.theme),
                                     fit: BoxFit.contain,
