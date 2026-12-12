@@ -10,6 +10,7 @@
 // ═══════════════════════════════════════════════════════════════
 import 'package:flutter/material.dart';
 import '../../../core/router/main_bottom_nav_bar.dart';
+import '../../../core/widgets/sized_asset_image.dart';
 import '../theme/gh_tokens.dart';
 import '../theme/gh_typography.dart';
 import '../widgets/gh_button.dart';
@@ -224,8 +225,12 @@ class _SubCardState extends State<_SubCard> {
                     duration: const Duration(milliseconds: 1000),
                     curve: Curves.easeOut,
                     scale: selected ? 1.06 : 1.0,
-                    child: Image.asset(
-                      ghArtSub(widget.majorId, widget.sub.name),
+                    // [이미지 로딩 버그 수정] 그리드에 여러 장이 동시에
+                    // 뜨는데 cacheWidth/cacheHeight가 없어 원본 해상도로
+                    // 디코딩되며 완료 순서가 제각각이라 하나씩 뜨는
+                    // 것처럼 보였다.
+                    child: SizedAssetImage(
+                      path: ghArtSub(widget.majorId, widget.sub.name),
                       fit: BoxFit.cover,
                       alignment: Alignment(0, ghArtAlign(widget.majorId, widget.sub.name)),
                       errorBuilder: (_, _, _) => ColoredBox(

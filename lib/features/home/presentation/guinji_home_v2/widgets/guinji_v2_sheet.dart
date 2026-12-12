@@ -26,6 +26,7 @@
 // ═══════════════════════════════════════════════════════════════
 import 'package:flutter/material.dart';
 
+import '../../../../../core/widgets/sized_asset_image.dart';
 import '../../../../saju_renewal/navigation/saju_dimension_transition.dart';
 import '../../guinji_home/widgets/guinji_free_pass_bar.dart';
 // [2026-12 복구] premium_saju가 8-PART(premium-saju-report, 404로 막힘)에서
@@ -361,8 +362,10 @@ class _SheetCardListTile extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: Image.asset(
-                  card.thumbAsset,
+                // [이미지 로딩 버그 수정] 56×56 표시 크기 기준으로
+                // cacheWidth/cacheHeight 제한.
+                child: SizedAssetImage(
+                  path: card.thumbAsset,
                   width: 56,
                   height: 56,
                   fit: BoxFit.cover,

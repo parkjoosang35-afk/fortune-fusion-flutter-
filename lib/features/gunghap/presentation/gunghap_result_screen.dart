@@ -58,6 +58,7 @@ import '../../../core/util/original_result_capture.dart';
 import '../../auth/application/login_required_navigator.dart';
 import '../../../core/util/save_filename.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/sized_asset_image.dart';
 import '../../../core/widgets/result_text_scale_overlay.dart';
 import '../../luckpouch/application/luck_pouch_provider.dart';
 import '../application/gunghap_provider.dart';
@@ -776,8 +777,10 @@ class _KenBurnsHeroState extends State<_KenBurnsHero>
     animation: _scale,
     builder: (context, _) => Transform.scale(
       scale: _scale.value,
-      child: Image.asset(
-        widget.assetPath,
+      // [이미지 로딩 버그 수정] 레이아웃 크기 기준 cacheWidth/cacheHeight
+      // 제한.
+      child: SizedAssetImage(
+        path: widget.assetPath,
         fit: BoxFit.cover,
         alignment: Alignment(0, widget.alignY),
         errorBuilder: (_, _, _) => ColoredBox(
@@ -1823,8 +1826,11 @@ class _ReportCover extends StatelessWidget {
           child: SizedBox(
             height: 220,
             width: double.infinity,
-            child: Image.asset(
-              heroArt,
+            // [이미지 로딩 버그 수정] 레이아웃 크기 기준
+            // cacheWidth/cacheHeight 제한.
+            child: SizedAssetImage(
+              path: heroArt,
+              height: 220,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => ColoredBox(
                 color: GHColors.bg2.withValues(alpha: .7),

@@ -82,6 +82,7 @@ import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import '../../../../../core/config/env_config.dart';
+import '../../../../../core/widgets/sized_asset_image.dart';
 import '../guinji_home_v2_tokens.dart';
 
 /// 히어로 영상 재생 상태 — React 참조 구현의 HeroVideoState를 그대로
@@ -364,8 +365,10 @@ class _GuinjiHeroVideoState extends State<GuinjiHeroVideo>
   Widget _buildPoster() {
     // [REQ-05] 로컬 asset이므로 네트워크 상태와 무관하게 항상 즉시
     // 표시된다 — "빈 박스/1×1 투명 픽셀" 상황이 구조적으로 없다.
-    return Image.asset(
-      'assets/images/guinji_home_v2/hero_video_poster.jpg',
+    // [이미지 로딩 버그 수정] 원본 720×1280을 실제 레이아웃 크기만큼만
+    // 디코딩하도록 제한(LayoutBuilder 기반).
+    return const SizedAssetImage(
+      path: 'assets/images/guinji_home_v2/hero_video_poster.jpg',
       fit: BoxFit.cover,
     );
   }

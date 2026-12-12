@@ -10,6 +10,7 @@
 // ═══════════════════════════════════════════════════════════════
 import 'package:flutter/material.dart';
 import '../../../core/router/main_bottom_nav_bar.dart';
+import '../../../core/widgets/sized_asset_image.dart';
 import '../theme/gh_tokens.dart';
 import '../widgets/gh_screen.dart';
 import '../widgets/cat_icon.dart';
@@ -149,8 +150,11 @@ class _MajorCard extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            ghArtSquare(major.id),
+          // [이미지 로딩 버그 수정] 그리드에 여러 장이 동시에 뜨는데
+          // cacheWidth/cacheHeight가 없어 원본 해상도로 디코딩되며
+          // 완료 순서가 제각각이라 하나씩 뜨는 것처럼 보였다.
+          SizedAssetImage(
+            path: ghArtSquare(major.id),
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) => ColoredBox(
               color: GHColors.bg2.withValues(alpha: .7),

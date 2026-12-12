@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/widgets/sized_asset_image.dart';
 import '../../saju_renewal/navigation/saju_dimension_transition.dart';
 
 /// [메인 UI 리디자인 - 귀인지도 배너 3장 롤링 캐러셀]
@@ -612,8 +613,12 @@ class _BannerSlideState extends State<_BannerSlide>
                       return Transform.rotate(
                         angle: angleDeg * math.pi / 180,
                         child: ClipOval(
-                          child: Image.asset(
-                            data.characterAsset,
+                          // [이미지 로딩 버그 수정] 130×130 표시 크기
+                          // 기준으로 cacheWidth/cacheHeight 제한.
+                          child: SizedAssetImage(
+                            path: data.characterAsset,
+                            width: 130,
+                            height: 130,
                             fit: BoxFit.cover,
                           ),
                         ),

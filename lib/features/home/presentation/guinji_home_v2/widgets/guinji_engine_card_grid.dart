@@ -16,6 +16,7 @@
 // ═══════════════════════════════════════════════════════════════
 import 'package:flutter/material.dart';
 
+import '../../../../../core/widgets/sized_asset_image.dart';
 import '../../../../saju_renewal/navigation/saju_dimension_transition.dart';
 import '../guinji_home_v2_data.dart';
 import '../guinji_home_v2_routing.dart';
@@ -220,11 +221,18 @@ class _EngineCardTileState extends State<_EngineCardTile> {
                   ),
                 ),
                 // 이미지(커스텀 크롭/스케일 지원).
+                // [이미지 로딩 버그 수정 — 홈 "운세 엔진" 8칸 카드] 원본이
+                // 최대 1024×1024(최대 2.3MB)인데 카드 표시 크기는 334×184
+                // 또는 162×124뿐이다. cacheWidth/cacheHeight 없이
+                // Image.asset만 쓰면 8장이 원본 그대로 비동기 디코딩되며
+                // 완료 순서가 제각각이라 "한 장씩 두 장씩 로딩되듯" 나타나
+                // 보였다 — SizedAssetImage(LayoutBuilder 기반)로 실제
+                // 카드 크기만큼만 디코딩하도록 고정한다.
                 Transform.scale(
                   scale: card.scale,
                   alignment: card.scaleOrigin,
-                  child: Image.asset(
-                    card.asset,
+                  child: SizedAssetImage(
+                    path: card.asset,
                     fit: BoxFit.cover,
                     alignment: card.alignment,
                   ),

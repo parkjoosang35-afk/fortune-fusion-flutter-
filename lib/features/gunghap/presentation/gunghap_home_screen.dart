@@ -27,6 +27,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:provider/provider.dart';
 import '../../../core/router/main_bottom_nav_bar.dart';
+import '../../../core/widgets/sized_asset_image.dart';
 import '../application/gunghap_provider.dart';
 import '../domain/gunghap_map_models.dart';
 import '../theme/gh_tokens.dart';
@@ -606,8 +607,11 @@ class _MajorTile extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: 1,
-            child: Image.asset(
-              ghArtSquare(major.id),
+            // [이미지 로딩 버그 수정] 그리드에 여러 장이 동시에 뜨는데
+            // cacheWidth/cacheHeight가 없어 원본 해상도로 디코딩되며
+            // 완료 순서가 제각각이라 하나씩 뜨는 것처럼 보였다.
+            child: SizedAssetImage(
+              path: ghArtSquare(major.id),
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => ColoredBox(
                 color: GHColors.bg2.withValues(alpha: .7),

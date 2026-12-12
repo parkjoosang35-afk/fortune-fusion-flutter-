@@ -11,6 +11,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../../../../core/widgets/sized_asset_image.dart';
+
 /// 포토 카드 1장의 데이터 — 섹션명/이미지/버튼 틴트/탭 콜백.
 ///
 /// [onTap]이 [BuildContext]를 받는 이유: 정통사주 카드는 docs/03 §00
@@ -142,10 +144,13 @@ class _SectionPhotoCardState extends State<_SectionPhotoCard>
                   fit: StackFit.expand,
                   children: [
                     // ① 사진 — 카드 전체 채움, cover, top center.
+                    // [이미지 로딩 버그 수정] cacheWidth/cacheHeight 없이
+                    // 원본 해상도로 디코딩되던 것을 실제 레이아웃 크기
+                    // 기준(LayoutBuilder)으로 제한한다.
                     Container(
                       color: const Color(0xFF120A1E),
-                      child: Image.asset(
-                        card.asset,
+                      child: SizedAssetImage(
+                        path: card.asset,
                         fit: BoxFit.cover,
                         alignment: Alignment.topCenter,
                       ),
