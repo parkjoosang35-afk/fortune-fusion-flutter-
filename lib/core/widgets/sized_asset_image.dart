@@ -22,6 +22,29 @@ import 'package:flutter/material.dart';
 /// 교체하면 된다. width/height 중 유한한 값이 있으면 그 값을 캐시 크기로
 /// 쓰고, 둘 다 없으면(Positioned.fill 등) LayoutBuilder의 constraints를
 /// 사용한다.
+///
+/// [치명적 버그 수정 — 2026-12 "정통종합사주 배너 이미지 찌그러짐"]
+/// 사용자 리포트: "전통종합사주 이미지가 왜 이렇게됐어?" — 세로로 긴
+/// 인물 원본(1792×2400)이 가로로 넓은 배너(약 370×176)에서 얼굴과
+/// 배경 만다라까지 옆으로 넓적하게 늘어나 보임.
+///
+/// 근본 원인: Flutter의 `cacheWidth`/`cacheHeight`는 기본적으로
+/// `ResizeImagePolicy.exact`로 동작하는데, 이 정책은 **둘 다** 지정하면
+/// 원본 가로세로 비율을 무시하고 정확히 그 크기로 "강제로 늘리거나
+/// 줄여서" 디코딩한다(공식 문서: width/height 중 하나만 널(null)이어야
+/// 나머지 축이 원본 비율에 맞춰 자동 계산된다). 이전 버전은 박스의
+/// 가로/세로를 둘 다 cacheWidth/cacheHeight에 동시에 넘겨서, 박스
+/// 비율과 원본 이미지 비율이 다를 때마다(정확히 일치하지 않는 거의
+/// 모든 경우) 이미지가 찌그러지는 치명적 결함이 있었다.
+///
+/// 해결: 가로/세로 중 "더 큰 쪽" 하나만 cacheWidth 또는 cacheHeight로
+/// 넘기고 나머지는 null로 둔다 — 엔진이 원본 비율대로 다른 쪽을 자동
+/// 계산하므로 찌그러짐이 원천적으로 불가능해진다(단일 축만 지정하면
+/// 절대 비율이 깨지지 않음). 더 큰 쪽을 기준으로 삼는 이유는, 실제
+/// 디자인 자산은 대체로 담길 박스와 비슷한 비율로 제작되어 있어
+/// "더 큰 쪽 기준 축소"가 대부분의 경우 화질 손실 없이 충분한 해상도를
+/// 보장하기 때문이다(완벽한 cover 전용 크롭 해상도 계산은 원본
+/// 가로세로 비율을 알아야 하는데, 동기적으로 알 수 없으므로 포기).
 class SizedAssetImage extends StatelessWidget {
   const SizedAssetImage({
     super.key,
@@ -40,37 +63,43 @@ class SizedAssetImage extends StatelessWidget {
   final AlignmentGeometry alignment;
   final Widget Function(BuildContext, Object, StackTrace?)? errorBuilder;
 
+  Widget _buildSized(BuildContext context, double? w, double? h) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final validW = (w != null && w.isFinite) ? w : null;
+    final validH = (h != null && h.isFinite) ? h : null;
+    int? cacheW;
+    int? cacheH;
+    // 가로/세로 둘 다 cacheWidth+cacheHeight로 동시에 넘기면 비율이
+    // 깨지므로, 더 큰 쪽 단 하나만 지정한다.
+    if (validW != null && (validH == null || validW >= validH)) {
+      cacheW = (validW * dpr).round();
+    } else if (validH != null) {
+      cacheH = (validH * dpr).round();
+    }
+    return Image.asset(
+      path,
+      width: w,
+      height: h,
+      fit: fit,
+      alignment: alignment,
+      cacheWidth: cacheW,
+      cacheHeight: cacheH,
+      errorBuilder: errorBuilder,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final dpr = MediaQuery.devicePixelRatioOf(context);
     if (width != null || height != null) {
-      return Image.asset(
-        path,
-        width: width,
-        height: height,
-        fit: fit,
-        alignment: alignment,
-        cacheWidth: width != null ? (width! * dpr).round() : null,
-        cacheHeight: height != null ? (height! * dpr).round() : null,
-        errorBuilder: errorBuilder,
-      );
+      return _buildSized(context, width, height);
     }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cw = constraints.maxWidth.isFinite
-            ? (constraints.maxWidth * dpr).round()
+        final w = constraints.maxWidth.isFinite ? constraints.maxWidth : null;
+        final h = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
             : null;
-        final ch = constraints.maxHeight.isFinite
-            ? (constraints.maxHeight * dpr).round()
-            : null;
-        return Image.asset(
-          path,
-          fit: fit,
-          alignment: alignment,
-          cacheWidth: cw,
-          cacheHeight: ch,
-          errorBuilder: errorBuilder,
-        );
+        return _buildSized(context, w, h);
       },
     );
   }
