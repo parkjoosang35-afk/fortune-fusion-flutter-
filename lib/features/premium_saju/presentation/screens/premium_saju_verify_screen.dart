@@ -46,6 +46,9 @@ class _PremiumSajuVerifyScreenState extends State<PremiumSajuVerifyScreen> {
 
     if (result.success) {
       premiumState.jobId = result.data!.jobId;
+      // [Task D2 — 앱 재시작 대응] jobId가 생기는 즉시 로컬에 저장해 둔다 —
+      // 07 진행 화면에서 앱이 종료돼도 다음 실행 시 복원할 수 있게 한다.
+      await premiumState.persistJobState();
       // start API가 서버 쪽에서 이미 차감을 끝냈으므로, 화면에 보이는 잔액만
       // 최신값으로 재조회한다(여기서 spend()를 또 부르면 이중 차감이 된다).
       await wallet.load();

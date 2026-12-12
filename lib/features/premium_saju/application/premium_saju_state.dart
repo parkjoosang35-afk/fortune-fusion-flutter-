@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../presentation/premium_saju_theme.dart';
 
@@ -227,6 +229,7 @@ class PremiumSajuState extends ChangeNotifier {
     reportId = null;
     reportResult = null;
     notifyListeners();
+    unawaited(_clearPersistedJob());
   }
 
   /// [계정 격리 원칙] 로그아웃 시 이전 계정의 입력값이 다음 계정 화면에
@@ -243,5 +246,98 @@ class PremiumSajuState extends ChangeNotifier {
     reportId = null;
     reportResult = null;
     notifyListeners();
+    unawaited(_clearPersistedJob());
+  }
+
+  // ── [Task D2 — 앱 재시작 대응] jobId/reportId/reportResult 로컬 영속화 ──
+  //
+  // 기존에는 이 상태가 순수 메모리에만 보관되어, 생성 중(07 진행 화면)이나
+  // 발급 직후(09~13 화면)에 앱이 종료되면(백그라운드 OS 강제 종료, 브라우저
+  // 새로고침 등) jobId/reportResult를 전부 잃어버려 복구할 방법이 없었다.
+  // SharedPreferences에 최소 필드만 저장해, 다음 실행 때
+  // [restorePersistedJob]으로 복원할 수 있게 한다. 계정 전환 시 다른 계정의
+  // 값이 섞이지 않도록 [clearOnLogout]/[resetApplyFlow] 둘 다 저장소도
+  // 함께 비운다.
+  static const _prefsKeyJobId = 'premium_saju_job_id_v1';
+  static const _prefsKeyReportId = 'premium_saju_report_id_v1';
+  static const _prefsKeyReportResult = 'premium_saju_report_result_v1';
+  static const _prefsKeyReportTheme = 'premium_saju_report_theme_v1';
+  static const _prefsKeyJobStatus = 'premium_saju_job_status_v1';
+
+  /// 현재 jobId/reportId/reportResult/reportTheme/jobStatus를 로컬에
+  /// 저장한다. [jobId]가 생성 직후(06g 복주머니 확인 통과)일 때와
+  /// [reportResult]가 발급 완료되었을 때(07 진행 화면 성공) 각각 호출한다.
+  Future<void> persistJobState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (jobId == null) {
+        await prefs.remove(_prefsKeyJobId);
+      } else {
+        await prefs.setString(_prefsKeyJobId, jobId!);
+      }
+      if (reportId == null) {
+        await prefs.remove(_prefsKeyReportId);
+      } else {
+        await prefs.setString(_prefsKeyReportId, reportId!);
+      }
+      if (reportResult == null) {
+        await prefs.remove(_prefsKeyReportResult);
+      } else {
+        await prefs.setString(_prefsKeyReportResult, reportResult!);
+      }
+      await prefs.setString(_prefsKeyReportTheme, reportTheme.apiKey);
+      if (jobStatus == null) {
+        await prefs.remove(_prefsKeyJobStatus);
+      } else {
+        await prefs.setString(_prefsKeyJobStatus, jobStatus!.name);
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[PremiumSajuState] persistJobState 실패: $e');
+      }
+    }
+  }
+
+  /// 앱 시작 시(로그인 성공 직후 등) 저장된 작업 상태를 복원한다. 저장된
+  /// 값이 없으면 아무 것도 하지 않는다. 복원된 [jobStatus]가 `running`이면
+  /// 호출부(예: 홈/보관함 진입 시점)가 [DowanyeoReportApi.status]로 폴링을
+  /// 재개할지 판단할 수 있다 — 이 메서드 자체는 네트워크 호출을 하지 않는다.
+  Future<void> restorePersistedJob() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final storedJobId = prefs.getString(_prefsKeyJobId);
+      if (storedJobId == null) return; // 복원할 진행 중/완료 작업이 없음.
+      jobId = storedJobId;
+      reportId = prefs.getString(_prefsKeyReportId);
+      reportResult = prefs.getString(_prefsKeyReportResult);
+      reportTheme = PremiumSajuThemeIdLabel.fromApiKey(
+        prefs.getString(_prefsKeyReportTheme),
+      );
+      final statusName = prefs.getString(_prefsKeyJobStatus);
+      jobStatus = PremiumSajuJobStatus.values
+          .where((e) => e.name == statusName)
+          .cast<PremiumSajuJobStatus?>()
+          .firstWhere((e) => e != null, orElse: () => null);
+      notifyListeners();
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[PremiumSajuState] restorePersistedJob 실패: $e');
+      }
+    }
+  }
+
+  Future<void> _clearPersistedJob() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_prefsKeyJobId);
+      await prefs.remove(_prefsKeyReportId);
+      await prefs.remove(_prefsKeyReportResult);
+      await prefs.remove(_prefsKeyReportTheme);
+      await prefs.remove(_prefsKeyJobStatus);
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[PremiumSajuState] _clearPersistedJob 실패: $e');
+      }
+    }
   }
 }

@@ -115,6 +115,9 @@ class _PremiumSajuProgressScreenState
       state.reportResult = status.result == null
           ? null
           : jsonEncode(status.result);
+      // [Task D2 — 앱 재시작 대응] 발급 완료 직후 로컬에 저장해 둔다 —
+      // 09 이후 화면에서 앱이 종료돼도 다음 실행 시 보관함 등에서 복원.
+      unawaited(state.persistJobState());
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const PremiumSajuIssuedScreen()),
       );
