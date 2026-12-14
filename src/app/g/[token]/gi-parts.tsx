@@ -2,18 +2,16 @@
 // [2026-12, 진짜 1:1 포팅 — guinji_invite_nextjs/components/parts.jsx]
 // 공용 부품 — 인장 · 얼굴 · 버튼 · 별 · 폼 필드
 //
-// [충돌 플래그 1 — ScoreRing] 과거 결정("점수 비노출 원칙" —
-// chemistryScore 원점수는 어디에도 노출하지 않는다)과 이 컴포넌트가 정면
-// 충돌한다. 핸드오프 원본은 링 중앙에 원점수 숫자를 그대로 그린다. 이
-// 파일은 README의 "디자인은 손대지 않습니다" 지시에 따라 원본 그대로
-// 포팅했다 — 사용자 확인 없이 임의로 등급 문자로 바꾸지 않는다(이전에
-// 바로 이런 식의 임의 판단이 이번 사고의 원인이었다). 최종 응답에서
-// 반드시 재확인 요청.
-// [충돌 플래그 2 — 하단바 라벨/링크] TABS의 2번째 탭 라벨이 "신당부적"
-// (핸드오프 원본)인데, Flutter 앱 실제 git 이력(`c15eaaaf`)은 이미
-// "도완녀부적"으로 바뀌어 있다. 또한 TabBar href는 전부 앱 딥링크(또는
-// 스토어)로 연결되는데, 기존 웹 전용 원칙(SINTONG_WEB_URLS, 앱 설치
-// 불요)과 다르다. 원본 그대로 두되 최종 응답에서 플래그.
+// [2026-12, 사용자 확인 완료 — ScoreRing] 과거 "점수 비노출 원칙"과 이
+// 컴포넌트(원점수를 링 중앙에 그대로 표시)가 충돌한다고 플래그했었으나,
+// 사용자가 "초대장을 받은 사람은 자기 사주 입력 시 점수가 나와도됨"이라고
+// 명시적으로 확인해 주어 원본 그대로 유지하기로 확정됐다 — 단, 이는
+// "초대받은 사람(게스트)의 결과 화면"에 한정된 결정이며, 호스트가 복주머니
+// 등에서 보는 자기 지도 화면의 점수 노출 정책과는 별개다.
+// [2026-12, 사용자 지시 반영] TABS의 2번째 탭 라벨을 핸드오프 원본
+// "신당부적"에서 Flutter 앱 실제 명칭 "도완녀부적"(git `c15eaaaf`)으로
+// 수정했다. TabBar href가 앱 딥링크(또는 스토어)로 연결되는 것은 원본
+// 그대로 유지(사용자 확인 대상에서 제외, 변경 지시 없었음).
 import { useMemo } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { GuinjiV2RelationType } from "@/lib/guinji-v2/relation";
@@ -158,8 +156,8 @@ export function todayLine(d: Date = new Date()): string {
   return `${d.getFullYear()}. ${p(d.getMonth() + 1)}. ${p(d.getDate())}`;
 }
 
-/** 하단바 — [플래그] 라벨/링크 원본 그대로(사용자 확인 전까지 변경하지 않음) */
-const TABS: [string, string][] = [["home", "홈"], ["talisman", "신당부적"], ["pouch", "복주머니"], ["my", "마이"]];
+/** 하단바 — 2번째 탭 라벨은 "도완녀부적"(Flutter 앱 실제 명칭)으로 수정됨 */
+const TABS: [string, string][] = [["home", "홈"], ["talisman", "도완녀부적"], ["pouch", "복주머니"], ["my", "마이"]];
 
 function TabIcon({ id }: { id: string }) {
   const p = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };

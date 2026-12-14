@@ -26,7 +26,7 @@ import { useEffect, useState } from "react";
 import InviteMap from "./gi-invite-map";
 import { Seal, Face, Btn, Stars, Field, Seg, ScoreRing, todayLine, TabBar } from "./gi-parts";
 import { CATEGORIES, REASONS, TIPS, typeOf, gradeOf, noHanja } from "./gi-types";
-import { DEEP_PREVIEW, CHAPTERS, fillDeep } from "./gi-deep-preview";
+import { DEEP_PREVIEW, CHAPTERS, CHAPTER_BODY, fillDeep } from "./gi-deep-preview";
 import { joinInvite, appLink, storeLink, type GiInvite, type GiJoinResult } from "./gi-api";
 import { charFace } from "./char-face";
 import type { GuinjiV2RelationType } from "@/lib/guinji-v2/relation";
@@ -287,6 +287,13 @@ function ResultStep({
   const deep = DEEP_PREVIEW[code];
   const teaser = deep ? fillDeep(deep.s0, host.name, guestName) : "";
   const keywords = deep ? deep.kw.map(noHanja).filter(Boolean).slice(0, 5) : [];
+  // [2026-12, 사용자 지시 — "결과풀이 미리보기하지말고 다보여줘"] 초대받은
+  // 사람(게스트)의 결과 화면은 10장 전체를 자물쇠 없이 바로 다 보여준다.
+  // 초대한 사람(호스트)이 복주머니에서 자기 지도 풀이를 여는 플로우는
+  // 이 라우트와 별개이며 이번 변경의 대상이 아니다. 2~10장 본문은
+  // 관계유형별로 CHAPTER_BODY에 고정돼 있고, {n}/{me} 치환과 한자 제거는
+  // fillDeep()을 그대로 재사용한다.
+  const chapterBodies: (string | string[])[] = CHAPTER_BODY[code] || [];
   const dash = T.dash
     ? `repeating-linear-gradient(90deg, ${T.color} 0 ${Number(T.dash.split(" ")[0]) * 2}px, transparent 0 ${(Number(T.dash.split(" ")[0]) + Number(T.dash.split(" ")[1])) * 2}px)`
     : T.color;
@@ -321,7 +328,7 @@ function ResultStep({
           <p className="gi-sub" style={{ marginTop: 4, color: "var(--gi-fg)", fontSize: 16 }}>이에요</p>
         </div>
 
-        {/* B. 점수 — [플래그] ScoreRing이 원점수를 그대로 노출(과거 "점수 비노출 원칙"과 충돌, 핸드오프 원본 유지) */}
+        {/* B. 점수 — 사용자 확인 완료: 초대받은 사람(게스트)에게는 원점수 그대로 노출 */}
         <div className="gi-box" style={{ marginTop: 18, borderColor: T.color + "55", background: `linear-gradient(180deg, ${T.color}14, rgba(226,232,255,.03))` }}>
           <div className="gi-score">
             <ScoreRing score={score} color={T.color} d={72} />
@@ -368,22 +375,31 @@ function ResultStep({
           </div>
         )}
 
-        {/* G. 10장 미리보기 — [플래그] 과거 "웹은 10장 풀이 미리보기 안 받음" 규칙과 충돌(핸드오프 원본 유지) */}
+        {/* G. 10장 풀이 — 초대받은 사람(게스트)에게는 자물쇠 없이 전체 공개
+            (사용자 지시: "결과풀이 미리보기하지말고 다보여줘") */}
         {deep && (
           <div className="gi-box" style={{ background: "linear-gradient(180deg, #18213f, #121a33)" }}>
-            <div className="gi-mono" style={{ marginBottom: 12 }}>10장 풀이 미리보기</div>
+            <div className="gi-mono" style={{ marginBottom: 12 }}>10장 풀이</div>
             <div style={{ font: "700 12px/1 var(--gi-ui)", color: T.color, marginBottom: 8 }}>01 · {CHAPTERS[0]}</div>
-            <div className="gi-teaser"><p className="gi-body-t" style={{ fontSize: 15, lineHeight: 1.8 }}>{teaser}</p></div>
-            <div style={{ marginTop: 6 }}>
-              {CHAPTERS.slice(1).map((c, i) => (
-                <div key={i} className="gi-lock">
-                  <span className="no">{String(i + 2).padStart(2, "0")}</span><span className="tt">{c}</span>
-                  <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden><rect x="1" y="6" width="10" height="7.5" rx="2" fill="none" stroke="#e2c07f" strokeWidth="1.3" /><path d="M3.3 6V4.3a2.7 2.7 0 0 1 5.4 0V6" fill="none" stroke="#e2c07f" strokeWidth="1.3" /></svg>
+            <p className="gi-body-t" style={{ fontSize: 15, lineHeight: 1.8, marginBottom: 20 }}>{teaser}</p>
+            {CHAPTERS.slice(1).map((c, i) => {
+              const body = chapterBodies[i];
+              if (!body) return null;
+              return (
+                <div key={i} style={{ marginBottom: i === CHAPTERS.length - 2 ? 0 : 20 }}>
+                  <div style={{ font: "700 12px/1 var(--gi-ui)", color: T.color, marginBottom: 8 }}>{String(i + 2).padStart(2, "0")} · {c}</div>
+                  {Array.isArray(body) ? (
+                    <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+                      {body.map((line, li) => (
+                        <li key={li} className="gi-tip"><b style={{ color: T.color }}>{li + 1}</b><span>{fillDeep(line, host.name, guestName)}</span></li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="gi-body-t" style={{ fontSize: 15, lineHeight: 1.8 }}>{fillDeep(body, host.name, guestName)}</p>
+                  )}
                 </div>
-              ))}
-            </div>
-            <p className="gi-cap" style={{ textAlign: "center", margin: "14px 0 12px", color: "var(--gi-mut)", fontSize: 13 }}>내 지도를 만들면 내 곁의 인연마다<br />이런 깊은 풀이를 가질 수 있어요</p>
-            <Btn h={50} href={storeLink(token)}>나도 내 귀인지도 만들기</Btn>
+              );
+            })}
           </div>
         )}
 
