@@ -257,9 +257,15 @@ function FormStep({
             <a href="/privacy-policy" className="gi-cap" style={{ marginLeft: "auto", textDecoration: "underline" }} onClick={(e) => e.stopPropagation()}>보기</a>
           </button>
         </div>
-        <div className="gi-box gi-box--dash" style={{ display: "flex", gap: 10, alignItems: "center" }}>
-          <span style={{ font: "800 14px/1 var(--gi-ui)", color: "var(--gi-dim)" }}>0P</span>
-          <span className="gi-cap" style={{ flex: 1 }}>웹에서 참여하면 포인트는 쌓이지 않아요. 앱에서 참여하면 <b className="gi-gold">+20P</b>를 받아요.</span>
+        {/* [사용자 지시 반영] "앱에서 참여하면 +20P" 약속 문구 삭제.
+            실제 백엔드(`g/[token]/join/route.ts` 설계 결정)는 익명 참여
+            경로에서 앱/웹 구분 없이 포인트를 전혀 지급하지 않는다(동일인
+            반복 제출로 소유자 포인트를 무한 farming하는 악용 방지) —
+            Flutter 앱 `guinji_map_guest_join_screen.dart`의 `_GiDashedPointNotice`가
+            이미 동일한 이유로 "참여하면 포인트는 쌓이지 않아요."로만 통일한
+            문구를 그대로 가져와 사실과 일치시킨다. */}
+        <div className="gi-box gi-box--dash" style={{ textAlign: "center" }}>
+          <span className="gi-cap">참여하면 포인트는 쌓이지 않아요.</span>
         </div>
         {error && <div className="gi-err" role="alert">{error}</div>}
       </section>
