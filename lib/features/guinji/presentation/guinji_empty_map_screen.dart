@@ -14,8 +14,16 @@ import '../../../theme/app_background.dart';
 /// [귀인지도 실구현] 아직 아무도 참여하지 않은 상태(서버 `GET
 /// /guinji/maps/me`의 members가 비어있음)의 빈 궤도(5개 관계유형 링) +
 /// 안내 문구 + 초대 CTA 2단. "첫 지인 초대하기"는 공유(S8) 화면으로
-/// 이동하고, "링크 복사해서 보내기" Ghost CTA는 [GuinjiProvider.mapToken]을
-/// 직접 클립보드에 복사한다(공유화면의 복사 로직과 동일).
+/// 이동하고, "링크 복사해서 보내기" Ghost CTA는 1회용 초대 토큰을 발급받아
+/// 그 링크를 클립보드에 복사한다.
+///
+/// [Plan B — 1회용 초대 토큰] 예전에는 [GuinjiProvider.mapToken](영구
+/// 토큰)을 그대로 복사했는데, 서버의 `/g/{token}` 계열 라우트가 더 이상
+/// 영구 토큰을 조회하지 않아(`GuinjiInvite.token`만 조회) 이 버튼으로
+/// 복사한 링크는 실제로는 전부 404였다. 탭할 때마다
+/// `GuinjiProvider.issueInviteLink()`로 새 1회용 토큰을 먼저 발급받은 뒤
+/// 그 토큰으로 링크를 만든다(`guinji_map_share_screen.dart`의
+/// `_issueAndShareGuinjiInvite`와 동일한 패턴).
 class GuinjiEmptyMapScreen extends StatelessWidget {
   const GuinjiEmptyMapScreen({super.key});
 
@@ -124,18 +132,21 @@ class GuinjiEmptyMapScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   _GhostCta(
                     label: '링크 복사해서 카톡으로 보내기',
-                    onPressed: () {
-                      final token = context.read<GuinjiProvider>().mapToken;
+                    onPressed: () async {
+                      final provider = context.read<GuinjiProvider>();
+                      final token = await provider.issueInviteLink();
+                      if (!context.mounted) return;
                       if (token == null) {
                         AppToast.show(
                           context,
-                          '지도를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.',
+                          provider.error ?? '링크 발급에 실패했습니다. 잠시 후 다시 시도해 주세요.',
                         );
                         return;
                       }
-                      Clipboard.setData(
+                      await Clipboard.setData(
                         ClipboardData(text: buildGuinjiInviteLink(token)),
                       );
+                      if (!context.mounted) return;
                       AppToast.show(context, '링크를 복사했어요.');
                     },
                   ),

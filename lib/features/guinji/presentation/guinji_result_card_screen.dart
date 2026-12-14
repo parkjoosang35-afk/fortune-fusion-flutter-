@@ -282,14 +282,19 @@ class _GuinjiResultCardScreenState extends State<GuinjiResultCardScreen> {
   ///
   /// [비식별 원칙] [guinjiResultTemplate]과 동일하게 관계유형별 인원수
   /// 집계만 담아 보낸다 — 이름/생년월일 등 개인정보는 전혀 포함하지
-  /// 않는다. 토큰이 없으면(샘플 데이터로 열람 중인 경우 등) 카톡 공유
+  /// 않는다. 지도가 없으면(샘플 데이터로 열람 중인 경우 등) 카톡 공유
   /// 자체가 불가능하므로 안내만 하고 종료한다.
+  ///
+  /// [Plan B — 1회용 초대 토큰] 예전에는 [GuinjiProvider.mapToken](영구
+  /// 토큰)을 그대로 FeedTemplate에 실었는데, 서버 `/g/{token}` 라우트가
+  /// 더 이상 영구 토큰을 조회하지 않아 이 버튼으로 공유한 링크는 실제로는
+  /// 전부 404였다. 탭할 때마다 [GuinjiProvider.issueInviteLink]로 새
+  /// 1회용 토큰을 먼저 발급받은 뒤 그 토큰으로 템플릿을 만든다.
   bool _kakaoSharing = false;
   Future<void> _handleKakaoShare() async {
     if (_kakaoSharing || _capturing) return;
     final provider = context.read<GuinjiProvider>();
-    final token = provider.mapToken;
-    if (token == null || token.isEmpty) {
+    if (provider.mapId == null) {
       AppToast.show(context, '아직 공유 가능한 지도가 없어요. 지도를 먼저 만들어주세요.');
       return;
     }
@@ -302,6 +307,12 @@ class _GuinjiResultCardScreenState extends State<GuinjiResultCardScreen> {
     }
     setState(() => _kakaoSharing = true);
     try {
+      final token = await provider.issueInviteLink();
+      if (token == null) {
+        if (!mounted) return;
+        AppToast.show(context, provider.error ?? '초대 링크 발급에 실패했습니다.');
+        return;
+      }
       final people = widget.people;
       final relationCounts = <String, int>{
         for (final key in guinjiRelationOrder)

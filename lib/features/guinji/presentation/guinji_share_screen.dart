@@ -65,8 +65,11 @@ String buildGuinjiInviteLink(String token) {
 /// `GuinjiScreens.jsx` → `ShareScreen`): 초대 링크 복사 + SNS 공유 그리드 +
 /// 참여 현황 카드.
 ///
-/// [귀인지도 실구현] 초대 링크는 `GuinjiProvider.mapToken`(서버가
-/// `POST /guinji/maps`에서 발급한 실제 토큰)을 그대로 사용한다. "복사" 버튼은
+/// [Plan B — 1회용 초대 토큰] 서버의 `/g/{token}` 계열 라우트가 더 이상
+/// `GuinjiProvider.mapToken`(영구 토큰, `POST /guinji/maps`가 발급)을
+/// 조회하지 않으므로(`GuinjiInvite.token`만 조회), 복사/공유 버튼을 누를
+/// 때마다 `GuinjiProvider.issueInviteLink()`로 새 1회용 토큰을 먼저
+/// 발급받은 뒤 그 토큰으로 링크를 만든다. "복사" 버튼은 발급된 링크를
 /// 실제 `Clipboard.setData`로 클립보드에 복사한다.
 ///
 /// [SNS 공유 그리드 실연동] 앱 라우터(`AppRouter.onGenerateRoute`)가 이미
@@ -99,21 +102,35 @@ class GuinjiShareScreen extends StatefulWidget {
 }
 
 class _GuinjiShareScreenState extends State<GuinjiShareScreen> {
-  // [카톡 공유 OG 캐시버스팅 — 결정 매모 D6/1-1] 화면에 표시되는 "복사용"
-  // 링크는 화면 진입 시 1회만 생성해 고정한다(재렌더마다 바뀌면 사용자가
-  // 헷갈림). 실제 공유 버튼(카톡/인스타 등)을 누르는 순간에는
-  // [_shareInvite]가 매번 새로 [buildGuinjiInviteLink]를 호출해 그때마다
-  // 새 캐시버스팅 코드가 담긴 링크를 만든다 — "공유 액션 = 새 코드"가
-  // 캐시 무효화 의도에 가장 정확히 맞기 때문.
+  // [Plan B — 1회용 초대 토큰] 더 이상 `provider.mapToken`(영구 토큰)을
+  // 표시용 링크에 쓰지 않는다(서버가 더 이상 조회하지 않아 사실상 끊긴
+  // 링크였음). 화면 진입 시 `GuinjiProvider.issueInviteLink()`로 1회용
+  // 토큰을 한 번 발급받아 "복사" 버튼용으로 캐싱해 둔다(재렌더마다 바뀌면
+  // 사용자가 헷갈림 — 기존 설계 그대로 유지). 실제 공유 버튼(카톡/문자/
+  // 더보기)을 누르는 순간에는 [_shareInvite]가 매번 새로 토큰을 발급받아
+  // "공유 액션 = 새 1회용 토큰"을 보장한다(이미 복사된 토큰과 겹치지
+  // 않게 해 한 토큰이 두 사람에게 동시에 전달되는 것을 방지).
   String? _displayLink;
-  String? _displayLinkToken;
+  bool _loadingDisplayLink = false;
 
-  String _linkFor(String token) {
-    if (_displayLinkToken != token) {
-      _displayLinkToken = token;
-      _displayLink = buildGuinjiInviteLink(token);
-    }
-    return _displayLink!;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadDisplayLink());
+  }
+
+  Future<void> _loadDisplayLink() async {
+    if (!mounted || _loadingDisplayLink || _displayLink != null) return;
+    setState(() => _loadingDisplayLink = true);
+    final provider = context.read<GuinjiProvider>();
+    final token = await provider.issueInviteLink();
+    if (!mounted) return;
+    setState(() {
+      _loadingDisplayLink = false;
+      if (token != null) {
+        _displayLink = buildGuinjiInviteLink(token);
+      }
+    });
   }
 
   /// [2026-09 버그수정] 카톡/인스타/스레드/더보기 버튼이 실제로 서로 다른
@@ -121,17 +138,27 @@ class _GuinjiShareScreenState extends State<GuinjiShareScreen> {
   /// (대상별 분기 포함)를 그대로 재사용한다. 기존에는 이 4개 버튼이 전부
   /// 동일한 로직(웹에서는 무조건 클립보드 복사만)을 호출해 "카톡"·"인스타"
   /// 버튼을 눌러도 해당 앱이 전혀 열리지 않는 결함이 있었다.
+  ///
+  /// [Plan B — 1회용 초대 토큰] 탭할 때마다 새 토큰을 발급받는다(위 "복사"
+  /// 용으로 캐싱된 [_displayLink]의 토큰과는 별개 — 겹쳐 쓰지 않는다).
   Future<void> _shareInvite(
-    BuildContext context,
-    String? token, {
+    BuildContext context, {
     GuinjiShareTarget target = GuinjiShareTarget.more,
-  }) => shareGuinjiMapInvite(context, token, target: target);
+  }) async {
+    final provider = context.read<GuinjiProvider>();
+    final token = await provider.issueInviteLink();
+    if (!context.mounted) return;
+    if (token == null) {
+      AppToast.show(context, provider.error ?? '초대 링크 발급에 실패했습니다.');
+      return;
+    }
+    await shareGuinjiMapInvite(context, token, target: target);
+  }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<GuinjiProvider>();
-    final token = provider.mapToken;
-    final link = token != null ? _linkFor(token) : '지도를 여는 중…';
+    final link = _displayLink ?? '지도를 여는 중…';
     final joinedCount = provider.people.length;
 
     return Scaffold(
@@ -193,7 +220,7 @@ class _GuinjiShareScreenState extends State<GuinjiShareScreen> {
                   const SizedBox(height: 16),
                   _LinkBox(
                     link: link,
-                    onCopy: token == null
+                    onCopy: _displayLink == null
                         ? () {}
                         : () {
                             Clipboard.setData(ClipboardData(text: link));
@@ -210,7 +237,6 @@ class _GuinjiShareScreenState extends State<GuinjiShareScreen> {
                           color: const Color(0xFFFEE500),
                           onTap: () => _shareInvite(
                             context,
-                            token,
                             target: GuinjiShareTarget.kakao,
                           ),
                         ),
@@ -223,7 +249,6 @@ class _GuinjiShareScreenState extends State<GuinjiShareScreen> {
                           color: GuinjiColors.aqua,
                           onTap: () => _shareInvite(
                             context,
-                            token,
                             target: GuinjiShareTarget.sms,
                           ),
                         ),
@@ -236,7 +261,6 @@ class _GuinjiShareScreenState extends State<GuinjiShareScreen> {
                           color: GuinjiColors.textPrimary,
                           onTap: () => _shareInvite(
                             context,
-                            token,
                             target: GuinjiShareTarget.more,
                           ),
                         ),
