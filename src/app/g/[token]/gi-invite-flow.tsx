@@ -197,7 +197,13 @@ function FormStep({
   const dateOk = y >= 1920 && y <= new Date().getFullYear() && mo >= 1 && mo <= 12 && d >= 1 && d <= 31;
   const filled = form.name.trim() && form.gender && dateOk;
   const ok = Boolean(filled) && form.agree && !busy;
-  const label = busy ? (<><span className="gi-spin" aria-hidden />두 사람의 사주를 읽는 중</>) : !filled ? "이름·생년월일·동의를 채워 주세요" : !form.agree ? "정보 이용에 동의해 주세요" : "관계 확인하기";
+  // [사용자 지시 반영 — 2차] 무엇이 비었는지 안내하던 3단계 문구
+  // ("이름·생년월일·동의를 채워 주세요" / "정보 이용에 동의해 주세요" /
+  // "관계 확인하기")를 없애고, 버튼은 항상 "결과 보기"로 고정한다.
+  // 입력이 덜 되었으면(ok=false) 버튼은 비활성 상태(.gi-btn--dis)로
+  // 보이는 것만으로 충분하고, 무엇이 비었는지는 입력란 자체(필수 배지)가
+  // 이미 보여주고 있어 버튼 문구로 또 반복할 필요가 없다.
+  const label = busy ? (<><span className="gi-spin" aria-hidden />두 사람의 사주를 읽는 중</>) : "결과 보기";
   const preview = dateOk && form.gender ? charFace({ id: "guest", name: form.name, gender: form.gender === "M" ? "male" : "female", birthYear: y }) : null;
 
   return (
@@ -257,16 +263,10 @@ function FormStep({
             <a href="/privacy-policy" className="gi-cap" style={{ marginLeft: "auto", textDecoration: "underline" }} onClick={(e) => e.stopPropagation()}>보기</a>
           </button>
         </div>
-        {/* [사용자 지시 반영] "앱에서 참여하면 +20P" 약속 문구 삭제.
-            실제 백엔드(`g/[token]/join/route.ts` 설계 결정)는 익명 참여
-            경로에서 앱/웹 구분 없이 포인트를 전혀 지급하지 않는다(동일인
-            반복 제출로 소유자 포인트를 무한 farming하는 악용 방지) —
-            Flutter 앱 `guinji_map_guest_join_screen.dart`의 `_GiDashedPointNotice`가
-            이미 동일한 이유로 "참여하면 포인트는 쌓이지 않아요."로만 통일한
-            문구를 그대로 가져와 사실과 일치시킨다. */}
-        <div className="gi-box gi-box--dash" style={{ textAlign: "center" }}>
-          <span className="gi-cap">참여하면 포인트는 쌓이지 않아요.</span>
-        </div>
+        {/* [사용자 지시 반영 — 2차] 포인트 안내 박스 자체를 완전히 삭제.
+            애초에 지급되지 않는 포인트를 "안 쌓인다"고 굳이 알려주는 건
+            초대장을 받은 사람 입장에서 아무 가치도 없는 정보이자 신뢰만
+            깎는 문구이므로, 박스 전체를 들어낸다. */}
         {error && <div className="gi-err" role="alert">{error}</div>}
       </section>
       <footer className="gi-foot">
