@@ -8,27 +8,29 @@
 // label/description은 엔진(RELATION_TYPES)과 100% 동일한 문구를
 // 그대로 재사용한다(새 문구를 만들지 않음).
 //
-// [출처 — hanja/subtitle/color] Flutter
-// `lib/features/guinji/theme/guinji_type_spec.dart`(귀인지도 v2 리스킨
-// 핸드오프 1:1 이식본, guinjiTypes)와 완전히 동일한 값을 사용한다 —
-// 웹 랜딩과 앱이 같은 한자 인장·색상을 보여줘야 하나의 디자인 언어로
-// 보인다(기존 12종 때도 Dart RelationLabel enum과 일치시켰던 원칙 계승).
+// [2026-12 정정 — 한자→한글 전환] Flutter `guinji_type_spec.dart`는
+// 이미 "한문 아이콘을 사람들이 무슨 뜻인지 모른다"는 사용자 피드백으로
+// hanja 필드를 레거시 취급하고 Material 아이콘으로 바꿨다. 웹은
+// 아이콘 대신 "귀·상·인·동·조·극" 단일 한글 표식으로 맞춘다(디자인
+// 검토 후 사용자 확정: "2.한글"). 필드명은 기존 소비처 영향을 최소화
+// 하기 위해 `hanja`를 그대로 쓰되, 값은 한글 1글자다(한자 아님).
 import { RELATION_TYPES, GUINJI_V2_RELATION_TYPE_ORDER, type GuinjiV2RelationType } from "@/lib/guinji-v2/relation";
 
 export interface GuinjiRelationTypeMeta {
   label: string;
+  /** 단일 한글 표식(귀/상/인/동/조/극) — 한자 아님. 필드명은 하위호환용. */
   hanja: string;
   subtitle: string;
   description: string;
 }
 
 const HANJA: Record<GuinjiV2RelationType, string> = {
-  CHEON_GWII: "貴",
-  HAP: "緣",
-  SANG_SAENG: "生",
-  BI_HWA: "同",
-  SANG_GEUK: "調",
-  CHUNG: "衝",
+  CHEON_GWII: "귀",
+  HAP: "인",
+  SANG_SAENG: "상",
+  BI_HWA: "동",
+  SANG_GEUK: "조",
+  CHUNG: "극",
 };
 
 // [subtitle] Flutter GuinjiTypeSpec.short(짧은 이름)를 그대로 가져온다 —

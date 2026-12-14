@@ -6,57 +6,124 @@
 // 실제로 추가되고 (3) 관계 지도 그래프가 새로고침 없이 그 자리에서
 // 갱신되어야 한다."
 //
-// 기존 구조는 폼(`GuinjiPreviewForm`)과 그래프(`RelationNetworkGraph`)가
-// 완전히 분리된 서버 컴포넌트 트리(`page.tsx`)에 나란히 렌더링되어 있어,
-// 폼 제출 결과가 그래프에 반영될 방법이 없었다. 이 컴포넌트가 그 둘을
-// 하나의 클라이언트 상태로 묶어, `/api/public/guinji/g/{token}/join`
-// (신설 — 로그인 없이 실제로 DB에 기록하는 API) 호출이 성공하면 즉시
-// `counts` state를 갱신해 그래프가 새로고침 없이 바뀌게 한다.
-import { useEffect, useState } from "react";
+// [2026-12, "귀인지도도 궁합지도랑 똑같이 메인에 있는 디자인을 갓다 쓰고
+// 초대장 기능을 만들어줘" — 사용자 명시 지시] 실제 Flutter 메인 화면
+// (`guinji_map_result_screen.dart`, "심야의 신전 — Midnight Temple" v5
+// 디자인)의 색상/지도/헤더카피/진행게이지/초대박스/가이드그리드를 전부
+// 1:1 이식했다(색상=`guinji-gm-theme.ts`, 지도=`guinji-tp-map.tsx`).
+//
+// [2026-12, "전체교체" — 사용자 확정 4항목 + 후속 질의 2건 반영]
+// 참고용으로 전달받은 새 패키지(`guinji_invite_nextjs`)의
+// `InviteFlow.jsx`가 쓰는 명시적 3단계 상태 기계(`step: 'invite'|'form'|
+// 'result'`) 구조를 이 컴포넌트에도 그대로 들여온다. 기존에는 "헤더+지도"
+// 카드 아래에 폼 또는 결과 카드가 항상 같이 보이는 1단 레이아웃이었는데,
+// 이제는:
+//   'invite' — 초대장 화면(헤더카피+지도 미리보기+진행게이지+초/직 박스
+//              +"내 인연 확인하기" CTA). 아직 아무것도 입력하지 않은
+//              첫 진입 화면.
+//   'form'   — 참여 폼(이름/생년월일/시간/성별/동의) 단독 화면. 상단
+//              ← 버튼을 누르면 'invite'로 돌아간다(아직 제출 전이므로
+//              데이터 유실 걱정 없음).
+//   'result' — 제출 성공 직후. 지도가 본인 노드로 갱신되고(착지
+//              애니메이션), 등급 링(숫자 비노출)+개인화 서술+가이드
+//              그리드+"나도 만들기" CTA를 보여준다. 여기서 다시 폼으로
+//              못 돌아간다(이미 제출 완료 — 새 패키지 ResultStep과 동일).
+// API 계약(`/api/public/guinji/g/{token}/join` 요청/응답 필드)과 인증
+// 회피 패턴(서버 컴포넌트의 loadInvite() Prisma 직접조회)은 전혀 바꾸지
+// 않았다 — 오직 화면 상태 기계 구조와 결과 카드의 시각 요소만 교체한다.
+//
+// 결정 ①(점수 비노출): 원점수는 어디에도 노출하지 않는다 — 결과 화면의
+// 숫자 링도 `GradeRing`(등급 문자 S/A/B/C/D만 표시)으로 교체했다.
+// 결정 ②(한자→한글): 관계유형 6종(`relation-meta.ts`)과 소유자 오행
+// 유형(`guinji-character-type.ts`)의 모든 한자 표식을 한글로 전환
+// 완료 — 이 파일의 請/記 박스도 초/직 한글 표식을 그대로 쓴다.
+// 결정 ③(서사 다양성 유지): `buildRelationNarrative()`를 그대로 재사용.
+// 결정 ④(전체교체) + Q1(응): 히어로/ServiceGrid는 `page.tsx`에서
+// 제거되고 이 컴포넌트의 단일 플로우로 합쳐졌다 — 이 파일이 이제
+// 페이지의 사실상 전체 본문이다.
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, ChevronRight, Heart, HandHeart, Plus, Scale, Star, Users, Zap } from "lucide-react";
 import { track } from "./funnel";
 import { GUINJI_RELATION_TYPES } from "./relation-meta";
 import { type RelationCount } from "./relation-network-graph";
-import { GuinjiOrbitMap, type SelfNode } from "./guinji-orbit-map";
+import { GuinjiTpMap, type SelfNode } from "./guinji-tp-map";
+import { GM, GM_TYPE_COLOR, GM_TYPE_ORDER, SERIF_GM } from "./guinji-gm-theme";
 import { GUINJI_V2_RELATION_TYPE_ORDER } from "@/lib/guinji-v2/relation";
 import { SINTONG_WEB_URLS } from "./sintong-web-urls";
 import { buildRelationNarrative, type OhaengEvidenceLike } from "./relation-narrative";
+import { GradeRing } from "./grade-ring";
+import { charFace } from "./char-face";
 
 // [2026-09, 웹 전환 원칙 최종 확정 — 사용자 명시 지시] 귀인지도는 원래
 // 앱이지만, 지금은 `https://sintong.kr/app/` 경로에 Flutter Web 빌드가
 // 이미 배포되어 있어 "앱 설치 없이도" 브라우저에서 즉시 귀인지도 메인을
-// 그대로 열 수 있다. 이 페이지는 웹이므로, 커스텀 URI 스킴
-// (`fortunefusion://`)으로 앱을 열려 시도했다가 실패하면 플레이스토어로
-// 유도하던 기존 "딥링크+폴백" 패턴을 전부 제거하고, "내 지도 만들기" 버튼을
-// 누르면 곧바로 웹 귀인지도 메인의 귀인지도 화면(SINTONG_WEB_URLS.guinji)
-// 으로 이동한다 — 앱 설치를 요구하지 않는다.
+// 그대로 열 수 있다. 커스텀 URI 스킴 딥링크+스토어 폴백 패턴은 전부
+// 제거하고, 웹 귀인지도 메인으로 바로 이동한다 — 앱 설치를 요구하지 않는다.
 function goToSintongWeb(url: string) {
   window.location.href = url;
 }
 
+/** 공유 유틸 — 이 페이지 자체가 공유 대상인 "초대 링크"이므로, OS
+ * 공유시트→클립보드→수동안내 순으로 폴백한다. */
+async function shareInviteLink(ownerName: string): Promise<"shared" | "cancelled" | "copied" | "manual"> {
+  const url = typeof window !== "undefined" ? window.location.href : "";
+  const data = {
+    title: "귀인지도",
+    text: `${ownerName}님이 귀인지도에 당신을 초대했어요`,
+    url,
+  };
+  if (typeof navigator !== "undefined" && navigator.share) {
+    try {
+      await navigator.share(data);
+      return "shared";
+    } catch (e) {
+      if ((e as { name?: string })?.name === "AbortError") return "cancelled";
+    }
+  }
+  if (typeof navigator !== "undefined" && navigator.clipboard) {
+    try {
+      await navigator.clipboard.writeText(url);
+      return "copied";
+    } catch {
+      /* 아래 manual로 폴백 */
+    }
+  }
+  return "manual";
+}
+
 type JoinResult = {
   ownerName: string;
+  // [호스트 캐릭터] User.gender는 선택 입력이라 비어있을 수 있다(null) —
+  // 결과 화면은 null일 때 중립 이니셜 원형으로 폴백한다(비식별 원칙:
+  // 호스트의 birthYear는 애초에 응답에 없다 — charFace()는 게스트 전용).
+  ownerGender?: string | null;
   relationType: string;
   chemistryScore: number;
   timeUnknown: boolean;
   dayMasterKr?: string;
   dayMasterElement?: string;
-  // [2026-11 추가 — "같은 귀인 4명이 다 똑같다" 버그 수정] 사람마다 다른
-  // 오행/합충/방향성 계산 근거. ResultCard가 이 값으로 개인화된 서술을
-  // 만든다(관계유형만으로는 알 수 없는, 사람별 차이의 진짜 원천).
   ohaengEvidence?: OhaengEvidenceLike;
   mapSummary: { total: number; counts: Record<string, number> };
 };
 
-// [PRD p.38 LABEL_HUE tone → HEX, `guinji_design_handoff/DEV_SPEC.md` Dart
-// RelationLabel enum과 동일한 색상값] page.tsx의 RELATION_COLOR와 가지를 맞춰야 하묀로
-// 동일한 값을 사용한다.
-const RELATION_COLOR: Record<string, string> = {
-  CHEON_GWII: "#F5CF6A",
-  HAP: "#F08AA6",
-  SANG_SAENG: "#6FD3A0",
-  BI_HWA: "#8DBFD6",
-  SANG_GEUK: "#B59CF0",
-  CHUNG: "#EF7A55",
+const RELATION_COLOR = GM_TYPE_COLOR;
+const SLOT_TOTAL = 8;
+
+const TYPE_GUIDE_ICON: Record<string, typeof Star> = {
+  CHEON_GWII: Star,
+  HAP: Heart,
+  SANG_SAENG: HandHeart,
+  BI_HWA: Users,
+  SANG_GEUK: Scale,
+  CHUNG: Zap,
+};
+const TYPE_GUIDE_DESC: Record<string, string> = {
+  CHEON_GWII: "타고난 인연으로 서로를 살리고 크게 이끌어 주는 관계",
+  HAP: "일지가 합을 이루어 자연스럽게 끌리고 정이 깊어지는 관계",
+  SANG_SAENG: "한쪽이 다른 쪽을 살리고 키워주는 상생의 관계",
+  BI_HWA: "같은 오행으로 결이 비슷해 편안하게 동행하는 관계",
+  SANG_GEUK: "서로 극하는 기운으로 긴장과 조율이 공존하는 관계",
+  CHUNG: "일지가 충하여 부딪히지만 그만큼 성장을 만드는 관계",
 };
 
 function countsToRelationCounts(counts: Record<string, number>): RelationCount[] {
@@ -69,6 +136,62 @@ function countsToRelationCounts(counts: Record<string, number>): RelationCount[]
   }));
 }
 
+function HeaderCopy({ ownerName, total }: { ownerName: string; total: number }) {
+  const empty = total === 0;
+  if (empty) {
+    return (
+      <p style={{ fontFamily: SERIF_GM, color: GM.fg }} className="text-[22px] font-black leading-[1.28] tracking-[-0.02em]">
+        빈 자리에 귀인의
+        <br />
+        별을 띄워 보세요
+      </p>
+    );
+  }
+  if (total < SLOT_TOTAL) {
+    return (
+      <p style={{ fontFamily: SERIF_GM, color: GM.fg }} className="text-[22px] font-black leading-[1.28] tracking-[-0.02em]">
+        {ownerName}님의 귀인지도를
+        <br />
+        조금 더 채워 볼까요
+      </p>
+    );
+  }
+  return (
+    <p style={{ fontFamily: SERIF_GM, color: GM.fg }} className="text-[22px] font-black leading-[1.28] tracking-[-0.02em]">
+      {ownerName}님을 비추는
+      <br />
+      <span style={{ color: GM.gold }}>{total}명</span>의 귀인
+    </p>
+  );
+}
+
+function ProgressGauge({ total }: { total: number }) {
+  if (total === 0 || total >= SLOT_TOTAL) return null;
+  return (
+    <div className="mt-3 flex justify-center">
+      <div className="flex items-center gap-2 rounded-full px-3.5 py-[7px]" style={{ background: "rgba(17,28,51,0.5)", border: `1px solid ${GM.line}` }}>
+        <div className="flex items-center gap-[3px]">
+          {Array.from({ length: SLOT_TOTAL }).map((_, i) => {
+            const filled = i < total;
+            return (
+              <span
+                key={i}
+                className="block h-[7px] w-[7px] rounded-full"
+                style={{ background: filled ? GM.gold : "transparent", border: `1px solid ${GM.gold}99` }}
+              />
+            );
+          })}
+        </div>
+        <span className="text-[12px] font-semibold" style={{ color: GM.fg }}>
+          귀인 {total}명 · 빈 자리 {SLOT_TOTAL - total}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+type Step = "invite" | "form" | "result";
+
 export function GuinjiInviteInteractive({
   token,
   ownerName,
@@ -78,6 +201,8 @@ export function GuinjiInviteInteractive({
   ownerName: string;
   initialCounts: RelationCount[];
 }) {
+  const [step, setStep] = useState<Step>("invite");
+
   const [name, setName] = useState("");
   const [year, setYear] = useState("");
   const [month, setMonth] = useState("");
@@ -86,35 +211,19 @@ export function GuinjiInviteInteractive({
   const [timeKnown, setTimeKnown] = useState(false);
   const [hour, setHour] = useState("");
   const [minute, setMinute] = useState("");
-  // [2026-11 긴급 수정 — 귀인지도 3대 결함#2 "성별 캐릭터 저장 오류"의
-  // 웹 경로 누락분] Flutter 앱 화면에는 성별 선택 UI가 있었지만, 이
-  // 웹 페이지(카카오톡 공유 링크로 들어오는 게스트 대부분이 실제로
-  // 거치는 경로)에는 성별 선택 UI 자체가 없어 백엔드가 암묵적으로
-  // "female"로 저장하고 있었다. Flutter와 동일한 '여성'/'남성' 토글을
-  // 추가한다.
   const [gender, setGender] = useState<"female" | "male" | null>(null);
   const [agreePolicy, setAgreePolicy] = useState(false);
   const [agreeAge14, setAgreeAge14] = useState(false);
-  // [2026-11 긴급 수정 — 귀인지도 3대 결함#3 "회원약관 보기" 웹 경로 누락분]
-  // 개인정보처리방침(/privacy-policy) 보기 모달과, 체크박스 동의 대상은
-  // 아니지만 열람은 가능해야 하는 이용약관(/terms) 모달을 위한 state.
   const [policyModal, setPolicyModal] = useState<{ title: string; path: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<JoinResult | null>(null);
-  // [핵심] 그래프 데이터를 이 화면(클라이언트) state로 끌어올려, 폼 제출
-  // 성공 시 서버 응답의 mapSummary로 바로 교체한다(새로고침 불필요).
   const [counts, setCounts] = useState<RelationCount[]>(initialCounts);
-  // [2026-11 신설 — "들어온 사람은 지도에 자기가 있는게 보일거구" 지시 반영]
-  // 폼 제출이 성공하면, 방금 제출한 본인의 이름+관계유형을 이 state에
-  // 담아 GuinjiOrbitMap에 넘긴다 — 지도 위에 "✦ 당신" 노드로 표시된다.
-  // 서버 응답(JoinResult)에는 이미 본인이 입력한 이름을 돌려주지 않지만,
-  // 이름은 어차피 이 컴포넌트가 로컬 `name` state로 이미 갖고 있으므로
-  // 새 API 필드를 추가할 필요가 없다(기존 응답만으로 충분 — "기존 구현
-  // 재사용" 원칙).
   const [self, setSelf] = useState<SelfNode | null>(null);
+  const [shareNotice, setShareNotice] = useState<string | null>(null);
 
-  // [귀인지도 v2 퍼널 ①] 초대 링크가 실제로 열렸음을 기록(6단 루프의 시작점).
+  const total = useMemo(() => counts.reduce((sum, c) => sum + c.count, 0), [counts]);
+
   useEffect(() => {
     track("share_og_open", token);
   }, [token]);
@@ -162,15 +271,7 @@ export function GuinjiInviteInteractive({
       const res = await fetch(`/api/public/guinji/g/${token}/join`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          birthDate,
-          calendarType,
-          birthTime,
-          gender,
-          agreePolicy,
-          agreeAge14,
-        }),
+        body: JSON.stringify({ name: name.trim(), birthDate, calendarType, birthTime, gender, agreePolicy, agreeAge14 }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
@@ -178,13 +279,10 @@ export function GuinjiInviteInteractive({
         return;
       }
       setResult(json.data);
-      track("join_done", token); // [귀인지도 v2 퍼널 ③] 참가 완료
-      // [핵심] 서버가 돌려준 최신 집계로 그래프를 즉시 갱신 — 새로고침 없이
-      // "지도에 이름이 올라간" 상태를 그 자리에서 보여준다.
+      track("join_done", token);
       setCounts(countsToRelationCounts(json.data.mapSummary.counts));
-      // [핵심 신설] 본인 노드 하이라이트 — 방금 제출한 이름(로컬 state)과
-      // 서버가 판정한 관계유형으로 "✦ 당신" 노드를 지도에 등록한다.
       setSelf({ name: name.trim(), relationType: json.data.relationType });
+      setStep("result");
     } catch {
       setError("네트워크 오류가 발생했어요. 잠시 후 다시 시도해 주세요.");
     } finally {
@@ -192,247 +290,258 @@ export function GuinjiInviteInteractive({
     }
   }
 
+  const inputClass =
+    "mb-3 w-full rounded-2xl px-3 py-2.5 text-center text-sm placeholder:opacity-60 focus:outline-none focus:ring-2 transition-colors";
+  const inputStyle = { background: GM.card, border: `1px solid ${GM.line}`, color: GM.fg };
+
+  function chipStyle(active: boolean): React.CSSProperties {
+    return active
+      ? { background: GM.gold, color: GM.onFg, border: `1px solid ${GM.gold}` }
+      : { background: GM.card, color: GM.muted, border: `1px solid ${GM.line}` };
+  }
+
+  async function handleShare() {
+    const outcome = await shareInviteLink(ownerName);
+    if (outcome === "copied") {
+      setShareNotice("링크를 복사했어요");
+      window.setTimeout(() => setShareNotice(null), 2200);
+    } else if (outcome === "manual") {
+      setShareNotice("공유가 지원되지 않아요. 주소창의 링크를 복사해 전달해 주세요.");
+      window.setTimeout(() => setShareNotice(null), 3200);
+    }
+  }
+
+  // [3단계 상태 기계] ← 버튼 동작: 'form'에서는 아직 제출 전이므로
+  // 'invite'로 안전하게 돌아간다(데이터 유실 없음). 'invite'에서는
+  // 브라우저 히스토리가 있으면 그쪽으로, 없으면(카톡 인앱 최초 진입)
+  // 아무 동작도 하지 않는다. 'result'는 이미 완결된 화면이라 ← 자체를
+  // 숨긴다(아래 AppBar에서 분기).
+  function handleBack() {
+    if (step === "form") {
+      setStep("invite");
+      return;
+    }
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      window.history.back();
+    }
+  }
+
   return (
     <>
-      <div className="rounded-3xl border border-[#3A2A52] bg-[#1F1133] p-6 shadow-[0_4px_20px_-8px_rgba(245,207,106,0.15)]">
-        <p className="mb-1 flex items-center justify-center gap-1.5 text-center text-[13px] text-[#C9BBA8]">
-          <span className="text-[#F5CF6A]">✦</span>
-          나는 {ownerName}님에게 어떤 사람일까?
-          <span className="text-[#F5CF6A]">✦</span>
-        </p>
-
-        {result ? (
-          <ResultCard ownerName={ownerName} result={result} />
+      {/* 공통 앱바 — 'result' 단계는 뒤로가기 의미가 없어(이미 제출 완료)
+          타이틀만 가운데 두고 ← 자리를 비워 둔다. */}
+      <div className="mb-3 flex items-center justify-between">
+        {step !== "result" ? (
+          <button type="button" onClick={handleBack} aria-label="뒤로가기" className="flex h-9 w-9 items-center justify-center rounded-full">
+            <ArrowLeft size={20} color={GM.fg} />
+          </button>
         ) : (
+          <span className="h-9 w-9" />
+        )}
+        <p style={{ color: GM.fg }} className="text-[17px] font-bold">
+          귀인지도
+        </p>
+        <button type="button" onClick={handleShare} aria-label="귀인 초대" className="flex h-9 w-9 items-center justify-center rounded-full">
+          <Plus size={22} color={GM.fg} />
+        </button>
+      </div>
+      {shareNotice && (
+        <p className="mb-2 text-center text-[11.5px]" style={{ color: GM.gold }}>
+          {shareNotice}
+        </p>
+      )}
+
+      {/* 헤더 + 지도 + 진행 게이지 — 3단계 모두 공통으로 보여 "지금 보고
+          있는 지도가 곧 내가 올라갈 지도"라는 맥락을 끊지 않는다.
+          'result' 단계에서는 self가 채워져 있어 착지 애니메이션이
+          자동으로 1회 재생된다(GuinjiTpMap 내부 로직). */}
+      <div
+        className="rounded-3xl px-4 pb-5 pt-6"
+        style={{ background: `radial-gradient(130% 70% at 50% 0%, #1A2847 0%, ${GM.bgTop} 45%, ${GM.bgBottom} 100%)`, border: `1px solid ${GM.line}` }}
+      >
+        <HeaderCopy ownerName={ownerName} total={total} />
+        <div className="mt-3">
+          <GuinjiTpMap ownerName={ownerName} counts={counts} self={self} />
+        </div>
+        <ProgressGauge total={total} />
+        <p className="mt-2.5 text-center text-[12px] leading-[1.6]" style={{ color: GM.dim }}>
+          {step === "result"
+            ? "가운데에 가까울수록 케미가 높아요"
+            : total === 0
+              ? "생년월일을 입력하면 당신의 별이 지도 위에 떠요"
+              : "점선 별은 빈 자리예요 · 당신의 이름도 올릴 수 있어요"}
+        </p>
+      </div>
+
+      {step === "invite" && (
+        <>
+          <div className="mt-4 flex flex-col gap-2.5">
+            <GuinjiInviteBoxGm onTap={handleShare} />
+            <GuinjiDirectAddBoxGm onTap={() => setStep("form")} />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setStep("form")}
+            className="mt-4 block w-full rounded-2xl px-4 py-3.5 text-sm font-bold shadow-[0_8px_32px_-12px_rgba(254,229,0,0.28)] transition-transform active:scale-[0.98]"
+            style={{ background: GM.primary, color: GM.onPrimary }}
+          >
+            나는 {ownerName}님에게 어떤 사람일까?
+          </button>
+        </>
+      )}
+
+      {step === "form" && (
+        <div className="mt-4 rounded-3xl p-6" style={{ background: GM.card, border: `1px solid ${GM.line}`, boxShadow: `0 4px 24px -10px ${GM.goldShadow}` }}>
+          <p className="mb-1 flex items-center justify-center gap-1.5 text-center text-[13px]" style={{ color: GM.muted }}>
+            <span style={{ color: GM.gold }}>✦</span>
+            나는 {ownerName}님에게 어떤 사람일까?
+            <span style={{ color: GM.gold }}>✦</span>
+          </p>
+
           <form onSubmit={handleSubmit} className="mt-4">
-            <p className="mb-3 text-center text-xs text-[#8C7F6E]">
+            <p className="mb-3 text-center text-xs" style={{ color: GM.dim }}>
               이름과 생년월일을 입력하면, 바로 결과가 나오고 지도에 이름이 올라가요.
             </p>
 
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="이름(닉네임도 괜찮아요)"
-              maxLength={20}
-              className="mb-3 w-full rounded-2xl border border-[#3A2A52] bg-[#24163B] px-3 py-2.5 text-center text-sm text-[#F8F2E6] placeholder:text-[#8C7F6E] focus:border-[#F5CF6A] focus:outline-none focus:ring-2 focus:ring-[#F5CF6A]/25"
-            />
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="이름(닉네임도 괜찮아요)" maxLength={20} className={inputClass} style={inputStyle} />
 
-            {/* 음력/양력 토글 */}
             <div className="mb-3 flex justify-center gap-2">
               {(["solar", "lunar"] as const).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setCalendarType(v)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
-                    calendarType === v
-                      ? "bg-[#F5CF6A] text-[#1A0D2E]"
-                      : "bg-[#24163B] text-[#C9BBA8] border border-[#3A2A52]"
-                  }`}
-                >
+                <button key={v} type="button" onClick={() => setCalendarType(v)} className="rounded-full px-4 py-1.5 text-xs font-medium transition" style={chipStyle(calendarType === v)}>
                   {v === "solar" ? "양력" : "음력"}
                 </button>
               ))}
             </div>
 
             <div className="mb-3 flex gap-2">
-              <input
-                value={year}
-                onChange={(e) => setYear(e.target.value)}
-                placeholder="년(예: 1998)"
-                inputMode="numeric"
-                maxLength={4}
-                className="w-1/3 rounded-2xl border border-[#3A2A52] bg-[#24163B] px-3 py-2.5 text-center text-sm text-[#F8F2E6] placeholder:text-[#8C7F6E] focus:border-[#F5CF6A] focus:outline-none focus:ring-2 focus:ring-[#F5CF6A]/25"
-              />
-              <input
-                value={month}
-                onChange={(e) => setMonth(e.target.value)}
-                placeholder="월"
-                inputMode="numeric"
-                maxLength={2}
-                className="w-1/3 rounded-2xl border border-[#3A2A52] bg-[#24163B] px-3 py-2.5 text-center text-sm text-[#F8F2E6] placeholder:text-[#8C7F6E] focus:border-[#F5CF6A] focus:outline-none focus:ring-2 focus:ring-[#F5CF6A]/25"
-              />
-              <input
-                value={day}
-                onChange={(e) => setDay(e.target.value)}
-                placeholder="일"
-                inputMode="numeric"
-                maxLength={2}
-                className="w-1/3 rounded-2xl border border-[#3A2A52] bg-[#24163B] px-3 py-2.5 text-center text-sm text-[#F8F2E6] placeholder:text-[#8C7F6E] focus:border-[#F5CF6A] focus:outline-none focus:ring-2 focus:ring-[#F5CF6A]/25"
-              />
+              <input value={year} onChange={(e) => setYear(e.target.value)} placeholder="년(예: 1998)" inputMode="numeric" maxLength={4} className={`w-1/3 ${inputClass}`} style={inputStyle} />
+              <input value={month} onChange={(e) => setMonth(e.target.value)} placeholder="월" inputMode="numeric" maxLength={2} className={`w-1/3 ${inputClass}`} style={inputStyle} />
+              <input value={day} onChange={(e) => setDay(e.target.value)} placeholder="일" inputMode="numeric" maxLength={2} className={`w-1/3 ${inputClass}`} style={inputStyle} />
             </div>
 
-            {/* 시간 알음/모름 토글 */}
             <div className="mb-3 flex justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => setTimeKnown(false)}
-                className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
-                  !timeKnown ? "bg-[#F5CF6A] text-[#1A0D2E]" : "bg-[#24163B] text-[#C9BBA8] border border-[#3A2A52]"
-                }`}
-              >
+              <button type="button" onClick={() => setTimeKnown(false)} className="rounded-full px-4 py-1.5 text-xs font-medium transition" style={chipStyle(!timeKnown)}>
                 시간 모름
               </button>
-              <button
-                type="button"
-                onClick={() => setTimeKnown(true)}
-                className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
-                  timeKnown ? "bg-[#F5CF6A] text-[#1A0D2E]" : "bg-[#24163B] text-[#C9BBA8] border border-[#3A2A52]"
-                }`}
-              >
+              <button type="button" onClick={() => setTimeKnown(true)} className="rounded-full px-4 py-1.5 text-xs font-medium transition" style={chipStyle(timeKnown)}>
                 시간 입력
               </button>
             </div>
 
             {timeKnown && (
               <div className="mb-3 flex justify-center gap-2">
-                <input
-                  value={hour}
-                  onChange={(e) => setHour(e.target.value)}
-                  placeholder="시(0~23)"
-                  inputMode="numeric"
-                  maxLength={2}
-                  className="w-1/2 max-w-[120px] rounded-2xl border border-[#3A2A52] bg-[#24163B] px-3 py-2.5 text-center text-sm text-[#F8F2E6] placeholder:text-[#8C7F6E] focus:border-[#F5CF6A] focus:outline-none focus:ring-2 focus:ring-[#F5CF6A]/25"
-                />
-                <input
-                  value={minute}
-                  onChange={(e) => setMinute(e.target.value)}
-                  placeholder="분"
-                  inputMode="numeric"
-                  maxLength={2}
-                  className="w-1/2 max-w-[120px] rounded-2xl border border-[#3A2A52] bg-[#24163B] px-3 py-2.5 text-center text-sm text-[#F8F2E6] placeholder:text-[#8C7F6E] focus:border-[#F5CF6A] focus:outline-none focus:ring-2 focus:ring-[#F5CF6A]/25"
-                />
+                <input value={hour} onChange={(e) => setHour(e.target.value)} placeholder="시(0~23)" inputMode="numeric" maxLength={2} className={`w-1/2 max-w-[120px] ${inputClass}`} style={inputStyle} />
+                <input value={minute} onChange={(e) => setMinute(e.target.value)} placeholder="분" inputMode="numeric" maxLength={2} className={`w-1/2 max-w-[120px] ${inputClass}`} style={inputStyle} />
               </div>
             )}
 
-            {/* [2026-11 긴급 수정 — 귀인지도 3대 결함#2] 성별 선택 토글.
-                Flutter 앱(_GiChip '여성'/'남성')과 동일한 UX. 선택하지
-                않으면 handleSubmit에서 막히고(위 검증), 백엔드도 gender가
-                없으면 400으로 거부한다(암묵적 'female' 기본값 폴백 제거). */}
-            <p className="mb-2 text-center text-xs text-[#8C7F6E]">성별</p>
+            <p className="mb-2 text-center text-xs" style={{ color: GM.dim }}>성별</p>
             <div className="mb-4 flex gap-2">
               {(["female", "male"] as const).map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => setGender(g)}
-                  className={`flex-1 rounded-2xl px-4 py-2.5 text-sm font-medium transition ${
-                    gender === g
-                      ? "bg-[#F5CF6A] text-[#1A0D2E]"
-                      : "bg-[#24163B] text-[#C9BBA8] border border-[#3A2A52]"
-                  }`}
-                >
+                <button key={g} type="button" onClick={() => setGender(g)} className="flex-1 rounded-2xl px-4 py-2.5 text-sm font-medium transition" style={chipStyle(gender === g)}>
                   {g === "female" ? "여성" : "남성"}
                 </button>
               ))}
             </div>
 
-            {/* 동의 체크박스 — 개인정보처리방침 / 14세 이상 확인 (필수) */}
             <div className="mb-3 space-y-1.5 text-left">
-              <label className="flex items-center justify-between gap-2 text-xs text-[#C9BBA8]">
+              <label className="flex items-center justify-between gap-2 text-xs" style={{ color: GM.muted }}>
                 <span className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={agreePolicy}
-                    onChange={(e) => setAgreePolicy(e.target.checked)}
-                    className="h-4 w-4 accent-[#F5CF6A]"
-                  />
+                  <input type="checkbox" checked={agreePolicy} onChange={(e) => setAgreePolicy(e.target.checked)} className="h-4 w-4" style={{ accentColor: GM.gold }} />
                   (필수) 개인정보처리방침에 동의합니다.
                 </span>
-                {/* [2026-11 긴급 수정 — 귀인지도 3대 결함#3] 기존에는 이
-                    "보기" 자체가 없어 체크박스 라벨만 있었다. 실제
-                    /privacy-policy 전문을 모달로 보여준다. */}
-                <button
-                  type="button"
-                  onClick={() => setPolicyModal({ title: "개인정보처리방침", path: "/privacy-policy" })}
-                  className="shrink-0 text-[#F5CF6A] underline underline-offset-2"
-                >
+                <button type="button" onClick={() => setPolicyModal({ title: "개인정보처리방침", path: "/privacy-policy" })} className="shrink-0 underline underline-offset-2" style={{ color: GM.gold }}>
                   보기
                 </button>
               </label>
-              <label className="flex items-center gap-2 text-xs text-[#C9BBA8]">
-                <input
-                  type="checkbox"
-                  checked={agreeAge14}
-                  onChange={(e) => setAgreeAge14(e.target.checked)}
-                  className="h-4 w-4 accent-[#F5CF6A]"
-                />
+              <label className="flex items-center gap-2 text-xs" style={{ color: GM.muted }}>
+                <input type="checkbox" checked={agreeAge14} onChange={(e) => setAgreeAge14(e.target.checked)} className="h-4 w-4" style={{ accentColor: GM.gold }} />
                 (필수) 만 14세 이상입니다.
               </label>
             </div>
 
-            {/* [2026-11 긴급 수정 — 귀인지도 3대 결함#3] 개인정보처리방침과는
-                별개로 공식 이용약관(/terms)을 열람할 수 있는 링크. 체크박스
-                동의 대상은 아니다(게스트 참여는 회원가입이 아니므로) —
-                Flutter 앱의 "회원약관 보기" 링크와 동일한 위치/의미. */}
             <div className="mb-3 text-center">
-              <button
-                type="button"
-                onClick={() => setPolicyModal({ title: "이용약관(회원약관)", path: "/terms" })}
-                className="text-xs text-[#8C7F6E] underline underline-offset-2"
-              >
+              <button type="button" onClick={() => setPolicyModal({ title: "이용약관(회원약관)", path: "/terms" })} className="text-xs underline underline-offset-2" style={{ color: GM.dim }}>
                 회원약관 보기
               </button>
             </div>
 
-            {error && <p className="mb-3 text-center text-xs text-[#EF7A55]">{error}</p>}
+            {error && (
+              <p className="mb-3 text-center text-xs" style={{ color: GM.danger }}>
+                {error}
+              </p>
+            )}
             <button
               type="submit"
               disabled={submitting}
-              className="mb-2 block w-full rounded-2xl bg-[#F5CF6A] px-4 py-3.5 text-sm font-bold text-[#1A0D2E] shadow-[0_8px_32px_-12px_rgba(245,207,106,0.22)] transition-transform active:scale-[0.98] hover:bg-[#FADFA0] disabled:opacity-60"
+              className="mb-2 block w-full rounded-2xl px-4 py-3.5 text-sm font-bold shadow-[0_8px_32px_-12px_rgba(254,229,0,0.28)] transition-transform active:scale-[0.98] disabled:opacity-60"
+              style={{ background: GM.primary, color: GM.onPrimary }}
             >
               {submitting ? "확인하는 중" : `${ownerName}님과 나의 관계 보기`}
             </button>
-            <p className="text-center text-xs text-[#8C7F6E]">
+            <p className="text-center text-xs" style={{ color: GM.dim }}>
               결과 확인과 동시에 지도에 이름이 올라가요. 다시 입력할 필요 없어요.
             </p>
           </form>
-        )}
+        </div>
+      )}
+
+      {step === "result" && result && (
+        <div className="mt-4" id="guinji-join-form">
+          <ResultCard ownerName={ownerName} result={result} guestName={name.trim()} guestGender={gender} guestBirthYear={Number(year) || null} />
+        </div>
+      )}
+
+      {/* "여섯 가지 인연 알아보기" — 모든 단계에 공통으로 보여 로그인
+          없이도 볼 수 있는 정적 설명을 항상 제공한다(비식별 원칙 저촉 없음). */}
+      <div className="mt-4 rounded-3xl p-5" style={{ background: GM.card, border: `1px solid ${GM.line}` }}>
+        <p className="mb-0.5 text-[10px] font-semibold tracking-[0.2em]" style={{ color: GM.dim }}>
+          GUIDE · 06
+        </p>
+        <p className="mb-3 text-[16px] font-bold" style={{ color: GM.fg }}>
+          여섯 가지 인연 알아보기
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          {GM_TYPE_ORDER.map((type) => {
+            const Icon = TYPE_GUIDE_ICON[type] ?? Star;
+            const color = GM_TYPE_COLOR[type] ?? GM.gold;
+            const meta = GUINJI_RELATION_TYPES[type as keyof typeof GUINJI_RELATION_TYPES];
+            const count = counts.find((c) => c.key === type)?.count ?? 0;
+            return (
+              <div key={type} className="flex flex-col rounded-2xl px-3 py-3" style={{ border: `1px solid ${GM.hair}`, background: `linear-gradient(135deg, ${color}14, ${GM.card})` }}>
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-[6px]" style={{ background: color }}>
+                    <Icon size={15} color={GM.onFg} strokeWidth={2.4} />
+                  </span>
+                  <span className="text-[14px] font-bold leading-tight" style={{ color: GM.fg }}>
+                    {meta?.label}
+                  </span>
+                </div>
+                <p className="mb-2 text-[11.5px] leading-[1.4]" style={{ color: GM.muted }}>
+                  {TYPE_GUIDE_DESC[type]}
+                </p>
+                <p className="mt-auto text-[11px] font-semibold" style={{ color }}>
+                  {count}명 · 자세히 ›
+                </p>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
-      {/* [2026-11 교체 — 동심원 궤도 지도] 기존 위성형 RelationNetworkGraph
-          대신, 사용자가 첨부한 앱 스크린샷(guinji_orbit_map.dart)과 같은
-          동심원 궤도 비주얼로 교체한다. 제출 성공 시 counts/self state가
-          갱신되어 새로고침 없이 즉시 다시 그려지고, 본인은 "✦ 당신" 노드로
-          자기 자리를 확인할 수 있다. */}
-      <GuinjiOrbitMap counts={counts} ownerName={ownerName} self={self} />
-
-      {/* [2026-11 긴급 수정 — 귀인지도 3대 결함#3] 개인정보처리방침/이용약관
-          열람 모달. Flutter 앱의 바텀시트(WebView)와 동일한 목적 —
-          실제 해당 페이지 전문을 iframe으로 그대로 보여주고, 닫으면
-          초대장 화면으로 복귀한다(풀스크린 모달이므로 뒤 배경이 바로
-          이 화면). */}
       {policyModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60"
-          onClick={() => setPolicyModal(null)}
-        >
-          <div
-            className="flex h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-[#1A0D2E]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[#3A2A52] px-4 py-3">
-              <p className="text-sm font-bold text-[#F8F2E6]">{policyModal.title}</p>
-              <button
-                type="button"
-                onClick={() => setPolicyModal(null)}
-                aria-label="닫기"
-                className="text-lg text-[#C9BBA8]"
-              >
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60" onClick={() => setPolicyModal(null)}>
+          <div className="flex h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl" style={{ background: GM.sheet }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: `1px solid ${GM.line}` }}>
+              <p className="text-sm font-bold" style={{ color: GM.fg }}>{policyModal.title}</p>
+              <button type="button" onClick={() => setPolicyModal(null)} aria-label="닫기" className="text-lg" style={{ color: GM.muted }}>
                 ✕
               </button>
             </div>
-            <iframe
-              src={policyModal.path}
-              title={policyModal.title}
-              className="flex-1 bg-white"
-            />
+            <iframe src={policyModal.path} title={policyModal.title} className="flex-1 bg-white" />
             <div className="p-4">
-              <button
-                type="button"
-                onClick={() => setPolicyModal(null)}
-                className="block w-full rounded-2xl bg-[#F5CF6A] px-4 py-3 text-sm font-bold text-[#1A0D2E]"
-              >
+              <button type="button" onClick={() => setPolicyModal(null)} className="block w-full rounded-2xl px-4 py-3 text-sm font-bold" style={{ background: GM.primary, color: GM.onPrimary }}>
                 닫기
               </button>
             </div>
@@ -443,27 +552,144 @@ export function GuinjiInviteInteractive({
   );
 }
 
+/** "초" 박스 — 카카오 옐로 그라데이션. 클릭 시 이 초대 링크 자체를
+ * 공유한다(원본 `_openShareSheet`에 대응하는, 웹에서 실행 가능한 가장
+ * 가까운 동작). */
+function GuinjiInviteBoxGm({ onTap }: { onTap: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onTap}
+      className="flex w-full items-center gap-3.5 rounded-[18px] p-[18px] text-left shadow-[0_8px_28px_-10px_rgba(254,229,0,0.35)] transition-transform active:scale-[0.98]"
+      style={{ border: `1px solid ${GM.onPrimary}59`, backgroundImage: "linear-gradient(135deg, #FFE066, #FEE500, #E6B800)" }}
+    >
+      <span className="flex h-[50px] w-[50px] shrink-0 -rotate-[5deg] items-center justify-center rounded-[10px]" style={{ background: GM.onPrimary }}>
+        <span style={{ fontFamily: SERIF_GM, color: GM.primary }} className="text-[25px] font-black">초</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17.5px] font-bold" style={{ color: GM.onPrimary }}>귀인 초대장 보내기</span>
+        <span className="mt-[5px] block text-[12.5px] leading-[1.45]" style={{ color: "rgba(25,22,0,0.8)" }}>
+          카카오톡으로 보내면 지인이 직접 입력해요
+          <br />앱으로 참여하면 +20P
+        </span>
+      </span>
+      <ChevronRight size={22} color={GM.onPrimary} />
+    </button>
+  );
+}
+
+/** "직" 박스 — 클릭 시 참여 폼 단계('form')로 전환한다. */
+function GuinjiDirectAddBoxGm({ onTap }: { onTap: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onTap}
+      className="flex w-full items-center gap-3.5 rounded-[18px] px-[18px] py-[15px] text-left transition-transform active:scale-[0.98]"
+      style={{ border: `1px solid ${GM.primary}66`, background: `${GM.primary}1A` }}
+    >
+      <span className="flex h-[50px] w-[50px] shrink-0 -rotate-[5deg] items-center justify-center rounded-[10px]" style={{ border: `1px solid ${GM.gold}` }}>
+        <span style={{ fontFamily: SERIF_GM, color: GM.gold }} className="text-[23px] font-black">직</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[16.5px] font-bold" style={{ color: GM.fg }}>생년월일을 알아요 · 직접 추가</span>
+        <span className="mt-[5px] block text-[12.5px] leading-[1.45]" style={{ color: GM.muted }}>가족·연인처럼 생일을 아는 사람은 바로 볼 수 있어요</span>
+      </span>
+      <ChevronRight size={22} color={GM.muted} />
+    </button>
+  );
+}
+
+/** "나도 귀인지도 만들기" CTA — 결과 확인 뒤(`ResultCard`)에 노출. */
+function SelfMapCtaBox({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3.5 rounded-[18px] p-[18px] text-left shadow-[0_8px_32px_-12px_rgba(254,229,0,0.28)] transition-transform active:scale-[0.98]"
+      style={{ border: `1px solid ${GM.onPrimary}59`, backgroundImage: "linear-gradient(135deg, #FFE066, #FEE500, #E6B800)" }}
+    >
+      <span className="flex h-[50px] w-[50px] shrink-0 -rotate-[5deg] items-center justify-center rounded-[10px]" style={{ background: GM.onPrimary }}>
+        <span style={{ fontFamily: SERIF_GM, color: GM.primary }} className="text-[25px] font-black">✧</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-bold" style={{ color: GM.onPrimary }}>나도 귀인지도 만들기</span>
+        <span className="mt-[5px] block text-[12.5px] leading-[1.45]" style={{ color: "rgba(25,22,0,0.8)" }}>설치 없이 바로 열려요 · 가입하면 +1,000P</span>
+      </span>
+      <ChevronRight size={22} color={GM.onPrimary} />
+    </button>
+  );
+}
+
+/** 결과 화면 쌍방 아바타 — 호스트는 비식별 원칙상 이니셜 원형 고정,
+ * 게스트만 방금 입력한 성별+출생연도로 `charFace()` 사진 아바타를
+ * 쓴다(결정론적 — 같은 입력이면 항상 같은 얼굴). */
+function PairFaces({
+  ownerName,
+  ownerGender,
+  guestName,
+  guestGender,
+  guestBirthYear,
+}: {
+  ownerName: string;
+  ownerGender?: string | null;
+  guestName: string;
+  guestGender: "female" | "male" | null;
+  guestBirthYear: number | null;
+}) {
+  const guestSrc = charFace({ name: guestName, gender: guestGender, birthYear: guestBirthYear });
+  const ownerInitial = ownerName.trim().charAt(0) || "나";
+  return (
+    <div className="mb-4 flex items-center justify-center gap-3">
+      <div className="flex flex-col items-center gap-1.5">
+        <span
+          className="flex h-14 w-14 items-center justify-center rounded-full text-[18px] font-black"
+          style={{ background: "linear-gradient(135deg, #2A3A63, #1C1230)", border: `1.5px solid ${GM.gold}99`, color: GM.gold }}
+          aria-label={`${ownerName} 아바타`}
+        >
+          {ownerInitial}
+        </span>
+        <span className="text-[10.5px] font-semibold" style={{ color: GM.dim }}>
+          {ownerName}
+        </span>
+      </div>
+      <span style={{ color: GM.gold }} className="text-lg">⟡</span>
+      <div className="flex flex-col items-center gap-1.5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={guestSrc}
+          alt={`${guestName || "나"} 아바타`}
+          className="h-14 w-14 rounded-full object-cover"
+          style={{ border: `1.5px solid ${GM.gold}99` }}
+        />
+        <span className="text-[10.5px] font-semibold" style={{ color: GM.dim }}>
+          {guestName || "나"}
+        </span>
+      </div>
+      {/* [비식별 원칙] ownerGender는 현재 아바타 선택에 쓰이지 않는다(호스트는
+          birthYear를 알 수 없어 charFace()를 쓸 수 없음) — 추후 호스트 전용
+          성별 기반 실루엣 아이콘을 추가할 때 참고할 수 있도록 값만 받아둔다. */}
+      {ownerGender ? null : null}
+    </div>
+  );
+}
+
 function ResultCard({
   ownerName,
   result,
+  guestName,
+  guestGender,
+  guestBirthYear,
 }: {
   ownerName: string;
   result: JoinResult;
+  guestName: string;
+  guestGender: "female" | "male" | null;
+  guestBirthYear: number | null;
 }) {
   const meta = (GUINJI_RELATION_TYPES as Record<string, (typeof GUINJI_RELATION_TYPES)[keyof typeof GUINJI_RELATION_TYPES] | undefined>)[
     result.relationType
   ];
 
-  // [2026-11 추가 -- "같은 귀인 4명이 다 똑같다" 버그 수정, 사용자 격노
-  // 피드백 직접 반영] meta.description(관계유형 12종당 고정 문구 1개)만
-  // 보여주면 같은 유형으로 판정된 모든 사람이 완전히 동일한 텍스트를
-  // 보게 된다 -- 이게 "사기 아니냐"는 지적의 근본 원인이었다.
-  // buildRelationNarrative()가 이 관계에서 실제로 계산된 오행/합충/
-  // 방향성/케미점수/게스트 본인 일간오행을 근거로 문단을 이어붙여,
-  // 같은 유형이라도 계산값이 다르면 서술이 달라지게 한다(어뷰징 없이 --
-  // 완전 무작위가 아니라 실제 사주 계산 결과 기반). 동시에 문단 수를
-  // 늘려 결과 화면의 텍스트 총량도 함께 늘린다("글을 좀 더 많이
-  // 넣으라"는 반복 요청 반영).
   const narrative = buildRelationNarrative({
     baseDescription: meta?.description ?? "",
     chemistryScore: result.chemistryScore,
@@ -471,61 +697,66 @@ function ResultCard({
     ohaengEvidence: result.ohaengEvidence,
   });
 
-  // [핵심] 자동 리다이렉트 없음. 결과·관계 지도는 이 페이지(웹) 안에서
-  // 이미 완결된다(바로 아래 RelationNetworkGraph에 자기 이름이 올라간
-  // 지도가 실시간으로 보인다) — 게스트는 회원가입도, 앱 설치도 강요받지
-  // 않는다. 아래 CTA는 "본인이 스스로 원할 때"만 누르는 선택적 다음
-  // 단계인데, 이 서비스는 이미 웹으로도 완전히 동작하므로 눌렀을 때
-  // 앱 설치가 아니라 웹 귀인지도 메인 귀인지도로 바로 이동한다.
   return (
-    <div className="mt-4 rounded-2xl border border-[#3A2A52] bg-[#0A0716] p-6 text-center">
-      <p className="mb-1 text-xs text-[#8C7F6E]">
+    <div className="rounded-2xl p-6 text-center" style={{ background: GM.sheet, border: `1px solid ${GM.line}` }}>
+      <PairFaces
+        ownerName={result.ownerName ?? ownerName}
+        ownerGender={result.ownerGender}
+        guestName={guestName}
+        guestGender={guestGender}
+        guestBirthYear={guestBirthYear}
+      />
+
+      <p className="mb-1 text-xs" style={{ color: GM.dim }}>
         {result.dayMasterKr ? `나의 일간 · ${result.dayMasterKr}(${result.dayMasterElement})` : "관계 결과"}
       </p>
-      <p style={{ fontFamily: "'Noto Serif KR', serif" }} className="mb-3 text-3xl font-bold text-[#F5CF6A]">
+      <p style={{ fontFamily: SERIF_GM, color: GM.gold }} className="mb-3 text-3xl font-bold">
         {meta?.hanja} {meta?.label}
       </p>
-      <p className="mb-4 text-sm text-[#C9BBA8]">
+      <p className="mb-4 text-sm" style={{ color: GM.muted }}>
         {result.ownerName ?? ownerName}님과 당신은{" "}
-        <span className="font-medium text-[#F5CF6A]">{meta?.subtitle}</span>의 결이에요.
+        <span className="font-medium" style={{ color: GM.gold }}>{meta?.subtitle}</span>의 결이에요.
       </p>
-      {/* [2026-11 수정 — "같은 귀인 4명이 다 똑같다" 버그 수정] 관계유형
-          고정 문구 1개(meta.description)만 보여주던 자리를, 이 관계의
-          실제 계산값(오행/합충/방향성/케미점수/게스트 본인 오행)을
-          근거로 만든 여러 문단(narrative)으로 교체한다. 같은 관계유형
-          이어도 계산값이 다르면 문단 내용이 달라지고, 문단 수가 늘어
-          텍스트 총량도 함께 늘어난다. */}
+
+      {/* [결정 ① 점수 비노출] 원점수 숫자 대신 등급 글자(S/A/B/C/D)만
+          보여주는 링. 숫자는 절대 노출하지 않는다. */}
+      <div className="mb-4">
+        <GradeRing score={result.chemistryScore} />
+      </div>
+
       <div className="mb-3 space-y-2 text-left">
         {narrative.map((p, i) => (
-          <p key={i} className="text-xs leading-relaxed text-[#C9BBA8]">
+          <p key={i} className="text-xs leading-relaxed" style={{ color: GM.muted }}>
             {p}
           </p>
         ))}
       </div>
       {result.timeUnknown && (
-        <p className="mb-3 text-xs leading-relaxed text-[#8C7F6E]">
+        <p className="mb-3 text-xs leading-relaxed" style={{ color: GM.dim }}>
           태어난 시간을 입력하지 않아 정오(12:00) 기준으로 계산했어요.
         </p>
       )}
-      <p className="mb-4 rounded-xl bg-[#7BA05B]/10 px-3 py-2 text-xs font-medium text-[#5A7A43]">
-        지도에 이름이 올라갔어요. 아래 관계 지도에서 바로 확인해 보세요.
+      <p className="mb-4 rounded-xl px-3 py-2 text-xs font-medium" style={{ background: "rgba(111,211,160,0.12)", color: "#6FD3A0" }}>
+        지도에 이름이 올라갔어요. 위쪽 지도에서 바로 확인해 보세요.
       </p>
 
-      {/* [핵심] 여기까지가 게스트에게 강요되는 흐름의 끝이다 — 결과 확인,
-          지도 반영 모두 이 웹 페이지 안에서 완결됐다(회원가입 없음).
-          아래는 "본인이 스스로 원할 때"만 누르는 선택적 다음 단계다.
-          (design_handoff_guinji_web README Y·Guest Result 스펙:
-          서브 카피 "당신의 지도에는 누가 있을까요" + Primary CTA
-          "✧ 내 지도 만들기 · 무료") */}
-      <p className="mb-2 text-xs text-[#8C7F6E]">당신의 지도에는 누가 있을까요</p>
-      <button
-        type="button"
-        onClick={() => goToSintongWeb(SINTONG_WEB_URLS.guinji)}
-        className="block w-full rounded-2xl bg-[#F5CF6A] px-4 py-3.5 text-sm font-bold text-[#1A0D2E] shadow-[0_8px_32px_-12px_rgba(245,207,106,0.22)] transition-transform active:scale-[0.98] hover:bg-[#FADFA0]"
+      <div
+        className="mb-3 rounded-2xl px-4 py-3 text-left"
+        style={{ border: `1px dashed ${GM.gold}80`, background: `linear-gradient(90deg, ${GM.gold}26, rgba(240,138,166,0.1), transparent)` }}
       >
-        ✧ 내 지도 만들기 · 무료
-      </button>
-      <p className="mt-2 text-center text-[11px] text-[#8C7F6E]">
+        <p className="mb-1 flex items-center gap-1.5 text-[12.5px] font-bold" style={{ color: GM.fg }}>
+          <span>🎁</span> 지금 이 링크로 오신 분께 드리는 혜택
+        </p>
+        <p className="text-[11.5px] leading-relaxed" style={{ color: "#EBD58E" }}>
+          이 초대장을 통해 가입하면 복주머니 1,000개를 무료로 드려요.
+          <br />
+          앱을 설치하고 가입만 해도 1,000개가 적립돼요.
+        </p>
+      </div>
+
+      <p className="mb-2 text-xs" style={{ color: GM.dim }}>당신의 지도에는 누가 있을까요</p>
+      <SelfMapCtaBox onClick={() => goToSintongWeb(SINTONG_WEB_URLS.guinji)} />
+      <p className="mt-2 text-center text-[11px]" style={{ color: GM.dim }}>
         설치 없이 바로 열려요 · 귀인지도 웹
       </p>
     </div>

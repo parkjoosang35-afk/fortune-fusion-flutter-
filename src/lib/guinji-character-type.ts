@@ -2,7 +2,7 @@
 // 개선용 신규 파생 데이터.
 //
 // [배경] 사용자가 경쟁 서비스 레퍼런스(예: "가을 큰나무형")를 보고 "저렇게
-// 나와야 바이럴이 된다"고 요구했다. 귀인지도는 관계 유형(貴/同/緣/養/師,
+// 나와야 바이럴이 된다"고 요구했다. 귀인지도는 관계 유형(귀/동/인/양/사,
 // owner↔member 대조 판정)만 있고 "소유자 본인의 캐릭터 유형" 개념이 없었다.
 //
 // [정직성 원칙] 새로운 사주 계산 로직을 만들지 않는다 — 이미
@@ -10,11 +10,16 @@
 // ManseryeokCoreEngine이 실계산한 값)에서 "가장 우세한 오행 1개"를 뽑아
 // 5가지 고정 캐릭터 타입 중 하나에 대입하는 순수 매핑 함수다. 계절(봄/가을 등)
 // 같은 부가 판정은 이 엔진에 없으므로 넣지 않는다(과장 금지).
+//
+// [2026-12 정정 — 한자→한글 전환] 관계유형 한자(貴/緣/生/同/調/衝)와 동일한
+// 이유("한문 아이콘을 사람들이 무슨 뜻인지 모른다")로, 이 파일의 오행 라벨도
+// 한자(木/火/土/金/水) 대신 한글(목/화/토/금/수)로 표시한다(디자인 검토 확정
+// "한글로 바꿔"). 필드명 `hanja`는 하위호환을 위해 유지하되 값은 한글이다.
 export type OhaengKey = "목" | "화" | "토" | "금" | "수";
 
 export interface GuinjiCharacterType {
   element: OhaengKey;
-  /** 한자 라벨(木/火/土/金/水). */
+  /** 한글 오행 표식(목/화/토/금/수) — 필드명은 하위호환용, 값은 한자 아님. */
   hanja: string;
   /** 캐릭터 타입 타이틀(레퍼런스의 "가을 큰나무형" 대응). */
   title: string;
@@ -29,7 +34,7 @@ export interface GuinjiCharacterType {
 export const GUINJI_CHARACTER_TYPES: Record<OhaengKey, GuinjiCharacterType> = {
   목: {
     element: "목",
-    hanja: "木",
+    hanja: "목",
     title: "큰 나무형",
     tagline: "쭉쭉 뻗어나가는 성장형",
     description:
@@ -38,7 +43,7 @@ export const GUINJI_CHARACTER_TYPES: Record<OhaengKey, GuinjiCharacterType> = {
   },
   화: {
     element: "화",
-    hanja: "火",
+    hanja: "화",
     title: "타오르는 불꽃형",
     tagline: "주변을 밝히는 열정형",
     description:
@@ -47,7 +52,7 @@ export const GUINJI_CHARACTER_TYPES: Record<OhaengKey, GuinjiCharacterType> = {
   },
   토: {
     element: "토",
-    hanja: "土",
+    hanja: "토",
     title: "넓은 대지형",
     tagline: "모두를 품는 안정형",
     description:
@@ -56,7 +61,7 @@ export const GUINJI_CHARACTER_TYPES: Record<OhaengKey, GuinjiCharacterType> = {
   },
   금: {
     element: "금",
-    hanja: "金",
+    hanja: "금",
     title: "빛나는 금속형",
     tagline: "결단력 있는 완성형",
     description:
@@ -65,7 +70,7 @@ export const GUINJI_CHARACTER_TYPES: Record<OhaengKey, GuinjiCharacterType> = {
   },
   수: {
     element: "수",
-    hanja: "水",
+    hanja: "수",
     title: "흐르는 물결형",
     tagline: "유연하게 스며드는 지혜형",
     description:

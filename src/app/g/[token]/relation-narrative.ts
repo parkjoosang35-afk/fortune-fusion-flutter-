@@ -59,13 +59,26 @@ function hapChungText(hapCount: number, chungCount: number): string {
   return "합(合)도 충(沖)도 두드러지지 않는, 잔잔하게 흘러가는 조합이에요.";
 }
 
+// [2026-12 정정 — 점수 비노출 원칙] 케미 점수(chemistryScore)는 내부 계산값일
+// 뿐 사용자에게는 절대 숫자 그대로 노출하지 않는다(디자인 검토 확정: "1.응").
+// 기존에는 이 함수가 "케미 점수 ${score}점"처럼 원점수를 문장에 박아 넣었으나,
+// 이제는 등급(gradeOf)만 참고해 정성적 구간 설명만 생성한다 — 서사 다양성
+// (buildRelationNarrative 전체 체계)은 그대로 유지한다("3.지금처럼").
+export function gradeOf(score: number): "S" | "A" | "B" | "C" | "D" {
+  if (score >= 90) return "S";
+  if (score >= 75) return "A";
+  if (score >= 60) return "B";
+  if (score >= 45) return "C";
+  return "D";
+}
+
 function scoreBandText(score: number): string {
-  if (score >= 90) return `케미 점수 ${score}점 — 이 정도로 높게 나오는 조합은 흔치 않아요. 꽤 드물게 잘 맞는 사이예요.`;
-  if (score >= 80) return `케미 점수 ${score}점 — 높은 편이라, 큰 노력 없이도 편하게 오래 이어질 수 있는 조합이에요.`;
-  if (score >= 70) return `케미 점수 ${score}점 — 평균보다 확실히 높은 편이라, 관계가 순조롭게 흘러가기 쉬워요.`;
-  if (score >= 60) return `케미 점수 ${score}점 — 무난하게 균형 잡힌 편이에요.`;
-  if (score >= 50) return `케미 점수 ${score}점 — 애매한 경계에 있어서, 서로 조금씩 맞춰가는 노력이 필요한 조합이에요.`;
-  return `케미 점수 ${score}점 — 낮은 편이라, 서로 다름을 이해하고 존중하려는 노력이 특히 중요한 조합이에요.`;
+  const grade = gradeOf(score);
+  if (grade === "S") return "두 분의 궁합은 S등급 — 이 정도로 높게 나오는 조합은 흔치 않아요. 꽤 드물게 잘 맞는 사이예요.";
+  if (grade === "A") return "두 분의 궁합은 A등급 — 높은 편이라, 큰 노력 없이도 편하게 오래 이어질 수 있는 조합이에요.";
+  if (grade === "B") return "두 분의 궁합은 B등급 — 무난하게 균형 잡힌 편이에요.";
+  if (grade === "C") return "두 분의 궁합은 C등급 — 애매한 경계에 있어서, 서로 조금씩 맞춰가는 노력이 필요한 조합이에요.";
+  return "두 분의 궁합은 D등급 — 서로 다름을 이해하고 존중하려는 노력이 특히 중요한 조합이에요.";
 }
 
 /**
@@ -78,7 +91,10 @@ function selfElementText(dayMasterElement?: string): string | null {
   if (!dayMasterElement) return null;
   const type = GUINJI_CHARACTER_TYPES[dayMasterElement as OhaengKey];
   if (!type) return null;
-  return `당신 자신은 오행상 ${type.hanja}(${dayMasterElement}) 기운이 강한 '${type.title}'에 가까워요. ${type.description}`;
+  // [2026-12 정정] type.hanja가 한자(木/火/土/金/水)에서 한글(목/화/토/금/수)로
+  // 바뀌면서 dayMasterElement(이미 한글)와 값이 같아졌다 — "오행상 금(금)" 같은
+  // 중복 표기를 피하기 위해 괄호 병기를 제거한다.
+  return `당신 자신은 오행상 ${type.hanja} 기운이 강한 '${type.title}'에 가까워요. ${type.description}`;
 }
 
 /**
