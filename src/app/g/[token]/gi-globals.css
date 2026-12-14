@@ -1,0 +1,184 @@
+/* [2026-12, 진짜 1:1 포팅 — guinji_invite_nextjs/app/globals.css]
+   귀인지도 초대장 웹 · 네이비 톤 · 하단바 포함
+   모든 클래스는 gi- 접두사. 이 파일 하나로 화면 전체 스타일이 끝납니다.
+
+   [충돌 없음 원칙] README가 명시한 대로 이 파일은 `/g/[token]` 세그먼트
+   layout.tsx에서만 import된다. 클래스명이 전부 `gi-` 접두사라 admin_web의
+   다른 라우트(Tailwind 기반)와 충돌하지 않는다. 값은 원본에서 단 한 글자도
+   바꾸지 않았다(1:1 포팅 원칙 — 디자인은 손대지 않는다). */
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@600;900&family=IBM+Plex+Mono:wght@500&display=swap');
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css');
+
+:root {
+  /* 네이비 톤 */
+  --gi-bg1: #18213f; --gi-bg2: #0b1020;
+  --gi-sheet: #121a33; --gi-card: rgba(226,232,255,.05); --gi-card-s: #161f3b;
+  --gi-line: rgba(226,232,255,.13); --gi-hair: rgba(226,232,255,.07);
+  --gi-fg: #f4f1ea; --gi-mut: rgba(232,234,245,.64); --gi-dim: rgba(232,234,245,.42);
+  --gi-gold: #e2c07f; --gi-gold-sh: rgba(226,192,127,.35); --gi-red: #c94a3b; --gi-ink: #10172d;
+  --gi-primary: #FEE500; --gi-on-primary: #191600;
+  --gi-tab-h: 64px;
+  /* 통합 폰트로 바꿀 때는 아래 4줄만 교체 */
+  --gi-display: 'Noto Serif KR', serif;
+  --gi-body: 'Gowun Batang', 'Noto Serif KR', serif;
+  --gi-ui: 'Pretendard', -apple-system, system-ui, sans-serif;
+  --gi-mono: 'IBM Plex Mono', monospace;
+}
+
+.gi-root, .gi-root * { box-sizing: border-box; }
+.gi-root { font-family: var(--gi-ui); -webkit-font-smoothing: antialiased; }
+.gi-root button, .gi-root input { font-family: inherit; }
+.gi-root a { color: inherit; text-decoration: none; }
+
+/* ---------- 페이지 골격 ---------- */
+.gi-root { position: relative; min-height: 100dvh; overflow-x: clip;
+  background:
+    radial-gradient(ellipse 90% 45% at 12% 0%, rgba(70,110,200,.26), transparent 62%),
+    radial-gradient(ellipse 70% 40% at 100% 70%, rgba(110,90,190,.12), transparent 62%),
+    radial-gradient(ellipse 60% 30% at 50% 100%, rgba(226,192,127,.07), transparent 70%),
+    linear-gradient(180deg, var(--gi-bg1), var(--gi-bg2) 70%);
+  color: var(--gi-fg); }
+.gi-stars { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.gi-stars i { position: absolute; border-radius: 50%; background: #fff; opacity: .55; animation: gi-tw 3s ease-in-out infinite; }
+.gi-col { position: relative; max-width: 430px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; padding-bottom: calc(var(--gi-tab-h) + env(safe-area-inset-bottom)); }
+.gi-body { flex: 1; padding: 4px 20px 28px; }
+.gi-step { animation: gi-up .6s cubic-bezier(.22,1,.36,1) both; }
+
+/* 상단바 */
+.gi-top { position: sticky; top: 0; z-index: 20; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 20px;
+  background: linear-gradient(180deg, rgba(24,33,63,.92), rgba(24,33,63,0)); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.gi-brand { font: 500 10.5px/1 var(--gi-mono); letter-spacing: .3em; color: var(--gi-gold); white-space: nowrap; }
+.gi-back { width: 38px; height: 38px; border-radius: 19px; border: 1px solid var(--gi-line); background: rgba(226,232,255,.06); color: var(--gi-fg); font-size: 18px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.gi-pill { height: 32px; padding: 0 13px; border-radius: 16px; border: 1px solid rgba(226,192,127,.35); color: var(--gi-gold); font: 600 12.5px/30px var(--gi-ui); white-space: nowrap; background: rgba(226,192,127,.06); }
+
+/* 하단 고정 CTA */
+.gi-foot { position: sticky; bottom: calc(var(--gi-tab-h) + env(safe-area-inset-bottom)); z-index: 20; padding: 14px 20px 12px;
+  background: linear-gradient(180deg, rgba(11,16,32,0), rgba(11,16,32,.94) 30%); }
+.gi-foot-row { display: flex; gap: 8px; margin-top: 8px; }
+
+/* ---------- 텍스트 ---------- */
+.gi-mono { font: 500 10px/1 var(--gi-mono); letter-spacing: .3em; text-transform: uppercase; color: var(--gi-dim); white-space: nowrap; }
+.gi-h1 { font: 900 25px/1.32 var(--gi-display); letter-spacing: -.03em; margin: 12px 0 0; text-wrap: balance; }
+.gi-h2 { font: 700 18px/1.3 var(--gi-body); margin: 0; }
+.gi-sub { font: 400 14px/1.6 var(--gi-ui); color: var(--gi-mut); margin: 10px 0 0; }
+.gi-body-t { font: 400 15.5px/1.75 var(--gi-body); color: var(--gi-fg); margin: 0; }
+.gi-cap { font: 400 12px/1.55 var(--gi-ui); color: var(--gi-dim); }
+.gi-gold { color: var(--gi-gold); }
+
+/* ---------- 버튼 ---------- */
+.gi-btn { width: 100%; height: 54px; border-radius: 14px; border: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
+  font: 700 16px/1 var(--gi-body); cursor: pointer; transition: transform .18s ease, filter .18s ease; -webkit-tap-highlight-color: transparent; }
+.gi-btn:active { transform: scale(.96); filter: brightness(1.1); }
+.gi-btn--primary { background: var(--gi-primary); color: var(--gi-on-primary); box-shadow: 0 4px 18px rgba(254,229,0,.28); }
+.gi-btn--ghost { background: var(--gi-card); color: var(--gi-fg); border: 1px solid var(--gi-line); }
+.gi-btn--dis { background: rgba(226,232,255,.08); color: var(--gi-dim); box-shadow: none; border: 1px solid var(--gi-hair); cursor: default; }
+.gi-btn--dis:active { transform: none; filter: none; }
+.gi-link { font: 600 13px/1 var(--gi-ui); color: var(--gi-gold); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- 초대장 카드 ---------- */
+.gi-card-inv { position: relative; margin-top: 6px; padding: 26px 0 20px; border-radius: 22px;
+  background: radial-gradient(ellipse 80% 40% at 50% 0%, rgba(226,192,127,.12), transparent 70%), linear-gradient(180deg, rgba(30,42,78,.72), rgba(14,20,40,.72));
+  border: 1px solid rgba(226,192,127,.32); box-shadow: inset 0 0 0 5px rgba(14,20,40,.6), inset 0 0 0 6px rgba(226,192,127,.18), 0 18px 50px rgba(0,0,0,.45); }
+.gi-card-inv .gi-corner { position: absolute; width: 22px; height: 22px; border-color: var(--gi-gold); border-style: solid; opacity: .75; }
+.gi-corner.tl { top: 12px; left: 12px; border-width: 1.5px 0 0 1.5px; border-top-left-radius: 6px; }
+.gi-corner.tr { top: 12px; right: 12px; border-width: 1.5px 1.5px 0 0; border-top-right-radius: 6px; }
+.gi-corner.bl { bottom: 12px; left: 12px; border-width: 0 0 1.5px 1.5px; border-bottom-left-radius: 6px; }
+.gi-corner.br { bottom: 12px; right: 12px; border-width: 0 1.5px 1.5px 0; border-bottom-right-radius: 6px; }
+.gi-inv-head { padding: 0 26px; text-align: center; }
+.gi-inv-seal { position: absolute; top: 22px; right: 24px; width: 40px; height: 40px; border-radius: 7px; background: var(--gi-red); color: #ffe9c8;
+  font: 900 23px/40px var(--gi-display); text-align: center; transform: rotate(-8deg); box-shadow: 0 0 0 2px rgba(14,20,40,.8), 0 4px 14px rgba(201,74,59,.45);
+  animation: gi-stamp .6s cubic-bezier(.3,.8,.3,1.4) .5s both; }
+.gi-map { margin: 6px 0 0; }
+.gi-inv-count { text-align: center; padding: 0 22px; }
+.gi-cats { display: flex; justify-content: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.gi-cat { height: 30px; padding: 0 11px 0 6px; border-radius: 15px; border: 1px solid var(--gi-line); background: rgba(11,16,32,.4); display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px/1 var(--gi-ui); white-space: nowrap; }
+.gi-inv-sign { display: flex; justify-content: space-between; align-items: center; margin: 18px 26px 0; padding-top: 14px; border-top: 1px dashed var(--gi-line); }
+.gi-inv-sign b { font: 700 14px/1 var(--gi-body); color: var(--gi-fg); white-space: nowrap; }
+.gi-inv-sign .gi-mono { letter-spacing: .12em !important; }
+
+/* ---------- 일반 카드 ---------- */
+.gi-box { margin-top: 14px; padding: 16px; border-radius: 16px; background: var(--gi-card); border: 1px solid var(--gi-line); }
+.gi-box--dash { background: transparent; border-style: dashed; }
+.gi-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+.gi-steps > div { padding: 12px 8px; border-radius: 14px; background: var(--gi-card); border: 1px solid var(--gi-hair); text-align: center; }
+.gi-steps .n { width: 22px; height: 22px; border-radius: 11px; background: var(--gi-gold); color: var(--gi-ink); font: 800 12px/22px var(--gi-ui); margin: 0 auto 7px; }
+.gi-steps .t { font: 700 13px/1.3 var(--gi-ui); }
+.gi-steps .s { font: 400 11.5px/1.35 var(--gi-ui); color: var(--gi-dim); margin-top: 3px; }
+
+/* ---------- 폼 ---------- */
+.gi-field { margin-top: 20px; }
+.gi-label { display: flex; align-items: center; gap: 6px; font: 700 14px/1 var(--gi-ui); margin-bottom: 9px; }
+.gi-req { height: 18px; padding: 0 6px; border-radius: 5px; background: rgba(226,192,127,.14); color: var(--gi-gold); font: 600 10.5px/18px var(--gi-ui); }
+.gi-opt { color: var(--gi-dim); font: 500 11.5px/1 var(--gi-ui); }
+.gi-in { width: 100%; height: 52px; border-radius: 14px; border: 1px solid var(--gi-line); background: var(--gi-card); color: var(--gi-fg);
+  font: 500 16px/1 var(--gi-ui); padding: 0 16px; outline: none; -webkit-appearance: none; appearance: none; }
+.gi-in:focus { border-color: var(--gi-gold); box-shadow: 0 0 0 3px rgba(226,192,127,.14); }
+.gi-in::placeholder { color: rgba(232,220,200,.35); }
+.gi-in:disabled { opacity: .4; }
+.gi-row { display: grid; gap: 8px; }
+.gi-seg { display: grid; gap: 6px; }
+.gi-seg button { height: 46px; border-radius: 13px; border: 1px solid var(--gi-line); background: var(--gi-card); color: var(--gi-mut); font: 600 14.5px/1 var(--gi-ui); cursor: pointer; }
+.gi-seg button[aria-pressed="true"] { border-color: var(--gi-gold); background: rgba(226,192,127,.14); color: var(--gi-gold); }
+.gi-check { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px; border-radius: 14px; border: 1px solid var(--gi-line); background: var(--gi-card); color: var(--gi-fg); font: 500 13.5px/1.4 var(--gi-ui); cursor: pointer; text-align: left; }
+.gi-check .bx { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--gi-line); flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; color: var(--gi-ink); }
+.gi-check[aria-checked="true"] .bx { background: var(--gi-gold); border-color: var(--gi-gold); }
+.gi-err { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(239,122,85,.10); border: 1px solid rgba(239,122,85,.35); color: #ffb39b; font: 500 13px/1.4 var(--gi-ui); }
+
+/* ---------- 결과 ---------- */
+.gi-score { display: flex; align-items: center; gap: 16px; }
+.gi-reason { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--gi-hair); }
+.gi-reason:first-of-type { border-top: 0; }
+.gi-sbadge { flex-shrink: 0; min-width: 30px; height: 21px; border-radius: 6px; border: 1px solid; font: 500 10px/19px var(--gi-mono); text-align: center; }
+.gi-teaser { position: relative; height: 82px; overflow: hidden; }
+.gi-teaser::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 60px; background: linear-gradient(180deg, rgba(23,14,41,0), #121a33); }
+.gi-lock { display: flex; align-items: center; gap: 10px; height: 38px; border-top: 1px solid var(--gi-hair); }
+.gi-lock .no { font: 500 11px/1 var(--gi-mono); color: var(--gi-dim); width: 20px; }
+.gi-lock .tt { flex: 1; font: 500 13.5px/1 var(--gi-ui); color: var(--gi-mut); }
+
+.gi-toast { position: fixed; left: 50%; bottom: calc(var(--gi-tab-h) + 96px); transform: translateX(-50%); z-index: 50; padding: 13px 18px; border-radius: 14px; background: rgba(20,28,54,.96); border: 1px solid var(--gi-line); font: 500 13.5px/1.4 var(--gi-ui); white-space: nowrap; animation: gi-up .3s ease both; }
+
+/* ---------- 지도 애니메이션 ---------- */
+.gi-svg { display: block; width: 100%; height: auto; overflow: visible; }
+@keyframes gi-tw { 0%,100% { opacity: .2 } 50% { opacity: .9 } }
+@keyframes gi-up { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+@keyframes gi-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes gi-out { to { opacity: 0 } }
+@keyframes gi-spin { to { transform: rotate(360deg) } }
+@keyframes gi-pop { from { opacity: 0; transform: scale(.4) } to { opacity: 1; transform: scale(1) } }
+@keyframes gi-stamp { 0% { transform: scale(2.4) rotate(-8deg); opacity: 0 } 60% { opacity: 1 } 100% { transform: scale(1) rotate(-8deg); opacity: 1 } }
+@keyframes gi-stamp2 { 0% { transform: scale(2.4); opacity: 0 } 60% { opacity: 1 } 100% { transform: scale(1); opacity: 1 } }
+@keyframes gi-pulse { 0% { transform: scale(1); opacity: .6 } 100% { transform: scale(1.9); opacity: 0 } }
+@keyframes gi-breathe { 0%,100% { transform: scale(1); opacity: .85 } 50% { transform: scale(1.12); opacity: 1 } }
+@keyframes gi-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-2.5px) } }
+@keyframes gi-ray { 0%,100% { opacity: .2 } 50% { opacity: .7 } }
+@keyframes gi-scan { 0%,100% { transform: scale(1); filter: none } 40% { transform: scale(1.25); filter: drop-shadow(0 0 8px currentColor) } }
+@keyframes gi-shoot { from { transform: scale(0); opacity: 0 } 15% { opacity: 1 } to { transform: scale(1); opacity: 1 } }
+@keyframes gi-comet { from { transform: translate(var(--sx), var(--sy)); opacity: 0 } 10% { opacity: 1 } to { transform: translate(0,0); opacity: 1 } }
+@keyframes gi-shock { 0% { transform: scale(.3); opacity: 1 } 100% { transform: scale(4.2); opacity: 0 } }
+@keyframes gi-spray { 0% { transform: translate(0,0); opacity: 1 } 100% { transform: translate(var(--fx), var(--fy)); opacity: 0 } }
+@keyframes gi-dim { to { opacity: .3 } }
+@keyframes gi-line-in { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gi-root *, .gi-root *::before, .gi-root *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+}
+
+/* ---------- 하단바 (홈 · 신당부적 · 복주머니 · 마이) ---------- */
+.gi-tab { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 430px; z-index: 40;
+  height: calc(var(--gi-tab-h) + env(safe-area-inset-bottom)); padding: 6px 12px env(safe-area-inset-bottom);
+  display: grid; grid-template-columns: repeat(4, 1fr); background: #0c1226; border-top: 1px solid rgba(226,192,127,.18); }
+.gi-tab a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: rgba(232,234,245,.55); font: 500 11.5px/1 var(--gi-ui); -webkit-tap-highlight-color: transparent; }
+.gi-tab a[aria-current="page"] { color: var(--gi-gold); font-weight: 700; }
+
+/* ---------- 결과 페이지 ---------- */
+.gi-hero { text-align: center; padding-top: 8px; }
+.gi-pair { display: flex; align-items: center; justify-content: center; margin: 6px 0 16px; }
+.gi-pair .ln { width: 78px; height: 3px; border-radius: 2px; position: relative; }
+.gi-pair .ln span { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); }
+.gi-type-big { font: 900 38px/1.15 var(--gi-display); letter-spacing: -.03em; margin: 4px 0 0; }
+.gi-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.gi-chip { height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid; font: 600 12.5px/28px var(--gi-ui); white-space: nowrap; }
+.gi-tip { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--gi-hair); font: 500 14.5px/1.55 var(--gi-ui); }
+.gi-tip:first-of-type { border-top: 0; }
+.gi-tip b { font: 900 15px/1.5 var(--gi-display); flex-shrink: 0; }
+.gi-spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(25,22,0,.25); border-top-color: #191600; animation: gi-spin .8s linear infinite; }

@@ -1,0 +1,139 @@
+// [2026-12, 진짜 1:1 포팅 — guinji_invite_nextjs/lib/api.js]
+//
+// README §4 "API 연결 — lib/api.js만 수정": 화면 코드는 건드리지 않고 이
+// 파일의 매핑 부분만 실제 admin_web 엔드포인트에 맞춘다. 핸드오프 원본은
+// `GET /g/{token}` + `/profile` + `/relation-summary` 3개 호출을
+// getInvite() 안에서 병렬로 묶지만, admin_web의 실제 `GET /api/public/
+// guinji/g/[token]`은 requireUser()로 로그인을 강제하는 라우트라 이
+// 익명 랜딩에서는 호출할 수 없다(page.tsx 상단 주석 참고). 따라서
+// 로그인 불필요한 `/profile`(ownerName+characterType)과
+// `/relation-summary`(counts)만 호출하고, "토큰 자체가 유효한가"는 그 두
+// 응답의 404로 판정한다 — 핸드오프의 함수 시그니처·반환 모양은 그대로
+// 유지한다(컴포넌트는 이 파일만 보고 동작).
+//
+// [appLink/storeLink — 실제 값으로 교체] 핸드오프 원본은 데모용 placeholder
+// (`sintong://g/{token}`, PLAY_PACKAGE 환경변수)였다. 실제 앱은
+// AndroidManifest.xml에 `guinjido://g/{token}`(scheme=guinjido, host=g)
+// 커스텀 딥링크를 등록해 두었고, Play 스토어 링크는 기존 `/r/[id]` 공유
+// 랜딩(`shared-result-view.tsx`)이 이미 쓰고 있는
+// `com.guinjido.app`(AndroidManifest 주석상 Play Console 등록 패키지명,
+// applicationId=com.fortunefusion.fortune과는 별개 — 변경 이력 없음)를
+// 그대로 재사용한다.
+export interface GiInvite {
+  status: "ok" | "expired";
+  host: { name: string; gender?: "M" | "F" | null; birthYear?: number | null };
+  counts: Record<string, number>;
+  total: number;
+}
+
+export interface GiJoinResult {
+  relationType: string;
+  chemistryScore: number;
+  grade?: string;
+  reasons?: [string, string][] | null;
+}
+
+import { gradeOf } from "./gi-types";
+
+// [서버-클라이언트 양쪽 호출 문제 해결] 핸드오프 원본 page.jsx는 서버
+// 컴포넌트 안에서 getInvite(token)을 직접 await한다. 상대경로 fetch()는
+// 브라우저(클라이언트)에서는 현재 origin으로 자동 해석되지만, Next.js 서버
+// 컴포넌트/Node 런타임에는 암묵적 base가 없어 상대경로 fetch가 실패한다.
+// 기존 page.tsx의 generateMetadata()가 OG 이미지 URL을 만들 때 이미 쓰고
+// 있는 `process.env.PUBLIC_BASE_URL ?? "http://localhost:3000"` 패턴을
+// 그대로 재사용해, 서버에서 호출될 때만 절대 URL을 붙인다(브라우저에서
+// 호출될 때는 빈 문자열이라 기존처럼 상대경로로 동작 — 두 경우 모두 지원).
+const BASE = typeof window === "undefined" ? (process.env.PUBLIC_BASE_URL ?? "http://localhost:3000") : "";
+const API = `${BASE}/api/public/guinji`;
+
+export async function getInvite(token: string): Promise<GiInvite> {
+  const opt: RequestInit = { cache: "no-store" };
+  const [profileRes, summaryRes] = await Promise.all([
+    fetch(`${API}/g/${token}/profile`, opt),
+    fetch(`${API}/g/${token}/relation-summary`, opt),
+  ]);
+  if (!profileRes.ok || !summaryRes.ok) return { status: "expired", host: { name: "" }, counts: {}, total: 0 };
+
+  const profileJson = await profileRes.json();
+  const summaryJson = await summaryRes.json();
+  if (!profileJson.success || !summaryJson.success) return { status: "expired", host: { name: "" }, counts: {}, total: 0 };
+
+  // [비식별 원칙 — 그대로 유지] 실제 /profile 라우트는 ownerName·
+  // characterType만 반환하고 gender/birthYear는 절대 내려주지 않는다
+  // (호스트 신원 비노출 원칙, profile/route.ts 상단 주석 참고). 핸드오프의
+  // charFace()는 gender/birthYear가 없으면 중립 기본 얼굴로 폴백하므로
+  // 호스트는 항상 중립 캐릭터로 보인다 — 사진 아바타로 바꾸지 않는다는
+  // 기존 원칙과도 일치한다.
+  const counts: Record<string, number> = summaryJson.data?.counts || {};
+  const total: number = summaryJson.data?.total ?? Object.values(counts).reduce((a: number, b) => a + (Number(b) || 0), 0);
+
+  return {
+    status: "ok",
+    host: { name: profileJson.data?.ownerName || "", gender: null, birthYear: null },
+    counts,
+    total,
+  };
+}
+
+export interface JoinFormInput {
+  name: string;
+  gender: "M" | "F" | "";
+  year: number;
+  month: number;
+  day: number;
+  calendar: "solar" | "lunar" | "leap";
+  hour: number | null;
+  minute: number | null;
+  timeUnknown: boolean;
+  agree: boolean;
+}
+
+export async function joinInvite(token: string, form: JoinFormInput): Promise<GiJoinResult> {
+  // [필드명 매핑 — 여기만 실제 계약에 맞춤] 핸드오프 폼 모양
+  // {name,gender:'F'|'M',year,month,day,calendar,hour,minute,timeUnknown,agree}
+  // → 실제 POST /api/public/guinji/g/{token}/join 바디
+  // {name,birthDate,calendarType,birthTime,gender:'male'|'female',agreePolicy,agreeAge14}.
+  const birthDate = `${String(form.year).padStart(4, "0")}-${String(form.month).padStart(2, "0")}-${String(form.day).padStart(2, "0")}`;
+  const body = {
+    name: form.name,
+    birthDate,
+    calendarType: form.calendar === "solar" ? "solar" : "lunar",
+    birthTime: form.timeUnknown || form.hour == null || form.minute == null
+      ? null
+      : `${String(form.hour).padStart(2, "0")}:${String(form.minute).padStart(2, "0")}`,
+    gender: form.gender === "M" ? "male" : "female",
+    agreePolicy: form.agree,
+    agreeAge14: form.agree,
+  };
+
+  const res = await fetch(`${API}/g/${token}/join`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+  if (res.status === 410 || res.status === 404) {
+    throw Object.assign(new Error("expired"), { code: "expired" });
+  }
+  if (!res.ok) throw new Error("join_failed");
+
+  const json = await res.json();
+  if (!json.success) throw new Error(json.error || "join_failed");
+
+  // [등급 비노출 원칙과의 접점] 실제 서버 응답에는 grade 필드가 없다
+  // (join/route.ts는 relationType·chemistryScore·ohaengEvidence만 반환).
+  // 핸드오프의 gradeOf(score)로 여기서 계산해 채워 넣는다 — ScoreRing이
+  // 원점수를 그대로 그리는 문제는 parts.tsx 포팅 쪽에서 별도로 플래그한다.
+  const score: number = json.data.chemistryScore;
+  return {
+    relationType: json.data.relationType,
+    chemistryScore: score,
+    grade: gradeOf(score),
+    reasons: null, // 실제 서버는 [[step,text]] 형태의 reasons를 내려주지 않음 → REASONS[code] 기본 문구로 폴백
+  };
+}
+
+/** 실제 앱 커스텀 딥링크 — AndroidManifest.xml `scheme=guinjido host=g` */
+export const appLink = (token: string) => `guinjido://g/${token}`;
+/** 실제 Play 스토어 링크 — `/r/[id]` 공유 랜딩이 쓰는 것과 동일 패키지명 */
+export const storeLink = (_token: string) => `https://play.google.com/store/apps/details?id=com.guinjido.app`;
