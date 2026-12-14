@@ -265,42 +265,14 @@ class _GuinjiMapShareScreenState extends State<GuinjiMapShareScreen> {
     });
   }
 
-  /// "새 링크 만들기"(재발급) 확인 다이얼로그 — 옛 링크가 즉시 무효화됨을
-  /// 반드시 먼저 확인시킨다(§08 API 응답의 warning 문구와 동일한 취지).
-  Future<void> _confirmReissue() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('새 링크를 만들까요?'),
-        content: const Text(
-          '이전 링크로 들어오던 사람은 더 이상 들어올 수 없어요.\n'
-          '이미 지도에 합류한 친구는 그대로 남아있어요.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('취소'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('새 링크 만들기'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    setState(() => _linkActionLoading = true);
-    final provider = context.read<GuinjiProvider>();
-    final data = await provider.reissueInviteLink();
-    if (!mounted) return;
-    setState(() => _linkActionLoading = false);
-    if (data == null) {
-      AppToast.show(context, provider.error ?? '링크 재발급에 실패했습니다.');
-      return;
-    }
-    AppToast.show(context, '새 링크를 만들었어요.');
-  }
+  // [Plan B — 1회용 초대 토큰, "새 링크 만들기" 버튼 제거] 예전에는 공유
+  // 링크가 지도당 하나뿐인 영구 토큰이라 "옛 링크를 무효화하고 새로
+  // 만들기"가 의미 있는 별도 액션이었다. 이제는 카카오톡/더보기 버튼을
+  // 누를 때마다(`_issueAndShareGuinjiInvite`, app_router.dart)
+  // `POST /guinji/invites`로 매번 새 1회용 토큰이 자동 발급되므로, 이
+  // 수동 재발급 버튼은 더 이상 쓸모 있는 동작이 없다(눌러도 체감되는
+  // 변화가 없어 오히려 혼란만 준다) — 버튼 자체를 제거했다. 링크를
+  // "완전히 막고 싶을 때"는 아래 중단(revoke) 버튼으로 충분하다.
 
   /// "링크 중단" 확인 다이얼로그.
   Future<void> _confirmRevoke() async {
@@ -474,7 +446,6 @@ class _GuinjiMapShareScreenState extends State<GuinjiMapShareScreen> {
                           const SizedBox(height: 12),
                           _LinkManagementSection(
                             loading: _linkActionLoading,
-                            onReissue: _confirmReissue,
                             onRevoke: _confirmRevoke,
                             onReactivate: _reactivate,
                           ),
@@ -564,13 +535,11 @@ class _LinkManagementSectionDivider extends StatelessWidget {
 class _LinkManagementSection extends StatelessWidget {
   const _LinkManagementSection({
     required this.loading,
-    required this.onReissue,
     required this.onRevoke,
     required this.onReactivate,
   });
 
   final bool loading;
-  final VoidCallback onReissue;
   final VoidCallback onRevoke;
   final VoidCallback onReactivate;
 
@@ -622,56 +591,37 @@ class _LinkManagementSection extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: loading ? null : onReissue,
-                icon: const Icon(Icons.autorenew, size: 16),
-                label: const Text('새 링크 만들기'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: GmColors.fg,
-                  side: BorderSide(color: GmColors.line),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-              ),
+        // [Plan B — "새 링크 만들기" 버튼 제거] 공유 버튼을 누를 때마다
+        // 자동으로 1회용 토큰이 새로 발급되므로, 수동 재발급 버튼은
+        // 더 이상 필요 없다(위 `_confirmReissue()` 제거 주석 참고).
+        // 링크 중단/재개 토글만 남긴다.
+        OutlinedButton.icon(
+          // [멱등 액션 전환] 이미 중단 상태면 버튼이 "중단 해제"로
+          // 바뀐다(§05 #3 reactivate) — 별도 화면 없이 같은 자리에서
+          // 토글.
+          onPressed: loading ? null : (isRevoked ? onReactivate : onRevoke),
+          icon: Icon(
+            isRevoked ? Icons.play_circle_outline : Icons.pause_circle_outline,
+            size: 16,
+          ),
+          label: Text(isRevoked ? '중단 해제' : '링크 중단'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: isRevoked ? GmColors.gold : GmColors.danger,
+            side: BorderSide(
+              color: isRevoked
+                  ? GmColors.gold
+                  : GmColors.danger.withValues(alpha: 0.4),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: OutlinedButton.icon(
-                // [멱등 액션 전환] 이미 중단 상태면 버튼이 "중단 해제"로
-                // 바뀐다(§05 #3 reactivate) — 별도 화면 없이 같은 자리에서
-                // 토글.
-                onPressed: loading
-                    ? null
-                    : (isRevoked ? onReactivate : onRevoke),
-                icon: Icon(
-                  isRevoked
-                      ? Icons.play_circle_outline
-                      : Icons.pause_circle_outline,
-                  size: 16,
-                ),
-                label: Text(isRevoked ? '중단 해제' : '링크 중단'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: isRevoked ? GmColors.gold : GmColors.danger,
-                  side: BorderSide(
-                    color: isRevoked
-                        ? GmColors.gold
-                        : GmColors.danger.withValues(alpha: 0.4),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-              ),
-            ),
-          ],
+            padding: const EdgeInsets.symmetric(vertical: 12),
+          ),
         ),
-        // [QA_CHECKLIST H9 대조 — SPEC §6 H9 `link.note`] "새 링크를
-        // 만들면 이전 링크는 더 이상 열리지 않아요" 안내 문구가 누락되어
-        // 있었다(재발급 전 확인 다이얼로그에만 비슷한 문구가 있었을 뿐,
-        // 이 패널 자체에는 없었음) — COPY.md H9 `link.note` 1:1 추가.
+        // [Plan B — 1회용 토큰 안내] 공유할 때마다 새 1회용 링크가
+        // 자동으로 만들어진다는 것을 알려 "재발급" 개념 자체가 이제
+        // 수동 조작이 필요 없다는 점을 전달한다(기존 H9 문구를 새 모델에
+        // 맞게 갱신).
         const SizedBox(height: 8),
         const Text(
-          '새 링크를 만들면 이전 링크는 더 이상 열리지 않아요',
+          '카카오톡/더보기로 보낼 때마다 새 1회용 링크가 자동으로 만들어져요',
           style: TextStyle(fontSize: 11.5, color: GmColors.dim, height: 1.5),
         ),
       ],

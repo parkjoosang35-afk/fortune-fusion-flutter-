@@ -221,6 +221,37 @@ class GuinjiProvider extends ChangeNotifier {
     return true;
   }
 
+  /// POST /guinji/invites — 1회용 초대 토큰 발급(Plan B).
+  ///
+  /// [Plan B — 1회용 초대 토큰] 공유 버튼(카톡/더보기)을 누를 때마다 서버에
+  /// 새 `GuinjiInvite` 레코드를 발급받아, 그 1회용 토큰으로 공유 링크를
+  /// 만든다. [mapToken](`_map['token']`, 영구 토큰)은 더 이상 `/g/{token}`
+  /// 에서 조회되지 않으므로(서버가 `GuinjiInvite.token`만 조회) 공유 직전
+  /// 반드시 이 메서드를 거쳐야 한다 — [reissueInviteLink]처럼 `_map`을
+  /// 갱신하지 않는다(별개의 값이라 혼동 방지).
+  ///
+  /// 반환: 성공 시 새로 발급된 1회용 토큰 문자열, 실패 시 null([error] 참고,
+  /// 코드 `INVITE_REVOKED`면 호출부가 "링크가 중단되어 있어요" 안내로
+  /// 분기할 수 있다 — [errorCode] 참고).
+  Future<String?> issueInviteLink() async {
+    _error = null;
+    _errorCode = null;
+    final result = await _repository.issueInvite();
+    if (!result.success || result.data == null) {
+      _error = result.errorMessage ?? '초대 링크 발급에 실패했습니다.';
+      _errorCode = result.errorCode;
+      notifyListeners();
+      return null;
+    }
+    final token = result.data!['token'] as String?;
+    if (token == null || token.isEmpty) {
+      _error = '초대 링크 발급에 실패했습니다.';
+      notifyListeners();
+      return null;
+    }
+    return token;
+  }
+
   /// POST /guinji/maps/{mapId}/reactivate — 초대 링크 중단 해제.
   /// 성공 시 true, 실패 시 false([error] 참고).
   Future<bool> reactivateInviteLink() async {

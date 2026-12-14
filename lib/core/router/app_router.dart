@@ -128,6 +128,7 @@ import '../../features/fortune_period/presentation/fortune_period_screen.dart';
 import 'package:provider/provider.dart';
 import 'app_navigator_key.dart';
 import '../web/web_nav_bridge.dart';
+import '../widgets/app_toast.dart';
 
 /// 07단계 §3.2 라우팅 테이블 - Navigator 1.0(onGenerateRoute) 구현
 /// 10단계(A안): AI 6대 기능(사주/타로/관상/손금/궁합/AI상담) + 리워드(미션/랭킹)까지
@@ -449,25 +450,27 @@ class AppRouter {
               final provider = context.watch<GuinjiProvider>();
               return GuinjiMapShareScreen(
                 ownerName: provider.mapName ?? '나',
+                // [Plan B — 1회용 초대 토큰] 이 값은 더 이상 공유 링크
+                // 생성에 쓰이지 않는다(화면 내부에서도 읽지 않는 죽은
+                // prop — 하위호환을 위해 시그니처만 유지). 실제 공유 시
+                // 토큰은 아래 onKakaoShare/onMoreShare가 매번
+                // `issueGuinjiShareToken()`으로 새로 발급받는다.
                 mapToken: provider.mapToken ?? '',
                 joinedCount: provider.people.length,
                 retentionGoal: provider.milestoneGoal ?? 3,
                 milestoneReached: provider.milestoneReached,
                 milestoneRewardPoint: provider.milestoneRewardPoint,
-                onKakaoShare: () => shareGuinjiMapInvite(
+                onKakaoShare: () => _issueAndShareGuinjiInvite(
                   context,
-                  provider.mapToken,
                   target: GuinjiShareTarget.kakao,
                   hostName: provider.mapName,
                 ),
-                onSmsShare: () => shareGuinjiMapInvite(
+                onSmsShare: () => _issueAndShareGuinjiInvite(
                   context,
-                  provider.mapToken,
                   target: GuinjiShareTarget.sms,
                 ),
-                onMoreShare: () => shareGuinjiMapInvite(
+                onMoreShare: () => _issueAndShareGuinjiInvite(
                   context,
-                  provider.mapToken,
                   target: GuinjiShareTarget.more,
                 ),
               );
@@ -894,10 +897,7 @@ class AppRouter {
         // (한지 크림 테마)을 AttendanceScreenV3로 교체. 기존 파일들(다크
         // AttendanceCalendarScreen 포함)은 프로젝트 관례에 따라 삭제하지
         // 않고 코드베이스에 유지한다.
-        return _pageNamed(
-          '/reward/attendance',
-          const AttendanceScreenV3(),
-        );
+        return _pageNamed('/reward/attendance', const AttendanceScreenV3());
       case '/reward/missions':
         return _pageNamed('/reward/missions', const MissionScreen());
       case '/reward/ranking':
@@ -963,10 +963,7 @@ class AppRouter {
         // [마이페이지 v3 리뉴얼 S11] 기존 NotificationsMinimalScreen(한지
         // 크림)을 NotificationsScreenV3(Midnight Navy + Gold)로 교체.
         // 기존 파일은 프로젝트 관례에 따라 삭제하지 않고 유지한다.
-        return _pageNamed(
-          '/my/notifications',
-          const NotificationsScreenV3(),
-        );
+        return _pageNamed('/my/notifications', const NotificationsScreenV3());
       case '/my/settings':
         // [마이페이지 v3 리뉴얼 S12] 기존 SettingsMinimalScreen(한지 크림)을
         // SettingsScreenV3(Midnight Navy + Gold)로 교체. 기존 파일은
@@ -1048,4 +1045,31 @@ class AppRouter {
 
   static Route<dynamic> _guinjiNamed(String name, Widget child) =>
       _guinjiPage(wrapWithGlobalBottomNav(name, child), name);
+}
+
+/// [Plan B — 1회용 초대 토큰] `/guinji-map/m/share` 공유 버튼(카톡/더보기)
+/// 공통 핸들러 — `provider.mapToken`(영구 토큰, 더 이상 `/g/{token}`에서
+/// 조회되지 않음)을 직접 공유하는 대신, 탭할 때마다 `POST /guinji/invites`로
+/// 신선한 1회용 토큰을 먼저 발급받은 뒤에만 [shareGuinjiMapInvite]를
+/// 호출한다. 발급 실패 시(예: 링크가 `중단(revoked)` 상태) 공유 시트를
+/// 열지 않고 에러 토스트만 보여준다 — 끊긴/죽은 링크가 공유되는 일을
+/// 원천 차단한다.
+Future<void> _issueAndShareGuinjiInvite(
+  BuildContext context, {
+  required GuinjiShareTarget target,
+  String? hostName,
+}) async {
+  final provider = context.read<GuinjiProvider>();
+  final token = await provider.issueInviteLink();
+  if (!context.mounted) return;
+  if (token == null) {
+    AppToast.show(context, provider.error ?? '초대 링크 발급에 실패했습니다.');
+    return;
+  }
+  await shareGuinjiMapInvite(
+    context,
+    token,
+    target: target,
+    hostName: hostName,
+  );
 }

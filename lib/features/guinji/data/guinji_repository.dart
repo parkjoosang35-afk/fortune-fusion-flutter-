@@ -16,9 +16,17 @@ import '../../../core/config/env_config.dart';
 ///
 /// [귀인지도 초대링크 재발급 v1.1 추가분 — 소유자 전용 링크 관리]
 /// - `POST /api/public/guinji/maps/{mapId}/reissue` → [reissueInviteLink]
+///   (⚠️ Plan B 이후 더 이상 공유 링크 발급용으로 호출하지 않는다 — 아래 참고)
 /// - `POST /api/public/guinji/maps/{mapId}/revoke` → [revokeInviteLink]
 /// - `POST /api/public/guinji/maps/{mapId}/reactivate` → [reactivateInviteLink]
 /// - `GET  /api/public/guinji/maps/{mapId}/invite-status` → [fetchInviteStatus]
+///
+/// [Plan B — 1회용 초대 토큰, 2027] `GuinjiMap.token`(영구 토큰)이 더 이상
+/// `/g/{token}`에서 조회되지 않으므로(서버는 `GuinjiInvite.token`만 조회),
+/// 공유 직전 반드시 [issueInvite]로 새 1회용 토큰을 발급받아 그 토큰으로
+/// 공유 링크를 만들어야 한다 — `createMap`이 반환하는 `token`과
+/// [reissueInviteLink]가 반환하는 `token`은 더 이상 공유 가능한 값이 아니다.
+/// - `POST /api/public/guinji/invites` → [issueInvite]
 ///
 /// [attendance_repository.dart와의 차이] 이 5개 라우트는 모두 `requireUser`로
 /// JWT 인증을 강제하므로(admin_web `_shared.ts`), 매 요청에
@@ -631,6 +639,49 @@ class GuinjiRepository {
     } catch (e) {
       debugPrint('[GuinjiRepository] [fetchInviteStatus] 예외 -> $e');
       return ApiResult.fail('링크 상태 조회 중 오류가 발생했습니다: $e');
+    }
+  }
+
+  /// POST /guinji/invites — 1회용 초대 토큰 발급(소유자 전용, Plan B).
+  ///
+  /// [Plan B — 1회용 초대 토큰] `GuinjiMap.token`(영구 토큰)은 더 이상
+  /// 공유용으로 쓰지 않는다(공유 즉시 만료되는 `GuinjiInvite` 레코드를
+  /// 매번 새로 발급해 `/g/{token}`에 실어 보낸다). `mapId`를 따로 넘기지
+  /// 않아도 서버가 인증 토큰(`auth.userId`)으로 소유자의 지도를 찾는다
+  /// (404 `MAP_NOT_FOUND`), 지도의 초대 링크가 `revoked` 상태면 403
+  /// `INVITE_REVOKED`를 반환한다(새 토큰 발급 전 [GuinjiProvider.inviteStatus]를
+  /// 먼저 확인해 UI에서 막는 것을 권장).
+  ///
+  /// 반환: {inviteId, token, sharePath, expiresAt}(7일 후 만료 — 단, 이번
+  /// 작업 범위에서는 공유 직후 즉시 소비되는 것을 전제로 하므로 만료 자체는
+  /// UI에 노출하지 않는다).
+  Future<ApiResult<Map<String, dynamic>>> issueInvite() async {
+    final uri = Uri.parse(
+      '${EnvConfig.adminApiBaseUrl}/api/public/guinji/invites',
+    );
+    debugPrint('[GuinjiRepository] [issueInvite] 요청 -> $uri');
+
+    try {
+      final authHeader = await AuthTokenStore.authHeader();
+      final response = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json', ...authHeader},
+          )
+          .timeout(const Duration(seconds: 15));
+
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode >= 400 || decoded['success'] != true) {
+        final error = decoded['error'] as String? ?? '초대 링크 발급에 실패했습니다.';
+        debugPrint('[GuinjiRepository] [issueInvite] 실패 -> $error');
+        return ApiResult.fail(error, code: decoded['code'] as String?);
+      }
+
+      final data = decoded['data'] as Map<String, dynamic>;
+      return ApiResult.ok(data);
+    } catch (e) {
+      debugPrint('[GuinjiRepository] [issueInvite] 예외 -> $e');
+      return ApiResult.fail('초대 링크 발급 중 오류가 발생했습니다: $e');
     }
   }
 
