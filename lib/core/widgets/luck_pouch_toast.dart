@@ -97,6 +97,18 @@ class LuckPouchToastController extends ChangeNotifier {
       '오늘부터 다양한 활동으로 복주머니를 모아보세요',
     );
   }
+
+  /// [1000 복주머니 초대 보상] 초대 링크를 통해 설치·가입했을 때만 뜨는
+  /// 전용 토스트. 가입 자체 보상(WelcomeRewardModal, lastSignupReward
+  /// 기준)과는 별개로 추가 지급되므로, 둘 다 해당하면 토스트와 팝업이
+  /// 모두 노출될 수 있다(의도된 합산 지급 — 배타적이지 않음).
+  void showInviteReward(int amount) {
+    _enqueue(
+      LuckPouchToastType.earn,
+      '초대장으로 가입 완료! 복주머니 $amount개가 적립되었어요',
+      '지인의 초대 덕분에 받은 선물이에요',
+    );
+  }
 }
 
 /// [디자인 규격] bg #F6F5FA, accent #C6F24E, 메인텍스트 #111111,

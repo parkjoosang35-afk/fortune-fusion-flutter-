@@ -29,6 +29,14 @@ class AuthRepository {
   /// 토스트 표시 + WalletProvider 갱신을 트리거한다.
   Map<String, dynamic>? lastFirstLoginReward;
 
+  /// [1000 복주머니 초대 보상] 직전 emailSignup()/socialLogin()(신규가입
+  /// 분기) 호출이 성공하면서 서버가 함께 내려준 초대 보상 정보
+  /// (`{amount, balanceAfter}`). `inviteClaimToken`을 보내지 않았거나,
+  /// 보냈어도 토큰이 무효/만료/이미사용(ISSUED 아님)이면 null —
+  /// `lastSignupReward`(가입 자체 보상)와는 완전히 별개 필드이며 둘 다
+  /// 지급될 수 있다(합산 지급, 배타적이지 않음).
+  Map<String, dynamic>? lastInviteReward;
+
   /// 02번 §1.1 "이메일 가입" — 로그인과 분리된 신규 가입 절차.
   /// 서버 응답이 성공하면 JWT를 [AuthTokenStore]에 저장한다.
   ///
@@ -47,6 +55,7 @@ class AuthRepository {
     required bool privacyAgreed,
     required bool age14Confirmed,
     bool marketingAgreed = false,
+    String? inviteClaimToken,
   }) async {
     if (email.isEmpty || password.isEmpty || nickname.isEmpty) {
       return ApiResult.fail('필수 정보를 모두 입력해 주세요.');
@@ -86,6 +95,8 @@ class AuthRepository {
               'privacyAgreed': privacyAgreed,
               'age14Confirmed': age14Confirmed,
               'marketingAgreed': marketingAgreed,
+              if (inviteClaimToken != null && inviteClaimToken.isNotEmpty)
+                'inviteClaimToken': inviteClaimToken,
             }),
           )
           .timeout(const Duration(seconds: 10));
@@ -102,6 +113,9 @@ class AuthRepository {
       // [인트로 전면 개편] 서버가 함께 내려준 회원가입 보상 정보를 보관해둔다
       // (없으면 null — 정책 비활성/amount=0 케이스).
       lastSignupReward = data['signupReward'] as Map<String, dynamic>?;
+      // [1000 복주머니 초대 보상] 위와 별개 필드 — 초대 클레임이 유효하게
+      // 소비됐을 때만 채워진다.
+      lastInviteReward = data['inviteReward'] as Map<String, dynamic>?;
       return ApiResult.ok(user);
     } catch (e) {
       debugPrint('[AuthRepository] [emailSignup] 예외 -> $e');
@@ -268,6 +282,7 @@ class AuthRepository {
     String provider,
     String accessToken, {
     String tokenType = 'id_token',
+    String? inviteClaimToken,
   }) async {
     final uri = Uri.parse('$_base/social-login');
     try {
@@ -281,6 +296,10 @@ class AuthRepository {
               // [웹 소셜로그인 활성화] 구글 웹은 idToken 대신 accessToken을
               // 보내므로 서버가 검증 엔드포인트를 구분할 수 있게 표시한다.
               'tokenType': tokenType,
+              // [1000 복주머니 초대 보상] 서버는 "신규가입" 분기에서만 이
+              // 값을 소비한다 — 기존 사용자의 통상 로그인에는 영향이 없다.
+              if (inviteClaimToken != null && inviteClaimToken.isNotEmpty)
+                'inviteClaimToken': inviteClaimToken,
             }),
           )
           .timeout(const Duration(seconds: 10));
@@ -295,6 +314,7 @@ class AuthRepository {
       final user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
       await _persistSession(user, data['token'] as String);
       lastFirstLoginReward = data['firstLoginReward'] as Map<String, dynamic>?;
+      lastInviteReward = data['inviteReward'] as Map<String, dynamic>?;
       return ApiResult.ok(user);
     } catch (e) {
       debugPrint('[AuthRepository] [socialLogin] 예외 -> $e');

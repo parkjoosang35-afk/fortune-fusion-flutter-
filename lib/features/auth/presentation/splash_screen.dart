@@ -13,6 +13,8 @@ import '../../home/domain/jeontong_local_to_server_migration.dart';
 import '../../premium_saju/application/premium_saju_state.dart';
 import '../../result_access/domain/pending_result_access_return.dart';
 import '../../../core/router/web_share_entry.dart';
+import '../../../core/router/invite_reward_entry.dart';
+import '../domain/pending_invite_reward.dart';
 import '../application/auth_provider.dart';
 
 /// [스플래시 디자인 전면 교체 v3 — "서울대 무당 도완녀에게 인생의 길을
@@ -260,6 +262,18 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _bootstrap() async {
+    // [1000 복주머니 초대 보상] `Uri.base`는 이 웹앱이 최초 로드된 바로 그
+    // 순간의 주소를 담고 있을 뿐, 이후 내부 네비게이션(Navigator)이 몇 번
+    // 일어나도 바뀌지 않는다 — 그러므로 이 부트스트랩 함수의 다른 모든
+    // await보다 먼저, 가장 이른 시점에 1회만 읽어 저장해 둔다(늦게 읽을
+    // 이유도, 늦게 읽어서 생기는 이점도 없고, 오직 유실 위험만 줄어든다).
+    // 실제 소비(서버 전송)는 한참 뒤 회원가입/소셜 신규가입이 성공하는
+    // 시점(auth_provider.dart)에 일어난다 — 여기서는 저장만 한다.
+    final inviteClaimToken = inviteRewardClaimTokenFromUrl();
+    if (inviteClaimToken != null) {
+      PendingInviteRewardStore.save(inviteClaimToken);
+    }
+
     final authProvider = context.read<AuthProvider>();
     final introState = context.read<IntroStateProvider>();
     final introConfig = context.read<IntroConfigProvider>();

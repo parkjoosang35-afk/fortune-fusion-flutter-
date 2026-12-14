@@ -5,6 +5,7 @@ import '../../../core/utils/load_state.dart';
 import '../data/auth_repository.dart';
 import '../data/grade_repository.dart';
 import '../domain/grade_model.dart';
+import '../domain/pending_invite_reward.dart';
 import '../domain/user_model.dart';
 
 /// 07단계 §2.1 앱 루트에 상시 등록되는 전역 Provider
@@ -53,6 +54,11 @@ class AuthProvider extends ChangeNotifier {
   /// 토스트를 띄우고 WalletProvider를 갱신한다(signup 패턴과 동일).
   Map<String, dynamic>? get lastFirstLoginReward =>
       _repository.lastFirstLoginReward;
+
+  /// [1000 복주머니 초대 보상] 직전 signup()/loginWithSocial()(신규가입)
+  /// 호출이 성공하면서 초대 클레임 토큰이 유효하게 소비됐을 때 서버가
+  /// 함께 내려준 보상 정보(`{amount, balanceAfter}` 또는 null).
+  Map<String, dynamic>? get lastInviteReward => _repository.lastInviteReward;
 
   /// [로그인 화면 "아이디 찾기" 버그수정 — 2026-09] 닉네임+생년월일 본인확인
   /// 후 마스킹된 이메일을 반환한다. 실패 시 null([lastError] 참고).
@@ -144,6 +150,11 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     _state = const LoadState.loading();
     notifyListeners();
+    // [1000 복주머니 초대 보상] 스플래시에서 저장해 둔 클레임 토큰이 있으면
+    // 1회성으로 꺼내 함께 전송한다 — 없으면(초대 링크를 거치지 않은 통상
+    // 가입) null이라 서버도 `inviteReward: null`로 응답하며 기존 동작과
+    // 동일하다.
+    final inviteClaimToken = PendingInviteRewardStore.consume();
     final result = await _repository.emailSignup(
       email,
       password,
@@ -152,6 +163,7 @@ class AuthProvider extends ChangeNotifier {
       privacyAgreed: privacyAgreed,
       age14Confirmed: age14Confirmed,
       marketingAgreed: marketingAgreed,
+      inviteClaimToken: inviteClaimToken,
     );
     if (result.success && result.data != null) {
       await _loadGrade(result.data!);
@@ -188,10 +200,15 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     _state = const LoadState.loading();
     notifyListeners();
+    // [1000 복주머니 초대 보상] signup()과 동일하게 1회성으로 함께 전송한다.
+    // 서버는 "신규가입" 분기에서만 실제로 소비하므로, 이미 계정이 있는
+    // 사용자가 소셜 로그인을 하는 경우에는 서버가 조용히 무시한다.
+    final inviteClaimToken = PendingInviteRewardStore.consume();
     final result = await _repository.socialLogin(
       provider,
       accessToken,
       tokenType: tokenType,
+      inviteClaimToken: inviteClaimToken,
     );
     if (result.success && result.data != null) {
       await _loadGrade(result.data!);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/luck_pouch_toast.dart';
 import '../../bokju_coupon/presentation/bokju_coupon_resolve_screen.dart';
 import '../../shrine_v3/presentation/screens/shrine_v3_detail_screen.dart';
 import '../../fortune_period/domain/fortune_saju_profile.dart';
@@ -14,6 +15,7 @@ import '../../pass/presentation/pass_gate_helper.dart';
 import '../../result_access/presentation/result_access_gate_sheet.dart';
 import '../../saju_renewal/screens/birth_input_screen.dart';
 import '../../../theme/app_background.dart';
+import '../../wallet/application/wallet_provider.dart';
 import '../application/auth_provider.dart';
 import '../data/social_auth_service.dart';
 import 'signup_screen.dart';
@@ -99,6 +101,20 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
       if (ok) {
+        // [1000 복주머니 초대 보상] 서버는 "신규가입" 분기에서만 실제로
+        // 채운다(이미 계정이 있던 사용자의 통상 소셜 로그인이면 null) —
+        // 그래서 이 한 곳에서 체크해도 기존 사용자 로그인에는 전혀
+        // 영향이 없다(auth_repository.dart socialLogin() 주석 참고).
+        final inviteReward = context.read<AuthProvider>().lastInviteReward;
+        final inviteRewardAmount = inviteReward?['amount'] as int?;
+        if (inviteRewardAmount != null && inviteRewardAmount > 0) {
+          await context.read<WalletProvider>().load();
+          if (!mounted) return;
+          LuckPouchToastController.instance.showInviteReward(
+            inviteRewardAmount,
+          );
+        }
+        if (!mounted) return;
         final user = context.read<AuthProvider>().currentUser;
         if (!isFortuneSajuComplete(user)) {
           Navigator.of(context).pushReplacement(

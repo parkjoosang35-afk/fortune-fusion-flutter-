@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/utils/email_validator.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/luck_pouch_toast.dart';
 import '../../bokju_coupon/presentation/bokju_coupon_resolve_screen.dart';
 import '../../shrine_v3/presentation/screens/shrine_v3_detail_screen.dart';
 import '../../guinji/presentation/guinji_input_screen.dart';
@@ -288,9 +289,19 @@ class _SignupScreenState extends State<SignupScreen> {
       // 더 풍성하게 보여주므로 중복 알림을 제거했다(토스트+팝업 동시 노출 방지).
       final reward = context.read<AuthProvider>().lastSignupReward;
       final rewardAmount = reward?['amount'] as int?;
-      if (rewardAmount != null && rewardAmount > 0) {
+      // [1000 복주머니 초대 보상] 가입 자체 보상(reward)과는 완전히 별개
+      // 필드 — 초대 링크를 거쳐 가입했고 클레임이 유효했을 때만 채워진다.
+      // WelcomeRewardModal(가입 보상)은 홈 진입 시 별도로 뜨므로, 여기서는
+      // 이 초대 보상만 전용 토스트로 알린다(중복 지급 아님 — 합산 지급).
+      final inviteReward = context.read<AuthProvider>().lastInviteReward;
+      final inviteRewardAmount = inviteReward?['amount'] as int?;
+      if ((rewardAmount != null && rewardAmount > 0) ||
+          (inviteRewardAmount != null && inviteRewardAmount > 0)) {
         await context.read<WalletProvider>().load();
         if (!mounted) return;
+      }
+      if (inviteRewardAmount != null && inviteRewardAmount > 0) {
+        LuckPouchToastController.instance.showInviteReward(inviteRewardAmount);
       }
       if (!mounted) return;
       // [회원가입 통합 사주정보 — 전면 재도입, 2026-11]
