@@ -13,7 +13,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { signUserToken, toUserDto, clientIp } from "@/lib/user-auth";
-import { earnLuckPouch } from "@/lib/luck-pouch-engine";
+import { earnLuckPouch, consumeInviteRewardClaim } from "@/lib/luck-pouch-engine";
 import {
   verifySocialToken,
   SocialVerifyError,
@@ -45,6 +45,7 @@ export async function POST(request: NextRequest) {
     // idToken을 안정적으로 받을 수 없다 — social-auth-verify.ts 참고).
     // 필드가 없으면 기존 동작(id_token)과 100% 동일하게 유지된다.
     tokenType?: "id_token" | "access_token";
+    inviteClaimToken?: string; // [1000 복주머니 리퍼럴 보상 — 2026-12] g/[token] 게스트 결과에서 발급된 claimToken(선택, 신규 가입에만 적용).
   };
   try {
     body = await request.json();
@@ -59,6 +60,7 @@ export async function POST(request: NextRequest) {
   const accessToken = body.accessToken;
   const tokenType: "id_token" | "access_token" =
     body.tokenType === "access_token" ? "access_token" : "id_token";
+  const inviteClaimToken = body.inviteClaimToken?.trim() || null;
   if (provider !== "kakao" && provider !== "google") {
     return NextResponse.json(
       { success: false, error: "지원하지 않는 로그인 방식입니다.", code: "UNSUPPORTED_PROVIDER" },
@@ -205,7 +207,7 @@ export async function POST(request: NextRequest) {
     const signupRewardAmount =
       signupRewardPolicy?.isActive === false ? 0 : signupRewardPolicy?.amount ?? 20;
 
-    const { created, walletBalanceAfter } = await prisma.$transaction(async (tx) => {
+    const { created, walletBalanceAfter, inviteReward } = await prisma.$transaction(async (tx) => {
       const now = new Date();
       const user = await tx.user.create({
         data: {
@@ -238,7 +240,21 @@ export async function POST(request: NextRequest) {
         balanceAfter = rewardResult.balanceAfter;
       }
 
-      return { created: user, walletBalanceAfter: balanceAfter };
+      // [1000 복주머니 리퍼럴 보상 — 2026-12] 소셜로그인으로 "신규 가입"이 확정된 이
+      // 분기(기존 회원 로그인 분기에는 적용하지 않음)에서만 소비한다.
+      let inviteRewardResult: { amount: number; balanceAfter: number } | null = null;
+      if (inviteClaimToken) {
+        const claimOutcome = await consumeInviteRewardClaim(tx, {
+          claimToken: inviteClaimToken,
+          claimedUserId: user.id,
+          claimedIp: ipAddress,
+        });
+        if (claimOutcome.granted) {
+          inviteRewardResult = { amount: claimOutcome.amount, balanceAfter: claimOutcome.balanceAfter };
+        }
+      }
+
+      return { created: user, walletBalanceAfter: balanceAfter, inviteReward: inviteRewardResult };
     });
 
     const token = await signUserToken({ userId: created.id, nickname: created.nickname });
@@ -252,6 +268,9 @@ export async function POST(request: NextRequest) {
             signupRewardAmount > 0
               ? { amount: signupRewardAmount, balanceAfter: walletBalanceAfter }
               : null,
+          // [1000 복주머니 리퍼럴 보상] claimToken이 유효해 실제 지급된 경우만
+          // 객체를 내려보내고, 미소비/무효/만료 토큰이면 null.
+          inviteReward,
         },
       },
       { headers: CORS_HEADERS }

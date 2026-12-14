@@ -11,25 +11,42 @@
 // 만들어 반환한다 — `/profile`·`/relation-summary` 라우트 핸들러의 로직을
 // 그대로 복제한 것으로, 두 라우트 자체는 변경하지 않는다(클라이언트에서
 // 같은 라우트를 fetch하는 다른 용도가 생기면 그대로 유지).
+//
+// [Plan B — 1회용 초대 토큰, 2026-12] 공유 링크는 이제 매번 새로 발급되는
+// 1회용 `GuinjiInvite.token`이다. 이 함수도 `/profile`·`/route.ts(GET)`와
+// 동일하게 invite→map 순서로 해석하고, "이미 사용됨/만료됨"이면
+// status="used"를 반환해 서버 컴포넌트(page.tsx)가 초기 렌더부터 "이미
+// 답변한 링크" 안내로 분기할 수 있게 한다(클라이언트 /join 호출을 거치지
+// 않고도 첫 페인트에서 바로 보여줄 수 있음 — SEO/공유 미리보기에도 유리).
 import { prisma } from "@/lib/db";
 import { GUINJI_V2_RELATION_TYPE_ORDER } from "@/lib/guinji-v2/relation";
 import type { GiInvite } from "./gi-api";
 
 export async function loadInviteFromDb(token: string): Promise<GiInvite> {
   try {
-    const map = await prisma.guinjiMap.findUnique({
+    const invite = await prisma.guinjiInvite.findUnique({
       where: { token },
       select: {
-        deletedAt: true,
         status: true,
-        owner: { select: { nickname: true } },
-        relationships: {
-          where: { member: { status: "active" } },
-          select: { relationType: true },
+        expiresAt: true,
+        map: {
+          select: {
+            deletedAt: true,
+            status: true,
+            owner: { select: { nickname: true } },
+            relationships: {
+              where: { member: { status: "active" } },
+              select: { relationType: true },
+            },
+          },
         },
       },
     });
 
+    if (!invite) {
+      return { status: "expired", host: { name: "" }, counts: {}, total: 0 };
+    }
+    const map = invite.map;
     if (!map || map.deletedAt != null || map.status !== "active") {
       return { status: "expired", host: { name: "" }, counts: {}, total: 0 };
     }
@@ -40,10 +57,18 @@ export async function loadInviteFromDb(token: string): Promise<GiInvite> {
       if (counts[r.relationType] != null) counts[r.relationType] += 1;
     }
 
+    // [Plan B] 이미 사용됐거나 만료된 티켓은 "used" 상태로 내려준다 —
+    // InviteFlow가 이 값을 보고 "이미 답변한 링크" 안내로 분기한다(최종
+    // 차단은 여전히 /join이 담당하지만, 서버 렌더 시점에 미리 알 수 있으면
+    // 불필요한 폼 입력을 막을 수 있다).
+    const isExpired = invite.expiresAt != null && new Date() > invite.expiresAt;
+    const status: GiInvite["status"] =
+      invite.status === "used" ? "used" : invite.status === "revoked" || isExpired ? "expired" : "ok";
+
     // [비식별 원칙 — gi-api.ts getInvite()와 동일] host.gender/birthYear는
     // /profile 라우트도 절대 내려주지 않으므로 항상 null로 고정한다.
     return {
-      status: "ok",
+      status,
       host: { name: map.owner.nickname, gender: null, birthYear: null },
       counts,
       total: map.relationships.length,

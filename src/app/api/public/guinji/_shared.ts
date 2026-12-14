@@ -7,6 +7,7 @@
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { authenticateRequest } from "@/lib/user-auth";
+import { prisma } from "@/lib/db";
 
 export const CORS_HEADERS = { "Access-Control-Allow-Origin": "*" };
 

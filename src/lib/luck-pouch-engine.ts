@@ -36,11 +36,17 @@ type Tx = Prisma.TransactionClient;
 // 않는다(상한 자체가 없어졌으므로 "면제 대상" 개념도 무의미). 과거 맥락 보존을
 // 위해 주석/상수는 남겨두되 미사용 경고는 의도적으로 무시한다.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
+// [1000 복주머니 리퍼럴 보상 — 2026-12] "invite_referral"(초대 링크를 통한
+// 설치+가입 보상, 1000개)도 signup_reward와 동일한 이유로 일일 상한에서
+// 면제한다 — 가입 당일 다른 적립과 겹쳐도 설계 확정 수량(1000개)이 전액
+// 지급되어야 하며, InviteRewardClaim.status(ISSUED→CLAIMED) 전환 자체가
+// "클레임 1건당 1회"를 구조적으로 보장하므로 남용 위험이 없다.
 const CAP_EXEMPT_SOURCE_TYPES = new Set([
   "admin_adjust",
   "admin_grant",
   "manual",
   "signup_reward",
+  "invite_referral",
   "AD_WATCH_REWARD",
   "POUCH_BOX_REWARD",
 ]);
@@ -59,6 +65,10 @@ const MULTIPLIER_EXEMPT_SOURCE_TYPES = new Set([
   "admin_grant",
   "manual",
   "signup_reward",
+  // [1000 복주머니 리퍼럴 보상 — 2026-12] 운영자가 확정한 정확한 1000개가
+  // 만월 부적 배수(×2) 등으로 임의로 부풀려지지 않도록 signup_reward와
+  // 동일하게 배수 면제 대상에 포함한다.
+  "invite_referral",
 ]);
 
 const FULL_MOON_TALISMAN_ITEM_CODE = "talisman_full_moon";
@@ -625,4 +635,62 @@ export async function checkPolicyEligibility(
   return count >= dailyLimit
     ? { eligible: false, reason: "DAILY_LIMIT_REACHED", dailyLimit }
     : { eligible: true, dailyLimit };
+}
+
+// ══════════════════════════════════════════════════════════════════
+// [1000 복주머니 리퍼럴 보상 — 소비(consume) — 2026-12]
+// InviteRewardClaim(guinji/gunghap 익명 웹 참여 시 발급된 "1건당 1000개"
+// 클레임 티켓)을 신규 가입 트랜잭션(auth/signup, auth/social-login의
+// 신규가입 분기) 안에서 소비한다. 발급은 각 join 라우트(guinji
+// g/[token]/join, gunghap g/[token]/join)에서 이미 처리했으므로, 여기서는
+// "유효한 클레임인지 확인 → CLAIMED로 전환 → earnLuckPouch 지급"만 한다.
+//
+// [원칙] "링크를 통해 설치+가입"한 경우에만 보상한다 — claimToken은 그
+// 링크의 결과 화면에서만 발급되므로, 토큰을 모르면 애초에 호출 자체가
+// 불가능하다(organic 가입과 자연 분리). 토큰이 이미 CLAIMED/EXPIRED거나
+// 자체 만료 시각이 지났으면 조용히 보상 없이 넘어간다(가입 자체를 막지
+// 않음 — 보상은 가입의 전제조건이 아니다).
+// ══════════════════════════════════════════════════════════════════
+
+/**
+ * 신규 가입 트랜잭션 안에서 inviteClaimToken을 소비해 1000 복주머니를
+ * 지급한다. 유효하지 않은/이미 소비된/만료된 토큰이면 지급 없이
+ * `{ granted: false }`를 반환한다(가입 흐름을 막지 않음).
+ */
+export async function consumeInviteRewardClaim(
+  tx: Tx,
+  params: { claimToken: string; claimedUserId: number; claimedIp?: string | null }
+): Promise<{ granted: false } | { granted: true; amount: number; balanceAfter: number }> {
+  const claim = await tx.inviteRewardClaim.findUnique({ where: { claimToken: params.claimToken } });
+  if (!claim) return { granted: false };
+  if (claim.status !== "ISSUED") return { granted: false };
+  if (claim.expiresAt.getTime() < Date.now()) return { granted: false };
+
+  // [동시 소비 경쟁 방지] status가 여전히 "ISSUED"인 행만 조건부로
+  // "CLAIMED"로 갱신한다 — updateMany의 count가 0이면 이미 다른 요청이
+  // 먼저 소비한 것이므로 보상 없이 종료한다(중복 지급 0건 보장).
+  const locked = await tx.inviteRewardClaim.updateMany({
+    where: { id: claim.id, status: "ISSUED" },
+    data: {
+      status: "CLAIMED",
+      claimedAt: new Date(),
+      claimedUserId: params.claimedUserId,
+      claimedIp: params.claimedIp ?? null,
+    },
+  });
+  if (locked.count === 0) return { granted: false };
+
+  const result = await earnLuckPouch(tx, {
+    userId: params.claimedUserId,
+    amount: claim.rewardAmount,
+    sourceType: "invite_referral",
+    sourceId: claim.id,
+    memo: `초대 링크로 가입 +${claim.rewardAmount} 복주머니`,
+  });
+
+  // [invite_referral은 CAP_EXEMPT_SOURCE_TYPES에 포함 — 일일 상한
+  // 클리핑 없이 항상 claim.rewardAmount 전액이 grantedAmount>0으로
+  // 지급되므로 balanceAfter는 이론상 항상 number다. 방어적으로 null
+  // 폴백만 0 처리한다(타입 시스템상 number|null이기 때문).
+  return { granted: true, amount: claim.rewardAmount, balanceAfter: result.balanceAfter ?? 0 };
 }

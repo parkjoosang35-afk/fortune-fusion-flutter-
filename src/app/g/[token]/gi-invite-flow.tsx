@@ -29,6 +29,7 @@ import { CATEGORIES, REASONS, TIPS, typeOf, gradeOf, noHanja } from "./gi-types"
 import { DEEP_PREVIEW, CHAPTERS, CHAPTER_BODY, fillDeep } from "./gi-deep-preview";
 import { joinInvite, appLink, storeLink, type GiInvite, type GiJoinResult } from "./gi-api";
 import { charFace } from "./char-face";
+import { MakeMyMapButton } from "./make-my-map-button";
 import type { GuinjiV2RelationType } from "@/lib/guinji-v2/relation";
 
 interface FormState {
@@ -71,7 +72,12 @@ export default function InviteFlow({ token, invite }: { token: string; invite: G
     return () => clearTimeout(t);
   }, [toast]);
 
-  if (invite.status !== "ok") return <Expired token={token} />;
+  // [Plan B — 1회용 초대 토큰, 2026-12] "used"(이미 누군가 이 링크로 참여를
+  // 완료해 잠긴 상태)는 "expired"(링크 자체가 만료/중단/미존재)와
+  // 안내 문구를 달리해야 한다 — "이미 답한 링크"임을 분명히 알려주어야
+  // 해당 사람이 "내 응답이 없어졌나" 혼란하지 않는다.
+  if (invite.status === "used") return <Expired token={token} reason="used" />;
+  if (invite.status !== "ok") return <Expired token={token} reason="expired" />;
 
   const submit = async () => {
     if (busy) return;
@@ -175,6 +181,12 @@ function InviteStep({
           ))}
         </div>
         <p className="gi-cap" style={{ textAlign: "center", marginTop: 14 }}>{host.name}님에게는 이름과 관계 결과만 보여요. 생년월일은 공개되지 않아요.</p>
+        {/* [Plan B — 1회용 초대 토큰, 2026-12] 이 링크는 한 번 답하면 다시
+            쓸 수 없다는 사실을 참여 전에 가볍게 미리 알려준다(참여 완료 후
+            갑자기 "이미 사용됨"을 보고 당황하지 않도록). */}
+        <p className="gi-cap" style={{ textAlign: "center", marginTop: 6, color: "var(--gi-gold)" }}>
+          ✦ 이 초대장은 1회만 열 수 있어요 — 답하면 바로 닫혀요
+        </p>
       </section>
       <footer className="gi-foot">
         <Btn onClick={onNext}>내 인연 확인하기</Btn>
@@ -412,29 +424,67 @@ function ResultStep({
         <div className="gi-box gi-box--dash">
           <p className="gi-cap" style={{ margin: 0, color: "var(--gi-mut)" }}>참여가 완료돼 {host.name}님의 지도에 당신의 별이 떴어요. 내 지도를 만들면 내 곁의 귀인도 볼 수 있어요.</p>
         </div>
+
+        {/* [1000 복주머니 리퍼럴 보상 — 2026-12, Plan B] r.claimToken은 "참여가
+            새로 완료된" 경우에만 내려온다(idempotent 재사용/발급 실패 시 null)
+            — 그 경우에만 보상 안내 + 긴급성 문구를 보여준다. claimToken이
+            없으면(이미 열람했던 결과를 다시 연 경우 등) 이 박스 자체를
+            숨겨 허위 정보를 주지 않는다. */}
+        {r.claimToken && (
+          <div
+            className="gi-box"
+            style={{ marginTop: 14, borderColor: "rgba(226,192,127,.45)", background: "linear-gradient(180deg, rgba(226,192,127,.12), rgba(226,232,255,.03))" }}
+          >
+            <div className="gi-mono" style={{ color: "var(--gi-gold)", marginBottom: 6 }}>WELCOME GIFT</div>
+            <p className="gi-body-t" style={{ fontSize: 15, margin: 0 }}>
+              지금 <b className="gi-gold">내 지도</b>를 만들면 <b className="gi-gold">복주머니 1000개</b>를 받아요
+            </p>
+            <p className="gi-cap" style={{ marginTop: 6, color: "#ffb39b" }}>
+              ⏳ 48시간 안에 설치하고 가입해야 받을 수 있어요 — 지금 안 하면 사라져요
+            </p>
+            <div style={{ marginTop: 12 }}>
+              <MakeMyMapButton claimToken={r.claimToken} />
+            </div>
+          </div>
+        )}
+
         <div style={{ marginTop: 14 }}><Btn kind="ghost" h={48} onClick={share}>결과 링크 복사</Btn></div>
       </section>
     </>
   );
 }
 
-/* ---------------- 링크 만료 · 중단 ---------------- */
-function ExpiredBody({ token }: { token: string }) {
+/* ---------------- 링크 만료 · 중단 · 이미 사용됨 ---------------- */
+// [Plan B — 1회용 초대 토큰, 2026-12] "used"(이미 누군가 이 링크로 참여를
+// 완료해 잠긴 상태)는 "expired"(링크 자체가 만료/중단/미존재)와 원인이
+// 다르므로 안내 문구를 분리한다 — "이미 답했다"는 사실을 정확히 알려줘야
+// 사용자가 "내 링크가 고장났나" 혼란스러워하지 않는다.
+function ExpiredBody({ token, reason = "expired" }: { token: string; reason?: "expired" | "used" }) {
+  const isUsed = reason === "used";
   return (
     <section className="gi-body" style={{ paddingTop: 140, textAlign: "center" }}>
       <span style={{ display: "inline-flex", width: 70, height: 70, borderRadius: 35, border: "1.5px dashed var(--gi-gold)", color: "var(--gi-gold)", font: "700 30px/1 var(--gi-display)", alignItems: "center", justifyContent: "center", opacity: 0.75 }}>✦</span>
-      <h1 className="gi-h1" style={{ fontSize: 22, marginTop: 26 }}>초대 링크가<br />닫혀 있어요</h1>
-      <p className="gi-sub">링크가 만료됐거나 공유가 중단됐어요.<br />초대한 분에게 새 링크를 요청해 주세요.</p>
+      {isUsed ? (
+        <>
+          <h1 className="gi-h1" style={{ fontSize: 22, marginTop: 26 }}>이미 답한<br />초대장이에요</h1>
+          <p className="gi-sub">이 초대장은 1회만 열 수 있어서<br />이미 참여가 끝나 닫혔어요.<br />초대한 분에게 새 링크를 요청해 주세요.</p>
+        </>
+      ) : (
+        <>
+          <h1 className="gi-h1" style={{ fontSize: 22, marginTop: 26 }}>초대 링크가<br />닫혀 있어요</h1>
+          <p className="gi-sub">링크가 만료됐거나 공유가 중단됐어요.<br />초대한 분에게 새 링크를 요청해 주세요.</p>
+        </>
+      )}
       <div style={{ marginTop: 34 }}><Btn href={storeLink(token || "expired")}>내 귀인지도 만들기</Btn></div>
     </section>
   );
 }
 
-export function Expired({ token }: { token: string }) {
+export function Expired({ token, reason = "expired" }: { token: string; reason?: "expired" | "used" }) {
   return (
     <main className="gi-root">
       <Stars />
-      <div className="gi-col"><ExpiredBody token={token} /></div>
+      <div className="gi-col"><ExpiredBody token={token} reason={reason} /></div>
       <TabBar href={appLink(token || "")} />
     </main>
   );

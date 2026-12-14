@@ -24,16 +24,24 @@
 // [3개 엔진 연결] computeGunghapFact() → gradeAllCategories() →
 // narrateAllCategories() 순서로 연결한다(지시서 §1-3 "궁합 결과").
 //
-// [무료/유료 분리] 이 응답(join 직후)은 **무료 결과만** 반환한다 — 분야별
-// 등급(grade)만 노출하고, 4요소 서술(관계특징/잘맞는부분/갈등가능성/
-// 개선방향)은 포함하지 않는다(상세 보고서는 별도 잠금해제 API를 통해서만
-// 제공 — §2 "무료/유료 분리").
+// [2026-12 "게스트도 상세 보고서를 무료로 본다" 설계 변경 — 절대 원칙 수정]
+// 기존에는 이 응답(join 직후)이 분야별 등급(grade)만 노출하고 4요소 서술은
+// 포함하지 않았다("무료/유료 분리", 소유자만 100P로 상세 해금). 사용자
+// 명시 요청에 따라 이 원칙을 다음과 같이 바꾼다:
+//   - 초대를 "받은" 게스트: 사주 입력 즉시, 상세 보고서(7단계 서술)를
+//     **결제 없이 전부** 볼 수 있다(웹에서 완결 원칙 강화 — 공짜 선물).
+//   - 초대를 "보낸" 소유자: 기존 그대로 앱에서 100 복주머니로 잠금해제해야
+//     상세를 본다(이 파일은 건드리지 않음, unlock/route.ts 그대로 유지).
+// 상세 생성은 `gunghap-detail-generation.ts`(unlock과 공유하는 공용 모듈)를
+// 그대로 호출한다 — "게스트가 본 것"과 "소유자가 나중에 100P로 보는 것"이
+// 완전히 동일한 콘텐츠가 되도록(캐시 1회 생성 재사용, 중복 LLM 비용 없음).
 //
 // [개인정보 최소 저장] joinedUserId는 항상 null로 저장한다(귀인지도 익명
-// 참여와 동일 — 로그인 세션을 조회/연결하지 않는다). 결과 조회·잠금해제는
-// 초대 소유자(owner)만 가능하도록 설계되어 있으므로(results/[resultId]
-// 라우트 참고), 게스트 본인 식별 정보를 추가로 보관할 필요가 없다.
+// 참여와 동일 — 로그인 세션을 조회/연결하지 않는다). 게스트 상세 열람은
+// "이 초대 토큰으로 막 결과를 만든 바로 그 사람"에게만 응답 본문으로 1회
+// 내려주는 것이며, 별도 인증/식별 정보를 추가로 보관하지 않는다.
 import { NextRequest, NextResponse } from "next/server";
+import { randomBytes } from "crypto";
 import { prisma } from "@/lib/db";
 import { GuinjiSajuInput } from "@/lib/guinji-relation-judger";
 import { guinjiSajuInputToV2 } from "@/lib/guinji-v2/adapter";
@@ -45,6 +53,10 @@ import {
   type StoredCategoryResult,
 } from "@/lib/gunghap/gunghap-compute-helper";
 import {
+  resolveGunghapDetail,
+  serializeGunghapDetailList,
+} from "@/lib/gunghap/gunghap-detail-generation";
+import {
   CORS_HEADERS,
   CORS_HEADERS_WITH_AUTH,
   getGunghapUnlockAmount,
@@ -52,6 +64,33 @@ import {
 } from "../../../_shared";
 
 export const dynamic = "force-dynamic";
+
+// [1000 복주머니 리퍼럴 보상 — 2026-12, guinji/g/[token]/join/route.ts와
+// 동일 설계] 초대를 통해 "처음으로" 결과가 생성되는 순간(= created===true,
+// 게스트가 이 링크로 최초 응답을 완료한 순간)에만 InviteRewardClaim을
+// 발급한다. 이미 결과가 있던 초대(멱등 재조회/동시요청 경쟁)에서는 새로
+// 만들지 않고, 그때 발급됐던(혹은 발급 실패로 없을 수도 있는) 기존 클레임을
+// 조회해 그대로 내려준다 — 그래야 같은 링크를 다시 열어도 동일한
+// claimToken을 받아 설치 유도 문구/버튼이 일관되게 동작한다.
+const CLAIM_EXPIRY_HOURS = 48;
+const CLAIM_REWARD_AMOUNT = 1000;
+
+function generateClaimToken(): string {
+  return randomBytes(16).toString("base64url");
+}
+
+// 이미 종료된(결과가 존재하는) 초대에 대해 과거 발급된 클레임을 조회한다.
+// 클레임 자체가 없었을 수도 있고(발급 당시 실패), 있어도 이미 소비/만료
+// 됐을 수 있다 — 그 경우 null을 반환해 "보상 없음"으로 안내한다.
+async function findReusableClaimToken(inviteId: number): Promise<string | null> {
+  const claim = await prisma.inviteRewardClaim.findFirst({
+    where: { sourceType: "gunghap", sourceId: inviteId },
+  });
+  if (!claim) return null;
+  if (claim.status !== "ISSUED") return null;
+  if (claim.expiresAt.getTime() < Date.now()) return null;
+  return claim.claimToken;
+}
 
 interface RequestBody {
   name?: string;
@@ -172,7 +211,8 @@ export async function POST(
     // 사람이 같은 링크에 또 입력을 시도하는 경우든 동일하게 처리한다 —
     // 스키마 설계(1:1) 자체가 "초대 1건당 응답 1건"이기 때문이다.
     if (invite.result != null) {
-      return await buildJoinResponse(invite.result, invite.owner.nickname, invite.ownerName, false, invite.majorId, invite.subName);
+      const reusedClaimToken = await findReusableClaimToken(invite.id);
+      return await buildJoinResponse(invite.result, invite.ownerId, invite.owner.nickname, invite.ownerName, false, invite.majorId, invite.subName, undefined, reusedClaimToken);
     }
     if (invite.revokedAt != null) {
       return NextResponse.json(
@@ -257,21 +297,50 @@ export async function POST(
             subName: invite.subName ?? null,
           },
         });
-        return { result: created, created: true };
+
+        // [1000 복주머니 리퍼럴 보상 — 최초 완료 시 1회 발급] 실패해도(드문
+        // 경합/DB 오류) 궁합 결과 생성 자체를 막지 않도록 try/catch로 감싼다
+        // — 보상 발급은 부가 기능이지 참여의 전제조건이 아니다.
+        let claimToken: string | null = null;
+        try {
+          const claim = await tx.inviteRewardClaim.create({
+            data: {
+              claimToken: generateClaimToken(),
+              sourceType: "gunghap",
+              sourceId: invite.id,
+              inviterUserId: invite.ownerId,
+              rewardAmount: CLAIM_REWARD_AMOUNT,
+              expiresAt: new Date(Date.now() + CLAIM_EXPIRY_HOURS * 60 * 60 * 1000),
+            },
+          });
+          claimToken = claim.claimToken;
+        } catch (claimErr) {
+          console.error("[gunghap/join] InviteRewardClaim 발급 실패(참여는 정상 진행):", claimErr);
+        }
+
+        return { result: created, created: true, claimToken };
       } catch (e) {
         const code = (e as { code?: string }).code;
         if (code !== "P2002") throw e;
         // [동시 요청 경쟁 처리] 거의 동시에 두 요청이 들어와 하나가 먼저
         // 커밋되면, 나중 요청은 unique 제약(P2002)으로 걸린다 — 이 경우
         // 새로 만들지 않고 먼저 저장된 결과를 그대로 반환한다(중복 생성
-        // 0건 보장).
+        // 0건 보장). 보상도 이미 먼저 커밋된 요청 쪽에서 발급됐을 것이므로
+        // 여기서는 새로 만들지 않고 기존 클레임을 조회한다.
         const existing = await tx.gunghapPairResult.findUnique({ where: { inviteId: invite.id } });
         if (!existing) throw e;
-        return { result: existing, created: false };
+        const existingClaim = await tx.inviteRewardClaim.findFirst({
+          where: { sourceType: "gunghap", sourceId: invite.id },
+        });
+        const claimToken =
+          existingClaim && existingClaim.status === "ISSUED" && existingClaim.expiresAt.getTime() > Date.now()
+            ? existingClaim.claimToken
+            : null;
+        return { result: existing, created: false, claimToken };
       }
     });
 
-    return await buildJoinResponse(outcome.result, invite.owner.nickname, invite.ownerName, outcome.created, invite.majorId, invite.subName, guestSajuResult);
+    return await buildJoinResponse(outcome.result, invite.ownerId, invite.owner.nickname, invite.ownerName, outcome.created, invite.majorId, invite.subName, guestSajuResult, outcome.claimToken);
   } catch (e) {
     console.error("[POST /api/public/gunghap/g/[token]/join] 실패:", e);
     return NextResponse.json(
@@ -287,12 +356,14 @@ type GunghapPairResultRow = NonNullable<
 
 async function buildJoinResponse(
   result: GunghapPairResultRow,
+  ownerId: number,
   ownerNickname: string,
   ownerName: string | null,
   created: boolean,
   majorId?: string | null,
   subName?: string | null,
   guestSajuResult?: SajuViaPythonResult,
+  claimToken?: string | null,
 ) {
   const fact = JSON.parse(result.factTrace) as GunghapFactResult;
   const stored = JSON.parse(result.categoryResults) as StoredCategoryResult[];
@@ -300,6 +371,21 @@ async function buildJoinResponse(
   const memberDayMasterElement = guestSajuResult
     ? guestSajuResult.dayMaster.element
     : fact.member.dayMasterElement;
+
+  // [2026-12 "게스트도 상세 보고서를 무료로 본다"] unlock/route.ts와 완전히
+  // 동일한 공용 모듈을 호출해 상세(7단계 서술)를 생성/캐시 재사용한다.
+  // 게스트는 결제를 전혀 모르므로 — 여기서는 금액/환불 개념이 없고, 그냥
+  // "콘텐츠를 만들어서 보여준다"만 수행한다. 실패해도(LLM 장애 등) 무료
+  // 등급 뷰까지는 이미 확보돼 있으므로, 상세 생성 실패는 이 응답 전체를
+  // 막지 않고 상세 없이(categories 등급만) 내려준다 — 게스트 경험이 끊기지
+  // 않도록 방어적으로 처리한다.
+  let detailPayload: ReturnType<typeof serializeGunghapDetailList> | null = null;
+  try {
+    const detailOutcome = await resolveGunghapDetail(result, ownerId, ownerName ?? ownerNickname);
+    detailPayload = serializeGunghapDetailList(detailOutcome.llmDetailList);
+  } catch (e) {
+    console.error("[gunghap/join] 게스트 상세 보고서 생성 실패(등급만 응답):", e);
+  }
 
   return NextResponse.json(
     {
@@ -320,8 +406,16 @@ async function buildJoinResponse(
         majorId: majorId ?? result.majorId ?? null,
         subName: subName ?? result.subName ?? null,
         categories: toFreeCategoryView(stored, majorId ?? result.majorId),
+        // [게스트 전용 신규 필드 — 상세 보고서 무료 제공] majorId가 있는
+        // 결과(주제 선택)만 7단계 상세가 채워진다. 레거시(majorId=null)
+        // 결과는 템플릿 기반 8분야 서술이 그대로 내려간다(하위 호환).
+        detail: detailPayload,
         unlockCost: await getGunghapUnlockAmount(),
         joined: true,
+        // [1000 복주머니 리퍼럴 보상] 이 토큰으로 설치+회원가입을 완료하면
+        // 리퍼럴 보상을 받을 수 있다 — 발급 실패/만료/이미 소비됐으면 null
+        // (프런트는 null이면 보상 안내 UI를 숨긴다).
+        claimToken: claimToken ?? null,
         // [궁합지도 핸드오프 v4 §4 — PersonPair/ElementBars 지원] 기존
         // top-level 필드(dayMasterKr/dayMasterElement 등)는 그대로 두고,
         // 두 사람 모두의 일간·오행 개수를 담은 하위호환 신규 필드만

@@ -20,6 +20,11 @@
 // 때만(timeKnown=false) 정오(12:00) 가정 근사가 남아있을 뿐이다.
 // 이 근사 하나 때문에 `isPreview: true`를 유지해 화면에 "시간 미입력 시
 // 정확도가 낮을 수 있음"을 안내한다(정직성 원칙 — 느낌표 없이 담담하게).
+//
+// [Plan B — 1회용 초대 토큰, 2026-12] 공유 링크는 이제 매번 새로 발급되는
+// 1회용 `GuinjiInvite.token`이다. 이 라우트는 DB에 아무것도 쓰지 않는
+// "순수 미리보기"라 완료/잠금 개념이 없으므로, invite→map으로 해석만
+// 하고 티켓 사용 여부는 차단하지 않는다(만료/중단만 그대로 차단).
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import type { GuinjiSajuInput } from "@/lib/guinji-relation-judger";
@@ -106,10 +111,18 @@ export async function POST(
   }
 
   try {
-    const map = await prisma.guinjiMap.findUnique({
+    const invite = await prisma.guinjiInvite.findUnique({
       where: { token },
-      include: { owner: { select: { nickname: true } } },
+      include: { map: { include: { owner: { select: { nickname: true } } } } },
     });
+
+    if (!invite) {
+      return NextResponse.json(
+        { success: false, error: "초대 링크를 찾을 수 없어요.", code: "NOT_FOUND" },
+        { status: 404, headers: CORS_HEADERS }
+      );
+    }
+    const map = invite.map;
 
     if (!map || map.deletedAt != null || map.status !== "active") {
       return NextResponse.json(
@@ -119,7 +132,7 @@ export async function POST(
     }
     // [귀인지도 초대링크 재발급 v1.1 — 2026 Phase] 만료 판정 제거(isGuinjiInviteExpired는
     // 삭제하지 않고 미사용으로 보존). 소유자가 중단(revoke)한 링크만 차단한다.
-    if (map.inviteStatus === "revoked") {
+    if (map.inviteStatus === "revoked" || invite.status === "revoked") {
       return NextResponse.json(
         { success: false, error: "지도 주인이 이 링크를 중단했어요.", code: "REVOKED" },
         { status: 403, headers: CORS_HEADERS }

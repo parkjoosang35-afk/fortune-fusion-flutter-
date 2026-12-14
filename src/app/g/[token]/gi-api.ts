@@ -20,7 +20,10 @@
 // applicationId=com.fortunefusion.fortune과는 별개 — 변경 이력 없음)를
 // 그대로 재사용한다.
 export interface GiInvite {
-  status: "ok" | "expired";
+  // [Plan B — 1회용 초대 토큰, 2026-12] "used"는 신규 상태: 이 초대
+  // 티켓으로 이미 누군가(보통 받는 사람 본인)가 참여를 완료해 잠긴
+  // 상태를 뜻한다("expired"=링크 자체가 만료/중단/존재하지 않음과 구분).
+  status: "ok" | "expired" | "used";
   host: { name: string; gender?: "M" | "F" | null; birthYear?: number | null };
   counts: Record<string, number>;
   total: number;
@@ -31,6 +34,10 @@ export interface GiJoinResult {
   chemistryScore: number;
   grade?: string;
   reasons?: [string, string][] | null;
+  // [Plan B — 복주머니 리퍼럴 보상] 참여가 "새로" 완료된 경우에만 값이
+  // 있다. "내 지도 만들기" 버튼 URL에 ?ic={claimToken}으로 실어 보내면,
+  // 48시간 이내 설치+회원가입 시 1000 복주머니가 지급된다.
+  claimToken?: string | null;
 }
 
 import { gradeOf } from "./gi-types";
@@ -130,6 +137,9 @@ export async function joinInvite(token: string, form: JoinFormInput): Promise<Gi
     chemistryScore: score,
     grade: gradeOf(score),
     reasons: null, // 실제 서버는 [[step,text]] 형태의 reasons를 내려주지 않음 → REASONS[code] 기본 문구로 폴백
+    // [Plan B — 복주머니 리퍼럴 보상] 참여가 새로 완료된 경우에만 값이
+    // 있다(idempotent 재사용/발급 실패 시 null).
+    claimToken: json.data.claimToken ?? null,
   };
 }
 

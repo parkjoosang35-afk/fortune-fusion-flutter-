@@ -35,7 +35,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { countPassGrantFields, OpenPassServiceError } from "@/lib/open-pass-service";
-import { earnLuckPouch } from "@/lib/luck-pouch-engine";
+import { earnLuckPouch, consumeInviteRewardClaim } from "@/lib/luck-pouch-engine";
 import {
   hashPassword,
   signUserToken,
@@ -58,6 +58,7 @@ export async function POST(request: NextRequest) {
     privacyAgreed?: boolean;
     age14Confirmed?: boolean;
     marketingAgreed?: boolean;
+    inviteClaimToken?: string; // [1000 복주머니 리퍼럴 보상 — 2026-12] g/[token] 게스트 결과에서 발급된 claimToken(선택).
   };
   try {
     body = await request.json();
@@ -79,6 +80,7 @@ export async function POST(request: NextRequest) {
   // 마케팅 수신동의는 선택 항목이며 기본값은 false(미동의)다.
   const age14Confirmed = body.age14Confirmed === true;
   const marketingAgreed = body.marketingAgreed === true;
+  const inviteClaimToken = body.inviteClaimToken?.trim() || null;
 
   if (!email || !password || !nickname) {
     return NextResponse.json(
@@ -145,7 +147,7 @@ export async function POST(request: NextRequest) {
       orderBy: { id: "asc" },
     });
 
-    const { created, walletBalanceAfter, passExpiresAt } = await prisma.$transaction(async (tx) => {
+    const { created, walletBalanceAfter, passExpiresAt, inviteReward } = await prisma.$transaction(async (tx) => {
       const now = new Date();
       const user = await tx.user.create({
         data: {
@@ -214,7 +216,28 @@ export async function POST(request: NextRequest) {
         });
       }
 
-      return { created: user, walletBalanceAfter: balanceAfter, passExpiresAt: expiresAt };
+      // [1000 복주머니 리퍼럴 보상 — 2026-12] 초대 링크로 설치+가입한 경우에만
+      // 지급한다(claimToken은 g/[token] 결과 화면에서만 발급되므로 organic
+      // 가입과 자연분리된다). 유효하지 않은/이미 소비된 토큰이면 조용히
+      // 건너뛰고 회원가입 자체는 그대로 진행한다.
+      let inviteRewardResult: { amount: number; balanceAfter: number } | null = null;
+      if (inviteClaimToken) {
+        const claimOutcome = await consumeInviteRewardClaim(tx, {
+          claimToken: inviteClaimToken,
+          claimedUserId: user.id,
+          claimedIp: clientIp(request),
+        });
+        if (claimOutcome.granted) {
+          inviteRewardResult = { amount: claimOutcome.amount, balanceAfter: claimOutcome.balanceAfter };
+        }
+      }
+
+      return {
+        created: user,
+        walletBalanceAfter: balanceAfter,
+        passExpiresAt: expiresAt,
+        inviteReward: inviteRewardResult,
+      };
     });
 
     const token = await signUserToken({ userId: created.id, nickname: created.nickname });
@@ -232,6 +255,10 @@ export async function POST(request: NextRequest) {
           signupPass: passExpiresAt
             ? { policyId: signupPassPolicy?.id, expiresAt: passExpiresAt.toISOString() }
             : null,
+          // [1000 복주머니 리퍼럴 보상] claimToken이 유효해 실제 지급된 경우만
+          // 객체를 내려보내고(클라이언트가 "1000복주머니 획득!" 토스트 등을
+          // 띄울 수 있도록), 미소비/무효/만료 토큰이면 null.
+          inviteReward,
         },
       },
       { headers: CORS_HEADERS }

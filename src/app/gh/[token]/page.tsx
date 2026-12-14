@@ -105,6 +105,7 @@ async function loadInvite(token: string) {
     }
 
     const ownerName = invite.ownerName ?? invite.owner.nickname;
+    const majorId = invite.majorId ?? null;
     const majorLabel = invite.majorId
       ? categoryLabel(invite.majorId as GunghapCategoryId)
       : null;
@@ -118,20 +119,20 @@ async function loadInvite(token: string) {
     // 보여주고, revoked/expired보다 먼저 판정한다(확정 기준 "완료된
     // 궁합 결과는 보존").
     if (invite.result != null) {
-      return { state: "joined" as const, ownerName, majorLabel };
+      return { state: "joined" as const, ownerName, majorId, majorLabel };
     }
 
     if (invite.revokedAt != null) {
-      return { state: "revoked" as const, ownerName, majorLabel };
+      return { state: "revoked" as const, ownerName, majorId, majorLabel };
     }
 
     // [2026-11 궁합 주제 반영 지시서 — Section 3] 미응답 상태에서 7일
     // 경과 시 만료 처리(신규 상태, 기존 revoked와 별도 안내문 노출).
     if (invite.expiresAt != null && invite.expiresAt.getTime() < Date.now()) {
-      return { state: "expired" as const, ownerName, majorLabel };
+      return { state: "expired" as const, ownerName, majorId, majorLabel };
     }
 
-    return { state: "ok" as const, ownerName, majorLabel };
+    return { state: "ok" as const, ownerName, majorId, majorLabel };
   } catch (e) {
     console.error("[GET /gh/[token]] 조회 실패:", e);
     return { state: "error" as const };
@@ -170,80 +171,33 @@ export default async function GunghapInviteLandingPage({ params }: PageProps) {
     <div className="min-h-screen bg-[#0A0716] pb-[76px]">
       {invite.state === "ok" && (
         <>
+          {/* [2026-12 "앱 메인 그대로 포팅" 재작업] 궁합지도 메인 화면
+              (`gunghap_home_screen.dart`)의 네이비 톤 헤드라인+지도
+              섹션을 `GunghapInviteInteractive`가 직접 그린다. 기존에 이
+              자리에 있던 별도 히어로(보라/골드 톤 + hero-hanbok.png
+              사진)는 새 헤드라인/지도 섹션과 톤·내용이 중복되므로
+              제거하고, 브랜드마크 + 상단 배지만 간결하게 남긴다. */}
           <section className="relative overflow-hidden">
             <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-56 opacity-70"
+              className="pointer-events-none absolute inset-x-0 top-0 h-40 opacity-50"
               style={{ backgroundImage: HERO_STARS_BG }}
               aria-hidden
             />
-            <div className="relative mx-auto w-full max-w-[440px] px-5 pt-6 pb-8">
+            <div className="relative mx-auto w-full max-w-[440px] px-5 pt-6 pb-3">
               <BrandMark />
-
-              <div className="mb-4 inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[#F5CF6A]/25 bg-[#F5CF6A]/10 px-3 py-1.5">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F5CF6A]" />
-                <span className="whitespace-nowrap text-[11px] font-semibold text-[#F5CF6A]">
-                  {invite.ownerName}님이 궁합을 물어봤어요
+              <div className="mb-1 inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[#E0668A]/30 bg-[#E0668A]/10 px-3 py-1.5">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E0668A]" />
+                <span className="whitespace-nowrap text-[11px] font-semibold text-[#EC8AA6]">
+                  {invite.majorLabel
+                    ? `${invite.ownerName}님이 ${invite.majorLabel} 궁합을 물어봤어요`
+                    : `${invite.ownerName}님이 궁합을 물어봤어요`}
                 </span>
-              </div>
-
-              <h1
-                style={{ fontFamily: SERIF }}
-                className="mb-2 text-[36px] font-bold leading-[1.15] tracking-tight text-[#F8F2E6]"
-              >
-                <span className="mb-1 block text-[18px] font-medium text-[#C9BBA8]">
-                  {invite.ownerName}님과 나의
-                </span>
-                <span
-                  className="bg-clip-text text-transparent"
-                  style={{ backgroundImage: "linear-gradient(90deg, #F5CF6A, #F5CF6A)" }}
-                >
-                  궁합지도
-                </span>
-              </h1>
-              <p className="mb-5 text-[14px] leading-relaxed text-[#C9BBA8]">
-                정통 사주로 보는
-                <br />
-                두 사람의 인연
-              </p>
-
-              <div className="relative mb-5 overflow-hidden rounded-3xl shadow-[0_8px_32px_-12px_rgba(245,207,106,0.22)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/hero-hanbok.png" alt="" className="block h-auto w-full" />
-                <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0A0716] to-transparent" />
-              </div>
-
-              <div className="space-y-2 text-[13.5px] leading-relaxed text-[#C9BBA8]">
-                {/* [버그 수정 — 대표 신고 "궁합지도 초대장 주제에 맞는
-                    궁합을 본다고 해야지 8개 본다고 돼있잖아"] invite.majorLabel
-                    (초대 생성 시 선택한 주제, 예: "연애")이 이미 OG
-                    메타데이터(generateMetadata)에는 반영되어 있었지만, 정작
-                    화면 본문은 항상 레거시 "8개 분야 전체" 고정 문구를
-                    보여주고 있었다 — 특정 주제를 골라 보낸 초대인데도 받는
-                    사람에게는 "8개 분야를 다 본다"고 안내되는 불일치였다.
-                    주제가 선택된 초대는 그 주제만 안내하고, 레거시(주제
-                    미선택) 초대만 기존 8개 분야 문구를 그대로 보여준다. */}
-                {invite.majorLabel ? (
-                  <p>
-                    <b className="text-[#F8F2E6]">{invite.majorLabel} 궁합</b>을 지금 바로
-                    확인할 수 있어요.
-                  </p>
-                ) : (
-                  <p>
-                    연애, 결혼, 속궁합, 성격, 재물, 사업, 친구, 가족까지{" "}
-                    <b className="text-[#F8F2E6]">8개 분야</b>의 궁합을 한 번에 확인할 수 있어요.
-                  </p>
-                )}
-                <p className="pt-1 font-semibold text-[#F8F2E6]">
-                  이름과 생년월일만 넣으면,
-                  <br />
-                  바로 결과가 나와요.
-                </p>
               </div>
             </div>
           </section>
 
-          <div className="mx-auto w-full max-w-[440px] space-y-4 px-5 pb-8">
-            <GunghapInviteInteractive token={token} ownerName={invite.ownerName} />
+          <div className="mx-auto w-full max-w-[440px] px-5 pb-8">
+            <GunghapInviteInteractive token={token} ownerName={invite.ownerName} majorId={invite.majorId} />
           </div>
         </>
       )}

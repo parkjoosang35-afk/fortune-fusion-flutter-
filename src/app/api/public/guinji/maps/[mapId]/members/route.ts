@@ -10,8 +10,29 @@
 // 전부 하나의 $transaction 안에서 처리한다(luckybag/open route.ts 패턴).
 //
 // [요청] { name, solarLunar('solar'|'lunar'), birthDate('YYYY-MM-DD'),
-//   birthTime?('HH:mm'), saju: GuinjiSajuInput }
+//   birthTime?('HH:mm'), saju: GuinjiSajuInput, inviteToken?: string }
 // saju는 guest 본인의 사주 계산 결과(B안 — 클라이언트 산출값 그대로 신뢰).
+//
+// [Plan B — 1회용 초대 토큰, 2026-12]
+// 앱 경로(GuestJoinScreen)는 먼저 `GET /guinji/g/{token}`으로 mapId를
+// 얻고, 그 다음 이 라우트로 실제 참여를 완료한다 — 두 호출 사이에 토큰이
+// 끊겨 있던 기존 계약을 깨지 않기 위해, 여기서는 그 `token` 값을
+// `inviteToken`이라는 **선택(optional)** 필드로 새로 받는다(기존 클라이언트/
+// 레거시 호출은 이 필드 없이도 계속 동작 — additive-only).
+//   - inviteToken이 있고, 그 토큰이 이 mapId에 속하며 아직 active(미사용/
+//     미만료/미중단)라면: 참여 완료와 동시에 그 티켓을 'used'로 잠근다
+//     (이후 같은 토큰 재진입은 g/[token]/route.ts GET이 410 CLOSED).
+//   - inviteToken이 없거나 유효하지 않으면(이미 사용/만료/다른 지도 소속):
+//     잠금 로직을 조용히 건너뛸 뿐, 참여 자체는 막지 않는다.
+//
+// [복주머니 리퍼럴 보상 — 의도적으로 이 라우트에서는 발급하지 않음]
+// 이 엔드포인트는 `requireUser()`로 로그인을 강제하므로, 호출 시점에
+// 이미 "가입이 완료된 회원"이다 — 즉 "링크를 통한 설치+가입" 이벤트
+// 자체가 이 호출 *이전*(회원가입 API)에서 이미 끝나 있다. InviteRewardClaim
+// 발급/소비는 전부 "신규 가입 트랜잭션"(auth/signup, auth/social-login)
+// 쪽에서만 일어나며, 이 라우트는 그 흐름과 무관하게 티켓을 잠그기만
+// 한다(중복 보상 발급 방지 — 신규가입 시점에 이미 클레임이 처리됐거나
+// 애초에 웹 익명 경로로 들어오지 않았다면 claimToken 자체가 없다).
 //
 // [에러 매핑] MAP_NOT_FOUND(404) / OWNER_SELF_JOIN(400, 본인 지도에는 참여
 // 불가) / DUPLICATE_JOIN(409, S9 "중복 참여 → E3") / INVALID_SAJU(400).
@@ -36,6 +57,7 @@ interface RequestBody {
   birthDate?: string;
   birthTime?: string | null;
   saju?: unknown;
+  inviteToken?: string;
 }
 
 export async function POST(
@@ -82,6 +104,7 @@ export async function POST(
     );
   }
   const guestSaju: GuinjiSajuInput = body.saju;
+  const inviteToken = body.inviteToken?.trim() || null;
 
   try {
     const outcome = await prisma.$transaction(async (tx) => {
@@ -104,6 +127,26 @@ export async function POST(
       });
       if (existingMember) {
         throw new Error("DUPLICATE_JOIN");
+      }
+
+      // [Plan B — 1회용 초대 토큰] inviteToken이 있으면 이 지도(mapId) 소속이고
+      // 아직 active인지 확인한다 — 조건에 맞지 않으면(다른 지도 소속/이미
+      // 사용됨/만료) 보상만 조용히 건너뛰고 참여 자체는 그대로 진행한다(보상은
+      // 참여의 전제조건이 아님).
+      let usableInvite: { id: number } | null = null;
+      if (inviteToken) {
+        const found = await tx.guinjiInvite.findUnique({
+          where: { token: inviteToken },
+          select: { id: true, mapId: true, status: true, expiresAt: true },
+        });
+        if (
+          found &&
+          found.mapId === map.id &&
+          found.status === "active" &&
+          (found.expiresAt == null || found.expiresAt > new Date())
+        ) {
+          usableInvite = { id: found.id };
+        }
       }
 
       const ownerSaju = JSON.parse(map.ownerSajuParsed) as GuinjiSajuInput;
@@ -171,6 +214,17 @@ export async function POST(
             balanceAfter: ownerBalanceAfter,
             memo: `귀인지도 참여 (${name})`,
           },
+        });
+      }
+
+      // [Plan B — 1회용 토큰 잠금] 유효한 티켓이었다면 참여 완료와 동시에
+      // 잠가 이후 같은 링크로 재진입하면 g/[token]/route.ts(GET)가 410
+      // CLOSED를 반환하게 한다(복주머니 보상 발급/소비는 이 라우트의
+      // 책임이 아니다 — 상단 클래스 주석 참고).
+      if (usableInvite) {
+        await tx.guinjiInvite.update({
+          where: { id: usableInvite.id },
+          data: { status: "used", usedAt: new Date(), usedMemberId: member.id },
         });
       }
 

@@ -28,7 +28,23 @@
 //
 // [절대 원칙 — 개인정보/연령 동의] `agreePolicy`(개인정보처리방침 동의)와
 // `agreeAge14`(14세 이상 확인)가 모두 true가 아니면 참여를 거부한다.
+//
+// [Plan B — 1회용 초대 토큰 + 복주머니 리퍼럴 보상, 2026-12]
+// 이 라우트는 이제 영구 `GuinjiMap.token` 대신 1회용 `GuinjiInvite.token`을
+// 조회한다. 참여가 "새로" 완료되는 순간(outcome.created===true):
+//   1) 해당 GuinjiInvite를 status='used'로 잠근다(usedAt/usedMemberId 기록).
+//      이후 같은 토큰으로 다시 열면 /route.ts(GET)이 410 CLOSED를 반환한다.
+//   2) `InviteRewardClaim`을 하나 발급한다(claimToken, sourceType="guinji",
+//      sourceId=invite.id, inviterUserId=map.ownerId, rewardAmount=1000,
+//      expiresAt=now+48h). 응답 바디에 claimToken을 포함해, 프론트가
+//      "내 지도 만들기" 버튼 URL(?ic={claimToken})에 심을 수 있게 한다.
+// 이미 사용된 토큰으로 재제출(네트워크 재시도/중복 클릭)된 경우는
+// outcome.created===false이므로 기존 claimToken을 재발급하지 않고(이미
+// 발급된 InviteRewardClaim을 조회해 그대로 재사용) — 동일 참여에 대해
+// claimToken이 매번 바뀌면 사용자가 먼저 연 탭의 "내 지도 만들기" 링크가
+// 깨지는 문제를 방지한다.
 import { NextRequest, NextResponse } from "next/server";
+import { randomBytes } from "crypto";
 import { prisma } from "@/lib/db";
 import { GuinjiSajuInput } from "@/lib/guinji-relation-judger";
 import { judgeGuinjiRelationV2 } from "@/lib/guinji-v2/judge";
@@ -43,6 +59,16 @@ const CORS_HEADERS_WITH_METHODS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
+
+// [리퍼럴 보상 — 설계 확정값] 발급 후 48시간 이내에 설치+가입을 완료해야
+// 1000 복주머니를 받을 수 있다("지금 설치 안하면 사라진다"는 UI 긴급성
+// 문구와 쌍을 이루는 실제 서버측 강제값).
+const CLAIM_EXPIRY_HOURS = 48;
+const CLAIM_REWARD_AMOUNT = 1000;
+
+function generateClaimToken(): string {
+  return randomBytes(16).toString("base64url");
+}
 
 interface RequestBody {
   name?: string;
@@ -142,10 +168,18 @@ export async function POST(
   }
 
   try {
-    const map = await prisma.guinjiMap.findUnique({
+    const invite = await prisma.guinjiInvite.findUnique({
       where: { token },
-      include: { owner: { select: { nickname: true, gender: true } } },
+      include: { map: { include: { owner: { select: { nickname: true, gender: true } } } } },
     });
+
+    if (!invite) {
+      return NextResponse.json(
+        { success: false, error: "초대 링크를 찾을 수 없어요.", code: "NOT_FOUND" },
+        { status: 404, headers: CORS_HEADERS }
+      );
+    }
+    const map = invite.map;
 
     if (!map || map.deletedAt != null || map.status !== "active") {
       return NextResponse.json(
@@ -153,13 +187,69 @@ export async function POST(
         { status: 404, headers: CORS_HEADERS }
       );
     }
-    // [귀인지도 초대링크 재발급 v1.1 — 2026 Phase] 만료 판정 제거(isGuinjiInviteExpired는
-    // 삭제하지 않고 미사용으로 보존). 대신 소유자가 명시적으로 중단(revoke)한
-    // 링크만 차단한다.
-    if (map.inviteStatus === "revoked") {
+
+    // [Plan B — 1회용 토큰] 이미 사용된 티켓이면 결과를 새로 만들지 않고
+    // 멱등하게 기존 결과(usedMemberId가 가리키는 멤버)를 반환한다 —
+    // "같은 링크를 다시 눌러도 중복 생성되지 않는다"는 기존 설계 결정 2를
+    // 그대로 계승하되, 판정 기준이 (mapId,name,birthDate) 대신 "이 토큰이
+    // 이미 어떤 멤버를 만들었는가"로 바뀐 것뿐이다.
+    if (invite.status === "used" && invite.usedMemberId != null) {
+      const existingMember = await prisma.guinjiMapMember.findUnique({
+        where: { id: invite.usedMemberId },
+        include: { relationship: true },
+      });
+      if (existingMember?.relationship) {
+        const allRelationships = await prisma.guinjiRelationship.findMany({
+          where: { mapId: map.id, member: { status: "active" } },
+          select: { relationType: true },
+        });
+        const rawCounts: Record<string, number> = {};
+        for (const t of GUINJI_V2_RELATION_TYPE_ORDER) rawCounts[t] = 0;
+        for (const r of allRelationships) {
+          if (rawCounts[r.relationType] != null) rawCounts[r.relationType] += 1;
+        }
+        const existingClaim = await prisma.inviteRewardClaim.findFirst({
+          where: { sourceType: "guinji", sourceId: invite.id },
+          select: { claimToken: true, status: true, expiresAt: true },
+        });
+        return NextResponse.json(
+          {
+            success: true,
+            data: {
+              ownerName: map.owner.nickname,
+              ownerGender: map.owner.gender ?? null,
+              relationType: existingMember.relationship.relationType,
+              chemistryScore: existingMember.relationship.chemistryScore,
+              timeUnknown: existingMember.birthTimeMissing,
+              joined: true,
+              ohaengEvidence: JSON.parse(existingMember.relationship.ohaengEvidence),
+              mapSummary: { total: allRelationships.length, counts: rawCounts },
+              claimToken:
+                existingClaim && existingClaim.status === "ISSUED" && existingClaim.expiresAt > new Date()
+                  ? existingClaim.claimToken
+                  : null,
+            },
+          },
+          { status: 200, headers: CORS_HEADERS }
+        );
+      }
+      // usedMemberId가 가리키는 멤버/관계를 찾을 수 없는 비정상 상태(소프트
+      // 삭제 등) — 닫힌 링크로 취급해 재참여를 막는다(새로 생성하지 않음).
+      return NextResponse.json(
+        { success: false, error: "이미 사용된 링크예요.", code: "CLOSED" },
+        { status: 410, headers: CORS_HEADERS }
+      );
+    }
+    if (invite.status === "revoked" || map.inviteStatus === "revoked") {
       return NextResponse.json(
         { success: false, error: "지도 주인이 이 링크를 중단했어요.", code: "REVOKED" },
         { status: 403, headers: CORS_HEADERS }
+      );
+    }
+    if (invite.expiresAt != null && new Date() > invite.expiresAt) {
+      return NextResponse.json(
+        { success: false, error: "만료된 링크예요. 새 초대 링크를 요청해 주세요.", code: "EXPIRED" },
+        { status: 410, headers: CORS_HEADERS }
       );
     }
     if (!map.ownerSajuParsed) {
@@ -194,8 +284,17 @@ export async function POST(
     const judged = await judgeGuinjiRelationV2(ownerSaju, guestSaju, { other: name });
 
     const outcome = await prisma.$transaction(async (tx) => {
-      // [설계 결정 2] 동일 지도에 동일 (이름+생년월일) 활성 멤버가 이미
-      // 있으면 새로 만들지 않고 그 관계를 그대로 재사용한다(idempotent).
+      // [동시성 방어] 트랜잭션 안에서 티켓 상태를 다시 확인한다(두 탭에서
+      // 동시에 제출하는 경쟁 상황 대비) — 이미 다른 요청이 먼저 잠갔다면
+      // 여기서 멈춘다.
+      const freshInvite = await tx.guinjiInvite.findUnique({ where: { id: invite.id } });
+      if (!freshInvite || freshInvite.status !== "active") {
+        throw new Error("ALREADY_USED_RACE");
+      }
+
+      // [설계 결정 2 — 레거시 호환] (mapId, name.trim(), birthDate) 조합이
+      // 이미 활성 멤버로 있으면(예: 과거 영구 토큰 시절 참여 이력) 새로
+      // 만들지 않고 그 관계를 재사용한다 — 완전한 동일인 중복 방지.
       const existingMember = await tx.guinjiMapMember.findFirst({
         where: { mapId: map.id, name, birthDate, status: "active" },
         include: { relationship: true },
@@ -212,7 +311,11 @@ export async function POST(
                 data: { gender },
               })
             : existingMember;
-        return { member: patchedMember, relationship: existingMember.relationship, created: false };
+        await tx.guinjiInvite.update({
+          where: { id: invite.id },
+          data: { status: "used", usedAt: new Date(), usedMemberId: patchedMember.id },
+        });
+        return { member: patchedMember, relationship: existingMember.relationship, created: false, claimToken: null as string | null };
       }
 
       const member = await tx.guinjiMapMember.create({
@@ -248,7 +351,42 @@ export async function POST(
       // [설계 결정 1] 익명 참여는 포인트 미지급 — guinji_join PointPolicy는
       // 로그인 기반 /guinji/maps/{mapId}/members 에서만 지급된다.
 
-      return { member, relationship, created: true };
+      // [Plan B — 1회용 토큰 잠금] 참여가 "새로" 완료됐으므로 이 티켓을
+      // 즉시 잠근다(이후 같은 토큰 재진입은 /route.ts GET이 410 CLOSED).
+      await tx.guinjiInvite.update({
+        where: { id: invite.id },
+        data: { status: "used", usedAt: new Date(), usedMemberId: member.id },
+      });
+
+      // [복주머니 리퍼럴 보상 — Plan B 부속 기능] "초대 링크를 통한
+      // 설치+가입"에만 지급되는 1000 복주머니 보상 티켓을 발급한다. 실제
+      // 지급은 여기서 하지 않는다 — 신규 가입(회원가입/소셜 최초 가입)
+      // 트랜잭션에서 이 claimToken을 함께 보내야만 earnLuckPouch()가
+      // 호출된다(auth/signup, auth/social-login 참고). 토큰 충돌(사실상
+      // 발생하지 않지만 unique 제약 방어적 재시도)은 트랜잭션 안에서는
+      // 재시도 루프 대신 단순 재생성 1회로 충분하다(16바이트 CSPRNG).
+      let claimToken: string | null = null;
+      try {
+        const claim = await tx.inviteRewardClaim.create({
+          data: {
+            claimToken: generateClaimToken(),
+            sourceType: "guinji",
+            sourceId: invite.id,
+            inviterUserId: map.ownerId,
+            rewardAmount: CLAIM_REWARD_AMOUNT,
+            expiresAt: new Date(Date.now() + CLAIM_EXPIRY_HOURS * 60 * 60 * 1000),
+          },
+          select: { claimToken: true },
+        });
+        claimToken = claim.claimToken;
+      } catch (e) {
+        // [설계 결정 — 보상 발급 실패가 참여 자체를 막으면 안 됨] claimToken
+        // unique 충돌 등 예외적인 경우에도 사용자의 참여/결과 생성은
+        // 그대로 성공해야 한다(보상은 "덤"이지 참여의 전제조건이 아님).
+        console.error("[POST /api/public/guinji/g/[token]/join] InviteRewardClaim 발급 실패(참여는 계속 진행):", e);
+      }
+
+      return { member, relationship, created: true, claimToken };
     });
 
     // 최신 관계 지도 집계(비식별) — 프론트가 이 응답만으로 즉시 그래프를
@@ -298,11 +436,22 @@ export async function POST(
           // 저장된 값과 항상 일치하도록 한다.
           ohaengEvidence: JSON.parse(outcome.relationship.ohaengEvidence) as typeof judged.ohaengEvidence,
           mapSummary: { total: allRelationships.length, counts: rawCounts },
+          // [Plan B — 복주머니 리퍼럴 보상] 프론트는 이 값을 "내 지도
+          // 만들기" 버튼 URL에 ?ic={claimToken}으로 심는다. null이면
+          // 레거시 재사용 경로(기존 멤버 idempotent 반환)이거나 발급
+          // 실패 — 이 경우 버튼은 보상 없이 일반 설치 유도만 한다.
+          claimToken: outcome.created ? outcome.claimToken : null,
         },
       },
       { status: outcome.created ? 201 : 200, headers: CORS_HEADERS }
     );
   } catch (e) {
+    if (e instanceof Error && e.message === "ALREADY_USED_RACE") {
+      return NextResponse.json(
+        { success: false, error: "이미 사용된 링크예요.", code: "CLOSED" },
+        { status: 410, headers: CORS_HEADERS }
+      );
+    }
     console.error("[POST /api/public/guinji/g/[token]/join] 실패:", e);
     return NextResponse.json(
       { success: false, error: "참여 처리 중 오류가 발생했습니다." },
