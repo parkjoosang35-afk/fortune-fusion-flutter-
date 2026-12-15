@@ -26,6 +26,19 @@ class UserModel {
   final bool isLeapMonth;
   final bool birthTimeUnknown;
   final String? birthPlace;
+  // [정통종합사주 04 현실정보 "저장" 토글 — Stage 2] 회원이 04 화면에서
+  // "다음에도 이 정보로 시작하기"를 켠 경우에만 서버(UserProfile)에
+  // 보관되는 값. 전부 null(그리고 realityUpdatedAt도 null)이면 "저장
+  // 안 함" 상태 — 04 화면은 이 경우 입력창을 비워 둔다.
+  // PremiumSajuState.PremiumSajuRealityInfo와 필드 의미가 1:1 대응하지만,
+  // 이쪽은 "서버에 영속 저장된 값"이고 그쪽은 "현재 신청 세션의 입력값"
+  // 이라는 점이 다르다(세션 입력값의 초기값을 여기서 채워 넣는 용도).
+  final String? realityMarriage;
+  final String? realityKids;
+  final String? realityJob;
+  final String? realityLove;
+  final List<String> realityInterest;
+  final DateTime? realityUpdatedAt;
   final String? gender;
   final String grade; // user_grades 연계(향후)
   // [Phase C - 웰컴 리워드 팝업 1회성 노출] 서버 users.welcome_gift_claimed 값.
@@ -49,6 +62,12 @@ class UserModel {
     this.isLeapMonth = false,
     this.birthTimeUnknown = false,
     this.birthPlace,
+    this.realityMarriage,
+    this.realityKids,
+    this.realityJob,
+    this.realityLove,
+    this.realityInterest = const [],
+    this.realityUpdatedAt,
     this.gender,
     this.grade = 'normal',
     this.welcomeGiftClaimed = false,
@@ -81,6 +100,12 @@ class UserModel {
     bool? isLeapMonth,
     bool? birthTimeUnknown,
     String? birthPlace,
+    String? realityMarriage,
+    String? realityKids,
+    String? realityJob,
+    String? realityLove,
+    List<String>? realityInterest,
+    DateTime? realityUpdatedAt,
     String? gender,
     bool? welcomeGiftClaimed,
   }) {
@@ -95,6 +120,12 @@ class UserModel {
       isLeapMonth: isLeapMonth ?? this.isLeapMonth,
       birthTimeUnknown: birthTimeUnknown ?? this.birthTimeUnknown,
       birthPlace: birthPlace ?? this.birthPlace,
+      realityMarriage: realityMarriage ?? this.realityMarriage,
+      realityKids: realityKids ?? this.realityKids,
+      realityJob: realityJob ?? this.realityJob,
+      realityLove: realityLove ?? this.realityLove,
+      realityInterest: realityInterest ?? this.realityInterest,
+      realityUpdatedAt: realityUpdatedAt ?? this.realityUpdatedAt,
       gender: gender ?? this.gender,
       grade: grade,
       welcomeGiftClaimed: welcomeGiftClaimed ?? this.welcomeGiftClaimed,
@@ -113,6 +144,12 @@ class UserModel {
     'is_leap_month': isLeapMonth,
     'birth_time_unknown': birthTimeUnknown,
     'birth_place': birthPlace,
+    'reality_marriage': realityMarriage,
+    'reality_kids': realityKids,
+    'reality_job': realityJob,
+    'reality_love': realityLove,
+    'reality_interest': realityInterest,
+    'reality_updated_at': realityUpdatedAt?.toIso8601String(),
     'gender': gender,
     'grade': grade,
     'welcome_gift_claimed': welcomeGiftClaimed,
@@ -130,9 +167,30 @@ class UserModel {
     isLeapMonth: json['is_leap_month'] as bool? ?? false,
     birthTimeUnknown: json['birth_time_unknown'] as bool? ?? false,
     birthPlace: json['birth_place'] as String?,
+    realityMarriage: json['reality_marriage'] as String?,
+    realityKids: json['reality_kids'] as String?,
+    realityJob: json['reality_job'] as String?,
+    realityLove: json['reality_love'] as String?,
+    realityInterest:
+        (json['reality_interest'] as List<dynamic>?)
+            ?.whereType<String>()
+            .toList() ??
+        const [],
+    realityUpdatedAt: json['reality_updated_at'] != null
+        ? DateTime.tryParse(json['reality_updated_at'] as String)
+        : null,
     gender: json['gender'] as String?,
     grade: json['grade'] as String? ?? 'normal',
     welcomeGiftClaimed: json['welcome_gift_claimed'] as bool? ?? false,
     signupChannel: json['signup_channel'] as String? ?? 'app',
   );
+
+  /// 저장된 현실정보가 하나라도 있는지(04 화면이 "이전에 저장한 정보가
+  /// 있어요" 안내/재확인을 보여줄지 판단하는 용도).
+  bool get hasSavedReality =>
+      (realityMarriage?.isNotEmpty ?? false) ||
+      (realityKids?.isNotEmpty ?? false) ||
+      (realityJob?.isNotEmpty ?? false) ||
+      (realityLove?.isNotEmpty ?? false) ||
+      realityInterest.isNotEmpty;
 }

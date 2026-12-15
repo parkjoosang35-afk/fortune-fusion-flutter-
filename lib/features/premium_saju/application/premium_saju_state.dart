@@ -62,6 +62,16 @@ class PremiumSajuRealityInfo {
       question: question ?? this.question,
     );
   }
+
+  /// [Stage 2 — 자동 불러오기 판단] 04 화면에 아직 아무 입력도 없는
+  /// "최초 상태"인지(서버 저장값 자동 복원 여부 결정에 사용).
+  bool get isEmpty =>
+      (marriage == null || marriage!.isEmpty) &&
+      (kids == null || kids!.isEmpty) &&
+      (job == null || job!.isEmpty) &&
+      (love == null || love!.isEmpty) &&
+      interest.isEmpty &&
+      question.isEmpty;
 }
 
 /// README §6-1 `jobStatus`.
@@ -124,6 +134,17 @@ class PremiumSajuState extends ChangeNotifier {
 
   /// README §5 04 — 모두 선택 사항인 현실정보.
   PremiumSajuRealityInfo reality = const PremiumSajuRealityInfo();
+
+  /// [정통종합사주 04 현실정보 "저장" 토글 — Stage 2] 04 화면 "다음에도 이
+  /// 정보로 시작하기" 스위치 값. true면 05→06g 진행 시 [reality]의 5개
+  /// 값을 서버(UserProfile)에 저장하고, false면 서버에 저장된 값을
+  /// 비운다(신규 회원/저장 이력 없음은 기본 false로 시작).
+  bool saveReality = false;
+
+  /// [Stage 2] 04 화면 진입 시 "이전에 저장한 정보를 불러왔어요" 재확인
+  /// 안내를 이미 보여줬는지(세션 1회만 표시 — 화면을 오가며 재진입해도
+  /// 중복으로 다시 묻지 않는다).
+  bool realityRestorePrompted = false;
 
   /// README §6-1 `pickedPack` — p100~p5000 | s390 | s990 | s1990.
   String? pickedPack;
@@ -201,6 +222,15 @@ class PremiumSajuState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setSaveReality(bool value) {
+    saveReality = value;
+    notifyListeners();
+  }
+
+  void markRealityRestorePrompted() {
+    realityRestorePrompted = true;
+  }
+
   void setPickedPack(String? value) {
     pickedPack = value;
     notifyListeners();
@@ -221,6 +251,8 @@ class PremiumSajuState extends ChangeNotifier {
   void resetApplyFlow() {
     timeKnown = true;
     reality = const PremiumSajuRealityInfo();
+    saveReality = false;
+    realityRestorePrompted = false;
     pickedPack = null;
     reportTheme = appTheme;
     jobId = null;
@@ -237,6 +269,8 @@ class PremiumSajuState extends ChangeNotifier {
   void clearOnLogout() {
     timeKnown = true;
     reality = const PremiumSajuRealityInfo();
+    saveReality = false;
+    realityRestorePrompted = false;
     pickedPack = null;
     reportTheme = PremiumSajuThemeId.sintong;
     appTheme = PremiumSajuThemeId.sintong;

@@ -222,6 +222,11 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
+  /// [정통종합사주 04 현실정보 "저장" 토글 — Stage 2] [realitySave]가
+  /// null(기본값)이면 서버에 저장된 현실정보를 건드리지 않는다 — 다른
+  /// 화면(02 기본정보 등)에서 호출하는 기존 흐름은 그대로 동작한다.
+  /// true/false를 넘기면 [realityMarriage] 등 5개 값을 저장하거나
+  /// 서버 보관값을 지운다.
   Future<bool> updateProfile({
     String? birthDate,
     String? birthTime,
@@ -232,6 +237,12 @@ class AuthProvider extends ChangeNotifier {
     String? gender,
     String? nickname,
     String? realName,
+    bool? realitySave,
+    String? realityMarriage,
+    String? realityKids,
+    String? realityJob,
+    String? realityLove,
+    List<String>? realityInterest,
   }) async {
     final user = currentUser;
     if (user == null) {
@@ -257,8 +268,16 @@ class AuthProvider extends ChangeNotifier {
       gender: gender,
       nickname: nickname,
       realName: realName,
+      realityMarriage: realityMarriage,
+      realityKids: realityKids,
+      realityJob: realityJob,
+      realityLove: realityLove,
+      realityInterest: realityInterest,
     );
-    final result = await _repository.updateProfile(updated);
+    final result = await _repository.updateProfile(
+      updated,
+      realitySave: realitySave,
+    );
     if (result.success && result.data != null) {
       _state = LoadState.success(result.data!);
       _lastProfileUpdateError = null;

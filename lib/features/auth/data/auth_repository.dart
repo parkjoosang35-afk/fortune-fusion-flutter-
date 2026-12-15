@@ -322,7 +322,15 @@ class AuthRepository {
     }
   }
 
-  Future<ApiResult<UserModel>> updateProfile(UserModel updated) async {
+  /// [정통종합사주 04 현실정보 "저장" 토글 — Stage 2] [realitySave]를
+  /// 명시적으로 넘기지 않으면(기본 null) 서버에 저장된 현실정보를 전혀
+  /// 건드리지 않는다(기존 마이페이지 수정 흐름과 100% 동일 동작).
+  /// true면 [updated]의 reality* 필드를 그대로 저장, false면 서버에
+  /// 저장된 값을 전부 지운다("저장 안 함" 전환).
+  Future<ApiResult<UserModel>> updateProfile(
+    UserModel updated, {
+    bool? realitySave,
+  }) async {
     final token = await AuthTokenStore.getToken();
     if (token == null) {
       return ApiResult.fail('로그인이 필요합니다.');
@@ -348,6 +356,14 @@ class AuthRepository {
               'birth_time_unknown': updated.birthTimeUnknown,
               'birth_place': updated.birthPlace,
               'gender': updated.gender,
+              if (realitySave != null) ...{
+                'reality_save': realitySave,
+                'reality_marriage': updated.realityMarriage,
+                'reality_kids': updated.realityKids,
+                'reality_job': updated.realityJob,
+                'reality_love': updated.realityLove,
+                'reality_interest': updated.realityInterest,
+              },
             }),
           )
           .timeout(const Duration(seconds: 10));

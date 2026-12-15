@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../auth/application/auth_provider.dart';
 import '../../application/premium_saju_state.dart';
 import '../premium_saju_flow.dart';
 import '../premium_saju_theme.dart';
@@ -18,6 +19,14 @@ import 'premium_saju_confirm_screen.dart';
 /// [QA 수정] 상단 바 제목이 'STEP 2 / 3 · 현실정보'로 영문 모노 라벨을
 /// 포함하고 있었다 — README §3-1이 명시적으로 금지한 'STEP 1 / 3' 형식의
 /// 라벨과 동일한 위반이었다. 02/05와 같은 패턴으로 한글 제목만 남겼다.
+///
+/// [정통종합사주 04 현실정보 "저장" 토글 — Stage 2] 서버(UserProfile)에
+/// 이전에 저장해 둔 현실정보가 있으면 최초 진입 시 자동으로 불러와 입력값을
+/// 미리 채우고(세션당 1회만) "이전에 저장한 정보를 불러왔어요" 안내를
+/// 보여준다. 하단에는 "다음에도 이 정보로 시작하기" 스위치를 추가해
+/// 다음 신청부터 자동으로 불러올지 회원이 직접 정할 수 있게 한다 — 켜져
+/// 있으면 "다음"을 누를 때 현재 입력값을 서버에 저장하고, 꺼져 있는데
+/// 서버에 이미 저장된 값이 있으면 그 값을 지운다(저장 안 함으로 전환).
 class PremiumSajuRealityScreen extends StatefulWidget {
   const PremiumSajuRealityScreen({super.key});
 
@@ -28,6 +37,7 @@ class PremiumSajuRealityScreen extends StatefulWidget {
 
 class _PremiumSajuRealityScreenState extends State<PremiumSajuRealityScreen> {
   late TextEditingController _questionController;
+  bool _savingReality = false;
 
   static const _marriageOptions = ['미혼', '기혼', '별거 중', '이혼', '사별', '재혼', '비공개'];
   static const _kidsOptions = ['있음', '없음', '비공개'];
@@ -38,8 +48,38 @@ class _PremiumSajuRealityScreenState extends State<PremiumSajuRealityScreen> {
   @override
   void initState() {
     super.initState();
-    final reality = context.read<PremiumSajuState>().reality;
-    _questionController = TextEditingController(text: reality.question);
+    final state = context.read<PremiumSajuState>();
+
+    // [Stage 2 — 자동 불러오기] 이번 신청 세션에서 아직 입력값이 전혀
+    // 없고(= 04 화면 최초 진입), 아직 "복원 안내"를 보여준 적이 없으며,
+    // 서버에 저장된 현실정보가 있을 때만 1회 자동으로 채워 넣는다. 이미
+    // 뭔가 입력된 상태(화면을 벗어났다 05에서 뒤로 돌아온 경우 등)에서는
+    // 사용자가 직접 고친 값을 덮어쓰지 않는다.
+    final user = context.read<AuthProvider>().currentUser;
+    final isFirstVisit = state.reality.isEmpty && !state.realityRestorePrompted;
+    if (isFirstVisit && user != null && user.hasSavedReality) {
+      state.setReality(
+        PremiumSajuRealityInfo(
+          marriage: user.realityMarriage,
+          kids: user.realityKids,
+          job: user.realityJob,
+          love: user.realityLove,
+          interest: user.realityInterest,
+        ),
+      );
+      state.setSaveReality(true);
+      state.markRealityRestorePrompted();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('이전에 저장한 정보를 불러왔어요.')));
+      });
+    } else {
+      state.markRealityRestorePrompted();
+    }
+
+    _questionController = TextEditingController(text: state.reality.question);
   }
 
   @override
@@ -48,14 +88,51 @@ class _PremiumSajuRealityScreenState extends State<PremiumSajuRealityScreen> {
     super.dispose();
   }
 
-  void _updateReality(PremiumSajuRealityInfo Function(PremiumSajuRealityInfo) update) {
+  void _updateReality(
+    PremiumSajuRealityInfo Function(PremiumSajuRealityInfo) update,
+  ) {
     final state = context.read<PremiumSajuState>();
     state.setReality(update(state.reality));
   }
 
+  /// [Stage 2] "다음" 탭 시 저장 토글 상태에 맞춰 서버 보관값을
+  /// 갱신한다. 토글이 꺼져 있고 서버에도 저장된 값이 없으면 네트워크
+  /// 호출 자체를 생략한다(불필요한 PATCH 방지).
+  Future<void> _syncSavedRealityThenGoNext() async {
+    final state = context.read<PremiumSajuState>();
+    final authProvider = context.read<AuthProvider>();
+    final user = authProvider.currentUser;
+    final shouldSave = state.saveReality;
+    final needsClear = !shouldSave && (user?.hasSavedReality ?? false);
+
+    if (shouldSave || needsClear) {
+      setState(() => _savingReality = true);
+      final reality = state.reality;
+      await authProvider.updateProfile(
+        realitySave: shouldSave,
+        realityMarriage: reality.marriage,
+        realityKids: reality.kids,
+        realityJob: reality.job,
+        realityLove: reality.love,
+        realityInterest: reality.interest,
+      );
+      if (!mounted) return;
+      setState(() => _savingReality = false);
+      // 저장 실패는 조용히 넘어간다(신청 자체는 서버 저장 성공 여부와
+      // 무관하게 계속 진행 — README §5 04는 "모두 선택 사항"이므로 저장
+      // 실패가 신청 흐름을 막아서는 안 된다).
+    }
+    if (!mounted) return;
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const PremiumSajuConfirmScreen()));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final reality = context.watch<PremiumSajuState>().reality;
+    final premiumState = context.watch<PremiumSajuState>();
+    final reality = premiumState.reality;
+    final saveReality = premiumState.saveReality;
 
     return PremiumSajuScreenScaffold(
       screenId: PremiumSajuScreenId.reality,
@@ -81,9 +158,8 @@ class _PremiumSajuRealityScreenState extends State<PremiumSajuRealityScreen> {
                   _ChipGroup(
                     options: _marriageOptions,
                     selected: reality.marriage,
-                    onSelect: (v) => _updateReality(
-                      (r) => r.copyWith(marriage: v ?? ''),
-                    ),
+                    onSelect: (v) =>
+                        _updateReality((r) => r.copyWith(marriage: v ?? '')),
                   ),
                   const SajuSectionLabel(text: '자녀 여부'),
                   _ChipGroup(
@@ -132,6 +208,12 @@ class _PremiumSajuRealityScreenState extends State<PremiumSajuRealityScreen> {
                     '사주만으로 실제 결혼 · 자녀 여부를 판단하지 않아요.',
                     fontSize: 12.5,
                   ),
+                  const SizedBox(height: 14),
+                  _SaveRealityRow(
+                    value: saveReality,
+                    onChanged: (v) =>
+                        context.read<PremiumSajuState>().setSaveReality(v),
+                  ),
                   const SizedBox(height: 16),
                 ],
               ),
@@ -141,14 +223,52 @@ class _PremiumSajuRealityScreenState extends State<PremiumSajuRealityScreen> {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
             child: GoldButton(
               label: '다음',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const PremiumSajuConfirmScreen(),
-                  ),
-                );
-              },
+              busy: _savingReality,
+              onPressed: _savingReality ? null : _syncSavedRealityThenGoNext,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// [Stage 2] "다음에도 이 정보로 시작하기" 스위치 행 — 설정 화면의
+/// `_NotificationPrefRow`와 동일한 레이아웃 관례(제목 + 우측 Switch)를
+/// 따르되, 이 화면의 카드/보더 톤에 맞춘다.
+class _SaveRealityRow extends StatelessWidget {
+  const _SaveRealityRow({required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = PremiumSajuTheme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(PremiumSajuTokens.radiusCard),
+        border: Border.all(color: colors.cardBorder),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '다음에도 이 정보로 시작하기',
+              style: TextStyle(
+                fontFamily: PremiumSajuTokens.fontUi,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: colors.ivory,
+              ),
+            ),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeThumbColor: colors.gold,
           ),
         ],
       ),
