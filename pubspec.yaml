@@ -76,6 +76,15 @@ dependencies:
   # ([BokjuCouponEntryScreen])으로 항상 폴백 가능 — 카메라 의존이 아님).
   mobile_scanner: 6.0.11
 
+  # [관상·손금 쿠팡 복귀 임시 사진 캐시 — 2026-12] 쿠팡 프리패스를 받으러
+  # 외부로 이동하는 동안 OS가 Flutter 프로세스를 kill해도 촬영한 사진을
+  # 재촬영 없이 복원하기 위해, 게이트 시트를 띄우기 직전 사진 바이트를
+  # AES-256으로 암호화해 SharedPreferences에 짧게(TTL) 보관한다
+  # (face_palm_pending_photo_cache.dart 참고). 순수 Dart(PointyCastle
+  # 기반) 구현이라 Web/Android 모두 지원하고, Dart 3.9.2 환경과 호환된다
+  # (SDK 하한 >=2.18.0).
+  encrypt: 5.0.3
+
   # CMS 제휴광고(배너) 클릭 시 외부 제휴 링크(쿠팡파트너스 등)를 열기 위한 패키지
   url_launcher: 6.3.1
 

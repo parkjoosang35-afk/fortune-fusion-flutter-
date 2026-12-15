@@ -37,6 +37,7 @@ import 'features/fortune/face/application/face_provider.dart';
 import 'features/fortune/face/data/face_repository.dart';
 import 'features/fortune/palm/application/palm_provider.dart';
 import 'features/fortune/palm/data/palm_repository.dart';
+import 'features/fortune/shared/data/face_palm_pending_photo_cache.dart';
 // [궁합(C그룹) 복원 - 귀인지도 배너 궁합보기 연결] 2026-08-13에 블랙리스트
 // 처리로 삭제되었던 궁합 모듈을 admin_web 실API(`/api/public/compatibility/*`)
 // 연동 상태 그대로 git 히스토리(53ce1ff)에서 복원한다.
@@ -556,6 +557,14 @@ class _LogoutCallbackRegistrarState extends State<_LogoutCallbackRegistrar> {
     auth.registerLogoutCallback(context.read<TarotProvider>().clearOnLogout);
     auth.registerLogoutCallback(context.read<FaceProvider>().clearOnLogout);
     auth.registerLogoutCallback(context.read<PalmProvider>().clearOnLogout);
+    // [쿠팡 복귀 임시 사진 캐시 — 계정 간 잔존 방지] 암호화돼 있긴 하지만
+    // 로그아웃 시에는 무조건 폐기한다(다른 clearOnLogout과 동일 원칙).
+    // registerLogoutCallback은 동기 VoidCallback을 받으므로 fire-and-forget으로
+    // 감싼다 — 실패해도(위 메서드 내부에서 이미 조용히 처리) 로그아웃 흐름
+    // 자체를 막지 않는다.
+    auth.registerLogoutCallback(() {
+      FacePalmPendingPhotoCache.clearAll();
+    });
     // [귀인지도 정통사주 리뉴얼] SajuProvider/SajuV3Provider 로그아웃
     // 콜백은 제거되었다 — 아래 SajuRenewalProvider.clearOnLogout이 동일한
     // 역할(개인정보 잔존 방지)을 담당한다.
@@ -596,9 +605,7 @@ class _LogoutCallbackRegistrarState extends State<_LogoutCallbackRegistrar> {
     auth.registerLogoutCallback(context.read<PouchPayService>().clearOnLogout);
     // [정통종합사주(premium_saju) 계정 격리 원칙] 이전 계정이 입력한
     // 현실정보/테마 선택 등이 다음 계정 화면에 잔존하면 안 된다.
-    auth.registerLogoutCallback(
-      context.read<PremiumSajuState>().clearOnLogout,
-    );
+    auth.registerLogoutCallback(context.read<PremiumSajuState>().clearOnLogout);
   }
 
   @override

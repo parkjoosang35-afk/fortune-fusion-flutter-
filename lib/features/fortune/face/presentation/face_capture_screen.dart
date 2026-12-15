@@ -7,6 +7,7 @@ import '../../../../core/web_ads/widgets/web_ad_vignette.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../result_access/domain/result_access_model.dart';
 import '../../../result_access/presentation/result_access_gate_sheet.dart';
+import '../../shared/data/face_palm_pending_photo_cache.dart';
 import '../../shared/presentation/sensitive_photo_consent_dialog.dart';
 import '../../guinji/theme/guinji_colors.dart';
 import '../../guinji/theme/guinji_typography.dart';
@@ -47,6 +48,22 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
     // [6-7-4-B-4 전면개정] 얼굴관상 기능 진입 시 1회성 민감정보(얼굴 사진)
     // 처리 동의를 확인한다. 거부하면 해당 기능만 제한(이 화면을 벗어남).
     WidgetsBinding.instance.addPostFrameCallback((_) => _ensureConsent());
+    // [쿠팡 복귀 임시 사진 캐시 — kill 복구] 이 화면에 진입할 때마다
+    // 복구할 캐시가 있는지 1회 확인한다. 평소(정상 플로우로 들어온 경우)는
+    // 캐시가 없으므로 아무 일도 일어나지 않는다. 쿠팡 이동 중 프로세스가
+    // kill되어 앱이 재시작된 뒤 스플래시가 이 화면으로 돌아왔을 때만
+    // 실제로 사진이 복원된다.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _tryRestorePendingPhoto(),
+    );
+  }
+
+  Future<void> _tryRestorePendingPhoto() async {
+    final restored = await FacePalmPendingPhotoCache.consume('face');
+    if (restored == null || !mounted) return;
+    context.read<FaceProvider>().setSelectedImage(restored.$1);
+    if (!mounted) return;
+    AppToast.show(context, '쿠팡에서 돌아왔어요. 찍어둔 사진을 그대로 이어서 쓸게요');
   }
 
   Future<void> _ensureConsent() async {
@@ -94,11 +111,22 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
   // [결과보기 통합 권한 시스템 v1.0, §6/§8.5] 사진 촬영/선택까지는 자유
   // 이용(P1/P2)이므로 게이트 없이 진행하고, "분석 시작하기" 버튼(=곧
   // 결과보기로 이어지는 지점)을 누른 이 시점에만 3택 게이트를 띄운다.
-  // [§7 예외] 얼굴 사진(개인정보)은 쿠팡 이동 복원 대상에 포함하지 않는다
-  // (다른 콘텐츠와 달리 userInputForRestore를 비워 둔다) — 프로세스가
-  // kill되면 사용자가 다시 촬영해야 하며, 이는 개인정보 보호 관점에서
-  // 의도된 제약이다.
+  // [§7 예외 — 쿠팡 복귀 임시 캐시로 완화] 얼굴 사진(개인정보)은 여전히
+  // 기존 §7 상태 복원(userInputForRestore)의 대상에 포함하지 않는다 —
+  // 이 게이트 시트 자체는 사진을 모른 채로 열린다. 다만 "쿠팡 이동 중
+  // 프로세스가 kill되면 재촬영해야 한다"는 불편을 줄이기 위해, 게이트를
+  // 열기 직전 사진을 암호화해 잠깐 캐시해 둔다
+  // (FacePalmPendingPhotoCache, 아래 주석 참고) — 정상적으로 돌아오면
+  // 즉시 캐시를 지우고, kill됐다가 재시작된 경우에만 이 화면 재진입 시
+  // 복원된다(_tryRestorePendingPhoto).
   Future<void> _startAnalysis(BuildContext context) async {
+    final provider = context.read<FaceProvider>();
+    final imageBytes = provider.selectedImageBytes;
+    if (imageBytes != null) {
+      await FacePalmPendingPhotoCache.save('face', imageBytes);
+    }
+    if (!context.mounted) return;
+
     final beginResult = await showResultAccessGateSheet(
       context,
       contentType: 'face',
@@ -106,9 +134,13 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       contentTitle: '관상',
       returnRoute: '/ai-fortune/face/capture',
     );
+    // 이 지점에 도달했다는 것 자체가 프로세스가 살아서 돌아왔다는 뜻이므로
+    // (kill 시나리오라면 이 줄 자체가 실행되지 않는다) 더 이상 필요 없는
+    // 임시 캐시를 즉시 정리한다.
+    await FacePalmPendingPhotoCache.clear('face');
     if (!context.mounted || beginResult == null) return;
 
-    context.read<FaceProvider>().analyze(
+    provider.analyze(
       paymentMethod: beginResult.paymentMethod.code,
       transactionId: beginResult.transactionId,
     );
@@ -125,129 +157,129 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
     return SoundRouteTrigger(
       routeKey: 'face',
       child: Scaffold(
-      body: Stack(
-        children: [
-          const Positioned.fill(child: GuinjiScreenBg()),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // [웹 일반 AdSense 전체 확장 — 관상] 이 화면이 관상 기능의
-                  // 진입점이므로 Vignette(페이지 전환형) 1회 트리거. 레이아웃
-                  // 공간을 차지하지 않아 촬영/분석 버튼과 전혀 겹치지 않는다.
-                  const WebAdVignette(surface: WebAdSurface.face),
-                  _TopNav(
-                    title: 'FACE',
-                    onBack: () => Navigator.of(context).pop(),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    hasImage ? '좋아요, 그대로 계세요' : '얼굴을 보여주세요',
-                    style: GuinjiType.displayLg,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    hasImage ? '이 모습으로 분석을 시작할게요' : '빛이 한 바퀴 돌면 담겨요',
-                    style: GuinjiType.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 14),
-
-                  // 가이드 영역 — 사진 없을 땐 타원 가이드 프레임, 있을 땐 실제 미리보기
-                  Expanded(
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              GuinjiColors.glow.withValues(alpha: 0.08),
-                              GuinjiColors.accent.withValues(alpha: 0.04),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: GuinjiColors.line),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: hasImage
-                            ? Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  Image.memory(
-                                    selectedImageBytes,
-                                    fit: BoxFit.cover,
-                                  ),
-                                  Positioned(
-                                    right: 10,
-                                    bottom: 10,
-                                    child: _RetakeChip(
-                                      onTap: () => context
-                                          .read<FaceProvider>()
-                                          .clearSelectedImage(),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : const _FaceOvalGuide(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  if (!hasImage)
-                    Column(
-                      children: const [
-                        _StepRow(num: '1', text: '밝은 곳에서 정면을 바라봐요'),
-                        SizedBox(height: 8),
-                        _StepRow(num: '2', text: '앞머리와 안경은 잠시 벗어주세요'),
-                        SizedBox(height: 8),
-                        _StepRow(num: '3', text: '표정은 자연스럽게 두어요'),
-                      ],
-                    ),
-
-                  const SizedBox(height: 10),
-                  Text(
-                    '촬영한 사진은 분석 즉시 파기되며 저장되지 않습니다',
-                    style: GuinjiType.caption,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 14),
-
-                  if (hasImage)
-                    GuinjiPrimaryButton(
-                      label: '분석 시작하기',
-                      icon: Icons.auto_awesome_rounded,
-                      onPressed: () => _startAnalysis(context),
-                    )
-                  else ...[
-                    GuinjiPrimaryButton(
-                      label: '촬영 시작하기',
-                      icon: Icons.camera_alt_outlined,
-                      onPressed: _isPicking
-                          ? null
-                          : () => _pickImage(ImageSource.camera),
+        body: Stack(
+          children: [
+            const Positioned.fill(child: GuinjiScreenBg()),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // [웹 일반 AdSense 전체 확장 — 관상] 이 화면이 관상 기능의
+                    // 진입점이므로 Vignette(페이지 전환형) 1회 트리거. 레이아웃
+                    // 공간을 차지하지 않아 촬영/분석 버튼과 전혀 겹치지 않는다.
+                    const WebAdVignette(surface: WebAdSurface.face),
+                    _TopNav(
+                      title: 'FACE',
+                      onBack: () => Navigator.of(context).pop(),
                     ),
                     const SizedBox(height: 10),
-                    GuinjiGhostButton(
-                      label: '갤러리에서 불러오기',
-                      icon: Icons.photo_library_outlined,
-                      onPressed: _isPicking
-                          ? null
-                          : () => _pickImage(ImageSource.gallery),
+                    Text(
+                      hasImage ? '좋아요, 그대로 계세요' : '얼굴을 보여주세요',
+                      style: GuinjiType.displayLg,
+                      textAlign: TextAlign.center,
                     ),
+                    const SizedBox(height: 6),
+                    Text(
+                      hasImage ? '이 모습으로 분석을 시작할게요' : '빛이 한 바퀴 돌면 담겨요',
+                      style: GuinjiType.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 14),
+
+                    // 가이드 영역 — 사진 없을 땐 타원 가이드 프레임, 있을 땐 실제 미리보기
+                    Expanded(
+                      child: AspectRatio(
+                        aspectRatio: 1,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                GuinjiColors.glow.withValues(alpha: 0.08),
+                                GuinjiColors.accent.withValues(alpha: 0.04),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: GuinjiColors.line),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: hasImage
+                              ? Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Image.memory(
+                                      selectedImageBytes,
+                                      fit: BoxFit.cover,
+                                    ),
+                                    Positioned(
+                                      right: 10,
+                                      bottom: 10,
+                                      child: _RetakeChip(
+                                        onTap: () => context
+                                            .read<FaceProvider>()
+                                            .clearSelectedImage(),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : const _FaceOvalGuide(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    if (!hasImage)
+                      Column(
+                        children: const [
+                          _StepRow(num: '1', text: '밝은 곳에서 정면을 바라봐요'),
+                          SizedBox(height: 8),
+                          _StepRow(num: '2', text: '앞머리와 안경은 잠시 벗어주세요'),
+                          SizedBox(height: 8),
+                          _StepRow(num: '3', text: '표정은 자연스럽게 두어요'),
+                        ],
+                      ),
+
+                    const SizedBox(height: 10),
+                    Text(
+                      '촬영한 사진은 분석 즉시 파기되며 저장되지 않습니다',
+                      style: GuinjiType.caption,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 14),
+
+                    if (hasImage)
+                      GuinjiPrimaryButton(
+                        label: '분석 시작하기',
+                        icon: Icons.auto_awesome_rounded,
+                        onPressed: () => _startAnalysis(context),
+                      )
+                    else ...[
+                      GuinjiPrimaryButton(
+                        label: '촬영 시작하기',
+                        icon: Icons.camera_alt_outlined,
+                        onPressed: _isPicking
+                            ? null
+                            : () => _pickImage(ImageSource.camera),
+                      ),
+                      const SizedBox(height: 10),
+                      GuinjiGhostButton(
+                        label: '갤러리에서 불러오기',
+                        icon: Icons.photo_library_outlined,
+                        onPressed: _isPicking
+                            ? null
+                            : () => _pickImage(ImageSource.gallery),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
                   ],
-                  const SizedBox(height: 20),
-                ],
+                ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }

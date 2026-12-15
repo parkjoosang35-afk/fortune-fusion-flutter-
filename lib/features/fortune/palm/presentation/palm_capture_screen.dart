@@ -7,6 +7,7 @@ import '../../../../core/web_ads/widgets/web_ad_vignette.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../result_access/domain/result_access_model.dart';
 import '../../../result_access/presentation/result_access_gate_sheet.dart';
+import '../../shared/data/face_palm_pending_photo_cache.dart';
 import '../../shared/presentation/sensitive_photo_consent_dialog.dart';
 import '../../guinji/theme/guinji_colors.dart';
 import '../../guinji/theme/guinji_typography.dart';
@@ -53,6 +54,28 @@ class _PalmCaptureScreenState extends State<PalmCaptureScreen> {
     // [C안 안전장치] 이전에 완료된 양손 묵은 상태가 남아 있으면 정리한다
     // (palm_provider.dart의 resetStaleCompletedSequence 주석 참고).
     context.read<PalmProvider>().resetStaleCompletedSequence();
+    // [쿠팡 복귀 임시 사진 캐시 — kill 복구] face_capture_screen.dart와
+    // 동일한 패턴. 손 방향(meta['hand'])도 함께 복원해 사용자가 찍던
+    // 손이 바뀌어 보이지 않게 한다.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _tryRestorePendingPhoto(),
+    );
+  }
+
+  Future<void> _tryRestorePendingPhoto() async {
+    final restored = await FacePalmPendingPhotoCache.consume('palm');
+    if (restored == null || !mounted) return;
+    final (bytes, meta) = restored;
+    final provider = context.read<PalmProvider>();
+    final handStr = meta?['hand'] as String?;
+    if (handStr == 'left') {
+      provider.setHandSide(PalmHandSide.left);
+    } else if (handStr == 'right') {
+      provider.setHandSide(PalmHandSide.right);
+    }
+    provider.setSelectedImage(bytes);
+    if (!mounted) return;
+    AppToast.show(context, '쿠팡에서 돌아왔어요. 찍어둔 사진을 그대로 이어서 쓸게요');
   }
 
   Future<void> _ensureConsent() async {
@@ -97,9 +120,10 @@ class _PalmCaptureScreenState extends State<PalmCaptureScreen> {
   // [결과보기 통합 권한 시스템 v1.0, §6/§8.5] 사진 촬영/선택까지는 자유
   // 이용(P1/P2)이므로 게이트 없이 진행하고, "분석 시작하기" 버튼(=곧
   // 결과보기로 이어지는 지점)을 누른 이 시점에만 3택 게이트를 띄운다.
-  // [§7 예외] 손바닥 사진(개인정보)은 쿠팡 이동 복원 대상에 포함하지
-  // 않는다(face와 동일 원칙) — 프로세스가 kill되면 사용자가 다시
-  // 촬영해야 한다.
+  // [§7 예외 — 쿠팡 복귀 임시 캐시로 완화] face와 동일 원칙(상세 설명은
+  // face_capture_screen.dart 참고) — 게이트 직전 사진+손 방향을 암호화해
+  // 잠깐 캐시해 둔다. 정상 복귀 시 즉시 지우고, kill 후 재진입 시에만
+  // 복원된다.
   //
   // [C안] 왼손→오른손 순차 촬영 중이면(sequenceActive) 지금 찍은 손이
   // 몇 번째인지와 무관하게 매번 게이트를 새로 띄운다 — "1 과금 = 1
@@ -112,6 +136,16 @@ class _PalmCaptureScreenState extends State<PalmCaptureScreen> {
     final handLabel = provider.handSide == PalmHandSide.left ? '왼손' : '오른손';
     final gateTitle = provider.sequenceActive ? '손금 · $handLabel' : '손금';
 
+    final imageBytes = provider.selectedImageBytes;
+    if (imageBytes != null) {
+      await FacePalmPendingPhotoCache.save(
+        'palm',
+        imageBytes,
+        meta: {'hand': provider.handSide.apiValue},
+      );
+    }
+    if (!context.mounted) return;
+
     final beginResult = await showResultAccessGateSheet(
       context,
       contentType: 'palm',
@@ -119,6 +153,7 @@ class _PalmCaptureScreenState extends State<PalmCaptureScreen> {
       contentTitle: gateTitle,
       returnRoute: '/ai-fortune/palm/capture',
     );
+    await FacePalmPendingPhotoCache.clear('palm');
     if (!context.mounted || beginResult == null) return;
 
     provider.analyze(
