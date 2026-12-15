@@ -1,0 +1,13 @@
+-- [정통사주 Stage 3 — 현실정보 보조 입력 + FACT 다이제스트 통합, 2026-12]
+--
+-- [배경] topic_interpret_results는 (userId, topicId, mode, birthKey) 조합으로
+-- 해석 결과를 영구 캐시한다. Stage 3에서 일부 주제가 UserProfile의
+-- reality_* 값을 프롬프트에 반영하게 되면서, 같은 (userId, topicId, mode,
+-- birthKey) 조합이라도 그 사이 회원이 현실정보를 바꾸면 캐시된 옛 결과가
+-- 새 현실정보를 반영하지 못한 채로 영원히 재사용될 수 있다 — 이를 감지하기
+-- 위한 보조 컬럼 하나만 추가한다(기존 unique 제약/다른 컬럼은 전혀 건드리지
+-- 않는다, ADD COLUMN만).
+--
+-- [범위] nullable, 기본값 null. 현실정보를 쓰지 않는 주제이거나 한 번도
+-- 입력한 적 없는 회원은 항상 null — 기존 캐시 동작과 100% 동일하게 유지된다.
+ALTER TABLE "topic_interpret_results" ADD COLUMN "reality_digest_hash" TEXT;

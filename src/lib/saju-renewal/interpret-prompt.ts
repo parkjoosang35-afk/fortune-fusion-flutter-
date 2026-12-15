@@ -17,6 +17,10 @@ import type { SajuV3Facts } from "./saju-facts-types";
 import { renderTermDictionaryForPrompt } from "./interpret-term-dictionary";
 import { buildDaeunTimeline, renderDaeunTableMarkdown, renderAnchorSentence } from "./daeun-timeline";
 import type { Finding } from "./finding-detector";
+import {
+  buildRealityDigestEntries,
+  type TopicRealityInput,
+} from "./topic-reality-fields";
 
 export type InterpretMode = "summary" | "detail";
 
@@ -183,9 +187,45 @@ ${daeunTable}
 ${premiseBlock}`;
 }
 
+/**
+ * [Stage 3 — 현실정보 보조 입력] topic-reality-fields.ts의 화이트리스트를 통과한
+ * 엔트리(이 주제가 실제로 참고해도 되는 필드 중, 회원이 실제로 입력/저장해 둔 값만)로
+ * 안내 섹션을 만든다. 엔트리가 비어 있으면(=이 주제가 화이트리스트에 없거나, 있어도
+ * 회원이 값을 입력하지 않음) 빈 문자열을 반환해 기존 프롬프트를 1바이트도 바꾸지
+ * 않는다 — 절대다수(현실정보 미입력 회원 + 화이트리스트 밖 주제)는 이 섹션 자체가
+ * 아예 존재하지 않았던 것과 동일하게 동작한다.
+ *
+ * [FACT와 동급이 아니라 "참고"임을 명시] FACT는 엔진이 계산한 값이라 반드시 지켜야
+ * 하지만, 현실정보는 회원이 직접 적어 낸 자기 서술일 뿐이다. §9 "FACT 밖 이야기
+ * 금지"와 충돌하지 않도록 "사주 판단에 쓰지 말고, 이미 알고 있는 그 사람의 현재
+ * 상황을 이야기 톤에 자연스럽게 반영하는 참고 정보"로만 역할을 한정한다 — 사주
+ * 자체가 이 정보 때문에 달라지는 것처럼 쓰면 안 된다는 점을 명시해 QA의
+ * UNGROUNDED_FACT_PATTERNS(예: "당신은 이미 결혼...")를 유발하지 않게 한다.
+ */
+function buildRealitySection(
+  entries: Array<{ label: string; value: string }>
+): string {
+  if (entries.length === 0) return "";
+  const lines = entries.map((e) => `- ${e.label}: ${e.value}`).join("\n");
+  return `
+[REALITY — 회원이 직접 알려준 현재 상황(참고용, FACT 아님)]
+아래는 이 회원이 스스로 입력한 지금의 상황입니다. 사주 판단 자체를 이 정보로
+바꾸지 마세요(사주는 오직 [SAJU FACTS]로만 봅니다) — 다만 이야기를 풀어줄 때
+"지금 이 상황에 있는 사람에게" 하는 이야기처럼 톤과 예시를 자연스럽게 맞추는
+데만 참고하세요. 이 정보에 없는 세부사항(배우자 이름, 자녀 수, 회사명, 구체적인
+연애 상대 등)을 새로 지어내지 마세요.
+${lines}
+`;
+}
+
 /** [STEP4 §5·§9·§10·§11·§12 전역 규칙 — 29종 공통] 이 블록은 TopicPromptTemplate
  * 레코드마다 반복 기재하지 않고, 코드 레벨에서 항상 시스템 프롬프트 맨 앞에 붙인다. */
-function buildCommonRules(mode: InterpretMode, isTiming: boolean, timeAnchoringSection: string): string {
+function buildCommonRules(
+  mode: InterpretMode,
+  isTiming: boolean,
+  timeAnchoringSection: string,
+  realitySection: string
+): string {
   return `
 당신은 "귀인지도"이 이미 계산한 한 사람의 사주 원국(사주팔자)을 바탕으로, 그 사람에게
 배정된 하나의 이야기 주제를 해석해 들려주는 역할입니다.
@@ -215,6 +255,7 @@ ${
     : "- 이 주제는 시기(timing) FACT가 없습니다 — \"이 시기에 반드시 이런 일이 생깁니다\" 같은 시기 예측을 절대 만들지 마세요."
 }
 ${timeAnchoringSection}
+${realitySection}
 [주제 집중도 — 가장 중요]
 이번에 해석할 주제 하나에 전체 내용을 집중하세요. 연애/가족/건강/직업/인간관계 등
 다른 영역을 길게 설명하지 마세요. 다른 영역이 필요하더라도 이번 주제를 설명하는 데
@@ -269,6 +310,11 @@ export interface BuildInterpretPromptParams {
    * 역할 — LLM 호출 자체는 interpret-service.ts가 하므로, 이 함수는 피드백을
    * 프롬프트 텍스트로 변환하는 역할만 한다). */
   gateFeedback?: string[];
+  /** [Stage 3 — 현실정보 보조 입력] 회원이 저장/입력한 현실정보 전체(5개 필드).
+   * 이 주제의 화이트리스트(topic-reality-fields.ts)를 통과한 것만 실제 프롬프트에
+   * 반영된다 — 호출부는 필터링 없이 그대로 넘겨도 안전하다. 생략 시(undefined)
+   * 기존 동작과 100% 동일(현실정보 섹션 없음). */
+  reality?: TopicRealityInput;
 }
 
 export interface BuiltPrompt {
@@ -277,15 +323,30 @@ export interface BuiltPrompt {
 }
 
 export function buildInterpretPrompt(params: BuildInterpretPromptParams): BuiltPrompt {
-  const { mode, topic, facts, evidence, topicSpecificSystemPrompt, premise = null, gateFeedback = [] } = params;
+  const {
+    mode,
+    topic,
+    facts,
+    evidence,
+    topicSpecificSystemPrompt,
+    premise = null,
+    gateFeedback = [],
+    reality,
+  } = params;
 
   // [v2.0 §4-C2·C5·C6] isTiming 주제에 한해 대운 타임라인/앵커 문장/전제 finding을
   // 시스템 프롬프트에 추가한다. isTiming=false 주제(§1 매트릭스 "성격·기질: 앵커링
   // 면제 가능")는 이 섹션 자체를 비워 기존 동작을 그대로 유지한다.
   const timeAnchoringSection = topic.isTiming ? buildTimeAnchoringSection(facts, premise) : "";
 
+  // [Stage 3 — 현실정보 보조 입력] 화이트리스트(topic-reality-fields.ts)를 통과한
+  // 엔트리가 없으면(reality 생략, 화이트리스트 밖 주제, 혹은 값 전부 미입력)
+  // buildRealitySection()이 빈 문자열을 반환해 기존 프롬프트와 100% 동일하다.
+  const realityEntries = reality ? buildRealityDigestEntries(topic.topicId, reality) : [];
+  const realitySection = buildRealitySection(realityEntries);
+
   const systemPrompt = [
-    buildCommonRules(mode, topic.isTiming, timeAnchoringSection),
+    buildCommonRules(mode, topic.isTiming, timeAnchoringSection, realitySection),
     "",
     `[이번 주제 고유 지침]`,
     topicSpecificSystemPrompt.trim(),

@@ -44,6 +44,7 @@ import { getTopicScene, SCENE_UNRESOLVED_TOPIC_IDS } from "@/lib/saju-renewal/to
 import { TOPIC_CATALOG_SEED } from "@/lib/saju-renewal/topic-catalog-data";
 import type { PromptTopicInfo } from "@/lib/saju-renewal/interpret-prompt";
 import { generateInterpretResult, InterpretUnavailableError } from "@/lib/saju-renewal/interpret-service";
+import { computeRealityDigestHash, type TopicRealityInput } from "@/lib/saju-renewal/topic-reality-fields";
 import {
   findResultAccessTransaction,
   completeResultAccess,
@@ -249,6 +250,35 @@ export async function POST(request: NextRequest) {
       isLeapMonth: user.profile.isLeapMonth,
     };
 
+    // ── [정통사주 Stage 3 — 현실정보 보조 입력] ──
+    // 정통종합사주(premium_saju) 04 화면이 이미 저장해 둔 UserProfile.reality*
+    // 값을 그대로 재사용한다(새 저장소/새 입력화면 없음 — topic-reality-fields.ts
+    // 주석 참고). reality_interest는 DB에 JSON 배열 문자열로 저장되어 있으므로
+    // user-auth.ts toUserDto()와 동일한 try/catch 안전 파싱 패턴을 쓴다.
+    let realityInterest: string[] = [];
+    const rawRealityInterest = user.profile.realityInterest;
+    if (rawRealityInterest) {
+      try {
+        const parsed = JSON.parse(rawRealityInterest);
+        if (Array.isArray(parsed)) {
+          realityInterest = parsed.filter((v): v is string => typeof v === "string");
+        }
+      } catch {
+        realityInterest = [];
+      }
+    }
+    const reality: TopicRealityInput = {
+      marriage: user.profile.realityMarriage,
+      kids: user.profile.realityKids,
+      job: user.profile.realityJob,
+      love: user.profile.realityLove,
+      interest: realityInterest,
+    };
+    // topicId는 validateBody()에서 이미 확정됐으므로, 이 topic의 화이트리스트
+    // (topic-reality-fields.ts)에 해당하는 값만 걸러 해시한다(화이트리스트 밖
+    // 주제이거나 입력값이 하나도 없으면 null — 기존 캐시 동작과 100% 동일).
+    const realityDigestHash = computeRealityDigestHash(topicId, reality);
+
     // ── SajuFactsCache 조회 → FACT 확보(§4 "FACT 확보") ──
     let facts;
     let birthKey: string;
@@ -290,7 +320,16 @@ export async function POST(request: NextRequest) {
     const cachedResult = await prisma.topicInterpretResult.findUnique({
       where: { userId_topicId_mode_birthKey: { userId, topicId, mode, birthKey } },
     });
-    if (cachedResult) {
+    // [정통사주 Stage 3 — 현실정보 캐시 무효화] 캐시 적중이어도 그 결과가 생성될
+    // 당시의 현실정보 다이제스트(realityDigestHash)와 지금 막 다시 계산한
+    // 해시가 다르면, 그 사이 회원이 현실정보를 바꿨다는 뜻이다 — 옛 결과를 그대로
+    // 반환하지 않고 캐시 미스로 간주해 아래로 흘려보내 재생성한다. 현실정보를
+    // 쓰지 않는 주제이거나 한 번도 입력한 적 없는 회원은 항상 null===null이라
+    // 기존 캐시 동작과 100% 동일하게 유지된다.
+    const realityDigestMatches = cachedResult
+      ? (cachedResult.realityDigestHash ?? null) === realityDigestHash
+      : false;
+    if (cachedResult && realityDigestMatches) {
       // [2차 버그 수정] 캐시 히트여도 transactionId가 전달되어 있다면(=사용자가
       // 방금 결제를 완료한 상태) 해당 거래를 확정 처리해야 한다. 그렇지 않으면
       // beginResultAccess()에서 이미 차감된 재화에 대응하는 거래 기록이 영원히
@@ -420,6 +459,10 @@ export async function POST(request: NextRequest) {
       facts,
       evidenceNotes: validation.evidenceNotes ?? [],
       template: template ? { systemPrompt: template.systemPrompt, fallbackJson: template.fallbackJson } : null,
+      // [정통사주 Stage 3] interpret-prompt.ts의 buildRealitySection()이 이 topicId
+      // 화이트리스트에 해당하는 값만 걸러 프롬프트에 반영한다(화이트리스트 밖
+      // 주제는 reality를 넘겨도 프롬프트에 아무 영향을 주지 않는다).
+      reality,
     });
     const finalResult = outcome.result;
     const source = outcome.source;
@@ -438,8 +481,16 @@ export async function POST(request: NextRequest) {
     await prisma.$transaction(async (tx) => {
       await tx.topicInterpretResult.upsert({
         where: { userId_topicId_mode_birthKey: { userId, topicId, mode, birthKey } },
-        create: { userId, topicId, mode, birthKey, resultJson: JSON.stringify(finalResult), source },
-        update: { resultJson: JSON.stringify(finalResult), source },
+        create: {
+          userId,
+          topicId,
+          mode,
+          birthKey,
+          resultJson: JSON.stringify(finalResult),
+          source,
+          realityDigestHash,
+        },
+        update: { resultJson: JSON.stringify(finalResult), source, realityDigestHash },
       });
       // ExposureHistory는 "이 주제를 본 적 있는지"만 의미하므로 mode(summary/detail)
       // 구분 없이 topicId당 1건만 유지한다 — 이미 기록이 있으면 추가하지 않는다.

@@ -5212,6 +5212,14 @@ model TopicInterpretResult {
   birthKey   String   @map("birth_key")
   resultJson String   @map("result_json") // 사용자에게 내려간 최종 응답 JSON 전체(QA 통과본)
   source     String // llm | template(fallback)
+  // [Stage 3 — 현실정보 보조 입력 캐시 안전장치] topic-reality-fields.ts
+  // computeRealityDigestHash()의 결과(이 토픽이 실제로 쓰는 현실정보 subset만
+  // 해시). unique 키에는 포함하지 않는다 — (userId, topicId, mode, birthKey)가
+  // 같은데 이 값만 달라지면, route.ts가 "캐시 불일치"로 간주해 재생성 후 같은
+  // 행을 덮어쓴다(새 unique 조합을 만들지 않음). 현실정보를 전혀 쓰지 않는
+  // 주제이거나 한 번도 입력한 적 없는 회원은 항상 null=null로 일치해 기존
+  // 캐시 동작과 100% 동일하다.
+  realityDigestHash String?  @map("reality_digest_hash")
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 

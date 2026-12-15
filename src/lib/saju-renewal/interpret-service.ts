@@ -23,6 +23,7 @@
 import type { SajuV3Facts } from "./saju-facts-types";
 import { completeText, LlmClientError } from "@/lib/llm-client";
 import { buildInterpretPrompt, type PromptTopicInfo, type InterpretMode } from "./interpret-prompt";
+import type { TopicRealityInput } from "./topic-reality-fields";
 import { buildDaeunTimeline, toDaeunTimelineApiEntries } from "./daeun-timeline";
 import {
   checkInterpretSummary,
@@ -158,6 +159,10 @@ export interface GenerateInterpretParams {
   template: { systemPrompt: string; fallbackJson: string | null } | null;
   /** [테스트 전용 모킹 지점] 생략 시 실제 completeText(Anthropic API)를 사용한다. */
   llmCaller?: LlmCaller;
+  /** [Stage 3 — 현실정보 보조 입력] UserProfile.reality*에서 읽어온 값 전체.
+   * topic-reality-fields.ts 화이트리스트를 통과한 것만 실제 프롬프트에 반영된다
+   * (호출부는 필터링 없이 그대로 넘겨도 안전). 생략 시 기존 동작과 100% 동일. */
+  reality?: TopicRealityInput;
 }
 
 export interface GenerateInterpretOutcome {
@@ -285,7 +290,8 @@ async function runSingleAttempt(
   llmCaller: LlmCaller,
   premise: Finding | null,
   findings: Finding[],
-  gateFeedback: string[]
+  gateFeedback: string[],
+  reality: TopicRealityInput | undefined
 ): Promise<{ result: InterpretSummaryResult | InterpretDetailResult; failures: string[] } | null> {
   const { systemPrompt, userPrompt } = buildInterpretPrompt({
     mode,
@@ -295,6 +301,7 @@ async function runSingleAttempt(
     topicSpecificSystemPrompt: systemPromptFromDb,
     premise,
     gateFeedback,
+    reality,
   });
   const raw = await llmCaller({
     systemPrompt,
@@ -336,7 +343,7 @@ async function runSingleAttempt(
  * 품질 미달 결과를 "정상"으로 위장해 보여주지 않기 위함).
  */
 export async function generateInterpretResult(params: GenerateInterpretParams): Promise<GenerateInterpretOutcome> {
-  const { mode, topic, facts, evidenceNotes, template, llmCaller = completeText } = params;
+  const { mode, topic, facts, evidenceNotes, template, llmCaller = completeText, reality } = params;
   const attemptLog: string[] = [];
 
   // [v2.0 §5/§8 finding 전제 — 1회만 계산] detectFindings()는 순수 함수이므로
@@ -418,7 +425,8 @@ export async function generateInterpretResult(params: GenerateInterpretParams): 
         llmCaller,
         premise,
         findings,
-        gateFeedback
+        gateFeedback,
+        reality
       );
       if (!outcome) {
         attemptLog.push(`attempt${attempt}: LLM_EMPTY_OR_UNPARSEABLE_RESPONSE`);
