@@ -403,11 +403,24 @@ export interface DowanyeoReportResult {
  * 보조가드가 막음" 신호로 구분해 처리할 수 있게 한다(§ 엔진은 보조
  * 안전장치 — 메인 판단은 admin_web DowanyeoReportJob/Wallet 쪽).
  */
+/** README §5 "04 현실정보" 5개 구조화 필드 — PremiumSajuRealityInfo(Flutter)와
+ * 1:1 대응. saju_engine DowanyeoReportRequestV3(2026-12 추가)과 동일한
+ * snake_case 필드명으로 전송한다. 전부 선택값 — 생략 시 엔진이 전부 None/빈
+ * 값으로 처리해 기존 동작과 100% 동일하다(하위 호환). */
+export interface DowanyeoRealityInput {
+  marriage?: string | null;
+  kids?: string | null;
+  job?: string | null;
+  love?: string | null;
+  interest?: string[] | null;
+}
+
 export async function callDowanyeoReport(
   input: SajuBirthInput,
   paymentId: string,
   question: string | undefined,
-  options: SajuEngineClientOptions = {}
+  options: SajuEngineClientOptions = {},
+  reality: DowanyeoRealityInput = {}
 ): Promise<DowanyeoReportResult> {
   const normalized = normalizeInput(input);
   const baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
@@ -433,6 +446,15 @@ export async function callDowanyeoReport(
         zihour_policy: normalized.zihourPolicy,
         payment_id: paymentId,
         question: question ?? "",
+        // [2026-12 현실정보(INPUT) 5필드 연결] 전부 선택값 — 호출부가 넘기지
+        // 않으면 undefined로 직렬화에서 자동 생략되어(JSON.stringify는
+        // undefined 값의 키를 생략) 엔진 쪽 Optional 기본값(None)과 동일하게
+        // 처리된다. saju_engine DowanyeoReportRequestV3 필드명과 동일.
+        marriage: reality.marriage ?? undefined,
+        kids: reality.kids ?? undefined,
+        job: reality.job ?? undefined,
+        love: reality.love ?? undefined,
+        interest: reality.interest ?? undefined,
       }),
       signal: controller.signal,
     });
