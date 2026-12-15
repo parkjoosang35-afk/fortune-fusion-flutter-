@@ -8,9 +8,12 @@ import '../../share/application/share_service.dart';
 import '../../share/domain/share_result_model.dart';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../auth/application/auth_provider.dart';
 import '../character/guinji_character.dart';
 import '../deep/guinji_deep_text.dart';
+import '../deep/guinji_reality_narrative.dart';
 import '../domain/guinji_person.dart';
 import '../domain/guinji_relation_meta.dart';
 import '../theme/guinji_map_theme.dart';
@@ -153,6 +156,22 @@ class GuinjiDeepResultScreen extends StatelessWidget {
             stableKey: person.id,
           );
     final color = meta.color;
+
+    // [Stage 4 — 귀인지도 서사 레이어 현실정보 반영] 로그인 사용자가 이미
+    // 저장해 둔 "현실정보"(premium_saju_reality_screen.dart에서 입력,
+    // UserModel.realityJob/realityLove) 중 이 화면의 핵심 질문("이 귀인이
+    // 지금 내 삶에 어떻게 도움이 되는가")과 직접 관련된 2개(직업·연애
+    // 상태)만 화이트리스트로 골라 11번째 선택적 챕터를 만든다. 백엔드/LLM
+    // 호출은 전혀 없다 — guinji_deep_text.dart와 동일하게 미리 작성된
+    // 결정론적 한국어 문단을 값에 따라 고를 뿐이다. 값이 없거나("비공개"
+    // 포함) 화이트리스트 밖이면 빈 리스트가 돌아와 챕터 자체가 그려지지
+    // 않는다(추측성 문장 생성 금지).
+    final currentUser = context.read<AuthProvider>().currentUser;
+    final realityParagraphs = buildGuinjiRealityParagraphs(
+      personName: person.name,
+      job: currentUser?.realityJob,
+      love: currentUser?.realityLove,
+    );
 
     // [핸드오프 bars 1:1 이식] S1~S5 고정 베이스값을 점수로 보정.
     const baseBars = <(String, double)>[
@@ -525,6 +544,19 @@ class GuinjiDeepResultScreen extends StatelessWidget {
                                     ],
                                   ),
                                 ),
+
+                                // [Stage 4] 11번째 선택적 챕터 — 사용자가
+                                // 직접 저장해 둔 현실정보(직업·연애 상태)가
+                                // 있을 때만 그려진다. 10장 보편적 풀이 뒤,
+                                // 편지 앞에 배치해 "지금 내 상황"으로의
+                                // 자연스러운 전환부 역할을 하게 한다.
+                                if (realityParagraphs.isNotEmpty)
+                                  _DeepChapter(
+                                    no: 11,
+                                    title: '지금 당신의 상황에서',
+                                    color: color,
+                                    child: _ParaGroup(texts: realityParagraphs),
+                                  ),
 
                                 // 귀인의 한마디(편지) — H8-a/H8-b: 직접쓰기
                                 // 300자·보내기·받는사람 미리보기 전체 구현.
