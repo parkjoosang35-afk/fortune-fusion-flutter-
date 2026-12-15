@@ -43,6 +43,17 @@ export async function PATCH(request: NextRequest) {
     is_leap_month?: boolean;
     birth_time_unknown?: boolean;
     birth_place?: string | null;
+    // [정통종합사주 04 현실정보 "저장" 토글 — Stage 2] reality_save가
+    // 이번 요청에 명시적으로 들어있을 때만 아래 5개 필드를 건드린다
+    // (다른 필드들과 동일한 "undefined면 기존 값 유지" 관례).
+    // true  -> 아래 5개 값을 그대로 저장하고 reality_updated_at을 갱신.
+    // false -> 저장된 값을 전부 비우고(= "저장 안 함") reality_updated_at도 null로.
+    reality_save?: boolean;
+    reality_marriage?: string | null;
+    reality_kids?: string | null;
+    reality_job?: string | null;
+    reality_love?: string | null;
+    reality_interest?: string[] | null;
   };
   try {
     body = await request.json();
@@ -146,6 +157,46 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
+    // ── [정통종합사주 04 현실정보 "저장" 토글 — Stage 2] reality_save가
+    // 이번 요청에 없으면(undefined) 저장된 현실정보를 전혀 건드리지
+    // 않는다(다른 화면의 평범한 프로필 수정 PATCH에 영향이 없도록). ──
+    const realityCreate =
+      body.reality_save === true
+        ? {
+            realityMarriage: body.reality_marriage ?? null,
+            realityKids: body.reality_kids ?? null,
+            realityJob: body.reality_job ?? null,
+            realityLove: body.reality_love ?? null,
+            realityInterest: body.reality_interest
+              ? JSON.stringify(body.reality_interest)
+              : null,
+            realityUpdatedAt: new Date(),
+          }
+        : {};
+    const realityUpdate =
+      body.reality_save === undefined
+        ? {}
+        : body.reality_save
+          ? {
+              realityMarriage: body.reality_marriage ?? null,
+              realityKids: body.reality_kids ?? null,
+              realityJob: body.reality_job ?? null,
+              realityLove: body.reality_love ?? null,
+              realityInterest: body.reality_interest
+                ? JSON.stringify(body.reality_interest)
+                : null,
+              realityUpdatedAt: new Date(),
+            }
+          : {
+              // reality_save: false — "저장 안 함"으로 전환, 보관값을 비운다.
+              realityMarriage: null,
+              realityKids: null,
+              realityJob: null,
+              realityLove: null,
+              realityInterest: null,
+              realityUpdatedAt: null,
+            };
+
     const updated = await prisma.user.update({
       where: { id: payload.userId },
       data: {
@@ -161,6 +212,7 @@ export async function PATCH(request: NextRequest) {
               isLeapMonth: body.is_leap_month ?? false,
               birthTimeUnknown: body.birth_time_unknown ?? false,
               birthPlace: body.birth_place ?? null,
+              ...realityCreate,
             },
             update: {
               ...(body.real_name !== undefined ? { realName: body.real_name?.trim() || null } : {}),
@@ -172,6 +224,7 @@ export async function PATCH(request: NextRequest) {
                 ? { birthTimeUnknown: body.birth_time_unknown }
                 : {}),
               ...(body.birth_place !== undefined ? { birthPlace: body.birth_place } : {}),
+              ...realityUpdate,
               // [sajuRev 자동 증가 — 기존 버그 수정] 스키마 주석은 "사주정보
               // 수정 저장 시 이 값을 올려 FortunePeriodResult 캐시를
               // 무효화한다"고 명시했지만, 실제로 증가시키는 코드가 어디에도

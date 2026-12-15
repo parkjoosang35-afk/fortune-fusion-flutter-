@@ -341,6 +341,22 @@ model UserProfile {
   birthEditWindowStart DateTime? @map("birth_edit_window_start")
   mbti                 String?
   introText            String?   @map("intro_text")
+  // [정통종합사주 04 현실정보 — "저장" 토글, Stage 2] README §5 04 화면의
+  // 5개 구조화 필드(PremiumSajuRealityInfo와 1:1)를 회원이 "다음에도 이
+  // 정보로 시작하기"를 켠 경우에만 선택적으로 보관한다. 전부 null이면
+  // "저장 안 함" 상태(기존 회원 전원 기본값, 소급 입력 없음) — 04 화면은
+  // 이 값이 모두 null일 때 입력창을 비워 둔다. interest는 다중 선택이라
+  // JSON 배열 문자열(예: '["재물","가족"]')로 저장한다 — 04A 전역 관례상
+  // 리스트형 값을 JSON 문자열 컬럼에 담는 패턴(request_payload 등)과 동일.
+  // realityUpdatedAt은 이 5개 필드가 마지막으로 갱신된 시각(저장을 끈
+  // 시점에도 null로 비우며 함께 갱신) — 04 화면이 "이전에 저장한 정보"
+  // 안내 문구에만 참고용으로 쓴다(사주 리비전/어뷰징 가드와는 무관).
+  realityMarriage      String?   @map("reality_marriage")
+  realityKids          String?   @map("reality_kids")
+  realityJob           String?   @map("reality_job")
+  realityLove          String?   @map("reality_love")
+  realityInterest      String?   @map("reality_interest")
+  realityUpdatedAt     DateTime? @map("reality_updated_at")
   status               String    @default("active")
   createdAt            DateTime  @default(now()) @map("created_at")
   updatedAt            DateTime  @updatedAt @map("updated_at")

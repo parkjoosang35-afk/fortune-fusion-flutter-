@@ -88,8 +88,32 @@ export function toUserDto(user: {
     isLeapMonth: boolean;
     birthTimeUnknown: boolean;
     birthPlace: string | null;
+    // [정통종합사주 04 현실정보 "저장" 토글 — Stage 2] 전부 선택값,
+    // 저장 안 함 상태면 전부 null(realityUpdatedAt도 null).
+    realityMarriage?: string | null;
+    realityKids?: string | null;
+    realityJob?: string | null;
+    realityLove?: string | null;
+    realityInterest?: string | null;
+    realityUpdatedAt?: Date | null;
   } | null;
 }) {
+  // reality_interest는 DB에 JSON 배열 문자열로 저장되어 있다 — 파싱
+  // 실패(손상/구버전 데이터)는 조용히 빈 배열로 폴백해 클라이언트가
+  // 깨진 값으로 크래시하지 않게 한다(§Firebase 데이터 타입 안전 캐스팅과
+  // 동일한 방어 패턴).
+  let realityInterest: string[] = [];
+  const rawInterest = user.profile?.realityInterest;
+  if (rawInterest) {
+    try {
+      const parsed = JSON.parse(rawInterest);
+      if (Array.isArray(parsed)) {
+        realityInterest = parsed.filter((v): v is string => typeof v === "string");
+      }
+    } catch {
+      realityInterest = [];
+    }
+  }
   return {
     id: String(user.id),
     nickname: user.nickname,
@@ -103,6 +127,14 @@ export function toUserDto(user: {
     is_leap_month: user.profile?.isLeapMonth ?? false,
     birth_time_unknown: user.profile?.birthTimeUnknown ?? false,
     birth_place: user.profile?.birthPlace ?? null,
+    // [정통종합사주 04 현실정보 "저장" 토글 — Stage 2] 전부 null이면
+    // "저장 안 함" — Flutter 04 화면이 이 값으로 입력창 초기값을 채운다.
+    reality_marriage: user.profile?.realityMarriage ?? null,
+    reality_kids: user.profile?.realityKids ?? null,
+    reality_job: user.profile?.realityJob ?? null,
+    reality_love: user.profile?.realityLove ?? null,
+    reality_interest: realityInterest,
+    reality_updated_at: user.profile?.realityUpdatedAt?.toISOString() ?? null,
     gender: user.gender,
     grade: user.grade?.code ?? "bronze",
     // [Phase C - 웰컴 리워드 팝업 1회성 노출] 서버 필드 기준 판별용.
