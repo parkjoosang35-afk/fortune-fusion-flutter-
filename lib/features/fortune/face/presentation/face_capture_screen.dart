@@ -10,21 +10,23 @@ import '../../../result_access/presentation/result_access_gate_sheet.dart';
 import '../../shared/presentation/sensitive_photo_consent_dialog.dart';
 import '../../guinji/theme/guinji_colors.dart';
 import '../../guinji/theme/guinji_typography.dart';
-import '../../guinji/widgets/guinji_coach_card.dart';
-import '../../guinji/widgets/face_sigil.dart';
-import '../../guinji/widgets/face_silhouette.dart';
 import '../../guinji/widgets/guinji_button.dart';
 import '../../guinji/widgets/guinji_screen_bg.dart';
 import '../application/face_provider.dart';
 import '../../../../core/sound/sound_route_trigger.dart';
 
-/// [관상·손금 귀인지도 "새벽 한지" 리스킨] AI 관상 인트로/촬영 화면.
+/// [관상·손금 귀인지도 "야명 등불" 리스킨 v2 — 2026-12] AI 관상 촬영 화면(F08).
 ///
 /// 기존 로직(image_picker 기반 2단계 플로우: 사진 선택 → 미리보기 →
 /// "분석 시작" 버튼 → FaceProvider.analyze() → analyzing 라우트 이동)은
-/// 전혀 변경하지 않는다. 위젯 트리와 색상/타이포/모티프만 핸드오프의
-/// FaceIntroScreen 디자인(Dawn Hanji 그라디언트 + 방통선녀 코칭 카드 +
-/// 얼굴 마법진/실루엣 + 하자 스텝)으로 교체한다.
+/// 전혀 변경하지 않는다. 위젯 트리와 색상/타이포/모티프만 디자인 핸드오프의
+/// F08 "얼굴 비추기" 목업(남색 배경 + 타원 가이드 프레임 + 정적 체크칩
+/// "정면·밝기·거리" + 하단 셔터형 버튼)으로 교체한다.
+///
+/// [2차 범위 — 보류] 목업의 실시간 자동 인식/자동 촬영(AUTO, 체크칩
+/// 실시간 토글)은 camera 패키지 + MLKit 연동이 필요한 2차 개발 항목이다
+/// (매핑표 §F08 "🔧추가개발"). 1차에서는 체크칩을 정적 장식 요소로만
+/// 표시하고, 촬영은 기존 image_picker(카메라/갤러리) 버튼을 그대로 쓴다.
 ///
 /// "촬영한 사진은 분석 즉시 파기되며 저장되지 않습니다" 개인정보 안내
 /// 문구는 신뢰에 중요하므로 그대로 하단 캡션으로 유지한다.
@@ -137,26 +139,24 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
                   // 공간을 차지하지 않아 촬영/분석 버튼과 전혀 겹치지 않는다.
                   const WebAdVignette(surface: WebAdSurface.face),
                   _TopNav(
-                    title: '觀相 · INTRO · 03',
+                    title: 'FACE',
                     onBack: () => Navigator.of(context).pop(),
                   ),
-                  const SizedBox(height: 8),
-                  Text('STEP 01 / 03', style: GuinjiType.eyebrow),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Text(
-                    hasImage ? '이 얼굴로 / 들여다볼까요' : '얼굴을 / 보여주세요',
+                    hasImage ? '좋아요, 그대로 계세요' : '얼굴을 보여주세요',
                     style: GuinjiType.displayLg,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    hasImage ? '이 모습으로 분석을 시작할게요' : '빛이 한 바퀴 돌면 담겨요',
+                    style: GuinjiType.bodySmall,
+                    textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 14),
 
-                  GuinjiCoachCard(
-                    message: hasImage
-                        ? '좋아요, 얼굴이 잘 보여요.\n이대로 분석을 시작해볼게요.'
-                        : '천천히 정면을 바라봐 주세요.\n얼굴결이 잘 보이도록 도와드릴게요.',
-                  ),
-                  const SizedBox(height: 14),
-
-                  // 가이드 영역 — 사진 없을 땐 마법진+실루엣, 있을 땐 실제 미리보기
+                  // 가이드 영역 — 사진 없을 땐 타원 가이드 프레임, 있을 땐 실제 미리보기
                   Expanded(
                     child: AspectRatio(
                       aspectRatio: 1,
@@ -193,19 +193,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
                                   ),
                                 ],
                               )
-                            : Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  Opacity(
-                                    opacity: 0.55,
-                                    child: FaceSigil(size: 240, opacity: 0.55),
-                                  ),
-                                  const FaceSilhouette(
-                                    size: 140,
-                                    showLandmarks: true,
-                                  ),
-                                ],
-                              ),
+                            : const _FaceOvalGuide(),
                       ),
                     ),
                   ),
@@ -214,11 +202,11 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
                   if (!hasImage)
                     Column(
                       children: const [
-                        _StepRow(num: '一', text: '밝은 곳에서 정면을 바라봐요'),
+                        _StepRow(num: '1', text: '밝은 곳에서 정면을 바라봐요'),
                         SizedBox(height: 8),
-                        _StepRow(num: '二', text: '앞머리와 안경은 잠시 벗어주세요'),
+                        _StepRow(num: '2', text: '앞머리와 안경은 잠시 벗어주세요'),
                         SizedBox(height: 8),
-                        _StepRow(num: '三', text: '표정은 자연스럽게 두어요'),
+                        _StepRow(num: '3', text: '표정은 자연스럽게 두어요'),
                       ],
                     ),
 
@@ -260,6 +248,79 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
           ),
         ],
       ),
+      ),
+    );
+  }
+}
+
+/// F08 목업의 타원 촬영 가이드 — 금빛 타원 프레임 + 정적 체크칩("정면·밝기·
+/// 거리") + AUTO 셔터 원. 1차 범위에서는 전부 정적 장식(실시간 인식 없음).
+class _FaceOvalGuide extends StatelessWidget {
+  const _FaceOvalGuide();
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Center(
+          child: FractionallySizedBox(
+            widthFactor: 0.62,
+            heightFactor: 0.78,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: GuinjiColors.glow, width: 2.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: GuinjiColors.glow.withValues(alpha: 0.35),
+                    blurRadius: 24,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: 14,
+          child: Wrap(
+            spacing: 8,
+            children: const [
+              _CheckChip(label: '정면'),
+              _CheckChip(label: '밝기'),
+              _CheckChip(label: '거리'),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CheckChip extends StatelessWidget {
+  final String label;
+  const _CheckChip({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: GuinjiColors.scrim,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: GuinjiColors.glow.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.diamond_outlined, size: 11, color: GuinjiColors.glow),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: GuinjiType.monoSm.copyWith(color: GuinjiColors.glow),
+          ),
+        ],
       ),
     );
   }
