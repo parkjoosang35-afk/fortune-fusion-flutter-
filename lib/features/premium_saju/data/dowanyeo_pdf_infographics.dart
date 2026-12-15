@@ -1404,6 +1404,258 @@ class DowanyeoInfographics {
       ),
     );
   }
+
+  /// 일간(갑~계) 10종 상징 그림 — README §5-1 "일간 상징 그림(SVG)은
+  /// 10종(갑~계) 필요합니다 ··· 같은 스타일(남색 실루엣 + 금색 바닥선 +
+  /// 노란 점)로" 요구를 그대로 구현한다. 원본 `infographics.js`의
+  /// `mountainSvg()`(戊=큰 산 1종만 구현돼 있었음)를 10종 전체로 확장한
+  /// 것 — 실루엣 모양만 일간별로 바꾸고 바닥선/강조점 스타일은 동일하게
+  /// 맞춰 톤을 통일한다.
+  pw.Widget daymasterSymbolSvg(String dayStemHanja) {
+    final navyHex = pdfColorHex(palette.navy);
+    const goldHex = '#D4AF37';
+    const yellowHex = '#FFD23F';
+    const w = 180.0, h = 120.0;
+
+    // 실루엣(path)만 일간별로 교체 — 나머지(바닥선/강조점)는 공통.
+    final String silhouette;
+    final String accent;
+    switch (dayStemHanja) {
+      case '甲': // 큰 나무 — 곧은 기둥 + 둥근 수관.
+        silhouette =
+            '<circle cx="90" cy="46" r="34" fill="$navyHex"/>'
+            '<rect x="80" y="64" width="20" height="46" fill="$navyHex"/>';
+        accent = '<circle cx="104" cy="32" r="7" fill="$yellowHex"/>';
+        break;
+      case '乙': // 풀·덩굴 — 구불구불한 넝쿨 라인.
+        silhouette =
+            '<path d="M30,110 C50,70 20,55 40,30 C55,12 75,34 60,55 C45,76 85,70 95,40 '
+            'C102,20 128,20 128,45 C128,70 100,78 110,110" fill="none" '
+            'stroke="$navyHex" stroke-width="9" stroke-linecap="round"/>';
+        accent = '<circle cx="128" cy="30" r="6" fill="$yellowHex"/>';
+        break;
+      case '丙': // 태양 — 원 + 광선.
+        silhouette =
+            '<circle cx="90" cy="54" r="30" fill="$navyHex"/>'
+            '${[for (var i = 0; i < 8; i++) i].map((i) {
+          final a = i * 3.14159 / 4;
+          final x1 = 90 + 40 * math.cos(a), y1 = 54 + 40 * math.sin(a);
+          final x2 = 90 + 54 * math.cos(a), y2 = 54 + 54 * math.sin(a);
+          return '<line x1="${x1.toStringAsFixed(1)}" y1="${y1.toStringAsFixed(1)}" '
+              'x2="${x2.toStringAsFixed(1)}" y2="${y2.toStringAsFixed(1)}" '
+              'stroke="$navyHex" stroke-width="5" stroke-linecap="round"/>';
+        }).join()}';
+        accent = '<circle cx="90" cy="54" r="10" fill="$yellowHex"/>';
+        break;
+      case '丁': // 촛불·별빛 — 촛대 + 불꽃.
+        silhouette =
+            '<rect x="78" y="62" width="24" height="48" fill="$navyHex"/>'
+            '<path d="M90,20 C100,34 100,48 90,54 C80,48 80,34 90,20 Z" fill="$navyHex"/>';
+        accent = '<circle cx="90" cy="32" r="6" fill="$yellowHex"/>'
+            '<circle cx="130" cy="44" r="3" fill="$yellowHex" opacity=".85"/>'
+            '<circle cx="54" cy="56" r="2.4" fill="$yellowHex" opacity=".7"/>';
+        break;
+      case '戊': // 큰 산 — 원본 mountainSvg 그대로.
+        silhouette =
+            '<path d="M8,112 L70,30 L92,54 L112,22 L172,112 Z" fill="$navyHex"/>'
+            '<path d="M112,22 L124,40 L114,38 L104,44 Z M70,30 L80,43 L72,42 L63,47 Z" '
+            'fill="#F5F5F0" opacity=".9"/>';
+        accent = '<circle cx="150" cy="26" r="12" fill="$yellowHex" opacity=".9"/>';
+        break;
+      case '己': // 밭 흙 — 이랑(물결) 라인 여러 줄.
+        silhouette =
+            '<path d="M8,100 Q45,78 82,100 T156,100" fill="none" stroke="$navyHex" stroke-width="9" stroke-linecap="round"/>'
+            '<path d="M8,112 Q45,92 82,112 T156,112" fill="none" stroke="$navyHex" stroke-width="9" stroke-linecap="round"/>';
+        accent = '<circle cx="130" cy="70" r="6" fill="$yellowHex"/>';
+        break;
+      case '庚': // 큰 쇠·도끼 — 도끼 날 모양.
+        silhouette =
+            '<path d="M60,20 C100,20 118,42 112,66 C108,82 90,88 76,82 L66,108 L50,102 L58,78 '
+            'C46,70 44,50 60,20 Z" fill="$navyHex"/>'
+            '<rect x="64" y="86" width="10" height="26" fill="$navyHex"/>';
+        accent = '<circle cx="104" cy="40" r="6" fill="$yellowHex"/>';
+        break;
+      case '辛': // 보석·칼 — 다이아몬드 컷 보석.
+        silhouette =
+            '<path d="M90,24 L120,52 L90,110 L60,52 Z" fill="$navyHex"/>'
+            '<path d="M60,52 L120,52 M78,52 L90,110 M102,52 L90,110" '
+            'stroke="#F5F5F0" stroke-width="2" opacity=".7"/>';
+        accent = '<circle cx="90" cy="38" r="6" fill="$yellowHex"/>';
+        break;
+      case '壬': // 바다 — 겹친 물결.
+        silhouette =
+            '<path d="M8,70 Q40,50 72,70 T136,70 T172,70 L172,112 L8,112 Z" fill="$navyHex"/>'
+            '<path d="M8,86 Q40,66 72,86 T136,86 T172,86" fill="none" stroke="#F5F5F0" '
+            'stroke-width="2.5" opacity=".6"/>';
+        accent = '<circle cx="146" cy="40" r="10" fill="$yellowHex" opacity=".9"/>';
+        break;
+      case '癸': // 이슬·비 — 빗방울 여러 개.
+        silhouette = [
+          for (final p in const [
+            [50.0, 40.0],
+            [90.0, 24.0],
+            [130.0, 46.0],
+            [70.0, 76.0],
+            [110.0, 92.0],
+          ])
+            '<path d="M${p[0]},${p[1]} C${p[0] + 9},${p[1] + 14} ${p[0] + 9},${p[1] + 26} '
+                '${p[0]},${p[1] + 30} C${p[0] - 9},${p[1] + 26} ${p[0] - 9},${p[1] + 14} '
+                '${p[0]},${p[1]} Z" fill="$navyHex"/>',
+        ].join();
+        accent = '<circle cx="130" cy="38" r="5" fill="$yellowHex"/>';
+        break;
+      default:
+        silhouette =
+            '<path d="M8,112 L70,30 L92,54 L112,22 L172,112 Z" fill="$navyHex"/>';
+        accent = '';
+    }
+
+    final buf = StringBuffer()
+      ..writeln(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="$w" height="$h" viewBox="0 0 $w $h">',
+      )
+      ..writeln(silhouette)
+      ..writeln(accent)
+      ..writeln('<path d="M8,112 L172,112" stroke="$goldHex" stroke-width="3"/>')
+      ..writeln('</svg>');
+    return _svg(buf.toString(), width: w, height: h);
+  }
+
+  /// 일간 상징 그림 + 키워드 배지 묶음(본문 보완 인포그래픽 — README §5
+  /// "`daymaster.image` + `daymaster.keywords[]`(챕터 2 첫 문단 앞)").
+  pw.Widget daymasterSymbolCard({
+    required String dayStemHanja,
+    required String imageLabel,
+    required List<String> keywords,
+    String? caption,
+  }) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.all(12),
+      decoration: _cardDecoration(),
+      child: pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.center,
+        children: [
+          daymasterSymbolSvg(dayStemHanja),
+          pw.SizedBox(width: 14),
+          pw.Expanded(
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  '타고난 모습',
+                  style: pw.TextStyle(
+                    font: bodyBold,
+                    fontSize: 9,
+                    color: palette.goldText,
+                  ),
+                ),
+                pw.SizedBox(height: 2),
+                pw.Text(
+                  imageLabel,
+                  style: pw.TextStyle(
+                    font: bodyBold,
+                    fontSize: 15,
+                    color: palette.ink,
+                  ),
+                ),
+                pw.SizedBox(height: 6),
+                badgeRow(keywords, ok: true),
+                if (caption != null && caption.isNotEmpty) ...[
+                  pw.SizedBox(height: 4),
+                  pw.Text(
+                    caption,
+                    style: pw.TextStyle(
+                      font: body,
+                      fontSize: 9,
+                      color: palette.mutedInk,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 역할 3칸(본문 보완 — README §5 "`career.work_style[]`" + 일간 상징
+  /// 배지) — `workStyle` 라벨 각각에 간단한 한 줄 설명을 고정 사전에서
+  /// 붙여 카드로 그린다.
+  pw.Widget workStyleCards(List<String> workStyle) {
+    const desc = {
+      '전문가': '한 분야를 깊이 파고드는 실력',
+      '조력자': '곁에서 힘을 보태고 정돈하는 손',
+      '기획형': '큰 그림을 보고 순서를 짜는 눈',
+      '독립형': '스스로 판을 짜고 책임지는 힘',
+      '현장형': '직접 뛰며 기회를 붙잡는 힘',
+    };
+    return grid(
+      [
+        for (final w in workStyle)
+          card(k: w == workStyle.first ? '일하는 방식' : '', v: w, d: desc[w]),
+      ],
+      columns: workStyle.length.clamp(1, 3),
+    );
+  }
+
+  /// 재물 구조 3칸(본문 보완 — README §5 "`wealth.structure`, `wealth.grade`,
+  /// `wealth.combo` → 3칸 카드").
+  pw.Widget wealthStructureCards({
+    required String structure,
+    required String grade,
+    required String combo,
+  }) {
+    const structureDesc = {
+      '재다신약': '기회는 많고, 붙드는 힘을 길러야 해요',
+      '재다신강': '들어오는 기회를 그대로 소화할 힘이 있어요',
+      '재소신강': '적은 기회도 알차게 불려 가는 힘이 있어요',
+      '재물과 균형을 맞춰가는 구조': '무리 없이 꾸준히 쌓아 가는 모습이에요',
+    };
+    const comboDesc = {
+      '재물과 명예를 함께': '성과와 이름이 같이 들어와요',
+      '꾸준함이 재물로 이어짐': '서두르지 않는 걸음이 재물로 돌아와요',
+    };
+    return grid([
+      card(k: '재물 구조', v: structure, d: structureDesc[structure]),
+      card(k: '평생 재물 그릇', v: grade, d: '큰 그릇으로 판단돼요', warm: true),
+      card(k: '함께 오는 것', v: combo, d: comboDesc[combo]),
+    ], columns: 3);
+  }
+
+  /// 저축/투자 체질 3칸(본문 보완 — README §5 "`wealth.saving_type` → 3칸
+  /// 카드") — 성향별 고정 문구 3칸을 붙인다(엔진이 계산하는 값은
+  /// [savingType] 라벨 자체뿐이므로, 설명 카드 3개는 라벨에 맞춰 고정
+  /// 사전에서 선택한다 — "엔진 데이터를 숨기지 않고 그대로 보여준다"는
+  /// 원칙에 따라 두 라벨 모두 동등하게 풀세트로 준비해 둔다).
+  pw.Widget savingTypeCards(String savingType) {
+    final isSaving = savingType == '저축 · 근로형';
+    final title = isSaving
+        ? '저축 · 근로형 재물 — 체질에 맞는 모으기'
+        : '투자 · 사업형 재물 — 체질에 맞는 불리기';
+    final cards = isSaving
+        ? [
+            card(k: '월급', v: '정기적으로 들어오는 돈', d: ''),
+            card(k: '정기적금', v: '들어온 날 먼저 떼어 두기', d: ''),
+            card(k: '연금', v: '오래 이어 가는 안정 자산', d: ''),
+          ]
+        : [
+            card(k: '사업 자금', v: '기회를 보면 움직이는 돈', d: ''),
+            card(k: '분산 투자', v: '한 곳에 쏠리지 않게', d: ''),
+            card(k: '종잣돈', v: '기회가 왔을 때 바로 쓰도록', d: ''),
+          ];
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(
+          title,
+          style: pw.TextStyle(font: bodyBold, fontSize: 9, color: palette.goldText),
+        ),
+        pw.SizedBox(height: 6),
+        grid(cards, columns: 3),
+      ],
+    );
+  }
 }
 
 /// 십신 5대 범주(관살/재성/식상/비겁/인성) → 대운 테마 문구 조회(public

@@ -166,7 +166,19 @@ class DowanyeoPdfChapters {
         ),
     ];
     final current = daewoon[curIdx].entry;
+    final dayStemHanja = data.profile.dayStemHanja;
     return [
+      // 본문 보완 인포그래픽("daymaster.image + daymaster.keywords[]",
+      // 챕터 2 첫 문단 앞) — 일간 상징 그림 + 키워드 배지.
+      if (data.daymasterImage.isNotEmpty && data.daymasterKeywords.isNotEmpty)
+        ig.wrap(
+          ig.daymasterSymbolCard(
+            dayStemHanja: dayStemHanja,
+            imageLabel: data.daymasterImage,
+            keywords: data.daymasterKeywords,
+            caption: '선생님의 타고난 기운을 상징으로 먼저 살펴봐요',
+          ),
+        ),
       ig.wrap(
         pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -353,6 +365,17 @@ class DowanyeoPdfChapters {
           ],
         ),
       ),
+      // 본문 보완 인포그래픽("wealth.structure", "wealth.grade",
+      // "wealth.combo" → 3칸 카드).
+      ig.wrap(
+        ig.wealthStructureCards(
+          structure: w.structure,
+          grade: w.grade,
+          combo: w.combo,
+        ),
+      ),
+      // 본문 보완 인포그래픽("wealth.saving_type" → 3칸 카드).
+      ig.wrap(ig.savingTypeCards(w.savingType)),
     ];
   }
 
@@ -361,6 +384,7 @@ class DowanyeoPdfChapters {
   // ────────────────────────────────────────────────────────────────────
   List<pw.Widget> chapter5() {
     final c = data.career;
+    final dayStemHanja = data.profile.dayStemHanja;
     final steps = c.pathDescription
         .split('→')
         .map((s) => s.trim())
@@ -436,6 +460,20 @@ class DowanyeoPdfChapters {
           ],
         ),
       ),
+      // 본문 보완 인포그래픽("career.work_style[]" + "daymaster.image" →
+      // 역할 3칸 + 일간 상징 배지).
+      if (c.workStyle.isNotEmpty) ...[
+        ig.wrap(ig.workStyleCards(c.workStyle)),
+        if (data.daymasterImage.isNotEmpty)
+          ig.wrap(
+            ig.daymasterSymbolCard(
+              dayStemHanja: dayStemHanja,
+              imageLabel: data.daymasterImage,
+              keywords: data.daymasterKeywords,
+              caption: '안정된 조직에서 능력을 발휘해요',
+            ),
+          ),
+      ],
     ];
   }
 
