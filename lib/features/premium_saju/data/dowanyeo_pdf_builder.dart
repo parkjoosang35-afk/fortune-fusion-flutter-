@@ -134,6 +134,7 @@ class DowanyeoPdfBuilder {
                   '정통종합사주',
                   style: pw.TextStyle(
                     font: _titleFont,
+                    fontFallback: [_bodyFont!],
                     fontSize: 22,
                     color: ivory2,
                   ),
@@ -143,6 +144,7 @@ class DowanyeoPdfBuilder {
                   name,
                   style: pw.TextStyle(
                     font: _titleFont,
+                    fontFallback: [_bodyFont!],
                     fontSize: 48,
                     color: gold,
                   ),
@@ -199,7 +201,12 @@ class DowanyeoPdfBuilder {
             children: [
               pw.Text(
                 '차례',
-                style: pw.TextStyle(font: _titleFont, fontSize: 22, color: ink),
+                style: pw.TextStyle(
+                  font: _titleFont,
+                  fontFallback: [_bodyFont!],
+                  fontSize: 22,
+                  color: ink,
+                ),
               ),
               pw.SizedBox(height: 24),
               for (final story in kPremiumSajuStories)
@@ -293,7 +300,12 @@ class DowanyeoPdfBuilder {
             pw.SizedBox(height: 6),
             pw.Text(
               story.title,
-              style: pw.TextStyle(font: _titleFont, fontSize: 20, color: ink),
+              style: pw.TextStyle(
+                font: _titleFont,
+                fontFallback: [_bodyFont!],
+                fontSize: 20,
+                color: ink,
+              ),
             ),
             pw.SizedBox(height: 18),
             pw.Text(

@@ -153,6 +153,51 @@ class DowanyeoInfographics {
     );
   }
 
+  /// "완전히 둥근 알약(pill)" 테두리 반경 계산 — [fontSize]+[vPadding]*2로
+  /// 상자의 대략적인 실측 높이를 추정해 그 절반만 반경으로 쓴다.
+  ///
+  /// [절대 금지] `pw.BorderRadius.circular(999)`처럼 상자보다 훨씬 큰
+  /// 반경을 직접 쓰지 않는다 — `pdf` 3.11.3의 `BorderRadius.paint()`는
+  /// Flutter/CSS와 달리 반경을 상자 크기로 clamp하지 않아서, 작은 상자에
+  /// 큰 반경을 주면 베지어 제어점이 상자 밖으로 멀리 튀어나가 자기교차하는
+  /// 거대한 다이아몬드/연 모양으로 페이지 전체를 뒤덮는 렌더링 버그가
+  /// 생긴다(실제 PDF를 pdftoppm으로 이미지 변환해 육안 확인하는 과정에서
+  /// 발견 — 단위 테스트의 바이트 길이 검증만으로는 잡히지 않았다).
+  pw.BorderRadius _pillRadius({required double fontSize, required double vPadding}) {
+    // 한글 폰트 기준 라인 높이는 대략 fontSize*1.25 — 보수적으로
+    // fontSize를 그대로 더해 실제보다 약간 작게(더 안전하게) 잡는다.
+    final approxHeight = fontSize + vPadding * 2;
+    return pw.BorderRadius.circular(approxHeight / 2);
+  }
+
+  /// `<b>...</b>` 최소 인라인 볼드 마크업 파서 — 진짜 HTML이 아니라, 이
+  /// 리포트 전용 문자열에 쓰인 단일 레벨 `<b>`/`</b>` 쌍만 인식해
+  /// [bold] 스타일 [pw.TextSpan]으로, 나머지는 [normal] 스타일로 바꾼다.
+  /// 태그가 없으면 전체를 [normal] 스타일 span 1개로 반환한다(안전 폴백).
+  List<pw.TextSpan> _parseInlineBold(
+    String text, {
+    required pw.TextStyle normal,
+    required pw.TextStyle bold,
+  }) {
+    final spans = <pw.TextSpan>[];
+    final pattern = RegExp(r'<b>(.*?)</b>', dotAll: true);
+    var last = 0;
+    for (final m in pattern.allMatches(text)) {
+      if (m.start > last) {
+        spans.add(pw.TextSpan(text: text.substring(last, m.start), style: normal));
+      }
+      spans.add(pw.TextSpan(text: m.group(1), style: bold));
+      last = m.end;
+    }
+    if (last < text.length) {
+      spans.add(pw.TextSpan(text: text.substring(last), style: normal));
+    }
+    if (spans.isEmpty) {
+      spans.add(pw.TextSpan(text: text, style: normal));
+    }
+    return spans;
+  }
+
   // ────────────────────────────────────────────────────────────────────
   // 공용 위젯 조각(infographics.js의 head/card/grid/tl/yearGrid/checks 대응)
   // ────────────────────────────────────────────────────────────────────
@@ -173,7 +218,12 @@ class DowanyeoInfographics {
         pw.SizedBox(height: 3),
         pw.Text(
           titleText,
-          style: pw.TextStyle(font: title, fontSize: 16, color: palette.ink),
+          style: pw.TextStyle(
+            font: title,
+            fontFallback: [body],
+            fontSize: 16,
+            color: palette.ink,
+          ),
         ),
         if (subtitle != null) ...[
           pw.SizedBox(height: 3),
@@ -324,6 +374,11 @@ class DowanyeoInfographics {
   }
 
   /// "지금" 강조 바(nowBar) — 금색 태그 + 본문 한 줄.
+  ///
+  /// [text]는 `<b>...</b>` 최소 인라인 볼드 마크업을 지원한다(호출부가
+  /// 강조하고 싶은 구간을 감싸는 용도 — 진짜 HTML이 아니므로 다른 태그는
+  /// 해석하지 않고 글자 그대로 남는다). 실제 변환은 [_parseInlineBold]가
+  /// 맡는다.
   pw.Widget nowBar(String text, {String tag = '지금'}) {
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -338,7 +393,13 @@ class DowanyeoInfographics {
             padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 3),
             decoration: pw.BoxDecoration(
               color: IgPalette.highlightYellow,
-              borderRadius: pw.BorderRadius.circular(999),
+              // README "완전히 둥근 알약" 모양 의도 — 단, `pdf` 패키지의
+              // BorderRadius.paint()는 CSS처럼 반경을 상자 높이로 clamp하지
+              // 않는다. 999처럼 상자보다 훨씬 큰 반경을 주면 베지어 제어점이
+              // 상자 밖으로 튀어나가 자기교차하며 페이지를 뒤덮는 거대한
+              // 다이아몬드로 깨진다(실제 렌더 확인으로 발견한 버그 —
+              // 아래 _pillRadius로 상자 실측 높이의 절반만큼만 둥글게 한다).
+              borderRadius: _pillRadius(fontSize: 8, vPadding: 3),
             ),
             child: pw.Text(
               tag,
@@ -351,12 +412,21 @@ class DowanyeoInfographics {
           ),
           pw.SizedBox(width: 8),
           pw.Expanded(
-            child: pw.Text(
-              text,
-              style: pw.TextStyle(
-                font: body,
-                fontSize: 9.5,
-                color: PdfColors.white,
+            child: pw.RichText(
+              text: pw.TextSpan(
+                children: _parseInlineBold(
+                  text,
+                  normal: pw.TextStyle(
+                    font: body,
+                    fontSize: 9.5,
+                    color: PdfColors.white,
+                  ),
+                  bold: pw.TextStyle(
+                    font: bodyBold,
+                    fontSize: 9.5,
+                    color: PdfColors.white,
+                  ),
+                ),
               ),
             ),
           ),
@@ -556,7 +626,7 @@ class DowanyeoInfographics {
                 color: ok ? palette.gold : PdfColors.orange200,
                 width: 0.8,
               ),
-              borderRadius: pw.BorderRadius.circular(999),
+              borderRadius: _pillRadius(fontSize: 8, vPadding: 4),
             ),
             child: pw.Text(
               l,
@@ -907,7 +977,7 @@ class DowanyeoInfographics {
             padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: pw.BoxDecoration(
               color: palette.gold.shade(0.15),
-              borderRadius: pw.BorderRadius.circular(999),
+              borderRadius: _pillRadius(fontSize: 7, vPadding: 2),
             ),
             child: pw.Text(
               badge,
@@ -1199,7 +1269,7 @@ class DowanyeoInfographics {
                   ),
                   decoration: pw.BoxDecoration(
                     color: IgPalette.highlightYellow,
-                    borderRadius: pw.BorderRadius.circular(999),
+                    borderRadius: _pillRadius(fontSize: 6.5, vPadding: 1),
                   ),
                   child: pw.Text(
                     '지금',
