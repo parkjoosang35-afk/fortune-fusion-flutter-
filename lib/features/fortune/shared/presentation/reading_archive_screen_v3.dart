@@ -11,6 +11,26 @@
 // (`_ArchiveTileV3`)는 구조를 유지한 채 v3 색상 토큰만 입힌다 — "로직은
 // 그대로" 원칙. [ReadingArtifactStore.list/remove], [sealReadingToWishRoom]
 // 로직은 전혀 건드리지 않는다.
+//
+// [F19 보관함 개편 — README §3-F19] 변경 사항:
+//   - 제목 "보관한 풀이" → "나의 풀이 보관함"(README 명시 문구)
+//   - 빈 상태 서브 문구를 README 톤("사진 없이 풀이 글과 수치만…")으로 교체
+//   - 필터 `전체 n · 관상 n · 손금 n` 신규 추가(README §3-F19 "필터" 행).
+//     전적으로 클라이언트 측 리스트 필터링이며 [ReadingArtifactStore]
+//     조회/저장 로직은 전혀 건드리지 않는다 — 이미 불러온 전체 목록을
+//     `artifact.kind`로 나눠 보여주기만 한다.
+//   - 하단 안내 "찍은 사진은 어디에도 남아 있지 않아요…" + "최근 12개까지
+//     보관돼요" 1줄 추가(README §3-F19, §10 "보관함 12개 초과").
+//   - [서버 히스토리 통합 — 범위 결정] README §3-F19는 서버 히스토리
+//     (`/fortune/face|palm/history`)도 `sourceResultId`로 중복 제거해 같은
+//     목록에 합치라고 명시하지만, 이 작업은 §7 API 확장(엔진 응답 필드
+//     추가) 전체와 얽혀 있고 README §15 작업순서 7단계("엔진 응답 확장")
+//     로 별도 배정되어 있다. 현재 서버 히스토리 화면(`face/palm_history_
+//     screen_v3.dart`)은 FaceProvider/PalmProvider.history를 이미 독립된
+//     경로로 보여주고 있어 당장 깨지는 기능이 없으므로, 이번 F19 작업은
+//     README §15 4단계("보관함 통합")가 가리키는 로컬 아티팩트 필터만
+//     처리하고, 서버 히스토리 병합은 범위 밖으로 남겨 둔다(필요 시 사용자
+//     요청에 따라 별도 작업으로 진행).
 library;
 
 import 'package:flutter/material.dart';
@@ -22,16 +42,19 @@ import '../domain/reading_artifact.dart';
 import 'reading_disclosure_widgets.dart';
 import 'seal_reading_flow.dart';
 
+/// F19 필터 상태 — 전체/관상/손금.
+enum _ArchiveFilter { all, face, palm }
+
 class ReadingArchiveScreenV3 extends StatefulWidget {
   const ReadingArchiveScreenV3({super.key});
 
   @override
-  State<ReadingArchiveScreenV3> createState() =>
-      _ReadingArchiveScreenV3State();
+  State<ReadingArchiveScreenV3> createState() => _ReadingArchiveScreenV3State();
 }
 
 class _ReadingArchiveScreenV3State extends State<ReadingArchiveScreenV3> {
   List<ReadingArtifact>? _items;
+  _ArchiveFilter _filter = _ArchiveFilter.all;
 
   @override
   void initState() {
@@ -51,20 +74,30 @@ class _ReadingArchiveScreenV3State extends State<ReadingArchiveScreenV3> {
 
   @override
   Widget build(BuildContext context) {
-    final items = _items;
-    final isLoading = items == null;
+    final all = _items;
+    final isLoading = all == null;
+
+    final faceCount = all?.where((a) => a.kind == ReadingKind.face).length ?? 0;
+    final palmCount = all?.where((a) => a.kind == ReadingKind.palm).length ?? 0;
+    final filtered = switch (_filter) {
+      _ArchiveFilter.all => all,
+      _ArchiveFilter.face =>
+        all?.where((a) => a.kind == ReadingKind.face).toList(),
+      _ArchiveFilter.palm =>
+        all?.where((a) => a.kind == ReadingKind.palm).toList(),
+    };
 
     return MpV3ArchiveScaffold(
-      title: '보관한 풀이',
-      itemCount: isLoading ? null : items.length,
+      title: '나의 풀이 보관함',
+      itemCount: isLoading ? null : filtered!.length,
       isLoading: isLoading,
       body: isLoading
           ? const MpV3ArchiveLoadingPlaceholder()
-          : items.isEmpty
+          : all.isEmpty
           ? MpV3ArchiveEmptyState(
               icon: 'bookmark',
-              title: '아직 보관한 풀이가 없어요',
-              subtitle: '관상·손금 결과 화면에서 "풀이만 보관하고 나가기"를\n누르면 여기에 모여요(최대 12개)',
+              title: '아직 담긴 풀이가 없어요',
+              subtitle: '사진 없이 풀이 글과 수치만 담겨 있어요.\n이 보관함은 나만 열어볼 수 있어요.',
               ctaLabel: '풀이 보러 가기 ›',
               onCta: () =>
                   Navigator.of(context).pushNamed('/ai-fortune/face/capture'),
@@ -75,13 +108,143 @@ class _ReadingArchiveScreenV3State extends State<ReadingArchiveScreenV3> {
                   padding: EdgeInsets.only(bottom: 10),
                   child: ReadingFunDisclaimer(),
                 ),
-                for (final artifact in items)
+                _ArchiveFilterBar(
+                  filter: _filter,
+                  allCount: all.length,
+                  faceCount: faceCount,
+                  palmCount: palmCount,
+                  onChanged: (f) => setState(() => _filter = f),
+                ),
+                const SizedBox(height: 14),
+                if (filtered!.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _ArchiveTileV3(artifact: artifact, onRemove: _remove),
-                  ),
+                    padding: const EdgeInsets.symmetric(vertical: 32),
+                    child: Text(
+                      _filter == _ArchiveFilter.face
+                          ? '아직 보관한 관상 풀이가 없어요'
+                          : '아직 보관한 손금 풀이가 없어요',
+                      textAlign: TextAlign.center,
+                      style: MpV3TextStyles.caption,
+                    ),
+                  )
+                else
+                  for (final artifact in filtered)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _ArchiveTileV3(
+                        artifact: artifact,
+                        onRemove: _remove,
+                      ),
+                    ),
+                const SizedBox(height: 4),
+                // [README §3-F19 하단 고지 + §10 "보관함 12개 초과" 안내]
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.lock_outline_rounded,
+                      size: 14,
+                      color: MpV3Colors.ink3,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '찍은 사진은 어디에도 남아 있지 않아요. 최근 12개까지 보관돼요.',
+                        style: MpV3TextStyles.caption,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
+    );
+  }
+}
+
+/// README §3-F19 "필터 `전체 n · 관상 n · 손금 n` (노랑 선택)".
+class _ArchiveFilterBar extends StatelessWidget {
+  const _ArchiveFilterBar({
+    required this.filter,
+    required this.allCount,
+    required this.faceCount,
+    required this.palmCount,
+    required this.onChanged,
+  });
+
+  final _ArchiveFilter filter;
+  final int allCount;
+  final int faceCount;
+  final int palmCount;
+  final ValueChanged<_ArchiveFilter> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _FilterPill(
+          label: '전체',
+          count: allCount,
+          selected: filter == _ArchiveFilter.all,
+          onTap: () => onChanged(_ArchiveFilter.all),
+        ),
+        const SizedBox(width: 8),
+        _FilterPill(
+          label: '관상',
+          count: faceCount,
+          selected: filter == _ArchiveFilter.face,
+          onTap: () => onChanged(_ArchiveFilter.face),
+        ),
+        const SizedBox(width: 8),
+        _FilterPill(
+          label: '손금',
+          count: palmCount,
+          selected: filter == _ArchiveFilter.palm,
+          onTap: () => onChanged(_ArchiveFilter.palm),
+        ),
+      ],
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(MpV3Radius.pill),
+      child: AnimatedContainer(
+        duration: MpV3Motion.durUi,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+          gradient: selected ? MpV3Colors.goldGrad : null,
+          color: selected ? null : MpV3Colors.surface,
+          borderRadius: BorderRadius.circular(MpV3Radius.pill),
+          border: Border.all(
+            color: selected ? Colors.transparent : MpV3Colors.surfaceBd,
+          ),
+        ),
+        child: Text(
+          '$label $count',
+          style: TextStyle(
+            fontFamily: MpV3Fonts.ui,
+            fontWeight: FontWeight.w700,
+            fontSize: 12.5,
+            color: selected ? MpV3Colors.onGold : MpV3Colors.ink2,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -102,6 +265,7 @@ class _ArchiveTileV3State extends State<_ArchiveTileV3> {
   Widget build(BuildContext context) {
     final artifact = widget.artifact;
     final onRemove = widget.onRemove;
+    final isToday = _isToday(artifact.createdAt);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -134,14 +298,43 @@ class _ArchiveTileV3State extends State<_ArchiveTileV3> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '${artifact.kind.label} · ${artifact.total.title}',
-                      style: const TextStyle(
-                        fontFamily: MpV3Fonts.ui,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                        color: MpV3Colors.ink,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            '${artifact.kind.label} · ${artifact.total.title}',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: MpV3Fonts.ui,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                              color: MpV3Colors.ink,
+                            ),
+                          ),
+                        ),
+                        if (isToday) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: MpV3Colors.gold.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Text(
+                              '오늘',
+                              style: TextStyle(
+                                fontFamily: MpV3Fonts.ui,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 10,
+                                color: MpV3Colors.gold2,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     Text(
                       '${artifact.createdAt.year}.${artifact.createdAt.month}.${artifact.createdAt.day} · 해석 ${artifact.interpretedCount}건 · 사진 없이 보관',
@@ -189,7 +382,7 @@ class _ArchiveTileV3State extends State<_ArchiveTileV3> {
                       children: [
                         Expanded(
                           child: Text(
-                            '${step.chip} ${step.title}',
+                            step.title,
                             style: const TextStyle(
                               fontFamily: MpV3Fonts.ui,
                               fontWeight: FontWeight.w800,
@@ -211,6 +404,10 @@ class _ArchiveTileV3State extends State<_ArchiveTileV3> {
               ),
             if (artifact.total.cite != null)
               ReadingCiteCard(cite: artifact.total.cite!),
+            // [v7.2 원칙 ⑤ — README §1] 보관함 상세에도 재미·자기성찰
+            // 고지가 빠짐없이 나오도록 세부 풀이 펼침 영역 하단에 추가.
+            const SizedBox(height: 8),
+            const ReadingFunDisclaimer(),
             const SizedBox(height: 4),
           ],
           const SizedBox(height: 10),
@@ -231,10 +428,7 @@ class _ArchiveTileV3State extends State<_ArchiveTileV3> {
                 children: [
                   const MpV3Icon('candle', size: 16, color: MpV3Colors.onGold),
                   const SizedBox(width: 8),
-                  Text(
-                    '지금 내 소원에 봉인하기',
-                    style: MpV3TextStyles.btnPrimary,
-                  ),
+                  Text('지금 내 소원에 봉인하기', style: MpV3TextStyles.btnPrimary),
                 ],
               ),
             ),
@@ -242,5 +436,10 @@ class _ArchiveTileV3State extends State<_ArchiveTileV3> {
         ],
       ),
     );
+  }
+
+  bool _isToday(DateTime d) {
+    final now = DateTime.now();
+    return d.year == now.year && d.month == now.month && d.day == now.day;
   }
 }
