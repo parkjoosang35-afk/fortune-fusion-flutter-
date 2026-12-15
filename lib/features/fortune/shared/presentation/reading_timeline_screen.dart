@@ -243,7 +243,15 @@ class _ReadingTimelineScreenState extends State<ReadingTimelineScreen>
   void initState() {
     super.initState();
     _items = [
-      ...widget.artifact.steps.map(
+      // [v9 — 매핑표 §F10-16/P13-19 "놓치기 쉬운 것" 재확인] ReadingArtifact
+      // Builder는 하위호환을 위해 features/lines(부위) + topicResults(주제)
+      // 스텝을 한 리스트에 함께 담아 둔다(결과 화면의 카운트/보관 용도).
+      // 그러나 이 부위별 풀이 타임라인 화면은 "부위(features/lines)"만
+      // 다루고, 주제별 풀이(topicResults, chip='總')는 총결과 화면의
+      // "◈ 주제별 풀이" 그룹으로 이동했으므로(README §3-F17) 여기서는
+      // 제외한다. (데이터 모델/빌더 로직 자체는 변경하지 않음 — 화면
+      // 입력 단계에서만 필터링.)
+      ...widget.artifact.steps.where((s) => s.chip != '總').map(
         (s) => _TimelineItem(
           key: s.key,
           title: s.title,

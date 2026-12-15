@@ -10,22 +10,30 @@ import '../../../result_access/presentation/result_access_gate_sheet.dart';
 import '../../shared/presentation/sensitive_photo_consent_dialog.dart';
 import '../../guinji/theme/guinji_colors.dart';
 import '../../guinji/theme/guinji_typography.dart';
-import '../../guinji/widgets/guinji_coach_card.dart';
-import '../../guinji/widgets/palm_sigil.dart';
-import '../../guinji/widgets/palm_silhouette.dart';
 import '../../guinji/widgets/guinji_button.dart';
 import '../../guinji/widgets/guinji_screen_bg.dart';
 import '../application/palm_provider.dart';
 import '../domain/palm_model.dart';
 import '../../../../core/sound/sound_route_trigger.dart';
 
-/// [관상·손금 귀인지도 "새벽 한지" 리스킨] AI 손금 인트로/촬영 화면.
+/// [관상·손금 귀인지도 "야명 등불" 리스킨 v2 — 2026-12] AI 손금 촬영 화면
+/// (P09/P10 단일 화면 버전).
 ///
 /// 기존 로직(image_picker 기반 2단계 플로우: 사진 선택 → 미리보기 →
 /// "분석 시작" 버튼 → PalmProvider.analyze() → analyzing 라우트 이동)은
-/// 전혀 변경하지 않는다. 위젯 트리와 색상/타이포/모티프만 핸드오프의
-/// PalmIntroScreen 디자인(Dawn Hanji 그라디언트 + 방통선녀 코칭 카드 +
-/// 손금 마법진/실루엣)으로 교체한다.
+/// 전혀 변경하지 않는다. 위젯 트리와 색상/타이포/모티프만 디자인 핸드오프의
+/// P09/P10 "비추기" 목업(남색 배경 + 사각 라운드 가이드 프레임 + 정적
+/// 체크칩 "손바닥 펼침·밝기·{손}" + 하단 셔터형 버튼)으로 교체한다.
+///
+/// [⚠️ 보류 — 사용자 확인 필요] 목업 P09/P10은 왼손→오른손 "순차 2회 촬영"
+/// (한 플로우 안에서 좌/우를 자동으로 이어 찍는 구조, 하단에 완료된 손의
+/// 작은 썸네일 표시)을 전제로 한다. 이를 그대로 구현하려면 PalmProvider.
+/// analyze()를 2회 호출하거나 새 pair API가 필요해 "로직/API 변경 금지"
+/// 원칙과 충돌한다(매핑표 §P09-10 "결정필요" 태그). 1차 범위에서는 기존
+/// 단일 analyze() 흐름을 유지하고, 왼손/오른손은 기존처럼 이 화면 안에서
+/// 토글로 선택하는 방식을 유지한다(색상/타이포/가이드 프레임만 신규
+/// 디자인화). 순차 2회 촬영 플로우는 사용자 결정(분석 API 2회 과금 여부
+/// 등) 후 별도로 작업한다.
 class PalmCaptureScreen extends StatefulWidget {
   const PalmCaptureScreen({super.key});
 
@@ -133,22 +141,20 @@ class _PalmCaptureScreenState extends State<PalmCaptureScreen> {
                   // 않아 촬영/분석 버튼과 전혀 겹치지 않는다.
                   const WebAdVignette(surface: WebAdSurface.palm),
                   _TopNav(
-                    title: '手紋 · INTRO · 07',
+                    title: 'PALM',
                     onBack: () => Navigator.of(context).pop(),
                   ),
-                  const SizedBox(height: 8),
-                  Text('STEP 01 / 03', style: GuinjiType.eyebrow),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Text(
-                    hasImage ? '이 손금으로 / 들여다볼까요' : '손바닥을 / 펼쳐주세요',
+                    hasImage ? '좋아요, 그대로 계세요' : '손바닥을 펼쳐주세요',
                     style: GuinjiType.displayLg,
+                    textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 14),
-
-                  GuinjiCoachCard(
-                    message: hasImage
-                        ? '결이 잘 보여요.\n이대로 분석을 시작해볼게요.'
-                        : '${handSide == PalmHandSide.right ? '오른손' : '왼손'}바닥에 네 갈래 길이 흘러요.\n결이 잘 보이게 펼쳐 주세요.',
+                  const SizedBox(height: 6),
+                  Text(
+                    hasImage ? '이 손금으로 분석을 시작할게요' : '빛이 한 바퀴 돌면 담겨요',
+                    style: GuinjiType.bodySmall,
+                    textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 14),
 
@@ -188,32 +194,7 @@ class _PalmCaptureScreenState extends State<PalmCaptureScreen> {
                                   ),
                                 ],
                               )
-                            : Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  Opacity(
-                                    opacity: 0.55,
-                                    child: PalmSigil(size: 240, opacity: 0.55),
-                                  ),
-                                  // [버그 수정 v2] 실제 카메라로 자신의 손을
-                                  // 내려다보고 찍을 때를 기준으로 한다:
-                                  // 오른손을 폈을 때 엄지는 "오른쪽"에 와야
-                                  // 정상이다(왼손 팜업 도표 기준이 아니라
-                                  // 사용자 시점 기준). PalmSilhouette 원본
-                                  // 도형은 엄지가 왼쪽에 있는 모양(=왼손을
-                                  // 내려다본 모양)으로 그려져 있으므로,
-                                  // "오른손" 선택 시에는 반전(flipX)해서
-                                  // 엄지가 오른쪽으로 오도록 하고, "왼손"
-                                  // 선택 시에는 원본 그대로(엄지 왼쪽) 둔다.
-                                  Transform.flip(
-                                    flipX: handSide == PalmHandSide.right,
-                                    child: const PalmSilhouette(
-                                      size: 140,
-                                      showLines: true,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            : _PalmGuideFrame(handSide: handSide),
                       ),
                     ),
                   ),
@@ -286,6 +267,82 @@ class _PalmCaptureScreenState extends State<PalmCaptureScreen> {
           ),
         ],
       ),
+      ),
+    );
+  }
+}
+
+/// P09/P10 목업의 손바닥 촬영 가이드 — 금빛 라운드 사각 프레임 + 정적
+/// 체크칩("손바닥 펼침·밝기·{현재 선택된 손}"). 1차 범위에서는 전부 정적
+/// 장식(실시간 인식 없음) — 위 클래스 주석의 보류 사항 참고.
+class _PalmGuideFrame extends StatelessWidget {
+  final PalmHandSide handSide;
+  const _PalmGuideFrame({required this.handSide});
+
+  @override
+  Widget build(BuildContext context) {
+    final handLabel = handSide == PalmHandSide.right ? '오른손' : '왼손';
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Center(
+          child: FractionallySizedBox(
+            widthFactor: 0.78,
+            heightFactor: 0.86,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: GuinjiColors.glow, width: 2.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: GuinjiColors.glow.withValues(alpha: 0.35),
+                    blurRadius: 24,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: 14,
+          child: Wrap(
+            spacing: 8,
+            children: [
+              const _CheckChip(label: '손바닥 펼침'),
+              const _CheckChip(label: '밝기'),
+              _CheckChip(label: handLabel),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CheckChip extends StatelessWidget {
+  final String label;
+  const _CheckChip({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: GuinjiColors.scrim,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: GuinjiColors.glow.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.diamond_outlined, size: 11, color: GuinjiColors.glow),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: GuinjiType.monoSm.copyWith(color: GuinjiColors.glow),
+          ),
+        ],
       ),
     );
   }
