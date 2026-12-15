@@ -565,7 +565,8 @@ class _TrendingRow extends StatelessWidget {
     // 없이 둘러볼 수 있어야 하므로 false로 변경. 실제 게이트는
     // tarot_category_detail_screen.dart의 "시작하기"(다음 액션)로 옮겼다.
     (Icons.style_outlined, '타로', AppRouter.tarotHomeRoute, false),
-    (Icons.back_hand_outlined, '손금', '/ai-fortune/palm/capture', true),
+    // [관상·손금 귀인지도 리스킨 v2 — P01] 신규 입구(안내) 화면으로 교체.
+    (Icons.back_hand_outlined, '손금', '/ai-fortune/palm/intro', true),
   ];
 
   // [UI 노출 정책 - 미동작 섹션 숨김] 클릭 시 정상 동작하지 않는 항목만 이
@@ -862,9 +863,10 @@ _categoryGroups = [
     icon: Icons.face_outlined,
     title: '얼굴/손금',
     desc: '얼굴과 손에 담긴 이야기를 읽어보세요',
+    // [관상·손금 귀인지도 리스킨 v2 — F01/P01] 신규 입구(안내) 화면으로 교체.
     items: [
-      (label: '오늘의 관상', route: '/ai-fortune/face/capture', pass: true),
-      (label: '손금', route: '/ai-fortune/palm/capture', pass: true),
+      (label: '오늘의 관상', route: '/ai-fortune/face/intro', pass: true),
+      (label: '손금', route: '/ai-fortune/palm/intro', pass: true),
     ],
   ),
 ];

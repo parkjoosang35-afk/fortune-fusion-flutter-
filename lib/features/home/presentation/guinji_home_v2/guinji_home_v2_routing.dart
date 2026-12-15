@@ -26,7 +26,6 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../../../core/router/app_router.dart' show AppRouter;
-import '../../../pass/presentation/pass_gate_helper.dart';
 import '../../../saju_renewal/navigation/saju_dimension_transition.dart';
 import '../../../wishroom/features/intro/wish_room_intro_screen.dart';
 import '../../../guinji/presentation/guinji_landing_screen.dart';
@@ -78,25 +77,19 @@ void openSubScreen(
 
 /// [관상/손금 개별 전용 목적지] 관상/손금은 기존 [showFacePalmSelectSheet]
 /// 통합 선택 시트를 거치지 않고, 히어로 슬라이드/칩/시트 카드 모두 곧장
-/// 각자의 촬영 화면으로 연결한다. 동일한 라우트(`/ai-fortune/face/capture`,
-/// `/ai-fortune/palm/capture`)와 게이트 로직([navigateWithPassGate])을
-/// 그대로 재사용한다(신규 라우트/화면 없음).
+/// 각자의 목적지로 연결한다.
+///
+/// [관상·손금 귀인지도 리스킨 v2 — F01/P01] 목적지를 기존 촬영 화면
+/// (`/ai-fortune/face/capture`, `/ai-fortune/palm/capture`)에서 신규 입구
+/// (안내) 화면(`/ai-fortune/face/intro`, `/ai-fortune/palm/intro`)으로
+/// 교체한다. 입구 화면의 CTA가 기존 게이트 로직([navigateWithPassGate])을
+/// 그대로 호출하므로 게이트/결제 판정 흐름은 변경되지 않는다.
 void openFaceReading(BuildContext context) {
-  navigateWithPassGate(
-    context,
-    title: '오늘의 관상',
-    route: '/ai-fortune/face/capture',
-    requiresPass: true,
-  );
+  Navigator.of(context).pushNamed('/ai-fortune/face/intro');
 }
 
 void openPalmReading(BuildContext context) {
-  navigateWithPassGate(
-    context,
-    title: '손금',
-    route: '/ai-fortune/palm/capture',
-    requiresPass: true,
-  );
+  Navigator.of(context).pushNamed('/ai-fortune/palm/intro');
 }
 
 /// [전체보기 섹션 2개 추가 — design_handoff_add_two_sections.zip]

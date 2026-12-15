@@ -136,8 +136,11 @@ class FortuneMatrix {
 
   static const String sajuInputRoute = '/ai-fortune/saju/input';
   static const String compatibilityInputRoute = '/compatibility/input';
-  static const String faceCaptureRoute = '/ai-fortune/face/capture';
-  static const String palmCaptureRoute = '/ai-fortune/palm/capture';
+  // [관상·손금 귀인지도 리스킨 v2 — F01/P01] 37개 카테고리 매트릭스에서
+  // 관상/손금을 탭하면 이제 곧장 촬영 화면이 아니라 신규 입구(안내) 화면으로
+  // 이동한다. 상수명은 호출부 호환을 위해 그대로 유지하고 값만 교체한다.
+  static const String faceCaptureRoute = '/ai-fortune/face/intro';
+  static const String palmCaptureRoute = '/ai-fortune/palm/intro';
   static const String dailyIntroRoute = '/fortune/today/intro';
 
   /// 공용 결과 화면(신규 카테고리) 라우트.

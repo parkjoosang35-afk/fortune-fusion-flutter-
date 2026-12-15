@@ -26,12 +26,14 @@ import '../../features/fortune/tarot/presentation/tarot_hub_screen.dart';
 import '../../features/fortune/tarot/presentation/tarot_intro_screen.dart';
 import '../../features/fortune/tarot/presentation/tarot_category_detail_screen.dart';
 import '../../features/fortune/tarot/domain/tarot_category_model.dart';
+import '../../features/fortune/face/presentation/face_intro_screen.dart';
 import '../../features/fortune/face/presentation/face_capture_screen.dart';
 import '../../features/fortune/face/presentation/face_analyzing_screen.dart';
 import '../../features/fortune/face/presentation/face_reading_timeline_screen.dart';
 import '../../features/fortune/face/presentation/face_result_screen.dart';
 import '../../features/fortune/face/presentation/face_history_screen_v3.dart';
 import '../../features/fortune/shared/presentation/reading_archive_screen_v3.dart';
+import '../../features/fortune/palm/presentation/palm_intro_screen.dart';
 import '../../features/fortune/palm/presentation/palm_capture_screen.dart';
 import '../../features/fortune/palm/presentation/palm_analyzing_screen.dart';
 import '../../features/fortune/palm/presentation/palm_reading_timeline_screen.dart';
@@ -820,6 +822,15 @@ class AppRouter {
         );
 
       // ── AI 관상 ──
+      // [관상·손금 귀인지도 리스킨 v2 — F01/F02] 홈 선택 시트는 이제 캡처
+      // 화면이 아니라 이 입구 화면으로 먼저 이동한다(아래 face_palm_select_
+      // sheet.dart 참고). capture/analyzing/reading/result/history 라우트는
+      // 전혀 변경하지 않는다.
+      case '/ai-fortune/face/intro':
+        return _pageNamed(
+          '/ai-fortune/face/intro',
+          const FaceIntroScreen(),
+        );
       case '/ai-fortune/face/capture':
         return _pageNamed(
           '/ai-fortune/face/capture',
@@ -858,6 +869,12 @@ class AppRouter {
         );
 
       // ── AI 손금 ──
+      // [관상·손금 귀인지도 리스킨 v2 — P01/P02] face와 동일한 패턴.
+      case '/ai-fortune/palm/intro':
+        return _pageNamed(
+          '/ai-fortune/palm/intro',
+          const PalmIntroScreen(),
+        );
       case '/ai-fortune/palm/capture':
         return _pageNamed(
           '/ai-fortune/palm/capture',
