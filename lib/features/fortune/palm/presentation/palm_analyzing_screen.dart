@@ -1,14 +1,15 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../guinji/theme/guinji_colors.dart';
 import '../../guinji/theme/guinji_typography.dart';
-import '../../guinji/widgets/guinji_fairy_avatar.dart';
 import '../../guinji/widgets/guinji_screen_bg.dart';
 import '../application/palm_provider.dart';
+import '../domain/palm_model.dart';
 
-/// [관상·손금 귀인지도 "새벽 한지" 리스킨] AI 손금 분석중(로딩) 화면.
+/// [관상·손금 귀인지도 "야명 등불" 리스킨 v2 — 2026-12] AI 손금 분석중(P11) 화면.
 ///
 /// [핵심 원칙 - 실제 분석 중 표시] FaceAnalyzingScreen과 동일하게, 스캔
 /// 애니메이션은 실제 [PalmProvider.analyze] API 호출이 진행되는 동안
@@ -16,12 +17,15 @@ import '../application/palm_provider.dart';
 /// 금지된다. 이 화면은 [_navigateOnResult]가 `provider.state.isSuccess ||
 /// provider.state.isError`가 될 때까지 손금선별 하이라이트 사이클
 /// (_lineCycleDuration마다 순환)을 계속 반복하고, API가 실제로 끝난 시점에만
-/// 결과 화면으로 이동한다 — 이 로직은 리스킨 전과 전혀 변경하지 않았다.
+/// 결과 화면으로 이동한다 — 이 로직/상수값은 리스킨 전과 전혀 변경하지
+/// 않았다.
 ///
 /// [기존 시스템 유지 원칙] PalmProvider/analyze()/결과화면 라우팅
-/// (`/ai-fortune/palm/result`)은 전혀 변경하지 않는다. 위젯 트리와
-/// 색상/타이포/모티프만 핸드오프의 AnalyzingScreen 디자인(Dawn Hanji 배경 +
-/// 방통선녀 + 紋 하자 라벨)으로 교체한다.
+/// (`/ai-fortune/palm/reading`)은 전혀 변경하지 않는다. 위젯 트리와
+/// 색상/타이포/모티프만 디자인 핸드오프의 P11 "분석 로딩" 목업(남색 배경 +
+/// 중앙 손 사진 + 회전 궤도 링 + 4개 손금선 태그 + 진행률 숫자)으로
+/// 교체한다. 방통선녀 마스코트/方通 한자 배지는 제거한다(매핑표 §F09와
+/// 동일 취지).
 class PalmAnalyzingScreen extends StatefulWidget {
   const PalmAnalyzingScreen({super.key});
 
@@ -29,39 +33,35 @@ class PalmAnalyzingScreen extends StatefulWidget {
   State<PalmAnalyzingScreen> createState() => _PalmAnalyzingScreenState();
 }
 
-/// 감정선 → 두뇌선 → 운명선 → 생명선 순서. 각 항목의 [rangeStart]/[rangeEnd]는
-/// 사진 높이 대비 비율(0.0=상단, 즉 손가락 쪽 / 1.0=하단, 즉 손목 쪽)로,
-/// 스캔라인이 이 구간에 머무를 때 해당 손금선이 하이라이트된다.
+/// 4개 손금선 태그(생명·두뇌·감정·운명) — content_inventory.csv 인장 매핑과
+/// 동일한 4개 키 집합(ReadingArtifactBuilder._palmChip)으로 맞춘다.
 class _PalmLine {
-  const _PalmLine(this.label, this.hanja, this.rangeStart, this.rangeEnd);
+  const _PalmLine(this.label);
   final String label;
-  final String hanja;
-  final double rangeStart;
-  final double rangeEnd;
 }
 
 class _PalmAnalyzingScreenState extends State<PalmAnalyzingScreen>
     with TickerProviderStateMixin {
   late final AnimationController _scanController;
   late final AnimationController _pulseController;
+  late final AnimationController _percentController;
 
   bool _navigated = false;
+  bool _reachedFull = false;
 
   static const _lines = [
-    _PalmLine('감정선', '情', 0.05, 0.30),
-    _PalmLine('두뇌선', '智', 0.28, 0.54),
-    _PalmLine('운명선', '運', 0.52, 0.76),
-    _PalmLine('생명선', '命', 0.74, 0.98),
+    _PalmLine('생명'),
+    _PalmLine('두뇌'),
+    _PalmLine('감정'),
+    _PalmLine('운명'),
   ];
 
+  // [기존 시스템 유지 원칙] 이 상수값은 리스킨 전과 동일하게 유지한다.
   static const _lineCycleDuration = Duration(milliseconds: 4200);
 
   @override
   void initState() {
     super.initState();
-    // 스캔라인이 사진 위를 한 사이클(감정선→생명선) 동안 이동하며, API가
-    // 아직 끝나지 않았으면 [_navigateOnResult]가 재이동을 트리거하지
-    // 않으므로 repeat()로 자연스럽게 계속 순환한다.
     _scanController = AnimationController(
       vsync: this,
       duration: _lineCycleDuration,
@@ -70,12 +70,17 @@ class _PalmAnalyzingScreenState extends State<PalmAnalyzingScreen>
       vsync: this,
       duration: const Duration(milliseconds: 900),
     )..repeat(reverse: true);
+    _percentController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 15),
+    )..forward();
   }
 
   @override
   void dispose() {
     _scanController.dispose();
     _pulseController.dispose();
+    _percentController.dispose();
     super.dispose();
   }
 
@@ -83,6 +88,7 @@ class _PalmAnalyzingScreenState extends State<PalmAnalyzingScreen>
     if (_navigated) return;
     if (provider.state.isError) {
       _navigated = true;
+      if (!_reachedFull) setState(() => _reachedFull = true);
       Future.delayed(const Duration(milliseconds: 450), () {
         if (!mounted) return;
         Navigator.of(context).pushReplacementNamed(
@@ -94,6 +100,7 @@ class _PalmAnalyzingScreenState extends State<PalmAnalyzingScreen>
     }
     if (provider.state.isSuccess) {
       _navigated = true;
+      if (!_reachedFull) setState(() => _reachedFull = true);
       // [v7 통합 — Option B] 분석 성공 직후에는 기존처럼 결과 화면으로
       // 바로 보내지 않고, 부위별 타이핑 리딩 화면(ReadingTimelineScreen)을
       // 먼저 거친다. 히스토리에서 재열람하는 경로(PalmHistoryScreen →
@@ -111,11 +118,21 @@ class _PalmAnalyzingScreenState extends State<PalmAnalyzingScreen>
     return index.clamp(0, _lines.length - 1);
   }
 
+  /// 장식적 진행률(%) — face_analyzing_screen.dart와 동일한 시간 기반
+  /// 점근 곡선(20→90%, 응답 도착 즉시 100%).
+  int get _displayPercent {
+    if (_reachedFull) return 100;
+    final t = _percentController.value;
+    final pct = 20 + 70 * (1 - math.exp(-4 * t));
+    return pct.round().clamp(20, 90);
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PalmProvider>();
     _navigateOnResult(provider);
     final imageBytes = provider.selectedImageBytes;
+    final handLabel = provider.handSide == PalmHandSide.right ? '오른손' : '왼손';
 
     return Scaffold(
       body: Stack(
@@ -139,73 +156,51 @@ class _PalmAnalyzingScreenState extends State<PalmAnalyzingScreen>
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        AnimatedBuilder(
-                          animation: _scanController,
-                          builder: (context, _) {
-                            final t = _scanController.value;
-                            final lineIndex = _currentLineIndex(t);
-                            return _PalmScanCard(
-                              imageBytes: imageBytes,
-                              scanProgress: t,
-                              lines: _lines,
-                              activeLineIndex: lineIndex,
-                              pulseValue: _pulseController.value,
-                            );
-                          },
+                        Text(
+                          'PALM',
+                          style: GuinjiType.monoSm.copyWith(
+                            color: GuinjiColors.muted,
+                          ),
                         ),
                         const SizedBox(height: 18),
 
-                        // 방통선녀 (읽는 중)
-                        Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            const GuinjiFairyAvatar(
-                              size: 60,
-                              borderWidth: 2,
-                              glowIntensity: 0.8,
-                            ),
-                            Positioned(
-                              top: -4,
-                              left: -6,
-                              child: Transform.rotate(
-                                angle: -0.14,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: GuinjiColors.accent,
-                                    borderRadius: BorderRadius.circular(3),
-                                  ),
-                                  child: Text(
-                                    '方通',
-                                    style: GuinjiType.monoSm.copyWith(
-                                      color: const Color(0xFFFAF3E0),
-                                      fontSize: 8,
-                                      letterSpacing: 1.6,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                        AnimatedBuilder(
+                          animation: Listenable.merge([
+                            _scanController,
+                            _pulseController,
+                          ]),
+                          builder: (context, _) {
+                            final t = _scanController.value;
+                            final lineIndex = _currentLineIndex(t);
+                            return _PalmCompassDial(
+                              imageBytes: imageBytes,
+                              rotation: t * 2 * math.pi,
+                              lines: _lines,
+                              activeLineIndex: lineIndex,
+                              pulseValue: _pulseController.value,
+                              handLabel: handLabel,
+                            );
+                          },
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 22),
 
-                        Text(
-                          '手紋 · READING',
-                          style: GuinjiType.monoSm.copyWith(
-                            color: GuinjiColors.accent,
+                        AnimatedBuilder(
+                          animation: _percentController,
+                          builder: (context, _) => Text(
+                            '$_displayPercent%',
+                            style: GuinjiType.displayXl.copyWith(
+                              fontSize: 34,
+                              color: GuinjiColors.glow,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         Text(
-                          '손금을 / 읽고 있어요',
-                          style: GuinjiType.displayLg.copyWith(fontSize: 22),
+                          '두 손의 결을 읽고 있어요',
+                          style: GuinjiType.displayLg.copyWith(fontSize: 20),
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         AnimatedBuilder(
                           animation: _scanController,
                           builder: (context, _) {
@@ -228,7 +223,7 @@ class _PalmAnalyzingScreenState extends State<PalmAnalyzingScreen>
                                     ),
                                   ),
                               child: Text(
-                                '${_lines[lineIndex].label}을 분석하고 있어요...',
+                                '${_lines[lineIndex].label}선을 따라 오르는 중',
                                 key: ValueKey(lineIndex),
                                 style: GuinjiType.bodySmall.copyWith(
                                   color: GuinjiColors.muted,
@@ -239,12 +234,14 @@ class _PalmAnalyzingScreenState extends State<PalmAnalyzingScreen>
                             );
                           },
                         ),
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 20),
 
-                        _LineStepIndicator(
-                          lines: _lines,
-                          controller: _scanController,
-                          currentIndexBuilder: _currentLineIndex,
+                        Text(
+                          '"손금은 쥐는 대로 자란다"',
+                          style: GuinjiType.caption.copyWith(
+                            fontStyle: FontStyle.italic,
+                          ),
+                          textAlign: TextAlign.center,
                         ),
                       ],
                     ),
@@ -259,223 +256,190 @@ class _PalmAnalyzingScreenState extends State<PalmAnalyzingScreen>
   }
 }
 
-/// 실제 업로드 손금 사진 위에 스캔라인 + 손금선별 하이라이트 박스를 그리는
-/// 카드. 사진이 없는 경우(이론상 발생하지 않음 — capture 화면에서 이미 필수로
-/// 강제) 안전망으로 아이콘 placeholder를 대신 보여준다(회귀 방지).
-class _PalmScanCard extends StatelessWidget {
-  const _PalmScanCard({
+/// P11 목업의 원형 콤파스 다이어그램 — 중앙 손바닥 사진(또는 안전망 아이콘) +
+/// 장식 손금선 점 + 회전 궤도 링 + 둘레에 배치된 4개 손금선 태그. 실제
+/// 좌표/신뢰도는 엔진이 제공하지 않으므로(Option B) 모든 점/태그 위치는
+/// 고정 장식이며, 사진 자체만 실제 업로드본이다.
+class _PalmCompassDial extends StatelessWidget {
+  const _PalmCompassDial({
     required this.imageBytes,
-    required this.scanProgress,
+    required this.rotation,
     required this.lines,
     required this.activeLineIndex,
     required this.pulseValue,
+    required this.handLabel,
   });
 
   final dynamic imageBytes;
-  final double scanProgress;
+  final double rotation;
   final List<_PalmLine> lines;
   final int activeLineIndex;
   final double pulseValue;
+  final String handLabel;
 
-  static const double _cardWidth = 240;
-  static const double _cardHeight = 300;
+  static const double _dialSize = 260;
+  static const double _photoSize = 148;
+
+  // 손바닥 위에 얹는 장식용 손금선 점(실측 좌표 아님).
+  static const _landmarkDots = [
+    Offset(0.30, 0.38), Offset(0.70, 0.38),
+    Offset(0.50, 0.50),
+    Offset(0.35, 0.65), Offset(0.65, 0.65),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final activeLine = lines[activeLineIndex];
-    final glowOpacity = 0.35 + (0.35 * pulseValue);
-
-    return Container(
-      width: _cardWidth,
-      height: _cardHeight,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: GuinjiColors.line),
-        boxShadow: [
-          BoxShadow(
-            color: GuinjiColors.glowShadow,
-            blurRadius: 24,
-            spreadRadius: 1,
+    final glowOpacity = 0.4 + (0.3 * pulseValue);
+    return SizedBox(
+      width: _dialSize,
+      height: _dialSize,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: _dialSize,
+            height: _dialSize,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: GuinjiColors.lineDashed, width: 1),
+            ),
           ),
+          Transform.rotate(
+            angle: rotation,
+            child: SizedBox(
+              width: _dialSize - 8,
+              height: _dialSize - 8,
+              child: CustomPaint(
+                painter: _ArcPainter(
+                  color: GuinjiColors.glow,
+                  opacity: glowOpacity + 0.3,
+                ),
+              ),
+            ),
+          ),
+
+          ClipOval(
+            child: SizedBox(
+              width: _photoSize,
+              height: _photoSize,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (imageBytes != null)
+                    Image.memory(imageBytes, fit: BoxFit.cover)
+                  else
+                    Container(
+                      color: GuinjiColors.card,
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.back_hand_rounded,
+                        size: 56,
+                        color: GuinjiColors.muted,
+                      ),
+                    ),
+                  for (final dot in _landmarkDots)
+                    Positioned(
+                      left: _photoSize * dot.dx - 2.5,
+                      top: _photoSize * dot.dy - 2.5,
+                      child: Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: GuinjiColors.glow.withValues(alpha: 0.9),
+                          boxShadow: [
+                            BoxShadow(
+                              color: GuinjiColors.glow.withValues(alpha: 0.6),
+                              blurRadius: 4,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  // 중앙 하단에 현재 촬영 중인 손 라벨(P11 목업과 동일 위치).
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 6,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: GuinjiColors.scrim,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          handLabel,
+                          style: GuinjiType.monoSm.copyWith(
+                            color: GuinjiColors.fg,
+                            fontSize: 9,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          for (var i = 0; i < lines.length; i++)
+            _buildLineTag(i, i == activeLineIndex),
         ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // ① 실제 업로드 사진(없으면 안전망 placeholder).
-          if (imageBytes != null)
-            Image.memory(imageBytes, fit: BoxFit.cover)
-          else
-            Container(
-              color: GuinjiColors.card,
-              alignment: Alignment.center,
-              child: Icon(
-                Icons.back_hand_rounded,
-                size: 72,
-                color: GuinjiColors.muted,
-              ),
-            ),
+    );
+  }
 
-          // ② 아직 스캔되지 않은 하단부를 살짝 어둡게(스캔 진행 시각화).
-          Positioned(
-            left: 0,
-            right: 0,
-            top: _cardHeight * scanProgress,
-            bottom: 0,
-            child: Container(color: Colors.black.withValues(alpha: 0.28)),
+  Widget _buildLineTag(int index, bool active) {
+    final angle = (-90 + (360 / lines.length) * index) * math.pi / 180;
+    const radius = _dialSize / 2 + 6;
+    final dx = radius * math.cos(angle);
+    final dy = radius * math.sin(angle);
+    return Transform.translate(
+      offset: Offset(dx, dy),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: active ? GuinjiColors.accent : GuinjiColors.scrim,
+          borderRadius: BorderRadius.circular(999),
+          border: active
+              ? null
+              : Border.all(color: GuinjiColors.line, width: 1),
+        ),
+        child: Text(
+          lines[index].label,
+          style: GuinjiType.monoSm.copyWith(
+            color: active ? const Color(0xFFFAF3E0) : GuinjiColors.muted,
+            fontSize: 10,
           ),
-
-          // ③ 현재 활성 손금선 하이라이트 박스(글로우 테두리).
-          Positioned(
-            left: 0,
-            right: 0,
-            top: _cardHeight * activeLine.rangeStart,
-            height: _cardHeight * (activeLine.rangeEnd - activeLine.rangeStart),
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: GuinjiColors.glow.withValues(alpha: glowOpacity + 0.4),
-                  width: 2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: GuinjiColors.glow.withValues(
-                      alpha: glowOpacity * 0.5,
-                    ),
-                    blurRadius: 14,
-                    spreadRadius: 1,
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // ④ 좌우로 가로지르는 스캔라인.
-          Positioned(
-            left: 0,
-            right: 0,
-            top: (_cardHeight * scanProgress).clamp(0.0, _cardHeight - 2),
-            child: Container(
-              height: 2,
-              decoration: BoxDecoration(
-                boxShadow: [
-                  BoxShadow(
-                    color: GuinjiColors.glow.withValues(alpha: 0.9),
-                    blurRadius: 8,
-                    spreadRadius: 1,
-                  ),
-                ],
-                gradient: LinearGradient(
-                  colors: [
-                    GuinjiColors.glow.withValues(alpha: 0.0),
-                    GuinjiColors.glow,
-                    GuinjiColors.glow.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // ⑤ 좌측 상단 라벨 뱃지(현재 분석 중인 손금선, 하자 표기).
-          Positioned(
-            left: 8,
-            top: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 12,
-                    height: 12,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation(GuinjiColors.glow),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${activeLine.hanja} · ${activeLine.label}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// 하단 4단계 손금선 스텝 인디케이터(감정선-두뇌선-운명선-생명선). 현재
-/// 손금선은 채워진 하자 배지 + 라벨 강조, 이미 지나간 손금선은 진하게, 아직
-/// 안 온 손금선은 옅게.
-class _LineStepIndicator extends StatelessWidget {
-  const _LineStepIndicator({
-    required this.lines,
-    required this.controller,
-    required this.currentIndexBuilder,
-  });
-
-  final List<_PalmLine> lines;
-  final AnimationController controller;
-  final int Function(double) currentIndexBuilder;
+/// 짧은 호(弧) 1개를 그리는 페인터 — 회전 궤도 링의 "진행 중" 느낌을 낸다.
+class _ArcPainter extends CustomPainter {
+  const _ArcPainter({required this.color, required this.opacity});
+  final Color color;
+  final double opacity;
 
   @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, _) {
-        final currentIndex = currentIndexBuilder(controller.value);
-        return Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          alignment: WrapAlignment.center,
-          children: List.generate(lines.length, (index) {
-            final isDone = index < currentIndex;
-            final isActive = index == currentIndex;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                color: (isDone || isActive)
-                    ? GuinjiColors.accent
-                    : Colors.black.withValues(alpha: 0.06),
-                border: (isDone || isActive)
-                    ? null
-                    : Border.all(color: GuinjiColors.line),
-              ),
-              alignment: Alignment.center,
-              child: Opacity(
-                opacity: isActive ? 1 : (isDone ? 1 : 0.45),
-                child: Text(
-                  lines[index].hanja,
-                  style: TextStyle(
-                    fontFamily: GuinjiType.display,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 12,
-                    color: (isDone || isActive)
-                        ? const Color(0xFFFAF3E0)
-                        : GuinjiColors.fg,
-                  ),
-                ),
-              ),
-            );
-          }),
-        );
-      },
-    );
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final paint = Paint()
+      ..color = color.withValues(alpha: opacity)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect.deflate(1), -math.pi / 2, math.pi * 0.55, false, paint);
   }
+
+  @override
+  bool shouldRepaint(covariant _ArcPainter oldDelegate) =>
+      oldDelegate.opacity != opacity || oldDelegate.color != color;
 }
