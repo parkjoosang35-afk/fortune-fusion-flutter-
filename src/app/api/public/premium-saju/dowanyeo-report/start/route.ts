@@ -28,6 +28,7 @@ import {
   callDowanyeoReport,
   SajuEngineClientError,
   type SajuBirthInput,
+  type DowanyeoRealityInput,
 } from "@/lib/saju-renewal/saju-engine-client";
 
 export const dynamic = "force-dynamic";
@@ -96,6 +97,33 @@ function parseBirthTime(
 interface RequestBody {
   /** README §5 04 "현실정보"의 자유 질문(PremiumSajuRealityInfo.question). */
   question?: unknown;
+  // [2026-12 현실정보(INPUT) 5필드] PremiumSajuRealityInfo(Flutter)와 1:1
+  // 대응 — 전부 선택값, 생략 시 기존 동작과 100% 동일(하위 호환).
+  marriage?: unknown;
+  kids?: unknown;
+  job?: unknown;
+  love?: unknown;
+  interest?: unknown;
+}
+
+/** rawBody의 현실정보 필드를 DowanyeoRealityInput으로 안전 파싱한다. 타입이
+ * 어긋나면(예: 문자열이 아님) 해당 필드만 undefined로 떨어뜨려 엔진 쪽
+ * Optional 기본값(None)과 동일하게 처리되도록 한다 — question 파싱과
+ * 동일한 방어적 패턴. */
+function parseReality(rawBody: RequestBody): DowanyeoRealityInput {
+  const str = (v: unknown): string | undefined =>
+    typeof v === "string" && v.trim() !== "" ? v.slice(0, 200) : undefined;
+  const interest =
+    Array.isArray(rawBody.interest) && rawBody.interest.every((v) => typeof v === "string")
+      ? (rawBody.interest as string[]).slice(0, 20)
+      : undefined;
+  return {
+    marriage: str(rawBody.marriage),
+    kids: str(rawBody.kids),
+    job: str(rawBody.job),
+    love: str(rawBody.love),
+    interest,
+  };
 }
 
 /**
@@ -111,7 +139,8 @@ async function runDowanyeoGenerationInBackground(
   userId: number,
   birthInput: SajuBirthInput,
   question: string,
-  pouchAmount: number
+  pouchAmount: number,
+  reality: DowanyeoRealityInput
 ): Promise<void> {
   try {
     await prisma.dowanyeoReportJob.update({
@@ -119,7 +148,7 @@ async function runDowanyeoGenerationInBackground(
       data: { startedAt: new Date() },
     });
 
-    const result = await callDowanyeoReport(birthInput, String(jobId), question);
+    const result = await callDowanyeoReport(birthInput, String(jobId), question, {}, reality);
 
     // [완료 알림 — Task D2] Job 상태 갱신과 알림 생성을 하나의 트랜잭션으로
     // 묶는다(createNotification은 tx를 받는 전제이므로 — notification-engine.ts
@@ -214,6 +243,7 @@ export async function POST(request: NextRequest) {
       // 본문이 비어있어도 question은 선택값이므로 통과시킨다.
     }
     const question = typeof rawBody.question === "string" ? rawBody.question.slice(0, 2000) : "";
+    const reality = parseReality(rawBody);
 
     // ── 항상 "내 사주"만 생성한다(모드 B 없음) — engine/pillars/route.ts의
     // 모드 A와 동일한 UserProfile 조회 패턴. ──
@@ -261,7 +291,7 @@ export async function POST(request: NextRequest) {
           userId,
           pouchAmount: DOWANYEO_REPORT_PRICE,
           status: "pending",
-          requestPayload: JSON.stringify({ ...birthInput, question }),
+          requestPayload: JSON.stringify({ ...birthInput, question, ...reality }),
         },
       });
     });
@@ -274,7 +304,8 @@ export async function POST(request: NextRequest) {
       userId,
       birthInput,
       question,
-      DOWANYEO_REPORT_PRICE
+      DOWANYEO_REPORT_PRICE,
+      reality
     );
 
     return NextResponse.json(
