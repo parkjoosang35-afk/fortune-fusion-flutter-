@@ -20,19 +20,19 @@ class GuinjiTheme {
 
   static final ThemeData dawnHanji = ThemeData(
     useMaterial3: true,
-    brightness: Brightness.light,
+    brightness: Brightness.dark,
     scaffoldBackgroundColor: GuinjiColors.bg1,
     fontFamily: GuinjiType.ui,
 
     colorScheme: ColorScheme.fromSeed(
-      seedColor: GuinjiColors.glow,
-      brightness: Brightness.light,
+      seedColor: GuinjiColors.cta,
+      brightness: Brightness.dark,
     ).copyWith(
-      primary: GuinjiColors.glow,
+      primary: GuinjiColors.cta,
       secondary: GuinjiColors.crystal,
       tertiary: GuinjiColors.accent,
       surface: GuinjiColors.bg1,
-      onPrimary: GuinjiColors.fg,
+      onPrimary: GuinjiColors.ctaInk,
       onSurface: GuinjiColors.fg,
       outline: GuinjiColors.line,
     ),
@@ -62,11 +62,11 @@ class GuinjiTheme {
       margin: EdgeInsets.zero,
     ),
 
-    // Primary 버튼 (glow bg, dark text, halo shadow)
+    // Primary 버튼 (cta bg, ink text, halo shadow)
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.all(GuinjiColors.glow),
-        foregroundColor: WidgetStateProperty.all(GuinjiColors.fg),
+        backgroundColor: WidgetStateProperty.all(GuinjiColors.cta),
+        foregroundColor: WidgetStateProperty.all(GuinjiColors.ctaInk),
         elevation: WidgetStateProperty.all(0),
         shadowColor: WidgetStateProperty.all(GuinjiColors.glowShadow),
         minimumSize: WidgetStateProperty.all(const Size(0, 48)),

@@ -6,6 +6,8 @@
 library;
 
 import 'package:flutter/material.dart';
+import '../../guinji/theme/guinji_colors.dart';
+import '../../guinji/theme/guinji_typography.dart';
 import '../domain/reading_artifact.dart';
 
 /// 화면 상단/하단에 붙이는 공용 고지문. v7.2: 모든 관상/손금 관련 화면에
@@ -19,17 +21,17 @@ class ReadingFunDisclaimer extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0x0F8A8880),
+        color: GuinjiColors.card,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0x268A8880)),
+        border: Border.all(color: GuinjiColors.line),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.info_outline_rounded,
             size: 15,
-            color: Color(0xFF8A8880),
+            color: GuinjiColors.muted,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -38,7 +40,7 @@ class ReadingFunDisclaimer extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11.5,
                 height: 1.5,
-                color: const Color(0xFF8A8880),
+                color: GuinjiColors.muted,
               ),
             ),
           ),
@@ -119,18 +121,18 @@ class ReadingCiteCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             cite.text,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               height: 1.5,
-              color: Color(0xFF6B5B52),
+              color: GuinjiColors.fg2,
             ),
           ),
           const SizedBox(height: 2),
-          const Text(
+          Text(
             '원문을 그대로 인용한 것이 아니라 요지를 정리한 것입니다.',
             style: TextStyle(
               fontSize: 10,
-              color: Color(0xFFB0A89E),
+              color: GuinjiColors.muted,
             ),
           ),
         ],
@@ -174,11 +176,11 @@ class ReadingTotalHeroExtra extends StatelessWidget {
               ),
               child: Text(
                 total.key,
-                style: const TextStyle(
-                  fontFamily: 'NotoSerifKR',
+                style: TextStyle(
+                  fontFamily: GuinjiType.display,
                   fontWeight: FontWeight.w900,
                   fontSize: 22,
-                  color: Color(0xFFFFF9E8),
+                  color: GuinjiColors.ctaInk,
                 ),
               ),
             ),
@@ -186,9 +188,9 @@ class ReadingTotalHeroExtra extends StatelessWidget {
             Expanded(
               child: Text(
                 total.keyKo,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
-                  color: Color(0xFF6B5B52),
+                  color: GuinjiColors.fg2,
                 ),
               ),
             ),
@@ -196,12 +198,12 @@ class ReadingTotalHeroExtra extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          '◈ 엔진 관찰 · 전통 문헌 요지로 풀이해요',
-          style: const TextStyle(
+          '◈ 근거 · 엔진 측정으로 풀이해요',
+          style: TextStyle(
             fontSize: 9.5,
             letterSpacing: 1.2,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF7BA896),
+            color: GuinjiColors.crystal,
           ),
         ),
         const SizedBox(height: 8),
@@ -230,7 +232,7 @@ class _ProofStrip extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0x1F3C2D1E)),
+        border: Border.all(color: GuinjiColors.line),
       ),
       child: Row(
         children: [
@@ -242,25 +244,25 @@ class _ProofStrip extends StatelessWidget {
                   border: Border(
                     left: i == 0
                         ? BorderSide.none
-                        : const BorderSide(color: Color(0x1F3C2D1E)),
+                        : BorderSide(color: GuinjiColors.line),
                   ),
                 ),
                 child: Column(
                   children: [
                     Text(
                       items[i].$2,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 14,
-                        color: Color(0xFF2A1F14),
+                        color: GuinjiColors.fg,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       items[i].$1,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 9.5,
-                        color: Color(0xFF8A8880),
+                        color: GuinjiColors.muted,
                       ),
                     ),
                   ],
@@ -287,12 +289,12 @@ class ReadingDetectionBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: const Color(0x1F8A8880),
+        color: GuinjiColors.card,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         '부위 검출 ${(c * 100).round()}%',
-        style: const TextStyle(fontSize: 10, color: Color(0xFF6B5B52)),
+        style: TextStyle(fontSize: 10, color: GuinjiColors.muted),
       ),
     );
   }

@@ -39,8 +39,8 @@ class GuinjiPrimaryButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: GuinjiColors.glow,
-          foregroundColor: GuinjiColors.fg,
+          backgroundColor: GuinjiColors.cta,
+          foregroundColor: GuinjiColors.ctaInk,
           minimumSize: const Size(double.infinity, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20),
           elevation: 0,
@@ -58,7 +58,7 @@ class GuinjiPrimaryButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 16, color: GuinjiColors.fg),
+              Icon(icon, size: 16, color: GuinjiColors.ctaInk),
               const SizedBox(width: 8),
             ],
             Flexible(

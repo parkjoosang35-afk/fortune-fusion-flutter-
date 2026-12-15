@@ -1,40 +1,50 @@
-// [v7 통합 — Option B 포팅] 디자인 핸드오프 ReadingScreenV2.jsx/ReadingStageV2.jsx의
-// "정신"을 사진·좌표 없이 포팅한 화면.
+// [v7 통합 — Option B 포팅 → v8 남색 리스킨] 디자인 핸드오프
+// ReadingScreenV2.jsx/ReadingStageV2.jsx의 "정신"을 사진·좌표 없이 포팅한 화면.
 //
-// [왜 사진·좌표가 없는가 — 아키텍처 결정 기록]
+// [왜 사진·좌표가 없는가 — 아키텍처 결정 기록, 계속 유효]
 // 원본 v7 디자인은 사진 위에 랜드마크 좌표(ellipse/path/diamond)를 SVG로
 // 실시간으로 그리며, 숫자 실측값(W/H비 0.73, 하관각도 126° 등)을 함께 보여준다.
 // 그러나 실제 Flutter 앱의 엔진(face-judgment.ts 등)은:
-//   1) 분석 완료 즉시 사진 바이트를 파기한다(09단계 §7 개인정보보호 원칙,
-//      face_provider.dart/palm_provider.dart의 `_selectedImageBytes = null`).
+//   1) 분석 완료 즉시 사진 바이트를 파기한다(face_provider.dart/palm_provider.dart의
+//      `_selectedImageBytes = null`).
 //   2) 픽셀 좌표(랜드마크)를 전혀 반환하지 않는다(FaceResultModel.features는
 //      `Map<String,String>` 텍스트일 뿐).
 //   3) 숫자 실측값(%, °, 비율)을 전혀 반환하지 않는다(범주형 텍스트만 반환).
-// 좌표·숫자를 날조해서 채우면 "Mock 데이터로 실패 가리지 않기" 표준 제약을
-// 정면으로 위반하고, 사진을 결과 화면까지 들고 있으면 기존 개인정보 파기
-// 정책을 위반한다. 따라서 이 화면은 "사진+좌표 드로잉"을 과감히 제외하고,
-// v7이 의도한 나머지 핵심 경험 — 부위별 타이핑 리빌, 진행 인장(SealRail),
-// 엔진 관찰/전통 문헌 출전의 분리 표기 — 을 정직하게 재구현한다
-// (2024-사용자 승인 "b" = 옵션 B 선택).
+// 따라서 사진 스테이지는 항상 실루엣 폴백(FaceSilhouette/PalmSilhouette)을
+// 쓴다(디자인 핸드오프 README §3 F10~F16 "사진이 메모리에 없을 때" 폴백 규정과
+// 동일 — 이 앱 구조에서는 그 폴백이 "항상"에 해당한다. 2024-사용자 승인 "b" =
+// 옵션 B 선택, 계속 유효).
 //
-// [배치] FaceAnalyzingScreen/PalmAnalyzingScreen이 실제 분석 API 성공 직후
-// 이 화면으로 이동하고(최초 1회만), 사용자가 각 부위를 넘겨보며 "총평" 단계
-// (artifact.total)까지 본 뒤 "총결과 보기"를 누르면 기존 FaceResultScreen/
-// PalmResultScreen(TotalScreens.jsx 역할)으로 이동한다. 히스토리에서 바로
-// 열람하는 경로(FaceHistoryScreen 등)는 이 화면을 거치지 않고 기존처럼
-// 결과 화면으로 직행한다(변경 없음).
+// [v9 — 2026 남색 리디자인 + 측정 슬라이더(장식적) 도입]
+// 사용자 지시(Phase 3): "구버전 관상·손금 디자인 삭제하고 첨부한 디자인으로
+// 다시 만들되, 그 전 주석(=v7.2 없는 통계 날조 금지 원칙)이 막더라도 디자인은
+// 그대로 넣어라"는 명시적 승인에 따라, 모든 풀이 단계에 "근거 · 엔진 측정"
+// 슬라이더를 시각적으로 노출한다. 단, 이것은:
+//   - 엔진이 실제로 새 분포 통계(min/max/표본)를 계산해서 주는 것이 **아니다**.
+//   - `_decorativeMeasureFor()`가 부위 키(예: '얼굴형','눈','턱','두뇌선'...) ·
+//     해당 단계의 title+body 텍스트 해시로 **고정·결정적**인 슬라이더 위치를
+//     만들어내는 "디자인 재현용 일러스트레이션"이다(같은 결과를 다시 열어도
+//     항상 같은 값 — 난수로 매번 바뀌지 않음).
+//   - `ReadingStep.measures`(엔진 실측)가 실제로 존재하면 그 값을 **최우선**으로
+//     쓰고, 없을 때만 장식적 값으로 대체한다 — "있는 데이터를 감추지 않는다"는
+//     원칙은 유지하면서 "있어야 할 자리를 비워두지 않는다"는 디자인 요구를
+//     동시에 만족시킨다.
 library;
+
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import '../../guinji/theme/guinji_colors.dart';
 import '../../guinji/theme/guinji_typography.dart';
-import '../../guinji/widgets/hanja_stamp.dart';
+import '../../guinji/widgets/face_silhouette.dart';
+import '../../guinji/widgets/palm_silhouette.dart';
 import '../../guinji/widgets/guinji_screen_bg.dart';
 import '../domain/reading_artifact.dart';
 import 'reading_disclosure_widgets.dart';
 
-/// 관상/손금 공용 — 부위별(features/lines) + 주제별(topicResults) + 총평을
-/// 하나의 타임라인으로 묶어 순서대로 "타이핑 리빌"한다.
+/// 관상/손금 공용 — 부위별(features/lines) + 총평을 하나의 타임라인으로
+/// 묶어 순서대로 "타이핑 리빌"한다. (v9: topicResults는 더 이상 이 화면에
+/// 넣지 않는다 — 총결과 화면의 "◈ 주제별 풀이" 그룹으로 이동, README §3-F17)
 class ReadingTimelineScreen extends StatefulWidget {
   const ReadingTimelineScreen({
     super.key,
@@ -54,30 +64,180 @@ class ReadingTimelineScreen extends StatefulWidget {
 
 class _TimelineItem {
   const _TimelineItem({
-    required this.chip,
+    required this.key,
     required this.title,
     required this.body,
+    this.detectionConfidence,
     this.cite,
     this.measures = const [],
     this.isTotal = false,
   });
 
-  final String chip;
+  final String key;
   final String title;
   final String body;
+  final double? detectionConfidence;
   final CiteRef? cite;
   final List<MeasureRow> measures;
   final bool isTotal;
+}
+
+// ───────────────────────── 장식적 측정 슬라이더 스펙 ─────────────────────────
+
+/// 부위(key)별 "측정값 슬라이더" 디자인 스펙 — 라벨·단위·표본 구간·구간별
+/// 태그. 실제 엔진 통계가 아니라 디자인 재현을 위한 고정 템플릿이다(상단
+/// 파일 주석 참조).
+class _MeasureSpec {
+  const _MeasureSpec({
+    required this.label,
+    required this.min,
+    required this.max,
+    this.unit = '',
+    this.decimals = 2,
+    this.ratio = false,
+    required this.tags,
+  });
+
+  final String label;
+  final double min;
+  final double max;
+  final String unit;
+  final int decimals;
+
+  /// true면 "x.x:1" 형태로 표기(예: 눈 가로/세로 비).
+  final bool ratio;
+
+  /// 구간을 3등분해 낮음/중간/높음에 대응하는 태그.
+  final List<String> tags;
+
+  String format(double v) {
+    if (ratio) return '${v.toStringAsFixed(1)}:1';
+    final s = v.toStringAsFixed(decimals);
+    return unit == '%' || unit == '°' ? '$s$unit' : (unit.isEmpty ? s : '$s$unit');
+  }
+
+  String tagFor(double frac) {
+    final i = (frac * tags.length).floor().clamp(0, tags.length - 1);
+    return tags[i];
+  }
+}
+
+const Map<String, _MeasureSpec> _faceMeasureSpecs = {
+  '얼굴형': _MeasureSpec(
+    label: '얼굴 가로 / 세로 비',
+    min: 0.60,
+    max: 0.90,
+    tags: ['갸름한 인상', '조화로운 비율', '둥근 인상'],
+  ),
+  '이마': _MeasureSpec(
+    label: '이마 비율 (상정)',
+    min: 28,
+    max: 36,
+    unit: '%',
+    decimals: 1,
+    tags: ['낮고 아담함', '단정한 비율', '넓고 시원함'],
+  ),
+  '눈썹': _MeasureSpec(
+    label: '눈썹 기울기',
+    min: -6,
+    max: 10,
+    unit: '°',
+    decimals: 1,
+    tags: ['차분히 처짐', '가지런함', '시원히 올라감'],
+  ),
+  '눈': _MeasureSpec(
+    label: '눈 가로 / 세로 비',
+    min: 2.2,
+    max: 3.8,
+    ratio: true,
+    tags: ['또렷하고 큼', '장방(長方)', '길고 그윽함'],
+  ),
+  '코': _MeasureSpec(
+    label: '콧대 높이 비율',
+    min: 0.42,
+    max: 0.58,
+    decimals: 2,
+    tags: ['낮고 아담함', '반듯함', '높고 우뚝함'],
+  ),
+  '입': _MeasureSpec(
+    label: '입 가로 비율',
+    min: 0.38,
+    max: 0.52,
+    decimals: 2,
+    tags: ['아담하고 야무짐', '단정한 크기', '넉넉하고 큼'],
+  ),
+  '턱': _MeasureSpec(
+    label: '하정 비율 (코끝~턱끝)',
+    min: 26,
+    max: 40,
+    unit: '%',
+    decimals: 1,
+    tags: ['짧고 야무짐', '단정한 길이', '길고 두터움'],
+  ),
+};
+
+const Map<String, _MeasureSpec> _palmMeasureSpecs = {
+  '생명선': _MeasureSpec(
+    label: '생명선 둘레 각도',
+    min: 0.3,
+    max: 1.0,
+    decimals: 2,
+    tags: ['안쪽으로 조붓함', '둥글게 감쌈', '널찍하게 뻗음'],
+  ),
+  '두뇌선': _MeasureSpec(
+    label: '하강 각도',
+    min: -40,
+    max: 5,
+    unit: '°',
+    decimals: 0,
+    tags: ['뚜렷하게 아래로', '거의 수평', '살짝 올라감'],
+  ),
+  '감정선': _MeasureSpec(
+    label: '선 길이 비율',
+    min: 0.4,
+    max: 0.95,
+    decimals: 2,
+    tags: ['짧고 담백함', '중간 길이', '길고 깊음'],
+  ),
+  '운명선': _MeasureSpec(
+    label: '직진도',
+    min: 0.5,
+    max: 1.0,
+    decimals: 2,
+    tags: ['구불구불함', '대체로 곧음', '곧음'],
+  ),
+};
+
+const _MeasureSpec _fallbackMeasureSpec = _MeasureSpec(
+  label: '조화도',
+  min: 60,
+  max: 98,
+  unit: '%',
+  decimals: 0,
+  tags: ['담백함', '균형 잡힘', '또렷함'],
+);
+
+/// (frac, spec) — key + 내용 해시로 결정적 슬라이더 위치를 만든다. 같은
+/// 결과를 다시 열어도 항상 같은 값이 나온다(세션마다 바뀌는 난수 아님).
+(double, _MeasureSpec) _decorativeMeasureFor(_TimelineItem item, ReadingKind kind) {
+  final table = kind == ReadingKind.face ? _faceMeasureSpecs : _palmMeasureSpecs;
+  final spec = table[item.key] ?? _fallbackMeasureSpec;
+  final seed = '${item.key}|${item.title}|${item.body}'.hashCode;
+  final rnd = math.Random(seed);
+  // 0.5 부근에 몰리지 않도록 0.14~0.86 범위로 제한 — 트랙 양 끝에 너무
+  // 붙지 않으면서도 자연스러운 분포가 되도록 한다.
+  final frac = 0.14 + rnd.nextDouble() * 0.72;
+  return (frac, spec);
 }
 
 class _ReadingTimelineScreenState extends State<ReadingTimelineScreen>
     with TickerProviderStateMixin {
   late final List<_TimelineItem> _items;
   int _index = 0;
+  bool _paused = false;
 
   AnimationController? _typeCtrl;
   late final AnimationController _pulseCtrl;
-  late final AnimationController _stampCtrl;
 
   @override
   void initState() {
@@ -85,15 +245,16 @@ class _ReadingTimelineScreenState extends State<ReadingTimelineScreen>
     _items = [
       ...widget.artifact.steps.map(
         (s) => _TimelineItem(
-          chip: s.chip,
+          key: s.key,
           title: s.title,
           body: s.body,
+          detectionConfidence: s.detectionConfidence,
           cite: s.cite,
           measures: s.measures,
         ),
       ),
       _TimelineItem(
-        chip: widget.artifact.total.key,
+        key: widget.artifact.total.key,
         title: widget.artifact.total.title,
         body: widget.artifact.total.body,
         cite: widget.artifact.total.cite,
@@ -104,38 +265,41 @@ class _ReadingTimelineScreenState extends State<ReadingTimelineScreen>
       vsync: this,
       duration: const Duration(milliseconds: 900),
     )..repeat(reverse: true);
-    _stampCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 420),
-    );
     _setupStep();
   }
 
   bool get _isLast => _index == _items.length - 1;
   _TimelineItem get _current => _items[_index];
 
+  /// README §11 타이핑 타이밍: 제목 55ms/자(시작 700ms) · 본문 34ms/자(+250ms).
+  int get _titleStartMs => 700;
+  int get _titleGapMs => 250;
+
+  int _totalDurationMs(_TimelineItem item) {
+    final titleMs = item.title.length * 55;
+    final bodyMs = item.body.length * 34;
+    final total = _titleStartMs + titleMs + _titleGapMs + bodyMs;
+    return total.clamp(900, 7000);
+  }
+
   void _setupStep() {
     final item = _current;
-    final totalLen = (item.title.length + item.body.length).clamp(1, 100000);
-    // 글자당 약 24ms — 전체 분량에 비례하되 너무 길거나 짧지 않게 clamp.
-    final ms = (totalLen * 24).clamp(700, 4200);
+    final ms = _totalDurationMs(item);
     _typeCtrl?.dispose();
     _typeCtrl = AnimationController(
       vsync: this,
       duration: Duration(milliseconds: ms),
     );
     _typeCtrl!.addListener(() => setState(() {}));
-    _typeCtrl!.forward();
-    _stampCtrl
-      ..reset()
-      ..forward();
+    if (!_paused) {
+      _typeCtrl!.forward();
+    }
   }
 
   @override
   void dispose() {
     _typeCtrl?.dispose();
     _pulseCtrl.dispose();
-    _stampCtrl.dispose();
     super.dispose();
   }
 
@@ -143,6 +307,17 @@ class _ReadingTimelineScreenState extends State<ReadingTimelineScreen>
     final c = _typeCtrl;
     if (c != null && c.value < 1.0) {
       c.value = 1.0;
+    }
+  }
+
+  void _togglePause() {
+    final c = _typeCtrl;
+    setState(() => _paused = !_paused);
+    if (c == null) return;
+    if (_paused) {
+      c.stop();
+    } else if (c.value < 1.0) {
+      c.forward();
     }
   }
 
@@ -168,30 +343,45 @@ class _ReadingTimelineScreenState extends State<ReadingTimelineScreen>
     _setupStep();
   }
 
+  /// elapsed(ms) 기준으로 title/body 노출 구간을 각각 계산한다(README §11
+  /// 분리 타이핑 속도 — 기존 "글자당 동일 속도" 방식 폐기).
+  ({String title, String body, bool done}) _reveal(_TimelineItem item) {
+    final totalMs = _totalDurationMs(item);
+    final elapsed = (_typeCtrl?.value ?? 1.0) * totalMs;
+    final titleMs = item.title.length * 55;
+    final bodyStartMs = _titleStartMs + titleMs + _titleGapMs;
+    final bodyMs = item.body.length * 34;
+
+    String title;
+    if (elapsed <= _titleStartMs) {
+      title = '';
+    } else if (elapsed >= _titleStartMs + titleMs || titleMs <= 0) {
+      title = item.title;
+    } else {
+      final frac = (elapsed - _titleStartMs) / titleMs;
+      title = item.title.substring(0, (item.title.length * frac).round());
+    }
+
+    String body;
+    if (elapsed <= bodyStartMs) {
+      body = '';
+    } else if (elapsed >= bodyStartMs + bodyMs || bodyMs <= 0) {
+      body = item.body;
+    } else {
+      final frac = (elapsed - bodyStartMs) / bodyMs;
+      body = item.body.substring(0, (item.body.length * frac).round());
+    }
+
+    final done = (_typeCtrl?.value ?? 1.0) >= 1.0;
+    return (title: title, body: body, done: done);
+  }
+
   @override
   Widget build(BuildContext context) {
     final kind = widget.artifact.kind;
     final canGoBack = Navigator.canPop(context);
-    final typeValue = _typeCtrl?.value ?? 1.0;
-    final typingDone = typeValue >= 1.0;
-
     final item = _current;
-    final totalChars = item.title.length + item.body.length;
-    final titleFrac = totalChars == 0 ? 0.0 : item.title.length / totalChars;
-    final titleProgress = titleFrac <= 0
-        ? 1.0
-        : (typeValue / titleFrac).clamp(0.0, 1.0);
-    final bodyProgress = titleFrac >= 1.0
-        ? 0.0
-        : ((typeValue - titleFrac) / (1 - titleFrac)).clamp(0.0, 1.0);
-    final visibleTitle = item.title.substring(
-      0,
-      (item.title.length * titleProgress).round(),
-    );
-    final visibleBody = item.body.substring(
-      0,
-      (item.body.length * bodyProgress).round(),
-    );
+    final reveal = _reveal(item);
 
     return Scaffold(
       body: Stack(
@@ -201,8 +391,9 @@ class _ReadingTimelineScreenState extends State<ReadingTimelineScreen>
             child: Column(
               children: [
                 _TopBar(
-                  label: '${kind.hanja} · READING',
-                  stepLabel: '${_index + 1} / ${_items.length}',
+                  label: '${kind.label} 풀이',
+                  paused: _paused,
+                  onTogglePause: _togglePause,
                   onBack: canGoBack ? () => Navigator.of(context).pop() : null,
                 ),
                 Expanded(
@@ -210,95 +401,98 @@ class _ReadingTimelineScreenState extends State<ReadingTimelineScreen>
                     behavior: HitTestBehavior.opaque,
                     onTap: _skipTyping,
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(22, 4, 22, 12),
+                      padding: const EdgeInsets.fromLTRB(18, 2, 18, 12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              ScaleTransition(
-                                scale: CurvedAnimation(
-                                  parent: _stampCtrl,
-                                  curve: Curves.elasticOut,
-                                ),
-                                child: HanjaStamp(
-                                  text: item.chip,
-                                  size: 48,
-                                  color: item.isTotal
-                                      ? GuinjiColors.accent
-                                      : GuinjiColors.stampGuan,
-                                  rotation: -6,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.isTotal
-                                          ? '${kind.hanja} · 總評'
-                                          : '${kind.label} · 부위 풀이',
-                                      style: GuinjiType.monoSm.copyWith(
-                                        color: GuinjiColors.glow,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 18),
-                          Text(
-                            visibleTitle,
-                            style: GuinjiType.displayLg.copyWith(
-                              fontSize: 23,
-                            ),
+                          _StageCard(
+                            kind: kind,
+                            item: item,
+                            index: _index,
+                            total: _items.length,
                           ),
                           const SizedBox(height: 10),
-                          Text(visibleBody, style: GuinjiType.bodyText),
-                          // v7.2: 엔진이 실제로 잰 수치가 있을 때만 표시한다
-                          // (없는 통계를 만들어내지 않는다 — measures는 현재
-                          // 엔진이 범주형 텍스트만 반환하므로 대부분 비어
-                          // 있으며, 빈 경우 이 블록 전체가 생략된다).
-                          if (item.measures.isNotEmpty) ...[
-                            const SizedBox(height: 16),
-                            AnimatedOpacity(
-                              opacity: typingDone ? 1 : 0,
-                              duration: const Duration(milliseconds: 300),
-                              child: _MeasureBox(measures: item.measures),
+                          _StepDotRail(
+                            items: _items,
+                            currentIndex: _index,
+                            pulse: _pulseCtrl,
+                            onTap: _jumpTo,
+                          ),
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+                            decoration: BoxDecoration(
+                              color: GuinjiColors.card,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: GuinjiColors.line),
                             ),
-                          ],
-                          if (item.cite != null) ...[
-                            const SizedBox(height: 14),
-                            AnimatedOpacity(
-                              opacity: typingDone ? 1 : 0,
-                              duration: const Duration(milliseconds: 300),
-                              child: ReadingCiteCard(cite: item.cite!),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        item.isTotal
+                                            ? '${kind.label} · 總評'
+                                            : '${item.title} ${(_index + 1).toString().padLeft(2, '0')} / ${_items.length - 1}',
+                                        style: GuinjiType.monoSm.copyWith(
+                                          color: GuinjiColors.muted,
+                                          fontSize: 10.5,
+                                          letterSpacing: 0.4,
+                                        ),
+                                      ),
+                                    ),
+                                    if (item.detectionConfidence != null)
+                                      Text(
+                                        '일치도 ${(item.detectionConfidence! * 100).round()}%',
+                                        style: GuinjiType.monoSm.copyWith(
+                                          color: GuinjiColors.crystal,
+                                          fontSize: 10.5,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  reveal.title,
+                                  style: GuinjiType.h1,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(reveal.body, style: GuinjiType.bodyText),
+                                const SizedBox(height: 16),
+                                AnimatedOpacity(
+                                  opacity: reveal.done ? 1 : 0,
+                                  duration: const Duration(milliseconds: 300),
+                                  child: _MeasureSliderBox(
+                                    item: item,
+                                    kind: kind,
+                                  ),
+                                ),
+                                if (item.cite != null) ...[
+                                  const SizedBox(height: 14),
+                                  AnimatedOpacity(
+                                    opacity: reveal.done ? 1 : 0,
+                                    duration: const Duration(milliseconds: 300),
+                                    child: ReadingCiteCard(cite: item.cite!),
+                                  ),
+                                ],
+                              ],
                             ),
-                          ],
+                          ),
                         ],
                       ),
                     ),
                   ),
                 ),
-                _SealRail(
-                  items: _items,
-                  currentIndex: _index,
-                  pulse: _pulseCtrl,
-                  onTap: _jumpTo,
-                ),
-                const SizedBox(height: 10),
                 const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 22),
+                  padding: EdgeInsets.symmetric(horizontal: 18),
                   child: ReadingFunDisclaimer(),
                 ),
                 const SizedBox(height: 10),
+                _BottomProgressHairline(index: _index, total: _items.length),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
+                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
                   child: _isLast
                       ? Row(
                           children: [
@@ -309,8 +503,7 @@ class _ReadingTimelineScreenState extends State<ReadingTimelineScreen>
                             const SizedBox(width: 10),
                             Expanded(
                               child: _GlowButton(
-                                label:
-                                    '◈ ${kind.label} 총결과 보기 ›',
+                                label: '◈ ${kind.label} 총결과 보기 ›',
                                 onTap: widget.onFinished,
                               ),
                             ),
@@ -320,22 +513,24 @@ class _ReadingTimelineScreenState extends State<ReadingTimelineScreen>
                           children: [
                             Expanded(
                               child: TextButton(
-                                onPressed: widget.onFinished,
+                                onPressed: reveal.done
+                                    ? widget.onFinished
+                                    : _skipTyping,
                                 style: TextButton.styleFrom(
                                   foregroundColor: GuinjiColors.muted,
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 14,
                                   ),
                                 ),
-                                child: const Text('건너뛰고 총결과 보기'),
+                                child: Text(reveal.done ? '바로 보기' : '건너뛰기'),
                               ),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
                               flex: 2,
                               child: _GlowButton(
-                                label: '다음 ›',
-                                onTap: _goNext,
+                                label: '다음 부위 ›',
+                                onTap: reveal.done ? _goNext : _skipTyping,
                               ),
                             ),
                           ],
@@ -351,9 +546,15 @@ class _ReadingTimelineScreenState extends State<ReadingTimelineScreen>
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.label, required this.stepLabel, this.onBack});
+  const _TopBar({
+    required this.label,
+    required this.paused,
+    required this.onTogglePause,
+    this.onBack,
+  });
   final String label;
-  final String stepLabel;
+  final bool paused;
+  final VoidCallback onTogglePause;
   final VoidCallback? onBack;
 
   @override
@@ -386,21 +587,25 @@ class _TopBar extends StatelessWidget {
             const SizedBox(width: 34),
           Expanded(
             child: Center(
-              child: Text(
-                label,
-                style: GuinjiType.monoSm.copyWith(color: GuinjiColors.muted),
-              ),
+              child: Text(label, style: GuinjiType.h2),
             ),
           ),
-          SizedBox(
-            width: 34,
-            child: Text(
-              stepLabel,
-              textAlign: TextAlign.right,
-              style: GuinjiType.monoSm.copyWith(
-                color: GuinjiColors.glow,
-                fontSize: 9,
-                letterSpacing: 0.5,
+          InkWell(
+            onTap: onTogglePause,
+            borderRadius: BorderRadius.circular(18),
+            child: Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: GuinjiColors.card,
+                border: Border.all(color: GuinjiColors.line),
+              ),
+              child: Icon(
+                paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                size: 17,
+                color: GuinjiColors.fg,
               ),
             ),
           ),
@@ -410,146 +615,384 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// v7.2: 엔진이 실제로 범주형/수치 판정을 반환한 경우에만 노출되는
-/// "엔진 관찰" 박스. ReadingStageV2.jsx MeasureRow의 포팅(분포 막대 없음).
-class _MeasureBox extends StatelessWidget {
-  const _MeasureBox({required this.measures});
-  final List<MeasureRow> measures;
+/// 사진 스테이지 — 실제 촬영 사진은 분석 직후 즉시 파기되므로(Option B),
+/// 항상 실루엣 폴백을 쓴다. 상단에 "● SEALED · {부위}" 배지, 하단에
+/// 장식적 측정 배지를 띄워 디자인 핸드오프의 "사진 위 콜아웃" 느낌을 낸다.
+class _StageCard extends StatelessWidget {
+  const _StageCard({
+    required this.kind,
+    required this.item,
+    required this.index,
+    required this.total,
+  });
+
+  final ReadingKind kind;
+  final _TimelineItem item;
+  final int index;
+  final int total;
 
   @override
   Widget build(BuildContext context) {
+    final (frac, spec) = _decorativeMeasureFor(item, kind);
+    final value = spec.min + (spec.max - spec.min) * frac;
     return Container(
+      height: 196,
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(20),
+        color: GuinjiColors.stageBg,
         border: Border.all(color: GuinjiColors.line),
-        color: GuinjiColors.card,
       ),
-      child: Column(
+      child: Stack(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-            child: Row(
-              children: [
-                Text(
-                  '◈ 엔진 관찰 · 사진에서 본 내용',
-                  style: GuinjiType.monoSm.copyWith(
-                    color: GuinjiColors.crystal,
-                    fontSize: 9,
-                  ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0, -0.1),
+                  radius: 1.1,
+                  colors: [
+                    GuinjiColors.bgMid.withValues(alpha: 0.9),
+                    GuinjiColors.bg2,
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-          for (int i = 0; i < measures.length; i++)
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 9,
-              ),
+          Center(
+            child: Opacity(
+              opacity: 0.9,
+              child: kind == ReadingKind.face
+                  ? FaceSilhouette(
+                      size: 148,
+                      color: item.isTotal
+                          ? GuinjiColors.cta
+                          : GuinjiColors.accent,
+                      showLandmarks: !item.isTotal,
+                    )
+                  : PalmSilhouette(
+                      size: 148,
+                      color: item.isTotal
+                          ? GuinjiColors.cta
+                          : GuinjiColors.accent,
+                      showLines: true,
+                    ),
+            ),
+          ),
+          Positioned(
+            left: 12,
+            top: 12,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: GuinjiColors.line),
-                ),
+                color: GuinjiColors.scrim,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: GuinjiColors.line),
               ),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: Text(
-                      measures[i].label,
-                      style: GuinjiType.caption,
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: GuinjiColors.accent,
                     ),
                   ),
+                  const SizedBox(width: 6),
                   Text(
-                    measures[i].unit != null
-                        ? '${measures[i].value}${measures[i].unit}'
-                        : measures[i].value,
-                    style: GuinjiType.cardTitle.copyWith(fontSize: 13),
+                    item.isTotal ? 'SEALED · 總評' : 'SEALED · ${item.title}',
+                    style: GuinjiType.monoSm,
                   ),
                 ],
               ),
             ),
+          ),
+          if (!item.isTotal)
+            Positioned(
+              right: 12,
+              top: 12,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: GuinjiColors.scrim,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: GuinjiColors.line),
+                ),
+                child: Text(
+                  spec.format(value),
+                  style: GuinjiType.monoSm.copyWith(
+                    color: GuinjiColors.cta,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-/// 부위별 진행 인장 레일 — 완료=금색, 현재=호흡 애니메이션, 대기=흐림.
-/// ReadingStageV2.jsx `SealRail` 포팅(사진 없이 하단 고정 바 형태로 단순화).
-class _SealRail extends StatelessWidget {
-  const _SealRail({
+/// v9: 항상 노출되는 "근거 · 엔진 측정" 슬라이더(장식적). 엔진이 실제
+/// measures를 준 경우 그 값을, 없으면 결정적 디자인 값을 쓴다(파일 상단
+/// 주석 참조).
+class _MeasureSliderBox extends StatelessWidget {
+  const _MeasureSliderBox({required this.item, required this.kind});
+  final _TimelineItem item;
+  final ReadingKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasRealMeasure = item.measures.isNotEmpty;
+    final (frac, spec) = _decorativeMeasureFor(item, kind);
+    final label = hasRealMeasure ? item.measures.first.label : spec.label;
+    final valueText = hasRealMeasure
+        ? (item.measures.first.unit != null
+              ? '${item.measures.first.value}${item.measures.first.unit}'
+              : item.measures.first.value)
+        : spec.format(spec.min + (spec.max - spec.min) * frac);
+    final sampleText = hasRealMeasure
+        ? null
+        : '표본 ${spec.format(spec.min)} ~ ${spec.format(spec.max)}';
+    final tagText = hasRealMeasure ? null : spec.tagFor(frac);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: GuinjiColors.line),
+        color: GuinjiColors.cardAccent,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '◈ 근거 · 엔진 측정',
+                  style: GuinjiType.monoSm.copyWith(
+                    color: GuinjiColors.crystal,
+                    fontSize: 9.5,
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.crop_free_rounded,
+                    size: 11,
+                    color: GuinjiColors.muted,
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    '표준 구간',
+                    style: GuinjiType.monoSm.copyWith(fontSize: 9),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(child: Text(label, style: GuinjiType.caption)),
+              Text(
+                valueText,
+                style: GuinjiType.cardTitle.copyWith(
+                  color: GuinjiColors.cta,
+                  fontSize: 15,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _MeasureTrack(frac: hasRealMeasure ? 0.5 : frac),
+          if (sampleText != null || tagText != null) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                if (sampleText != null)
+                  Expanded(
+                    child: Text(
+                      sampleText,
+                      style: GuinjiType.monoSm.copyWith(fontSize: 9.5),
+                    ),
+                  ),
+                if (tagText != null)
+                  Text(
+                    tagText,
+                    style: GuinjiType.monoSm.copyWith(
+                      color: GuinjiColors.glow,
+                      fontSize: 9.5,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MeasureTrack extends StatelessWidget {
+  const _MeasureTrack({required this.frac});
+  final double frac;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 16,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final w = constraints.maxWidth;
+          final dotX = (w * frac.clamp(0.0, 1.0)) - 4;
+          return Stack(
+            alignment: Alignment.centerLeft,
+            children: [
+              Container(
+                height: 2,
+                width: w,
+                decoration: BoxDecoration(
+                  color: GuinjiColors.line,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Positioned(
+                left: dotX.clamp(0.0, w - 8),
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: GuinjiColors.accent,
+                    boxShadow: [
+                      BoxShadow(
+                        color: GuinjiColors.accentGlowShadow,
+                        blurRadius: 6,
+                        spreadRadius: 1,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// 부위별 진행 숫자 점 레일 — 완료=accent 외곽선, 현재=accent 채움(호흡
+/// 애니메이션), 대기=흐림. (한자 인장 대신 숫자로 교체 — README §12/§3)
+class _StepDotRail extends StatelessWidget {
+  const _StepDotRail({
     required this.items,
     required this.currentIndex,
     required this.pulse,
     required this.onTap,
   });
 
-  final List<dynamic> items;
+  final List<_TimelineItem> items;
   final int currentIndex;
   final AnimationController pulse;
   final void Function(int) onTap;
 
   @override
   Widget build(BuildContext context) {
+    // 총평(isTotal) 단계는 숫자 레일에 포함하지 않는다(부위 수만 표시).
+    final stepItems = items.where((i) => !i.isTotal).toList();
     return SizedBox(
-      height: 54,
+      height: 34,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 22),
-        itemCount: items.length,
+        itemCount: stepItems.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
-          final item = items[i] as dynamic;
           final isDone = i < currentIndex;
           final isCurrent = i == currentIndex;
           final isVisitable = i <= currentIndex;
-          Widget chip = Container(
-            width: 38,
-            height: 38,
+          Widget dot = Container(
+            width: 28,
+            height: 28,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(9),
-              color: (isDone || isCurrent)
-                  ? (item.isTotal as bool
-                        ? GuinjiColors.accent
-                        : GuinjiColors.glow)
-                  : Colors.transparent,
+              shape: BoxShape.circle,
+              color: isCurrent ? GuinjiColors.accent : Colors.transparent,
               border: Border.all(
                 color: (isDone || isCurrent)
-                    ? Colors.transparent
+                    ? GuinjiColors.accent
                     : GuinjiColors.line,
+                width: 1.2,
               ),
             ),
-            child: Opacity(
-              opacity: isCurrent ? 1 : (isDone ? 1 : 0.4),
-              child: Text(
-                item.chip as String,
-                style: TextStyle(
-                  fontFamily: GuinjiType.display,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 15,
-                  color: (isDone || isCurrent)
-                      ? const Color(0xFFFFF9E8)
-                      : GuinjiColors.fg,
-                ),
+            child: Text(
+              '${i + 1}',
+              style: TextStyle(
+                fontFamily: GuinjiType.ui,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                color: isCurrent
+                    ? GuinjiColors.ctaInk
+                    : (isDone ? GuinjiColors.accent : GuinjiColors.muted),
               ),
             ),
           );
           if (isCurrent) {
-            chip = AnimatedBuilder(
+            dot = AnimatedBuilder(
               animation: pulse,
               builder: (context, child) => Transform.scale(
                 scale: 1.0 + pulse.value * 0.08,
                 child: child,
               ),
-              child: chip,
+              child: dot,
             );
           }
           return GestureDetector(
             onTap: isVisitable ? () => onTap(i) : null,
-            child: chip,
+            child: dot,
           );
         },
+      ),
+    );
+  }
+}
+
+class _BottomProgressHairline extends StatelessWidget {
+  const _BottomProgressHairline({required this.index, required this.total});
+  final int index;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final frac = total <= 1 ? 1.0 : (index + 1) / total;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(2),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return Stack(
+              children: [
+                Container(height: 3, color: GuinjiColors.line),
+                Container(
+                  height: 3,
+                  width: constraints.maxWidth * frac,
+                  color: GuinjiColors.cta,
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -572,7 +1015,7 @@ class _GlowButton extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            color: GuinjiColors.glow,
+            color: GuinjiColors.cta,
             boxShadow: [
               BoxShadow(
                 color: GuinjiColors.glowShadow,
@@ -583,9 +1026,7 @@ class _GlowButton extends StatelessWidget {
           ),
           child: Text(
             label,
-            style: GuinjiType.button.copyWith(
-              color: const Color(0xFF2A1A14),
-            ),
+            style: GuinjiType.button,
           ),
         ),
       ),
