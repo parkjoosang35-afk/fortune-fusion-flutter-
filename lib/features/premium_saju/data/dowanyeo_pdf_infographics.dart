@@ -191,6 +191,42 @@ class DowanyeoInfographics {
     );
   }
 
+  /// `pdf` 패키지에는 Flutter의 `FractionallySizedBox`가 없어
+  /// `pw.LayoutBuilder`로 부모 폭을 받아 직접 `width`를 계산한다
+  /// (막대그래프/게이지가 공용으로 쓰는 "트랙+채움 막대" 패턴).
+  pw.Widget _fractionalBar({
+    required double ratio,
+    required double height,
+    required PdfColor trackColor,
+    required PdfColor barColor,
+  }) {
+    return pw.LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints?.maxWidth ?? 100.0;
+        return pw.Stack(
+          children: [
+            pw.Container(
+              width: maxWidth,
+              height: height,
+              decoration: pw.BoxDecoration(
+                color: trackColor,
+                borderRadius: pw.BorderRadius.circular(height / 2),
+              ),
+            ),
+            pw.Container(
+              width: maxWidth * ratio.clamp(0.0, 1.0),
+              height: height,
+              decoration: pw.BoxDecoration(
+                color: barColor,
+                borderRadius: pw.BorderRadius.circular(height / 2),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   pw.BoxDecoration _cardDecoration({PdfColor? borderColor, double borderWidth = 1}) =>
       pw.BoxDecoration(
         gradient: const pw.LinearGradient(
@@ -786,6 +822,517 @@ class DowanyeoInfographics {
     }
     buf.writeln('</svg>');
     return _svg(buf.toString(), width: 480, height: 480 * h / w);
+  }
+
+  // ────────────────────────────────────────────────────────────────────
+  // 챕터 전용 신규 공용 위젯(infographics.js의 oh-bar/donut/gauge/path/
+  // season/du-grid 대응 — 원본에 SVG 도우미가 없는 조각은 `pw.Widget`
+  // 조합으로 짠다).
+  // ────────────────────────────────────────────────────────────────────
+
+  /// 오행 막대그래프(03) — 가중치를 [divisor](기본 최소 3.5)로 나눠 길이를
+  /// 정하고, 옆에 실제 가중치 값과 개수를 함께 표기한다. [badgeOf]가
+  /// 반환하는 문자열이 있으면(최소/최대 표시) 막대 끝에 작은 배지를 단다.
+  pw.Widget ohangBarChart({
+    required List<String> order,
+    required Map<String, double> weighted,
+    required Map<String, int> count,
+    required Map<String, Color> elementColors,
+    String? Function(String element)? badgeOf,
+  }) {
+    final maxV = weighted.values.isEmpty
+        ? 0.0
+        : weighted.values.reduce((a, b) => a > b ? a : b);
+    final divisor = maxV > 3.5 ? maxV : 3.5;
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < order.length; i++) ...[
+          if (i > 0) pw.SizedBox(height: 9),
+          _ohangBarRow(
+            element: order[i],
+            value: weighted[order[i]] ?? 0,
+            count: count[order[i]] ?? 0,
+            divisor: divisor,
+            color: elementColors[order[i]],
+            badge: badgeOf?.call(order[i]),
+          ),
+        ],
+      ],
+    );
+  }
+
+  pw.Widget _ohangBarRow({
+    required String element,
+    required double value,
+    required int count,
+    required double divisor,
+    Color? color,
+    String? badge,
+  }) {
+    final hex = flutterColorHex(color);
+    final pdfColor = PdfColor.fromInt(
+      int.parse(hex.substring(1), radix: 16) | 0xFF000000,
+    );
+    final ratio = divisor <= 0 ? 0.0 : (value / divisor).clamp(0.0, 1.0);
+    return pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.center,
+      children: [
+        pw.SizedBox(
+          width: 28,
+          child: pw.Text(
+            kElementKoreanName[element] ?? element,
+            style: pw.TextStyle(font: bodyBold, fontSize: 11, color: pdfColor),
+          ),
+        ),
+        pw.Expanded(
+          child: _fractionalBar(
+            ratio: ratio <= 0 ? 0.02 : ratio,
+            height: 14,
+            trackColor: PdfColors.grey200,
+            barColor: pdfColor,
+          ),
+        ),
+        pw.SizedBox(width: 8),
+        pw.SizedBox(
+          width: 54,
+          child: pw.Text(
+            '${value.toStringAsFixed(2)}  개수 $count',
+            style: pw.TextStyle(font: body, fontSize: 7.5, color: palette.mutedInk),
+          ),
+        ),
+        if (badge != null) ...[
+          pw.SizedBox(width: 4),
+          pw.Container(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: pw.BoxDecoration(
+              color: palette.gold.shade(0.15),
+              borderRadius: pw.BorderRadius.circular(999),
+            ),
+            child: pw.Text(
+              badge,
+              style: pw.TextStyle(
+                font: bodyBold,
+                fontSize: 7,
+                color: palette.goldText,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// 도넛(링) 비율 차트(04 "재물 지도") — a:b 비율을 금/적 2색 링으로 표시.
+  pw.Widget donutSvg({
+    required int a,
+    required int b,
+    required PdfColor colorA,
+    required PdfColor colorB,
+    required String centerBig,
+    required String centerSmall,
+  }) {
+    final total = a + b;
+    if (total <= 0) return pw.SizedBox();
+    const size = 170.0, r = 62.0, stroke = 26.0;
+    const c = size / 2;
+    final circumference = 2 * math.pi * r;
+    final aLen = circumference * (a / total);
+    final hexA = pdfColorHex(colorA);
+    final hexB = pdfColorHex(colorB);
+    final inkHex = pdfColorHex(palette.ink);
+    final buf = StringBuffer()
+      ..writeln(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="$size" height="$size" viewBox="0 0 $size $size">',
+      )
+      ..writeln(
+        '<circle cx="$c" cy="$c" r="$r" fill="none" stroke="$hexB" stroke-width="$stroke"/>',
+      )
+      ..writeln(
+        '<circle cx="$c" cy="$c" r="$r" fill="none" stroke="$hexA" stroke-width="$stroke" '
+        'stroke-dasharray="$aLen ${circumference - aLen}" transform="rotate(-90 $c $c)"/>',
+      )
+      ..writeln(
+        '<text x="$c" y="${c - 4}" text-anchor="middle" font-weight="900" font-size="20" fill="$inkHex">${svgEsc(centerBig)}</text>'
+        '<text x="$c" y="${c + 16}" text-anchor="middle" font-weight="700" font-size="10" fill="rgba(32,38,52,.6)">${svgEsc(centerSmall)}</text>',
+      )
+      ..writeln('</svg>');
+    return _svg(buf.toString(), width: 150, height: 150);
+  }
+
+  /// 적극성/점수 게이지(0~100) — 막대 위에 현재 위치 마커 + 좌우 라벨.
+  pw.Widget gaugeBar({
+    required int value,
+    required String leftLabel,
+    required String rightLabel,
+    required String caption,
+  }) {
+    final v = value.clamp(0, 100) / 100;
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Text(
+              leftLabel,
+              style: pw.TextStyle(font: body, fontSize: 8, color: palette.mutedInk),
+            ),
+            pw.Text(
+              '적극성 $value',
+              style: pw.TextStyle(
+                font: bodyBold,
+                fontSize: 9,
+                color: palette.goldText,
+              ),
+            ),
+            pw.Text(
+              rightLabel,
+              style: pw.TextStyle(font: body, fontSize: 8, color: palette.mutedInk),
+            ),
+          ],
+        ),
+        pw.SizedBox(height: 4),
+        _fractionalBar(
+          ratio: v < 0.02 ? 0.02 : v,
+          height: 8,
+          trackColor: PdfColors.grey200,
+          barColor: palette.gold,
+        ),
+        pw.SizedBox(height: 5),
+        pw.Text(
+          caption,
+          style: pw.TextStyle(font: body, fontSize: 8.5, color: palette.mutedInk),
+        ),
+      ],
+    );
+  }
+
+  /// 가로 3단계 경로(05 "일의 길") — 번호 원 + 화살표로 연결.
+  pw.Widget pathSteps(List<String> steps) {
+    return pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < steps.length; i++) ...[
+          if (i > 0)
+            pw.Padding(
+              padding: const pw.EdgeInsets.symmetric(horizontal: 4),
+              child: pw.Text(
+                '›',
+                style: pw.TextStyle(
+                  font: bodyBold,
+                  fontSize: 16,
+                  color: palette.gold,
+                ),
+              ),
+            ),
+          pw.Expanded(
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Container(
+                  width: 20,
+                  height: 20,
+                  alignment: pw.Alignment.center,
+                  decoration: pw.BoxDecoration(
+                    color: i == steps.length - 1 ? palette.gold : palette.navy,
+                    shape: pw.BoxShape.circle,
+                  ),
+                  child: pw.Text(
+                    '${i + 1}',
+                    style: pw.TextStyle(
+                      font: bodyBold,
+                      fontSize: 10,
+                      color: i == steps.length - 1
+                          ? palette.navy
+                          : IgPalette.highlightYellow,
+                    ),
+                  ),
+                ),
+                pw.SizedBox(height: 5),
+                pw.Text(
+                  steps[i],
+                  style: pw.TextStyle(
+                    font: bodyBold,
+                    fontSize: 10,
+                    color: palette.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// 계절 4칸(07 "몸") — [current]와 일치하는 칸만 강조한다. [current]가
+  /// 4계절 어디에도 없으면(환절기 등) 강조 없이 아래에 원문을 그대로 덧붙인다.
+  pw.Widget seasonRow(String current) {
+    const seasons = ['봄', '여름', '가을', '겨울'];
+    final matched = seasons.contains(current);
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Row(
+          children: [
+            for (final s in seasons) ...[
+              pw.Expanded(
+                child: pw.Container(
+                  margin: const pw.EdgeInsets.symmetric(horizontal: 2),
+                  padding: const pw.EdgeInsets.symmetric(vertical: 8),
+                  alignment: pw.Alignment.center,
+                  decoration: pw.BoxDecoration(
+                    color: matched && s == current
+                        ? palette.navy
+                        : PdfColors.white,
+                    border: pw.Border.all(
+                      color: matched && s == current
+                          ? palette.navy
+                          : PdfColors.grey300,
+                    ),
+                    borderRadius: pw.BorderRadius.circular(6),
+                  ),
+                  child: pw.Column(
+                    children: [
+                      pw.Text(
+                        s,
+                        style: pw.TextStyle(
+                          font: bodyBold,
+                          fontSize: 10,
+                          color: matched && s == current
+                              ? IgPalette.highlightYellow
+                              : palette.ink,
+                        ),
+                      ),
+                      if (matched && s == current) ...[
+                        pw.SizedBox(height: 2),
+                        pw.Text(
+                          '태어난 계절',
+                          style: pw.TextStyle(
+                            font: body,
+                            fontSize: 6.5,
+                            color: PdfColors.white,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        if (!matched) ...[
+          pw.SizedBox(height: 6),
+          pw.Text(
+            '태어난 절기: $current',
+            style: pw.TextStyle(
+              font: bodyBold,
+              fontSize: 9,
+              color: palette.goldText,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// 대운 8칸 지도(08 "인생의 계절") — [hasFavor]가 true면 [curveSvg]를
+  /// 함께 쓰는 게 README 원칙(곡선용 지수가 있을 때만). 이 위젯 자체는
+  /// 지수 유무와 무관하게 항상 쓰는 8칸 그리드다.
+  pw.Widget daeunBoxGrid(
+    List<DaeunWithFavor> entries, {
+    required int currentIndex,
+    required String Function(DaeunWithFavor e) themeOf,
+  }) {
+    final cards = <pw.Widget>[];
+    for (var i = 0; i < entries.length; i++) {
+      final e = entries[i];
+      final isNow = i == currentIndex;
+      cards.add(
+        pw.Container(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          decoration: pw.BoxDecoration(
+            color: isNow ? palette.navy : PdfColors.white,
+            border: pw.Border.all(
+              color: isNow ? palette.navy : PdfColors.grey300,
+              width: isNow ? 1.4 : 0.8,
+            ),
+            borderRadius: pw.BorderRadius.circular(8),
+          ),
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text(
+                '${e.entry.startAge}세~',
+                style: pw.TextStyle(
+                  font: body,
+                  fontSize: 7.5,
+                  color: isNow ? PdfColors.grey300 : palette.mutedInk,
+                ),
+              ),
+              pw.SizedBox(height: 2),
+              pw.Text(
+                e.entry.pillar.kr,
+                style: pw.TextStyle(
+                  font: bodyBold,
+                  fontSize: 11,
+                  color: isNow ? IgPalette.highlightYellow : palette.ink,
+                ),
+              ),
+              pw.SizedBox(height: 2),
+              pw.Text(
+                themeOf(e),
+                style: pw.TextStyle(
+                  font: body,
+                  fontSize: 7,
+                  color: isNow ? PdfColors.white : palette.mutedInk,
+                ),
+              ),
+              if (isNow) ...[
+                pw.SizedBox(height: 3),
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
+                  decoration: pw.BoxDecoration(
+                    color: IgPalette.highlightYellow,
+                    borderRadius: pw.BorderRadius.circular(999),
+                  ),
+                  child: pw.Text(
+                    '지금',
+                    style: pw.TextStyle(
+                      font: bodyBold,
+                      fontSize: 6.5,
+                      color: palette.navy,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+    return grid(cards, columns: 4, gap: 6);
+  }
+
+  /// 번호가 매겨진 단계 설명(01 "읽는 법" STEPS 고정 3단계).
+  pw.Widget numberedSteps(List<(String, String)> steps) {
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < steps.length; i++) ...[
+          if (i > 0) pw.SizedBox(height: 8),
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Container(
+                width: 18,
+                height: 18,
+                alignment: pw.Alignment.center,
+                margin: const pw.EdgeInsets.only(right: 8, top: 1),
+                decoration: pw.BoxDecoration(
+                  color: palette.gold.shade(0.15),
+                  shape: pw.BoxShape.circle,
+                ),
+                child: pw.Text(
+                  '${i + 1}',
+                  style: pw.TextStyle(
+                    font: bodyBold,
+                    fontSize: 9,
+                    color: palette.goldText,
+                  ),
+                ),
+              ),
+              pw.Expanded(
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      steps[i].$1,
+                      style: pw.TextStyle(
+                        font: bodyBold,
+                        fontSize: 10,
+                        color: palette.ink,
+                      ),
+                    ),
+                    pw.Text(
+                      steps[i].$2,
+                      style: pw.TextStyle(
+                        font: body,
+                        fontSize: 9,
+                        color: palette.mutedInk,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// 오행 색/방향/숫자 카드(09 "처방전") — 스와치 2개 + 라벨.
+  pw.Widget elementCard({
+    required String k,
+    required List<Color> swatches,
+    required String v,
+    required String d,
+  }) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: _cardDecoration(borderColor: palette.gold, borderWidth: 1.2),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            k,
+            style: pw.TextStyle(
+              font: bodyBold,
+              fontSize: 9,
+              color: palette.goldText,
+            ),
+          ),
+          pw.SizedBox(height: 5),
+          pw.Row(
+            children: [
+              for (final c in swatches)
+                pw.Container(
+                  width: 16,
+                  height: 16,
+                  margin: const pw.EdgeInsets.only(right: 4),
+                  decoration: pw.BoxDecoration(
+                    color: PdfColor.fromInt(
+                      int.parse(
+                            flutterColorHex(c).substring(1),
+                            radix: 16,
+                          ) |
+                          0xFF000000,
+                    ),
+                    shape: pw.BoxShape.circle,
+                    border: pw.Border.all(color: PdfColors.white, width: 1),
+                  ),
+                ),
+            ],
+          ),
+          pw.SizedBox(height: 5),
+          pw.Text(
+            v,
+            style: pw.TextStyle(font: bodyBold, fontSize: 13, color: palette.ink),
+          ),
+          pw.SizedBox(height: 3),
+          pw.Text(
+            d,
+            style: pw.TextStyle(font: body, fontSize: 9, color: palette.mutedInk),
+          ),
+        ],
+      ),
+    );
   }
 }
 

@@ -7,8 +7,10 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../auth/application/auth_provider.dart';
+import '../../../home/domain/manseryeok/manseryeok_policy.dart';
 import '../../application/premium_saju_state.dart';
 import '../../data/dowanyeo_pdf_builder.dart';
+import '../../domain/premium_saju_report_data.dart';
 import '../premium_saju_flow.dart';
 import '../premium_saju_theme.dart';
 import '../widgets/mini_cover.dart';
@@ -66,6 +68,49 @@ class _PremiumSajuShareScreenState extends State<PremiumSajuShareScreen> {
     return '$date($calendar) · $sex · $time';
   }
 
+  /// [PremiumSajuPreviewScreen]과 동일한 출생정보 파싱 패턴으로
+  /// [PremiumSajuReportData]를 1회 계산한다. 회원 생년월일이 없거나
+  /// 파싱에 실패하면(= 무료 미리보기 화면과 동일한 예외 상황) null을
+  /// 반환해 호출부가 "본문 텍스트만" 폴백 경로로 PDF를 만들 수 있게 한다
+  /// (README "엔진 데이터를 만들면 된다"는 전제는 생년월일이 확보된
+  /// 경우에만 성립 — 값이 없는 경우까지 숨기지 않고 그대로 실패를 알린다).
+  PremiumSajuReportData? _buildReportData(BuildContext context) {
+    final user = context.read<AuthProvider>().currentUser;
+    final premiumState = context.read<PremiumSajuState>();
+    final timeKnown = premiumState.timeKnown;
+    if (user?.birthDate == null) return null;
+    final parts = user!.birthDate!.split('-');
+    if (parts.length != 3) return null;
+    final y = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    final d = int.tryParse(parts[2]);
+    if (y == null || m == null || d == null) return null;
+    var hh = 12, mm = 0;
+    if (timeKnown && (user.birthTime?.isNotEmpty ?? false)) {
+      final tp = user.birthTime!.split(':');
+      if (tp.length == 2) {
+        hh = int.tryParse(tp[0]) ?? 12;
+        mm = int.tryParse(tp[1]) ?? 0;
+      }
+    }
+    try {
+      return PremiumSajuReportDataBuilder.build(
+        year: y,
+        month: m,
+        day: d,
+        hour: hh,
+        minute: mm,
+        gender: user.gender ?? 'unknown',
+        calendarType: user.isLunar
+            ? CalendarInputType.lunar
+            : CalendarInputType.solar,
+        isLeapMonth: user.isLeapMonth,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// PDF 바이트를 1회 생성해 반환한다(저장/공유가 매번 다시 만들지 않도록
   /// 호출부에서 캐시하지 않고 단순히 공유 직전에 1회 생성 — 9섹션 텍스트
   /// 조립은 밀리초 단위라 재생성 비용이 낮다).
@@ -81,11 +126,14 @@ class _PremiumSajuShareScreenState extends State<PremiumSajuShareScreen> {
     }
     final name = _resolveName(context);
     final birthSummary = _resolveBirthSummary(context);
+    final reportData = _buildReportData(context);
     return DowanyeoPdfBuilder.build(
       sections: sections,
       name: name,
       birthSummary: birthSummary,
       themeId: premiumState.reportTheme,
+      reportData: reportData,
+      timeKnown: premiumState.timeKnown,
     );
   }
 

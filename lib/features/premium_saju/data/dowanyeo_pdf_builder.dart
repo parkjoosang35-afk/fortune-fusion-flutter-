@@ -5,8 +5,11 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../application/premium_saju_state.dart';
+import '../domain/premium_saju_report_data.dart';
 import '../domain/premium_saju_story.dart';
 import '../presentation/premium_saju_theme.dart';
+import 'dowanyeo_pdf_chapters.dart';
+import 'dowanyeo_pdf_infographics.dart';
 
 /// [Task D2 — PDF 생성/다운로드/공유 연동] 정통종합사주(도완녀) 9섹션
 /// 리포트를 실제 PDF 바이트로 렌더링한다.
@@ -58,11 +61,19 @@ class DowanyeoPdfBuilder {
   /// [sections]는 `PremiumSajuState.sections`(part_no → 결과) 맵, [name]은
   /// 표지에 새길 이름, [birthSummary]는 "1990-05-15(양력) · 여성 · 10:30"
   /// 형태의 한 줄 생년월일 요약, [themeId]는 06h/13c에서 고른 색 테마다.
+  ///
+  /// [reportData]가 주어지면(= [PremiumSajuReportDataBuilder.build] 결과)
+  /// 각 챕터 본문 뒤에 README §5가 정의한 인포그래픽을 덧붙인다 — null이면
+  /// (아직 호출부가 엔진 데이터를 준비하지 못한 과거 경로) 기존처럼 본문
+  /// 텍스트만 렌더링해 하위 호환을 유지한다. [timeKnown]은 01 챕터의
+  /// 시주(시간) 카드 표시 여부에 쓰인다.
   static Future<Uint8List> build({
     required Map<int, PremiumSajuSectionResult> sections,
     required String name,
     required String birthSummary,
     required PremiumSajuThemeId themeId,
+    PremiumSajuReportData? reportData,
+    bool timeKnown = true,
   }) async {
     await _ensureFonts();
     final palette = kPremiumSajuPalettes[themeId]!;
@@ -81,6 +92,28 @@ class DowanyeoPdfBuilder {
       base: _bodyFont!,
       bold: _bodyFontBold!,
     );
+
+    final igPalette = IgPalette(
+      navy: navy,
+      gold: gold,
+      goldText: const PdfColor.fromInt(0xFF9A7A1E),
+      ink: ink,
+      paper: paper,
+      mutedInk: const PdfColor.fromInt(0x8C202634),
+    );
+    final infographics = DowanyeoInfographics(
+      body: _bodyFont!,
+      bodyBold: _bodyFontBold!,
+      title: _titleFont!,
+      palette: igPalette,
+    );
+    final chapters = reportData == null
+        ? null
+        : DowanyeoPdfChapters(
+            ig: infographics,
+            data: reportData,
+            timeKnown: timeKnown,
+          );
 
     // ── 표지 ──────────────────────────────────────────────────────────
     doc.addPage(
@@ -272,6 +305,8 @@ class DowanyeoPdfBuilder {
                 color: ink,
               ),
             ),
+            pw.SizedBox(height: 18),
+            ..._chapterInfographicsOf(chapters, story.no, name),
           ],
         ),
       );
@@ -311,5 +346,38 @@ class DowanyeoPdfBuilder {
     );
 
     return doc.save();
+  }
+
+  /// 챕터 번호(1~9) → [DowanyeoPdfChapters]의 해당 조합 함수 호출. [chapters]가
+  /// null이면(엔진 데이터 미전달 경로) 빈 리스트를 반환해 기존처럼 본문
+  /// 텍스트만 나오게 한다.
+  static List<pw.Widget> _chapterInfographicsOf(
+    DowanyeoPdfChapters? chapters,
+    int storyNo,
+    String name,
+  ) {
+    if (chapters == null) return const [];
+    switch (storyNo) {
+      case 1:
+        return chapters.chapter1();
+      case 2:
+        return chapters.chapter2();
+      case 3:
+        return chapters.chapter3();
+      case 4:
+        return chapters.chapter4();
+      case 5:
+        return chapters.chapter5();
+      case 6:
+        return chapters.chapter6();
+      case 7:
+        return chapters.chapter7();
+      case 8:
+        return chapters.chapter8();
+      case 9:
+        return chapters.chapter9(name);
+      default:
+        return const [];
+    }
   }
 }
