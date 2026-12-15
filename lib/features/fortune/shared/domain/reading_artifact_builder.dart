@@ -73,7 +73,17 @@ class ReadingArtifactBuilder {
   ReadingArtifactBuilder._();
 
   /// 관상 결과를 ReadingArtifact로 변환한다(사진/좌표는 절대 포함하지 않음).
-  static ReadingArtifact fromFace(FaceResultModel result) {
+  ///
+  /// [서버 히스토리 통합 — F19 확장, 2026-12 추가] [createdAt]은 순수
+  /// additive·선택 파라미터다. 기존 호출부(방금 분석을 마친 화면)는 넘기지
+  /// 않으므로 그대로 `DateTime.now()`가 쓰여 회귀가 없다. 보관함 화면이
+  /// 서버 히스토리(`FaceProvider.history`, 과거에 분석된 기록)를 같은
+  /// 목록에 합칠 때만, 그 기록의 실제 `FaceResultModel.createdAt`을 넘겨
+  /// "방금 분석한 것"처럼 오늘 날짜로 잘못 표시되지 않게 한다.
+  static ReadingArtifact fromFace(
+    FaceResultModel result, {
+    DateTime? createdAt,
+  }) {
     final steps = <ReadingStep>[
       ...result.features.entries.map(
         (e) => ReadingStep(
@@ -118,7 +128,7 @@ class ReadingArtifactBuilder {
     return ReadingArtifact(
       id: ReadingArtifact.newId(ReadingKind.face),
       kind: ReadingKind.face,
-      createdAt: DateTime.now(),
+      createdAt: createdAt ?? DateTime.now(),
       engine: const ReadingEngineMeta(version: 1),
       steps: steps,
       total: total,
@@ -134,9 +144,15 @@ class ReadingArtifactBuilder {
   /// `PalmProvider.handSide`를 보고 '왼손'/'오른손' 중 하나를 넘겨주면
   /// 그대로 [ReadingArtifact.handsLabel]에 실어 보관함에 표시한다.
   /// 넘기지 않으면(null) 기존과 동일하게 라벨 없이 저장된다 — 회귀 없음.
+  ///
+  /// [서버 히스토리 통합 — F19 확장, 2026-12 추가] [createdAt]도 [handsLabel]과
+  /// 동일한 이유의 순수 additive·선택 파라미터다 — fromFace의 주석 참고.
+  /// 서버 히스토리 항목은 손 구분 정보가 없으므로(palm_model.dart) 이
+  /// 경로로 변환될 때 [handsLabel]은 항상 null로 남는다.
   static ReadingArtifact fromPalm(
     PalmResultModel result, {
     String? handsLabel,
+    DateTime? createdAt,
   }) {
     final steps = <ReadingStep>[
       ...result.lines.entries.map(
@@ -177,7 +193,7 @@ class ReadingArtifactBuilder {
     return ReadingArtifact(
       id: ReadingArtifact.newId(ReadingKind.palm),
       kind: ReadingKind.palm,
-      createdAt: DateTime.now(),
+      createdAt: createdAt ?? DateTime.now(),
       engine: const ReadingEngineMeta(version: 1),
       steps: steps,
       total: total,

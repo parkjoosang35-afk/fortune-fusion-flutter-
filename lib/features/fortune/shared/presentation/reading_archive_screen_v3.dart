@@ -21,24 +21,39 @@
 //     `artifact.kind`로 나눠 보여주기만 한다.
 //   - 하단 안내 "찍은 사진은 어디에도 남아 있지 않아요…" + "최근 12개까지
 //     보관돼요" 1줄 추가(README §3-F19, §10 "보관함 12개 초과").
-//   - [서버 히스토리 통합 — 범위 결정] README §3-F19는 서버 히스토리
-//     (`/fortune/face|palm/history`)도 `sourceResultId`로 중복 제거해 같은
-//     목록에 합치라고 명시하지만, 이 작업은 §7 API 확장(엔진 응답 필드
-//     추가) 전체와 얽혀 있고 README §15 작업순서 7단계("엔진 응답 확장")
-//     로 별도 배정되어 있다. 현재 서버 히스토리 화면(`face/palm_history_
-//     screen_v3.dart`)은 FaceProvider/PalmProvider.history를 이미 독립된
-//     경로로 보여주고 있어 당장 깨지는 기능이 없으므로, 이번 F19 작업은
-//     README §15 4단계("보관함 통합")가 가리키는 로컬 아티팩트 필터만
-//     처리하고, 서버 히스토리 병합은 범위 밖으로 남겨 둔다(필요 시 사용자
-//     요청에 따라 별도 작업으로 진행).
+//   - [서버 히스토리 통합 — F19 확장, 2026-12] README §3-F19 "서버
+//     히스토리(`/fortune/face|palm/history`)도 보관함 목록에 함께 표시
+//     (로컬 아티팩트와 sourceResultId로 중복 제거). 서버 항목은
+//     ReadingArtifactBuilder.fromFace로 변환해 같은 행 UI 사용" 요구사항을
+//     구현한다. FaceProvider/PalmProvider.loadHistory() 조회 로직과
+//     ReadingArtifactStore(로컬 저장) 로직은 전혀 건드리지 않고, 화면이
+//     양쪽에서 이미 불러온 결과를 sourceResultId 기준으로 중복 제거해 한
+//     목록으로 합쳐 보여주기만 한다(§15 작업순서 7단계가 가리키는 것은
+//     "엔진 응답 자체"의 확장(측정치/좌표 등 새 필드)이며, 이번 작업은
+//     그 확장을 전제하지 않고 기존 응답 shape만으로 구현 가능하다 — 범위
+//     밖이라 유보했던 "화면 표시 병합"만 이번에 처리한다).
+//     - 서버 히스토리 항목은 로컬에 저장된 적이 없으므로(ReadingArtifactStore
+//       에 없음) "삭제" 버튼이 의미가 없다 — 서버 전용 항목에는 삭제
+//       버튼을 숨긴다. "지금 내 소원에 봉인하기"를 누르면 그 시점에
+//       ReadingArtifactStore.save()로 로컬에도 저장되어(sealReadingToWishRoom
+//       로직 그대로) 자연스럽게 로컬 보관함 항목으로 승격된다.
+//     - 손금 서버 히스토리는 PalmResultModel에 손 구분 정보가 없으므로
+//       (palm_model.dart) handsLabel이 항상 null로 남는다 — 라벨 없이
+//       "손금 · 제목"만 표시된다(기존 구버전 로컬 아티팩트와 동일한 표시).
+//     - 서버 조회 실패 시에도(FaceRepository/PalmRepository의 오프라인
+//       폴백) 로컬 목록은 그대로 보이며 화면이 깨지지 않는다.
 library;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../mypage/presentation/theme/mypage_archive_widgets_v3.dart';
 import '../../../mypage/presentation/theme/mypage_v3_icons.dart';
 import '../../../mypage/presentation/theme/mypage_v3_theme.dart';
+import '../../face/application/face_provider.dart';
+import '../../palm/application/palm_provider.dart';
 import '../data/reading_artifact_store.dart';
 import '../domain/reading_artifact.dart';
+import '../domain/reading_artifact_builder.dart';
 import 'reading_disclosure_widgets.dart';
 import 'seal_reading_flow.dart';
 
@@ -53,18 +68,27 @@ class ReadingArchiveScreenV3 extends StatefulWidget {
 }
 
 class _ReadingArchiveScreenV3State extends State<ReadingArchiveScreenV3> {
-  List<ReadingArtifact>? _items;
+  List<ReadingArtifact>? _localItems;
   _ArchiveFilter _filter = _ArchiveFilter.all;
 
   @override
   void initState() {
     super.initState();
     _load();
+    // [서버 히스토리 통합 — F19 확장] face_history_screen_v3.dart/
+    // palm_history_screen_v3.dart와 동일한 PostFrameCallback 패턴으로
+    // 서버 영속 이력을 불러온다. 조회 로직 자체는 그대로이며, 이 화면은
+    // 결과를 로컬 목록과 합쳐서만 보여준다.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<FaceProvider>().loadHistory();
+      context.read<PalmProvider>().loadHistory();
+    });
   }
 
   Future<void> _load() async {
     final items = await ReadingArtifactStore.list();
-    if (mounted) setState(() => _items = items);
+    if (mounted) setState(() => _localItems = items);
   }
 
   Future<void> _remove(String id) async {
@@ -74,8 +98,33 @@ class _ReadingArchiveScreenV3State extends State<ReadingArchiveScreenV3> {
 
   @override
   Widget build(BuildContext context) {
-    final all = _items;
-    final isLoading = all == null;
+    final local = _localItems;
+    final isLoading = local == null;
+
+    // [서버 히스토리 통합 — F19 확장] 로컬 보관함(사용자가 직접 "풀이만
+    // 보관"을 눌러 저장한 것, 최대 12개)과 서버 히스토리(분석할 때마다
+    // 서버에 자동 기록되는 전체 이력)를 sourceResultId로 중복 제거해 한
+    // 목록으로 합친다. 둘 중 하나만 바뀌어도 build가 다시 불리도록
+    // context.watch로 두 Provider의 history를 구독한다.
+    final faceHistory = context.watch<FaceProvider>().history;
+    final palmHistory = context.watch<PalmProvider>().history;
+
+    List<ReadingArtifact>? all;
+    Set<String> serverOnlyIds = const {};
+    if (!isLoading) {
+      final localSourceIds = local.map((a) => a.sourceResultId).toSet();
+      final serverItems = <ReadingArtifact>[
+        for (final item in faceHistory)
+          if (!localSourceIds.contains(item.id))
+            ReadingArtifactBuilder.fromFace(item, createdAt: item.createdAt),
+        for (final item in palmHistory)
+          if (!localSourceIds.contains(item.id))
+            ReadingArtifactBuilder.fromPalm(item, createdAt: item.createdAt),
+      ];
+      serverOnlyIds = serverItems.map((a) => a.id).toSet();
+      all = [...local, ...serverItems]
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    }
 
     final faceCount = all?.where((a) => a.kind == ReadingKind.face).length ?? 0;
     final palmCount = all?.where((a) => a.kind == ReadingKind.palm).length ?? 0;
@@ -93,7 +142,7 @@ class _ReadingArchiveScreenV3State extends State<ReadingArchiveScreenV3> {
       isLoading: isLoading,
       body: isLoading
           ? const MpV3ArchiveLoadingPlaceholder()
-          : all.isEmpty
+          : all!.isEmpty
           ? MpV3ArchiveEmptyState(
               icon: 'bookmark',
               title: '아직 담긴 풀이가 없어요',
@@ -134,6 +183,10 @@ class _ReadingArchiveScreenV3State extends State<ReadingArchiveScreenV3> {
                       child: _ArchiveTileV3(
                         artifact: artifact,
                         onRemove: _remove,
+                        // [서버 히스토리 통합 — F19 확장] 서버에서 가져와
+                        // 합친 항목은 로컬 저장소에 없으므로 삭제 버튼을
+                        // 숨긴다(ReadingArtifactStore.remove가 먹히지 않음).
+                        isServerOnly: serverOnlyIds.contains(artifact.id),
                       ),
                     ),
                 const SizedBox(height: 4),
@@ -250,9 +303,21 @@ class _FilterPill extends StatelessWidget {
 }
 
 class _ArchiveTileV3 extends StatefulWidget {
-  const _ArchiveTileV3({required this.artifact, required this.onRemove});
+  const _ArchiveTileV3({
+    required this.artifact,
+    required this.onRemove,
+    this.isServerOnly = false,
+  });
   final ReadingArtifact artifact;
   final ValueChanged<String> onRemove;
+
+  /// [서버 히스토리 통합 — F19 확장] true면 이 항목이 로컬에
+  /// 저장된 적 없이 서버 히스토리에서만 온 것임을 뜻한다. 삭제
+  /// 버튼은 ReadingArtifactStore.remove(id)를 호출하는데, 이 id는
+  /// 로컬 저장소에 없는 값이라 지워지는 것이 없으므로(무의미한
+  /// 호출), 이 플래그가 true일 때는 버튼을 숨기고 "서버 기록" 배지를
+  /// 대신 보여준다.
+  final bool isServerOnly;
 
   @override
   State<_ArchiveTileV3> createState() => _ArchiveTileV3State();
@@ -351,11 +416,40 @@ class _ArchiveTileV3State extends State<_ArchiveTileV3> {
                   ],
                 ),
               ),
-              IconButton(
-                icon: const MpV3Icon('x', size: 18, color: MpV3Colors.ink3),
-                onPressed: () => onRemove(artifact.id),
-                tooltip: '보관함에서 삭제',
-              ),
+              if (widget.isServerOnly)
+                // [서버 히스토리 통합 — F19 확장] 로컬에 저장된 적이
+                // 없어 삭제가 불가능한 서버 전용 항목임을 표시한다.
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Tooltip(
+                    message:
+                        '서버에 기록된 분석 이력이에요. 보관함에 따로 저장하려면\n'
+                        '"지금 내 소원에 봉인하기"를 눌러주세요.',
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: MpV3Colors.surfaceBd,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '기록',
+                        style: MpV3TextStyles.caption.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                IconButton(
+                  icon: const MpV3Icon('x', size: 18, color: MpV3Colors.ink3),
+                  onPressed: () => onRemove(artifact.id),
+                  tooltip: '보관함에서 삭제',
+                ),
             ],
           ),
           const SizedBox(height: 10),
