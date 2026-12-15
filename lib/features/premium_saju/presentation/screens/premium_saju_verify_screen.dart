@@ -41,7 +41,15 @@ class _PremiumSajuVerifyScreenState extends State<PremiumSajuVerifyScreen> {
   Future<void> _run() async {
     final premiumState = context.read<PremiumSajuState>();
     final wallet = context.read<WalletProvider>();
-    final result = await _api.start(question: premiumState.reality.question);
+    final reality = premiumState.reality;
+    final result = await _api.start(
+      question: reality.question,
+      marriage: reality.marriage,
+      kids: reality.kids,
+      job: reality.job,
+      love: reality.love,
+      interest: reality.interest.isNotEmpty ? reality.interest : null,
+    );
     if (!mounted) return;
 
     if (result.success) {

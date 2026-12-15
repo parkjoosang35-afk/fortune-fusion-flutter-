@@ -49,7 +49,20 @@ class DowanyeoReportApi {
   /// POST /dowanyeo-report/start — 로그인한 사용자의 등록된 생년월일시로
   /// 생성을 신청한다. [question]은 README §5 04 \"현실정보\"의 자유 질문
   /// (PremiumSajuRealityInfo.question)을 그대로 전달한다.
-  Future<ApiResult<DowanyeoReportStartResult>> start({String? question}) async {
+  ///
+  /// [marriage]/[kids]/[job]/[love]/[interest]는 2026-12 추가된 "현실정보"
+  /// 5개 구조화 필드(PremiumSajuRealityInfo와 1:1 대응)로, admin_web
+  /// route.ts의 parseReality() → saju_engine DowanyeoReportRequestV3의
+  /// 동일 이름 필드로 그대로 전달된다. 전부 선택값 — 생략 시 기존 동작과
+  /// 100% 동일하다(하위 호환).
+  Future<ApiResult<DowanyeoReportStartResult>> start({
+    String? question,
+    String? marriage,
+    String? kids,
+    String? job,
+    String? love,
+    List<String>? interest,
+  }) async {
     final uri = Uri.parse(
       '${EnvConfig.adminApiBaseUrl}/api/public/premium-saju/dowanyeo-report/start',
     );
@@ -64,7 +77,14 @@ class DowanyeoReportApi {
           .post(
             uri,
             headers: headers,
-            body: jsonEncode({if (question != null) 'question': question}),
+            body: jsonEncode({
+              if (question != null) 'question': question,
+              if (marriage != null) 'marriage': marriage,
+              if (kids != null) 'kids': kids,
+              if (job != null) 'job': job,
+              if (love != null) 'love': love,
+              if (interest != null) 'interest': interest,
+            }),
           )
           .timeout(const Duration(seconds: 15));
 
