@@ -204,6 +204,12 @@ dependencies:
   # 사용 불가 — pub.dev에서 사전 확인 완료).
   pdf: 3.11.3
   printing: 5.14.3
+  # [도완녀 PDF 인포그래픽 재작성] dowanyeo_pdf_infographics.dart가 SVG 문자열을
+  # pw.SvgImage에 넘기기 전에 자체 검증용으로 XmlDocument.parse()를 직접
+  # 호출하므로 명시 의존성으로 선언한다(기존에는 pdf 패키지의 전이 의존성으로만
+  # 존재해 "isn't a dependency of the importing package" 린트가 발생했음). 버전은
+  # 이미 잠겨있던 전이 버전(6.6.1)과 동일하게 고정해 추가 해석 충돌을 만들지 않는다.
+  xml: 6.6.1
 
   # [Google Play Billing 실연동 — 2026-11-26] 지금까지 PAYMENT_MODE=mock으로
   # 스토어 결제창을 거치지 않고 바로 Wallet.earn()을 호출하던 복주머니 충전/구독
