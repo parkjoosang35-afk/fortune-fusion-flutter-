@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../guinji/theme/guinji_colors.dart';
 import '../../guinji/theme/guinji_typography.dart';
 import '../../guinji/widgets/guinji_screen_bg.dart';
@@ -121,9 +122,7 @@ class _FaceAnalyzingScreenState extends State<FaceAnalyzingScreen>
       // selectFromHistory)는 이 analyzing 화면을 거치지 않으므로 영향 없다.
       Future.delayed(const Duration(milliseconds: 450), () {
         if (!mounted) return;
-        Navigator.of(
-          context,
-        ).pushReplacementNamed('/ai-fortune/face/reading');
+        Navigator.of(context).pushReplacementNamed('/ai-fortune/face/reading');
       });
     }
   }
@@ -150,107 +149,127 @@ class _FaceAnalyzingScreenState extends State<FaceAnalyzingScreen>
     _navigateOnResult(provider);
     final imageBytes = provider.selectedImageBytes;
 
-    return Scaffold(
-      body: Stack(
-        children: [
-          const Positioned.fill(child: GuinjiScreenBg()),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'FACE',
-                    style: GuinjiType.monoSm.copyWith(
-                      color: GuinjiColors.muted,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-
-                  AnimatedBuilder(
-                    animation: Listenable.merge([
-                      _scanController,
-                      _pulseController,
-                    ]),
-                    builder: (context, _) {
-                      final t = _scanController.value;
-                      final regionIndex = _currentRegionIndex(t);
-                      return _FaceCompassDial(
-                        imageBytes: imageBytes,
-                        rotation: t * 2 * math.pi,
-                        regions: _regions,
-                        activeRegionIndex: regionIndex,
-                        pulseValue: _pulseController.value,
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 22),
-
-                  AnimatedBuilder(
-                    animation: _percentController,
-                    builder: (context, _) => Text(
-                      '$_displayPercent%',
-                      style: GuinjiType.displayXl.copyWith(
-                        fontSize: 34,
-                        color: GuinjiColors.glow,
+    // [로딩 중 뒤로가기 — 2026-12] 이 화면에 들어왔다는 것 자체가 이미
+    // 결제(프리패스/복주머니/광고)가 확정된 뒤라서(촬영 화면의
+    // showResultAccessGateSheet 성공 이후에만 pushNamed됨), 뒤로가기를
+    // 허용해 분석을 중단시켜도 이미 쓴 결제를 되돌릴 방법이 없다. 게다가
+    // analyze()는 Provider에서 계속 진행되므로, 화면만 나가면 응답이
+    // 도착해도 받아줄 화면이 없어 "결제는 끝났는데 결과를 못 보는" 더 나쁜
+    // 상황이 된다. 그래서 "멈출지 물어보는 확인 시트" 대신, 분석이 끝날
+    // 때까지 뒤로가기 자체를 막고 짧은 안내 토스트만 보여준다(§10 "로딩
+    // 중 뒤로가기"의 취지—"analyze가 끝나기 전에는 이 화면을 벗어나면 안
+    // 된다"—를 확인 UI 없이 더 안전하게 만족시킨다). 분석이 끝나면
+    // _navigateOnResult가 pushReplacementNamed로 이 화면 자체를 스택에서
+    // 제거하므로, 그 이후(결과 화면)에서 뒤로가기를 눌러도 이 화면으로
+    // 돌아올 일이 없다.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        AppToast.show(context, '결과를 보는 중이에요. 잠시만 기다려주세요');
+      },
+      child: Scaffold(
+        body: Stack(
+          children: [
+            const Positioned.fill(child: GuinjiScreenBg()),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'FACE',
+                      style: GuinjiType.monoSm.copyWith(
+                        color: GuinjiColors.muted,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    '얼굴의 결을 읽고 있어요',
-                    style: GuinjiType.displayLg.copyWith(fontSize: 20),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 6),
-                  AnimatedBuilder(
-                    animation: _scanController,
-                    builder: (context, _) {
-                      final regionIndex = _currentRegionIndex(
-                        _scanController.value,
-                      );
-                      return AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 300),
-                        switchInCurve: Curves.easeInOutCubic,
-                        switchOutCurve: Curves.easeInOutCubic,
-                        transitionBuilder: (child, animation) =>
-                            FadeTransition(
-                              opacity: animation,
-                              child: SlideTransition(
-                                position: Tween<Offset>(
-                                  begin: const Offset(0, 0.15),
-                                  end: Offset.zero,
-                                ).animate(animation),
-                                child: child,
-                              ),
-                            ),
-                        child: Text(
-                          '고전 상법과 대조하는 중',
-                          key: ValueKey(regionIndex),
-                          style: GuinjiType.bodySmall.copyWith(
-                            color: GuinjiColors.muted,
-                            fontSize: 13,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 20),
+                    const SizedBox(height: 18),
 
-                  Text(
-                    '"얼굴은 마음이 머무는 집이다"',
-                    style: GuinjiType.caption.copyWith(
-                      fontStyle: FontStyle.italic,
+                    AnimatedBuilder(
+                      animation: Listenable.merge([
+                        _scanController,
+                        _pulseController,
+                      ]),
+                      builder: (context, _) {
+                        final t = _scanController.value;
+                        final regionIndex = _currentRegionIndex(t);
+                        return _FaceCompassDial(
+                          imageBytes: imageBytes,
+                          rotation: t * 2 * math.pi,
+                          regions: _regions,
+                          activeRegionIndex: regionIndex,
+                          pulseValue: _pulseController.value,
+                        );
+                      },
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+                    const SizedBox(height: 22),
+
+                    AnimatedBuilder(
+                      animation: _percentController,
+                      builder: (context, _) => Text(
+                        '$_displayPercent%',
+                        style: GuinjiType.displayXl.copyWith(
+                          fontSize: 34,
+                          color: GuinjiColors.glow,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      '얼굴의 결을 읽고 있어요',
+                      style: GuinjiType.displayLg.copyWith(fontSize: 20),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 6),
+                    AnimatedBuilder(
+                      animation: _scanController,
+                      builder: (context, _) {
+                        final regionIndex = _currentRegionIndex(
+                          _scanController.value,
+                        );
+                        return AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 300),
+                          switchInCurve: Curves.easeInOutCubic,
+                          switchOutCurve: Curves.easeInOutCubic,
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                                opacity: animation,
+                                child: SlideTransition(
+                                  position: Tween<Offset>(
+                                    begin: const Offset(0, 0.15),
+                                    end: Offset.zero,
+                                  ).animate(animation),
+                                  child: child,
+                                ),
+                              ),
+                          child: Text(
+                            '고전 상법과 대조하는 중',
+                            key: ValueKey(regionIndex),
+                            style: GuinjiType.bodySmall.copyWith(
+                              color: GuinjiColors.muted,
+                              fontSize: 13,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 20),
+
+                    Text(
+                      '"얼굴은 마음이 머무는 집이다"',
+                      style: GuinjiType.caption.copyWith(
+                        fontStyle: FontStyle.italic,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

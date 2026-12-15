@@ -73,6 +73,12 @@ class ReadingArtifactStore {
 
   /// 로그아웃 시 기기에 남은 풀이 보관함을 비운다(다음 계정에 노출 방지 —
   /// face_provider/palm_provider의 clearOnLogout과 동일 원칙).
+  ///
+  /// [2026-12 — app.dart에 실제로 연결됨] 이 메서드는 처음부터 존재했지만
+  /// 로그아웃 콜백에 등록되어 있지 않아 실제로는 한 번도 호출되지 않고
+  /// 있었다(README §9 "계정별 키 분리" 권장 사항 대응). `auth.
+  /// registerLogoutCallback`에 연결해 다른 계정 전환 시 보관함이 섞이지
+  /// 않도록 했다.
   static Future<void> clear() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_key);

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../guinji/theme/guinji_colors.dart';
 import '../../guinji/theme/guinji_typography.dart';
 import '../../guinji/widgets/guinji_screen_bg.dart';
@@ -137,123 +138,134 @@ class _PalmAnalyzingScreenState extends State<PalmAnalyzingScreen>
     final imageBytes = provider.selectedImageBytes;
     final handLabel = provider.handSide == PalmHandSide.right ? '오른손' : '왼손';
 
-    return Scaffold(
-      body: Stack(
-        children: [
-          const Positioned.fill(child: GuinjiScreenBg()),
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                // [반응형 Phase1b 2차] 320x420/키보드 올라온 상태처럼 세로
-                // 공간이 극히 좁을 때 고정 Column(mainAxisAlignment.center)이
-                // RenderFlex overflow를 일으켰다(N4 스크롤 우선 원칙). 기준선
-                // 390x844 등 공간이 충분한 케이스에서는 ConstrainedBox의
-                // minHeight가 그대로 중앙 정렬을 재현하므로 디자인/배치는
-                // 변하지 않는다(N1 기준선 픽셀 보존).
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'PALM',
-                          style: GuinjiType.monoSm.copyWith(
-                            color: GuinjiColors.muted,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-
-                        AnimatedBuilder(
-                          animation: Listenable.merge([
-                            _scanController,
-                            _pulseController,
-                          ]),
-                          builder: (context, _) {
-                            final t = _scanController.value;
-                            final lineIndex = _currentLineIndex(t);
-                            return _PalmCompassDial(
-                              imageBytes: imageBytes,
-                              rotation: t * 2 * math.pi,
-                              lines: _lines,
-                              activeLineIndex: lineIndex,
-                              pulseValue: _pulseController.value,
-                              handLabel: handLabel,
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 22),
-
-                        AnimatedBuilder(
-                          animation: _percentController,
-                          builder: (context, _) => Text(
-                            '$_displayPercent%',
-                            style: GuinjiType.displayXl.copyWith(
-                              fontSize: 34,
-                              color: GuinjiColors.glow,
+    // [로딩 중 뒤로가기 — 2026-12] face_analyzing_screen.dart와 동일한
+    // 이유(이미 결제 확정됨 + analyze()가 백그라운드에서 계속 진행되므로
+    // 화면을 벗어나면 결과를 못 받음)로, 확인 시트 대신 분석이 끝날 때까지
+    // 뒤로가기 자체를 막고 짧은 안내 토스트만 보여준다.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        AppToast.show(context, '결과를 보는 중이에요. 잠시만 기다려주세요');
+      },
+      child: Scaffold(
+        body: Stack(
+          children: [
+            const Positioned.fill(child: GuinjiScreenBg()),
+            SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // [반응형 Phase1b 2차] 320x420/키보드 올라온 상태처럼 세로
+                  // 공간이 극히 좁을 때 고정 Column(mainAxisAlignment.center)이
+                  // RenderFlex overflow를 일으켰다(N4 스크롤 우선 원칙). 기준선
+                  // 390x844 등 공간이 충분한 케이스에서는 ConstrainedBox의
+                  // minHeight가 그대로 중앙 정렬을 재현하므로 디자인/배치는
+                  // 변하지 않는다(N1 기준선 픽셀 보존).
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'PALM',
+                            style: GuinjiType.monoSm.copyWith(
+                              color: GuinjiColors.muted,
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          '두 손의 결을 읽고 있어요',
-                          style: GuinjiType.displayLg.copyWith(fontSize: 20),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 6),
-                        AnimatedBuilder(
-                          animation: _scanController,
-                          builder: (context, _) {
-                            final lineIndex = _currentLineIndex(
-                              _scanController.value,
-                            );
-                            return AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 300),
-                              switchInCurve: Curves.easeInOutCubic,
-                              switchOutCurve: Curves.easeInOutCubic,
-                              transitionBuilder: (child, animation) =>
-                                  FadeTransition(
-                                    opacity: animation,
-                                    child: SlideTransition(
-                                      position: Tween<Offset>(
-                                        begin: const Offset(0, 0.15),
-                                        end: Offset.zero,
-                                      ).animate(animation),
-                                      child: child,
-                                    ),
-                                  ),
-                              child: Text(
-                                '${_lines[lineIndex].label}선을 따라 오르는 중',
-                                key: ValueKey(lineIndex),
-                                style: GuinjiType.bodySmall.copyWith(
-                                  color: GuinjiColors.muted,
-                                  fontSize: 13,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 20),
+                          const SizedBox(height: 18),
 
-                        Text(
-                          '"손금은 쥐는 대로 자란다"',
-                          style: GuinjiType.caption.copyWith(
-                            fontStyle: FontStyle.italic,
+                          AnimatedBuilder(
+                            animation: Listenable.merge([
+                              _scanController,
+                              _pulseController,
+                            ]),
+                            builder: (context, _) {
+                              final t = _scanController.value;
+                              final lineIndex = _currentLineIndex(t);
+                              return _PalmCompassDial(
+                                imageBytes: imageBytes,
+                                rotation: t * 2 * math.pi,
+                                lines: _lines,
+                                activeLineIndex: lineIndex,
+                                pulseValue: _pulseController.value,
+                                handLabel: handLabel,
+                              );
+                            },
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+                          const SizedBox(height: 22),
+
+                          AnimatedBuilder(
+                            animation: _percentController,
+                            builder: (context, _) => Text(
+                              '$_displayPercent%',
+                              style: GuinjiType.displayXl.copyWith(
+                                fontSize: 34,
+                                color: GuinjiColors.glow,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            '두 손의 결을 읽고 있어요',
+                            style: GuinjiType.displayLg.copyWith(fontSize: 20),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 6),
+                          AnimatedBuilder(
+                            animation: _scanController,
+                            builder: (context, _) {
+                              final lineIndex = _currentLineIndex(
+                                _scanController.value,
+                              );
+                              return AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 300),
+                                switchInCurve: Curves.easeInOutCubic,
+                                switchOutCurve: Curves.easeInOutCubic,
+                                transitionBuilder: (child, animation) =>
+                                    FadeTransition(
+                                      opacity: animation,
+                                      child: SlideTransition(
+                                        position: Tween<Offset>(
+                                          begin: const Offset(0, 0.15),
+                                          end: Offset.zero,
+                                        ).animate(animation),
+                                        child: child,
+                                      ),
+                                    ),
+                                child: Text(
+                                  '${_lines[lineIndex].label}선을 따라 오르는 중',
+                                  key: ValueKey(lineIndex),
+                                  style: GuinjiType.bodySmall.copyWith(
+                                    color: GuinjiColors.muted,
+                                    fontSize: 13,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 20),
+
+                          Text(
+                            '"손금은 쥐는 대로 자란다"',
+                            style: GuinjiType.caption.copyWith(
+                              fontStyle: FontStyle.italic,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

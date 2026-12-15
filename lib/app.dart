@@ -38,6 +38,7 @@ import 'features/fortune/face/data/face_repository.dart';
 import 'features/fortune/palm/application/palm_provider.dart';
 import 'features/fortune/palm/data/palm_repository.dart';
 import 'features/fortune/shared/data/face_palm_pending_photo_cache.dart';
+import 'features/fortune/shared/data/reading_artifact_store.dart';
 // [궁합(C그룹) 복원 - 귀인지도 배너 궁합보기 연결] 2026-08-13에 블랙리스트
 // 처리로 삭제되었던 궁합 모듈을 admin_web 실API(`/api/public/compatibility/*`)
 // 연동 상태 그대로 git 히스토리(53ce1ff)에서 복원한다.
@@ -564,6 +565,19 @@ class _LogoutCallbackRegistrarState extends State<_LogoutCallbackRegistrar> {
     // 자체를 막지 않는다.
     auth.registerLogoutCallback(() {
       FacePalmPendingPhotoCache.clearAll();
+    });
+    // [보관함 계정 간 잔존 방지 — README §9 "계정별 키 분리" 권장 사항]
+    // ReadingArtifactStore(관상·손금 "소원에 봉인하기 전" 로컬 보관함,
+    // SharedPreferences 전역 키)는 지금까지 로그아웃 시 전혀 비워지지
+    // 않아, 같은 기기에서 다른 계정으로 로그인해도 이전 계정이 보관한
+    // 풀이가 그대로 보였다. 키 자체를 `_{userId}`로 분리하는 대신(그러면
+    // 탈퇴 요약(withdraw_*_screen.dart)·첨부 풀이 패널(attached_readings_
+    // panel.dart) 등 여러 소비자가 "지금 로그인한 사용자 ID"를 추가로
+    // 알아야 해 변경 범위가 커진다), 다른 모든 관상·손금 상태와 동일하게
+    // "로그아웃 시 전체 삭제"로 단순하게 해결한다 — 이미 있던
+    // ReadingArtifactStore.clear()를 여기 연결하기만 하면 된다.
+    auth.registerLogoutCallback(() {
+      ReadingArtifactStore.clear();
     });
     // [귀인지도 정통사주 리뉴얼] SajuProvider/SajuV3Provider 로그아웃
     // 콜백은 제거되었다 — 아래 SajuRenewalProvider.clearOnLogout이 동일한
