@@ -6,24 +6,22 @@ import '../../guinji/theme/guinji_typography.dart';
 import '../../guinji/widgets/guinji_button.dart';
 import '../../guinji/widgets/guinji_guide_sheet.dart';
 import '../../guinji/widgets/guinji_screen_bg.dart';
-import '../../../pass/presentation/pass_gate_helper.dart';
 import '../application/palm_provider.dart';
-import '../domain/palm_model.dart';
 
 /// [관상·손금 귀인지도 "야명 등불" 리스킨 v2 — 2026-12] 손금 입구 화면(P01).
 ///
 /// 홈의 "관상/손금" 선택 바텀시트([showFacePalmSelectSheet])에서 "손금"을
 /// 탭하면 기존에는 곧바로 [PalmCaptureScreen](P09/P10)으로 이동했지만,
-/// 디자인 핸드오프 P01/P02 목업에 맞춰 "두 손의 의미"를 먼저 설명하고
-/// 주로 쓰는 손을 미리 고르는 이 입구 화면을 새로 추가한다.
+/// 디자인 핸드오프 P01/P02 목업에 맞춰 "두 손의 의미"를 먼저 설명하는
+/// 이 입구 화면을 새로 추가한다.
 ///
-/// [⚠️ 보류 — 유지] P01 목업 CTA는 "양손 비추기"지만, 목업의 좌→우 순차
-/// 2회 자동 촬영 플로우는 palm_capture_screen.dart 헤더 주석에 기록된 대로
-/// 사용자 결정 보류 중이다. 1차에서는 여기서 고른 손(handSide)을
-/// [PalmProvider.setHandSide]에 그대로 반영한 뒤, 기존 단일 촬영 화면
-/// (P09/10 통합본)으로 이동한다 — CTA 라벨만 "손금 비추기"로 두어 실제
-/// 동작(단일 촬영)과 문구가 어긋나지 않게 한다. 파이프라인/API는 완전히
-/// 보존.
+/// [손금 왼손→오른손 순차 촬영 — 사용자 결정 C안, 2026-12 확정] P01 목업의
+/// CTA "양손 비추기"를 그대로 구현한다: 더 이상 "손 1개를 미리 골라 단일
+/// 촬영"하지 않고, [PalmProvider.startHandSequence]로 왼손→오른손 순차
+/// 촬영 모드를 켠 뒤 [PalmCaptureScreen]으로 보낸다. 결제는 왼손/오른손
+/// 분석 각각에 대해 게이트가 2번 뜨는 방식으로 처리되며(서버에 새 API를
+/// 만들지 않고 "1 과금 = 1 analyze() 호출" 원칙을 지키는 C안), 그 로직은
+/// palm_capture_screen.dart에 있다 — 이 화면은 순차 모드를 "시작"만 한다.
 class PalmIntroScreen extends StatelessWidget {
   const PalmIntroScreen({super.key});
 
@@ -40,18 +38,9 @@ class PalmIntroScreen extends StatelessWidget {
         GuinjiGuideStep(title: '풀이', sub: '선별 풀이', highlighted: true),
       ],
       details: const [
-        GuinjiGuideDetail(
-          title: '생명선',
-          desc: '엄지를 감싸 도는 선. 기운과 건강의 흐름을 봐요.',
-        ),
-        GuinjiGuideDetail(
-          title: '두뇌선',
-          desc: '손바닥을 가로지르는 선. 생각의 결과 재능을 봐요.',
-        ),
-        GuinjiGuideDetail(
-          title: '감정선',
-          desc: '손가락 아래의 선. 마음과 인연을 봐요.',
-        ),
+        GuinjiGuideDetail(title: '생명선', desc: '엄지를 감싸 도는 선. 기운과 건강의 흐름을 봐요.'),
+        GuinjiGuideDetail(title: '두뇌선', desc: '손바닥을 가로지르는 선. 생각의 결과 재능을 봐요.'),
+        GuinjiGuideDetail(title: '감정선', desc: '손가락 아래의 선. 마음과 인연을 봐요.'),
         GuinjiGuideDetail(
           title: '운명선',
           desc: '손목에서 가운뎃손가락 쪽으로 오르는 선. 삶의 방향을 봐요.',
@@ -60,20 +49,19 @@ class PalmIntroScreen extends StatelessWidget {
     );
   }
 
+  // [C안] "양손 비추기" CTA — 왼손부터 시작하는 순차 촬영 모드를 켠다.
+  // [결과보기 통합 권한 시스템 v1.0] 사진 촬영 진입 자체는 게이트 없이
+  // 자유이므로(과거 navigateWithPassGate의 requiresPass 분기와 동일하게
+  // 실질적으로 프리패스 체크 없이 곧장 이동), 여기서는 곧바로 라우팅만
+  // 하고 실제 결제 게이트는 palm_capture_screen.dart의 "분석 시작하기"
+  // 시점에만 (왼손/오른손 각각) 뜬다.
   void _startCapture(BuildContext context) {
-    navigateWithPassGate(
-      context,
-      title: '손금',
-      route: '/ai-fortune/palm/capture',
-      requiresPass: true,
-    );
+    context.read<PalmProvider>().startHandSequence();
+    Navigator.of(context).pushNamed('/ai-fortune/palm/capture');
   }
 
   @override
   Widget build(BuildContext context) {
-    final palmProvider = context.watch<PalmProvider>();
-    final handSide = palmProvider.handSide;
-
     return Scaffold(
       body: Stack(
         children: [
@@ -109,40 +97,25 @@ class PalmIntroScreen extends StatelessWidget {
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 22),
+                          // [C안] 손을 미리 고르지 않는다 — 양손을 왼손→
+                          // 오른손 순서로 자동 순차 촬영하므로, 두 카드는
+                          // 선택지가 아니라 "이번에 두 손 모두 본다"는
+                          // 안내용 정보 카드다(비활성 스타일).
                           Row(
-                            children: [
-                              Text('주로 쓰는 손', style: GuinjiType.caption),
-                              const Spacer(),
-                              _MiniHandToggle(
-                                handSide: handSide,
-                                onChanged: (side) => context
-                                    .read<PalmProvider>()
-                                    .setHandSide(side),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
+                            children: const [
                               Expanded(
-                                child: _HandCard(
+                                child: _HandInfoCard(
+                                  order: '1',
                                   label: '왼손',
-                                  sub: '타고난 운 · 쓰지 않는 손',
-                                  selected: handSide == PalmHandSide.left,
-                                  onTap: () => context
-                                      .read<PalmProvider>()
-                                      .setHandSide(PalmHandSide.left),
+                                  sub: '타고난 운 · 선천',
                                 ),
                               ),
-                              const SizedBox(width: 10),
+                              SizedBox(width: 10),
                               Expanded(
-                                child: _HandCard(
+                                child: _HandInfoCard(
+                                  order: '2',
                                   label: '오른손',
-                                  sub: '살아온 운 · 주로 쓰는 손',
-                                  selected: handSide == PalmHandSide.right,
-                                  onTap: () => context
-                                      .read<PalmProvider>()
-                                      .setHandSide(PalmHandSide.right),
+                                  sub: '살아온 운 · 후천',
                                 ),
                               ),
                             ],
@@ -155,7 +128,7 @@ class PalmIntroScreen extends StatelessWidget {
                               children: [
                                 Flexible(
                                   child: Text(
-                                    '양손을 함께 보면 두 운의 차이까지 풀어드려요',
+                                    '두 손을 차례로 비추면 두 운의 차이까지 풀어드려요',
                                     style: GuinjiType.caption,
                                     textAlign: TextAlign.center,
                                   ),
@@ -175,7 +148,7 @@ class PalmIntroScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   GuinjiPrimaryButton(
-                    label: '손금 비추기',
+                    label: '양손 비추기',
                     icon: Icons.camera_alt_outlined,
                     onPressed: () => _startCapture(context),
                   ),
@@ -190,132 +163,62 @@ class PalmIntroScreen extends StatelessWidget {
   }
 }
 
-class _MiniHandToggle extends StatelessWidget {
-  final PalmHandSide handSide;
-  final ValueChanged<PalmHandSide> onChanged;
-  const _MiniHandToggle({required this.handSide, required this.onChanged});
+/// [C안] P01 "이번에 볼 두 손" 안내 카드 — 선택지가 아니라 순서(①/②)를
+/// 보여주는 정적 정보 카드. 과거 _HandCard(선택 가능)의 시각 스타일을
+/// 재사용하되 onTap/selected 분기를 제거했다.
+class _HandInfoCard extends StatelessWidget {
+  final String order;
+  final String label;
+  final String sub;
+  const _HandInfoCard({
+    required this.order,
+    required this.label,
+    required this.sub,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: GuinjiColors.card,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: GuinjiColors.line),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _MiniHandOption(
-            label: '왼손',
-            selected: handSide == PalmHandSide.left,
-            onTap: () => onChanged(PalmHandSide.left),
-          ),
-          _MiniHandOption(
-            label: '오른손',
-            selected: handSide == PalmHandSide.right,
-            onTap: () => onChanged(PalmHandSide.right),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MiniHandOption extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  const _MiniHandOption({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: selected ? GuinjiColors.cta : Colors.transparent,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          label,
-          style: GuinjiType.monoSm.copyWith(
-            color: selected ? GuinjiColors.ctaInk : GuinjiColors.muted,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HandCard extends StatelessWidget {
-  final String label;
-  final String sub;
-  final bool selected;
-  final VoidCallback onTap;
-  const _HandCard({
-    required this.label,
-    required this.sub,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected ? GuinjiColors.cardAccent : GuinjiColors.card,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: selected ? GuinjiColors.glow : GuinjiColors.line,
-            width: selected ? 1.6 : 1,
-          ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: GuinjiColors.glow.withValues(alpha: 0.22),
-                    blurRadius: 16,
-                  ),
-                ]
-              : null,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.back_hand_outlined,
-                  size: 20,
-                  color: selected ? GuinjiColors.glow : GuinjiColors.muted,
+          Row(
+            children: [
+              Icon(
+                Icons.back_hand_outlined,
+                size: 20,
+                color: GuinjiColors.muted,
+              ),
+              const Spacer(),
+              Container(
+                width: 18,
+                height: 18,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: GuinjiColors.glow.withValues(alpha: 0.16),
                 ),
-                const Spacer(),
-                if (selected)
-                  Icon(
-                    Icons.diamond_rounded,
-                    size: 14,
+                child: Text(
+                  order,
+                  style: GuinjiType.caption.copyWith(
+                    fontSize: 10,
                     color: GuinjiColors.glow,
                   ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(label, style: GuinjiType.cardTitle),
-            const SizedBox(height: 2),
-            Text(
-              sub,
-              style: GuinjiType.caption.copyWith(fontSize: 10),
-            ),
-          ],
-        ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(label, style: GuinjiType.cardTitle),
+          const SizedBox(height: 2),
+          Text(sub, style: GuinjiType.caption.copyWith(fontSize: 10)),
+        ],
       ),
     );
   }

@@ -14,14 +14,13 @@ class PalmReadingTimelineScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<PalmProvider>().state;
+    final provider = context.watch<PalmProvider>();
+    final state = provider.state;
     final result = state.data;
     if (result == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) {
-          Navigator.of(
-            context,
-          ).pushReplacementNamed('/ai-fortune/palm/result');
+          Navigator.of(context).pushReplacementNamed('/ai-fortune/palm/result');
         }
       });
       return const Scaffold(
@@ -33,13 +32,20 @@ class PalmReadingTimelineScreen extends StatelessWidget {
         ),
       );
     }
-    final artifact = ReadingArtifactBuilder.fromPalm(result);
+    // [C안] 왼손→오른손 순차 촬영을 모두 마쳤으면 타이핑 리딩 화면도
+    // 병합된 양손 아티팩트로 보여준다(결과 화면과 동일한 분기 —
+    // palm_result_screen.dart._buildResult 참고).
+    final artifact = provider.hasPairResult
+        ? ReadingArtifactBuilder.fromPalmPair(
+            left: provider.leftResult!,
+            right: provider.rightResult!,
+          )
+        : ReadingArtifactBuilder.fromPalm(result);
     return ReadingTimelineScreen(
       artifact: artifact,
-      onFinished: () => Navigator.of(context).pushReplacementNamed(
-        '/ai-fortune/palm/result',
-        arguments: result.id,
-      ),
+      onFinished: () => Navigator.of(
+        context,
+      ).pushReplacementNamed('/ai-fortune/palm/result', arguments: result.id),
     );
   }
 }

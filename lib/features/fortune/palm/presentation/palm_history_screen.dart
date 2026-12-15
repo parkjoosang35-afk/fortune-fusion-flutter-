@@ -53,10 +53,9 @@ class _PalmHistoryScreenState extends State<PalmHistoryScreen> {
                         '${item.createdAt.year} · ${item.createdAt.month.toString().padLeft(2, '0')} · ${item.createdAt.day.toString().padLeft(2, '0')}',
                     title: '손금 분석',
                     summary: item.summary,
-                    onTap: () => Navigator.of(context).pushNamed(
-                      '/ai-fortune/palm/result',
-                      arguments: item.id,
-                    ),
+                    onTap: () => Navigator.of(
+                      context,
+                    ).pushNamed('/ai-fortune/palm/result', arguments: item.id),
                   ),
                 // [웹 일반 AdSense 전체 확장 — 손금] 기록이 있을 때만
                 // 광고 1개를 그대로 유지한다.

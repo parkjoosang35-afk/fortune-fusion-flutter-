@@ -101,6 +101,23 @@ class _PalmAnalyzingScreenState extends State<PalmAnalyzingScreen>
     if (provider.state.isSuccess) {
       _navigated = true;
       if (!_reachedFull) setState(() => _reachedFull = true);
+      // [손금 왼손→오른손 순차 촬영 — C안] 양손 순차 촬영 중이고 지금
+      // 끝난 게 1단계(왼손)라면, 아직 오른손이 남아 있으므로 결과/타이핑
+      // 화면으로 가지 않고 촬영 화면으로 되돌아가 2단계(오른손) 촬영을
+      // 이어간다(그 시점에 2번째 결제 게이트가 다시 뜬다 — palm_capture_
+      // screen.dart._startAnalysis 참고). 오른손까지 끝났거나(hasPairResult)
+      //애초에 순차 모드가 아니면 기존과 동일하게 타이핑 리딩 화면으로
+      // 간다.
+      if (provider.sequenceActive && !provider.hasPairResult) {
+        Future.delayed(const Duration(milliseconds: 450), () {
+          if (!mounted) return;
+          provider.goToRightHand();
+          Navigator.of(
+            context,
+          ).pushReplacementNamed('/ai-fortune/palm/capture');
+        });
+        return;
+      }
       // [v7 통합 — Option B] 분석 성공 직후에는 기존처럼 결과 화면으로
       // 바로 보내지 않고, 부위별 타이핑 리딩 화면(ReadingTimelineScreen)을
       // 먼저 거친다. 히스토리에서 재열람하는 경로(PalmHistoryScreen →
@@ -282,9 +299,11 @@ class _PalmCompassDial extends StatelessWidget {
 
   // 손바닥 위에 얹는 장식용 손금선 점(실측 좌표 아님).
   static const _landmarkDots = [
-    Offset(0.30, 0.38), Offset(0.70, 0.38),
+    Offset(0.30, 0.38),
+    Offset(0.70, 0.38),
     Offset(0.50, 0.50),
-    Offset(0.35, 0.65), Offset(0.65, 0.65),
+    Offset(0.35, 0.65),
+    Offset(0.65, 0.65),
   ];
 
   @override

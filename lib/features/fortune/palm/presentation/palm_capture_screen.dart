@@ -19,21 +19,20 @@ import '../../../../core/sound/sound_route_trigger.dart';
 /// [관상·손금 귀인지도 "야명 등불" 리스킨 v2 — 2026-12] AI 손금 촬영 화면
 /// (P09/P10 단일 화면 버전).
 ///
-/// 기존 로직(image_picker 기반 2단계 플로우: 사진 선택 → 미리보기 →
-/// "분석 시작" 버튼 → PalmProvider.analyze() → analyzing 라우트 이동)은
-/// 전혀 변경하지 않는다. 위젯 트리와 색상/타이포/모티프만 디자인 핸드오프의
-/// P09/P10 "비추기" 목업(남색 배경 + 사각 라운드 가이드 프레임 + 정적
-/// 체크칩 "손바닥 펼침·밝기·{손}" + 하단 셔터형 버튼)으로 교체한다.
+/// [손금 왼손→오른손 순차 촬영 — 사용자 결정 C안, 2026-12 확정] 서버에
+/// 새 "pair" API를 만들 수 없고(이 샌드박스에는 백엔드 코드 자체가 없음),
+/// "1 과금 = 1 analyze() 호출" 서버 불변 원칙도 지켜야 하므로, 결제
+/// 게이트를 "왼손 분석"과 "오른손 분석" 각각에 대해 **2회** 띄우는 방식
+/// (C안)으로 구현했다.
 ///
-/// [⚠️ 보류 — 사용자 확인 필요] 목업 P09/P10은 왼손→오른손 "순차 2회 촬영"
-/// (한 플로우 안에서 좌/우를 자동으로 이어 찍는 구조, 하단에 완료된 손의
-/// 작은 썸네일 표시)을 전제로 한다. 이를 그대로 구현하려면 PalmProvider.
-/// analyze()를 2회 호출하거나 새 pair API가 필요해 "로직/API 변경 금지"
-/// 원칙과 충돌한다(매핑표 §P09-10 "결정필요" 태그). 1차 범위에서는 기존
-/// 단일 analyze() 흐름을 유지하고, 왼손/오른손은 기존처럼 이 화면 안에서
-/// 토글로 선택하는 방식을 유지한다(색상/타이포/가이드 프레임만 신규
-/// 디자인화). 순차 2회 촬영 플로우는 사용자 결정(분석 API 2회 과금 여부
-/// 등) 후 별도로 작업한다.
+/// 이 화면은 [PalmIntroScreen]의 "양손 비추기" CTA가
+/// [PalmProvider.startHandSequence]를 호출한 뒤 들어오는 경우
+/// (`provider.sequenceActive == true`) 왼손→오른손 2회 순환으로 쓰이고,
+/// 그 외 경로(예: 히스토리 화면의 "손금 보러 가기"처럼 이 화면에 직접
+/// 진입하는 기존 진입점)로 들어오면 `sequenceActive == false`라 기존과
+/// 100% 동일한 "단일 손 촬영 → 1회 과금 → 결과" 흐름을 그대로 유지한다
+/// (기존 analyze()/게이트 호출부는 1바이트도 바뀌지 않았다 — 이 화면이
+/// 몇 번 그 함수를 부르는지만 provider 상태에 따라 달라질 뿐).
 class PalmCaptureScreen extends StatefulWidget {
   const PalmCaptureScreen({super.key});
 
@@ -51,6 +50,9 @@ class _PalmCaptureScreenState extends State<PalmCaptureScreen> {
     // [6-7-4-B-4 전면개정] 손금 기능 진입 시 1회성 민감정보(손바닥 사진)
     // 처리 동의를 확인한다. 거부하면 해당 기능만 제한(이 화면을 벗어남).
     WidgetsBinding.instance.addPostFrameCallback((_) => _ensureConsent());
+    // [C안 안전장치] 이전에 완료된 양손 묵은 상태가 남아 있으면 정리한다
+    // (palm_provider.dart의 resetStaleCompletedSequence 주석 참고).
+    context.read<PalmProvider>().resetStaleCompletedSequence();
   }
 
   Future<void> _ensureConsent() async {
@@ -98,17 +100,28 @@ class _PalmCaptureScreenState extends State<PalmCaptureScreen> {
   // [§7 예외] 손바닥 사진(개인정보)은 쿠팡 이동 복원 대상에 포함하지
   // 않는다(face와 동일 원칙) — 프로세스가 kill되면 사용자가 다시
   // 촬영해야 한다.
+  //
+  // [C안] 왼손→오른손 순차 촬영 중이면(sequenceActive) 지금 찍은 손이
+  // 몇 번째인지와 무관하게 매번 게이트를 새로 띄운다 — "1 과금 = 1
+  // analyze() 호출" 원칙을 지키기 위해 왼손 1회·오른손 1회, 총 2회
+  // 과금한다. contentTitle에 손 구분을 넣어 사용자가 지금 무엇에 대한
+  // 결제인지 헷갈리지 않게 한다. 비순차(단일) 경로는 기존과 완전히
+  // 동일하게 1회만 게이트가 뜬다.
   Future<void> _startAnalysis(BuildContext context) async {
+    final provider = context.read<PalmProvider>();
+    final handLabel = provider.handSide == PalmHandSide.left ? '왼손' : '오른손';
+    final gateTitle = provider.sequenceActive ? '손금 · $handLabel' : '손금';
+
     final beginResult = await showResultAccessGateSheet(
       context,
       contentType: 'palm',
       categoryKey: 'palm',
-      contentTitle: '손금',
+      contentTitle: gateTitle,
       returnRoute: '/ai-fortune/palm/capture',
     );
     if (!context.mounted || beginResult == null) return;
 
-    context.read<PalmProvider>().analyze(
+    provider.analyze(
       paymentMethod: beginResult.paymentMethod.code,
       transactionId: beginResult.transactionId,
     );
@@ -121,152 +134,178 @@ class _PalmCaptureScreenState extends State<PalmCaptureScreen> {
     final selectedImageBytes = palmProvider.selectedImageBytes;
     final hasImage = selectedImageBytes != null;
     final handSide = palmProvider.handSide;
+    final isSequence = palmProvider.sequenceActive;
+    final isSecondHand = isSequence && handSide == PalmHandSide.right;
+    final handLabel = handSide == PalmHandSide.left ? '왼손' : '오른손';
+
+    final String heroTitle;
+    final String heroSub;
+    if (hasImage) {
+      heroTitle = '좋아요, 그대로 계세요';
+      heroSub = '이 손금으로 분석을 시작할게요';
+    } else if (isSequence) {
+      heroTitle = isSecondHand
+          ? '이제 $handLabel을 비춰주세요'
+          : '먼저 $handLabel을 비춰주세요';
+      heroSub = '빛이 한 바퀴 돌면 담겨요';
+    } else {
+      heroTitle = '손바닥을 펼쳐주세요';
+      heroSub = '빛이 한 바퀴 돌면 담겨요';
+    }
 
     // [귀인지도 사운드 배치 개발 기획서 §5.1] palm 라우트 BGM(07_palm_E)
     // 트리거(앰비언스 없음).
     return SoundRouteTrigger(
       routeKey: 'palm',
       child: Scaffold(
-      body: Stack(
-        children: [
-          const Positioned.fill(child: GuinjiScreenBg()),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // [웹 일반 AdSense 전체 확장 — 손금] 손금 기능 진입점
-                  // 화면이므로 Vignette 1회 트리거. 레이아웃 공간을 차지하지
-                  // 않아 촬영/분석 버튼과 전혀 겹치지 않는다.
-                  const WebAdVignette(surface: WebAdSurface.palm),
-                  _TopNav(
-                    title: 'PALM',
-                    onBack: () => Navigator.of(context).pop(),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    hasImage ? '좋아요, 그대로 계세요' : '손바닥을 펼쳐주세요',
-                    style: GuinjiType.displayLg,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    hasImage ? '이 손금으로 분석을 시작할게요' : '빛이 한 바퀴 돌면 담겨요',
-                    style: GuinjiType.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 14),
+        body: Stack(
+          children: [
+            const Positioned.fill(child: GuinjiScreenBg()),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // [웹 일반 AdSense 전체 확장 — 손금] 손금 기능 진입점
+                    // 화면이므로 Vignette 1회 트리거. 레이아웃 공간을 차지하지
+                    // 않아 촬영/분석 버튼과 전혀 겹치지 않는다.
+                    const WebAdVignette(surface: WebAdSurface.palm),
+                    _TopNav(
+                      title: 'PALM',
+                      onBack: () => Navigator.of(context).pop(),
+                    ),
+                    if (isSequence) ...[
+                      const SizedBox(height: 8),
+                      _SequenceStepBar(onSecondHand: isSecondHand),
+                    ],
+                    const SizedBox(height: 10),
+                    Text(
+                      heroTitle,
+                      style: GuinjiType.displayLg,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      heroSub,
+                      style: GuinjiType.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 14),
 
-                  Expanded(
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              GuinjiColors.glow.withValues(alpha: 0.08),
-                              GuinjiColors.accent.withValues(alpha: 0.04),
-                            ],
+                    Expanded(
+                      child: AspectRatio(
+                        aspectRatio: 1,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                GuinjiColors.glow.withValues(alpha: 0.08),
+                                GuinjiColors.accent.withValues(alpha: 0.04),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: GuinjiColors.line),
                           ),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: GuinjiColors.line),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: hasImage
-                            ? Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  Image.memory(
-                                    selectedImageBytes,
-                                    fit: BoxFit.cover,
-                                  ),
-                                  Positioned(
-                                    right: 10,
-                                    bottom: 10,
-                                    child: _RetakeChip(
-                                      onTap: () => context
-                                          .read<PalmProvider>()
-                                          .clearSelectedImage(),
+                          clipBehavior: Clip.antiAlias,
+                          child: hasImage
+                              ? Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Image.memory(
+                                      selectedImageBytes,
+                                      fit: BoxFit.cover,
                                     ),
-                                  ),
-                                ],
-                              )
-                            : _PalmGuideFrame(handSide: handSide),
+                                    Positioned(
+                                      right: 10,
+                                      bottom: 10,
+                                      child: _RetakeChip(
+                                        onTap: () => context
+                                            .read<PalmProvider>()
+                                            .clearSelectedImage(),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : _PalmGuideFrame(handSide: handSide),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
+                    const SizedBox(height: 14),
 
-                  // [귀인지도 리스킨] 손 선택 토글 — 분석 전에만 변경 가능
-                  if (!hasImage) ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _HandToggle(
-                            label: '오른손',
-                            sub: '현재 · 후천',
-                            selected: handSide == PalmHandSide.right,
-                            onTap: () => context
-                                .read<PalmProvider>()
-                                .setHandSide(PalmHandSide.right),
+                    // [귀인지도 리스킨] 손 선택 토글 — 분석 전에만 변경 가능.
+                    // [C안] 양손 순차 촬영 중에는 지금 찍을 손이 자동으로
+                    // 정해지므로(왼손→오른손 고정 순서) 토글을 숨긴다 —
+                    // 토글을 그대로 두면 사용자가 중간에 손을 바꿔 같은 손을
+                    // 두 번 찍는 혼란을 줄 수 있다.
+                    if (!hasImage && !isSequence) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _HandToggle(
+                              label: '오른손',
+                              sub: '현재 · 후천',
+                              selected: handSide == PalmHandSide.right,
+                              onTap: () => context
+                                  .read<PalmProvider>()
+                                  .setHandSide(PalmHandSide.right),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _HandToggle(
-                            label: '왼손',
-                            sub: '과거 · 선천',
-                            selected: handSide == PalmHandSide.left,
-                            onTap: () => context
-                                .read<PalmProvider>()
-                                .setHandSide(PalmHandSide.left),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _HandToggle(
+                              label: '왼손',
+                              sub: '과거 · 선천',
+                              selected: handSide == PalmHandSide.left,
+                              onTap: () => context
+                                  .read<PalmProvider>()
+                                  .setHandSide(PalmHandSide.left),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                  ],
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                    ],
 
-                  Text(
-                    '촬영한 사진은 분석 즉시 파기되며 저장되지 않습니다',
-                    style: GuinjiType.caption,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 14),
+                    Text(
+                      '촬영한 사진은 분석 즉시 파기되며 저장되지 않습니다',
+                      style: GuinjiType.caption,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 14),
 
-                  if (hasImage)
-                    GuinjiPrimaryButton(
-                      label: '분석 시작하기',
-                      icon: Icons.auto_awesome_rounded,
-                      onPressed: () => _startAnalysis(context),
-                    )
-                  else ...[
-                    GuinjiPrimaryButton(
-                      label: '촬영 시작하기',
-                      icon: Icons.camera_alt_outlined,
-                      onPressed: _isPicking
-                          ? null
-                          : () => _pickImage(ImageSource.camera),
-                    ),
-                    const SizedBox(height: 10),
-                    GuinjiGhostButton(
-                      label: '갤러리에서 불러오기',
-                      icon: Icons.photo_library_outlined,
-                      onPressed: _isPicking
-                          ? null
-                          : () => _pickImage(ImageSource.gallery),
-                    ),
+                    if (hasImage)
+                      GuinjiPrimaryButton(
+                        label: '분석 시작하기',
+                        icon: Icons.auto_awesome_rounded,
+                        onPressed: () => _startAnalysis(context),
+                      )
+                    else ...[
+                      GuinjiPrimaryButton(
+                        label: '촬영 시작하기',
+                        icon: Icons.camera_alt_outlined,
+                        onPressed: _isPicking
+                            ? null
+                            : () => _pickImage(ImageSource.camera),
+                      ),
+                      const SizedBox(height: 10),
+                      GuinjiGhostButton(
+                        label: '갤러리에서 불러오기',
+                        icon: Icons.photo_library_outlined,
+                        onPressed: _isPicking
+                            ? null
+                            : () => _pickImage(ImageSource.gallery),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
                   ],
-                  const SizedBox(height: 20),
-                ],
+                ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
@@ -275,6 +314,74 @@ class _PalmCaptureScreenState extends State<PalmCaptureScreen> {
 /// P09/P10 목업의 손바닥 촬영 가이드 — 금빛 라운드 사각 프레임 + 정적
 /// 체크칩("손바닥 펼침·밝기·{현재 선택된 손}"). 1차 범위에서는 전부 정적
 /// 장식(실시간 인식 없음) — 위 클래스 주석의 보류 사항 참고.
+/// [C안] 왼손→오른손 순차 촬영 진행 표시 — "① 왼손 ──── ② 오른손" 2단계
+/// 스텝 바. 과금은 별개로 각 단계 진입 시마다 발생하지만, 이 바는 순수
+/// 시각적 진행 안내일 뿐 과금/분석 로직에는 관여하지 않는다.
+class _SequenceStepBar extends StatelessWidget {
+  final bool onSecondHand;
+  const _SequenceStepBar({required this.onSecondHand});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _StepDot(label: '왼손', active: !onSecondHand, done: onSecondHand),
+        Expanded(
+          child: Container(
+            height: 1.5,
+            margin: const EdgeInsets.symmetric(horizontal: 6),
+            color: onSecondHand
+                ? GuinjiColors.glow.withValues(alpha: 0.6)
+                : GuinjiColors.line,
+          ),
+        ),
+        _StepDot(label: '오른손', active: onSecondHand, done: false),
+      ],
+    );
+  }
+}
+
+class _StepDot extends StatelessWidget {
+  final String label;
+  final bool active;
+  final bool done;
+  const _StepDot({
+    required this.label,
+    required this.active,
+    required this.done,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active || done ? GuinjiColors.glow : GuinjiColors.muted;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 18,
+          height: 18,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: active || done
+                ? GuinjiColors.glow.withValues(alpha: 0.18)
+                : Colors.transparent,
+            border: Border.all(color: color, width: 1.3),
+          ),
+          child: done
+              ? Icon(Icons.check_rounded, size: 11, color: color)
+              : null,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: GuinjiType.caption.copyWith(fontSize: 10.5, color: color),
+        ),
+      ],
+    );
+  }
+}
+
 class _PalmGuideFrame extends StatelessWidget {
   final PalmHandSide handSide;
   const _PalmGuideFrame({required this.handSide});

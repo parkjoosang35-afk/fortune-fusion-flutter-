@@ -174,4 +174,97 @@ class ReadingArtifactBuilder {
       sourceResultId: result.id,
     );
   }
+
+  /// [손금 왼손→오른손 순차 촬영 — C안] 왼손·오른손 두 번의 독립된
+  /// `PalmProvider.analyze()` 호출 결과를 한 아티팩트로 병합한다.
+  ///
+  /// [v7.2 원칙 엄수] `PalmResultModel`에는 손별 구분이나 점수/신뢰도
+  /// 숫자가 전혀 없으므로(§ palm_model.dart), README가 제안한 "선별 별점
+  /// + 변화 ↑/=/↓" 비교 지표는 만들어내지 않는다. 대신 같은 선(생명·
+  /// 두뇌·감정·운명)에 대해 엔진이 실제로 적어준 왼손 텍스트와 오른손
+  /// 텍스트를 나란히 담아 "두 손의 풀이를 비교해 읽을 수 있게"만 한다 —
+  /// 없는 수치를 지어내지 않는다는 표준 불변 제약을 그대로 지킨다.
+  static ReadingArtifact fromPalmPair({
+    required PalmResultModel left,
+    required PalmResultModel right,
+  }) {
+    final lineKeys = <String>{...left.lines.keys, ...right.lines.keys};
+    final steps = <ReadingStep>[
+      for (final key in lineKeys)
+        ReadingStep(
+          key: key,
+          chip: _palmChip[key] ?? '手',
+          title: key,
+          // 본문은 "왼손: ... / 오른손: ..."을 한 번에 읽을 수 있도록
+          // 합쳐 담는다 — 화면(아코디언 카드)은 ReadingStep.body를 그대로
+          // Text로 렌더링하므로, 별도 위젯 변경 없이도 양손 비교가
+          // 노출된다.
+          body: _pairedLineBody(left: left.lines[key], right: right.lines[key]),
+          measures: const [],
+          cite: CiteRef(
+            src: _defaultCite(ReadingKind.palm).src,
+            srcKo: _defaultCite(ReadingKind.palm).srcKo,
+            text: '${_palmGung[key] ?? key}의 모양에 관한 서양 수상 전통의 일반론(요지).',
+          ),
+        ),
+      for (final e in right.topicResults.entries.where((e) => e.key != '종합'))
+        ReadingStep(
+          key: e.key,
+          chip: '總',
+          title: e.key,
+          // 주제별 풀이(재물/애정/직업/건강)는 엔진이 손 구분 없이 종합
+          // 성향을 서술하는 영역이라, 가장 최근 분석인 오른손(현재·후천)
+          // 결과를 대표로 쓴다 — 왼손 분석이 같은 주제에 대해 다른 문장을
+          // 돌려줬다면 아래에 작게 덧붙여 정보 손실 없이 모두 보여준다.
+          body: _pairedTopicBody(
+            left: left.topicResults[e.key],
+            right: e.value,
+          ),
+          measures: const [],
+          cite: _defaultCite(ReadingKind.palm),
+        ),
+    ];
+    final total = ReadingTotal(
+      key: '自',
+      keyKo: '종합 풀이',
+      title: '손금 종합 풀이(양손)',
+      // 총평도 양손 각각의 summary를 정직하게 모두 보여준다 — 하나를
+      // 임의로 대표로 골라 다른 쪽 정보를 숨기지 않는다.
+      body: '[왼손 · 선천] ${left.summary}\n\n[오른손 · 후천] ${right.summary}',
+      cite: _defaultCite(ReadingKind.palm),
+      traits: {
+        ...left.topicResults.keys.where((k) => k != '종합'),
+        ...right.topicResults.keys.where((k) => k != '종합'),
+      }.take(3).toList(),
+    );
+    return ReadingArtifact(
+      id: ReadingArtifact.newId(ReadingKind.palm),
+      kind: ReadingKind.palm,
+      createdAt: DateTime.now(),
+      engine: const ReadingEngineMeta(version: 1),
+      steps: steps,
+      total: total,
+      // [히스토리 연결점] 양손 병합 아티팩트는 서버 히스토리 엔트리
+      // 1건이 아니라 2건(왼손 analyze 1회 + 오른손 analyze 1회)에서
+      // 나왔으므로, 단일 sourceResultId로는 정확히 표현할 수 없다.
+      // 오른손(마지막·최종 과금) 결과의 id를 대표값으로 남기고, 왼손
+      // id는 비교/추적용으로 photo 대신 별도 노출하지 않는다(모델
+      // 구조를 깨지 않기 위해 — sourceResultId 필드 자체는 단일
+      // String으로 고정돼 있음, README §7 서버 히스토리 통합 작업이
+      // 진행되면 이 지점을 함께 재검토한다).
+      sourceResultId: right.id,
+    );
+  }
+
+  static String _pairedLineBody({String? left, String? right}) {
+    if (left == null && right == null) return '';
+    if (left == null) return right!;
+    if (right == null) return left;
+    return '[왼손 · 선천]\n$left\n\n[오른손 · 후천]\n$right';
+  }
+
+  static String _pairedTopicBody({String? left, required String right}) {
+    if (left == null || left == right) return right;
+    return '$right\n\n[왼손 풀이에서는] $left';
+  }
 }

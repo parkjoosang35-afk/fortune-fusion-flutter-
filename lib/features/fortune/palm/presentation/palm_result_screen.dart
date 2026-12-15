@@ -22,16 +22,17 @@ import '../../face/presentation/face_result_screen.dart' show TotalResultBody;
 /// [face_result_screen.dart와 동일 구조] 공용 [TotalResultBody]를 그대로
 /// 재사용한다(README §4 "관상과 동일 규칙 + 손금 특이사항").
 ///
-/// [P20 양손 비교표 — 설계 결정 기록] README는 先天→後天 비교표(선별
-/// 별점 + 변화 ↑/=/↓)를 요구하지만, 현재 `PalmResultModel`은 단일
-/// `lines: Map<String,String>`만 가지고 있어 "양손"을 구분할 데이터 자체가
-/// 없다(한 손만 촬영하는 현재 파이프라인 — `palm_capture_screen.dart`
-/// 헤더 주석 참고, P09/P10 순차 양손 촬영은 사용자 결정 보류 중 · API
-/// 2회 과금 여부 미정). 없는 비교 데이터를 꾸며내지 않는다는 v7.2 원칙에
-/// 따라, 이 비교표는 **양손 데이터가 실제로 존재할 때만** 추가하기로 하고
-/// 지금은 생략한다(README §5 "없을 때" 폴백 규칙과 동일한 논리 적용) —
-/// 양손 촬영 결정이 내려지면 `extraBeforeAccordion`에 비교표 위젯을
-/// 끼워 넣으면 된다(이미 그 훅을 열어 두었음).
+/// [P20 양손 비교 — 손금 왼손→오른손 순차 촬영 C안 반영, 2026-12] 왼손·
+/// 오른손을 순차 촬영한 경우([PalmProvider.hasPairResult]) [extraBeforeAccordion]
+/// 훅에 양손 비교 안내 카드([_PairSummaryCard])를 끼워 넣고,
+/// [ReadingArtifactBuilder.fromPalmPair]로 두 결과를 병합한 아티팩트를
+/// 쓴다. README가 제안한 "선별 별점 + 변화 ↑/=/↓" 같은 수치 지표는 여전히
+/// 만들지 않는다 — `PalmResultModel`에는 점수/신뢰도가 전혀 없으므로(v7.2
+/// 원칙), 병합 아티팩트는 같은 선(생명·두뇌·감정·운명)에 대해 엔진이 실제로
+/// 적어준 왼손/오른손 텍스트를 나란히 보여주는 방식으로만 "비교"를
+/// 제공한다. 단일 손만 분석한 경우(순차 모드가 아니었거나 히스토리에서
+/// 단건 재열람하는 경우)는 기존처럼 [ReadingArtifactBuilder.fromPalm]을
+/// 그대로 쓴다 — 회귀 없음.
 class PalmResultScreen extends StatefulWidget {
   final String? resultId;
   const PalmResultScreen({super.key, this.resultId});
@@ -87,7 +88,11 @@ class _PalmResultScreenState extends State<PalmResultScreen> {
                           context,
                         ).pushReplacementNamed('/ai-fortune/palm/capture'),
                       ),
-                      LoadStatus.success => _buildResult(context, state.data!),
+                      LoadStatus.success => _buildResult(
+                        context,
+                        provider,
+                        state.data!,
+                      ),
                       LoadStatus.initial => const AppErrorState(
                         message: '입력 정보가 없습니다.',
                       ),
@@ -102,8 +107,21 @@ class _PalmResultScreenState extends State<PalmResultScreen> {
     );
   }
 
-  Widget _buildResult(BuildContext context, PalmResultModel result) {
-    final artifact = ReadingArtifactBuilder.fromPalm(result);
+  Widget _buildResult(
+    BuildContext context,
+    PalmProvider provider,
+    PalmResultModel result,
+  ) {
+    // [C안] 왼손·오른손을 모두 순차 촬영했으면 두 결과를 병합한
+    // 아티팩트를 쓴다 — 단일 손만 있으면(순차 모드가 아니었거나 히스토리
+    // 단건 재열람) 기존과 동일하게 fromPalm 한 건만 쓴다.
+    final hasPair = provider.hasPairResult;
+    final artifact = hasPair
+        ? ReadingArtifactBuilder.fromPalmPair(
+            left: provider.leftResult!,
+            right: provider.rightResult!,
+          )
+        : ReadingArtifactBuilder.fromPalm(result);
     final partSteps = artifact.steps.where((s) => s.chip != '總').toList();
     final topicSteps = artifact.steps.where((s) => s.chip == '總').toList();
 
@@ -112,6 +130,7 @@ class _PalmResultScreenState extends State<PalmResultScreen> {
       kind: ReadingKind.palm,
       partSteps: partSteps,
       topicSteps: topicSteps,
+      extraBeforeAccordion: hasPair ? const _PairSummaryCard() : null,
       midAd: const WebAdBanner(surface: WebAdSurface.palm, adSlot: ''),
       onAllResults: () => Navigator.of(context).push(
         PageRouteBuilder(
@@ -145,6 +164,40 @@ class _PalmResultScreenState extends State<PalmResultScreen> {
         feature: 'palm',
         otherLabel: '관상도 보기',
         otherRoute: '/ai-fortune/face/intro',
+      ),
+    );
+  }
+}
+
+/// [C안 — 양손 비교 안내] 총결과 히어로 아래, 아코디언 위에 끼워 넣는
+/// 배지형 안내 카드 — "왼손(선천) + 오른손(후천) 결과를 함께 담았어요"만
+/// 알려줄 뿐, 없는 별점/수치는 만들지 않는다(v7.2 원칙). 실제 선별 비교
+/// 텍스트는 아래 "부위별 풀이" 아코디언 각 카드 본문에 이미 담겨 있다
+/// (ReadingArtifactBuilder.fromPalmPair._pairedLineBody 참고).
+class _PairSummaryCard extends StatelessWidget {
+  const _PairSummaryCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: GuinjiColors.cardAccent,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: GuinjiColors.line),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.join_full_rounded, size: 18, color: GuinjiColors.glow),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '왼손(선천)과 오른손(후천)을 모두 비춰 두 운을 함께 담았어요.\n'
+              '아래 부위별 풀이에서 손마다 다른 이야기를 비교해 보세요.',
+              style: GuinjiType.bodySmall.copyWith(fontSize: 12),
+            ),
+          ),
+        ],
       ),
     );
   }

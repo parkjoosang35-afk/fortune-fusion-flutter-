@@ -25,7 +25,69 @@ class PalmProvider extends ChangeNotifier {
   void clearOnLogout() {
     _state = const LoadState.initial();
     _history = [];
+    _leftResult = null;
+    _rightResult = null;
+    _sequenceActive = false;
     notifyListeners();
+  }
+
+  // ───────────────────────── 양손 순차 촬영(C안) ─────────────────────────
+  // [손금 왼손→오른손 순차 촬영 — 사용자 결정 C안, 2026-12] 서버에 새
+  // "pair" API를 만들지 않고(§ 백엔드 접근 불가), 기존 "1 과금 = 1
+  // analyze() 호출" 불변 원칙을 그대로 지키면서 왼손→오른손을 순서대로
+  // 2번 촬영·2번 과금한다. 이 블록의 상태는 전부 additive이며, 기존
+  // 단일 촬영 경로(예: 보관함 화면의 "손금 보러 가기" 같은 우회 진입점이
+  // startHandSequence()를 거치지 않고 곧장 /ai-fortune/palm/capture로
+  // 들어오는 경우)는 _sequenceActive가 false로 유지되어 원래 동작(단일
+  // 손 촬영 → 바로 결과)을 100% 그대로 유지한다.
+  bool _sequenceActive = false;
+  bool get sequenceActive => _sequenceActive;
+
+  PalmResultModel? _leftResult;
+  PalmResultModel? get leftResult => _leftResult;
+
+  PalmResultModel? _rightResult;
+  PalmResultModel? get rightResult => _rightResult;
+
+  /// 왼손·오른손 결과가 모두 모였는지 — 결과/타임라인 화면이 이 값으로
+  /// "양손 병합 아티팩트(fromPalmPair)"를 쓸지, 기존 단일 아티팩트
+  /// (fromPalm)를 쓸지 분기한다.
+  bool get hasPairResult => _leftResult != null && _rightResult != null;
+
+  /// 왼손 분석이 끝나고 오른손 촬영을 기다리는 중인지 — PalmCaptureScreen이
+  /// 이 값으로 "왼손 완료 · 오른손 차례" 안내 배너를 보여줄지 결정한다.
+  bool get isSecondHandPending =>
+      _sequenceActive && _leftResult != null && _rightResult == null;
+
+  /// PalmIntroScreen "양손 비추기" CTA에서 호출 — 항상 왼손부터 시작한다.
+  void startHandSequence() {
+    _sequenceActive = true;
+    _leftResult = null;
+    _rightResult = null;
+    _handSide = PalmHandSide.left;
+    _state = const LoadState.initial();
+    notifyListeners();
+  }
+
+  /// 왼손 분석 성공 직후, 오른손 촬영 단계로 넘어갈 때 호출.
+  void goToRightHand() {
+    _handSide = PalmHandSide.right;
+    _state = const LoadState.initial();
+    notifyListeners();
+  }
+
+  /// [안전장치] 이전 순차 촬영 사이클이 이미 완료된 채(hasPairResult==true)
+  /// [PalmCaptureScreen]에 다시 진입하면(예: 히스토리 화면의 "손금 보러
+  /// 가기"처럼 PalmIntroScreen을 거치지 않는 기존 진입점) 묵은 양손 상태가
+  /// 남아 화면이 잘못된 "오른손 차례" 안내를 보여줄 수 있다. 이런 경우만
+  /// 조용히 단일 촬영 모드로 되돌린다 — 아직 진행 중인 사이클
+  /// (isSecondHandPending)은 절대 건드리지 않는다.
+  void resetStaleCompletedSequence() {
+    if (hasPairResult) {
+      _sequenceActive = false;
+      _leftResult = null;
+      _rightResult = null;
+    }
   }
 
   /// [테스트 전용 — 외부 검수 지시 ③ Task 5] 실제 서버 왕복(POST
@@ -80,6 +142,16 @@ class PalmProvider extends ChangeNotifier {
 
     if (result.success && result.data != null) {
       _state = LoadState.success(result.data!);
+      // [C안] 순차 촬영 중이면 지금 분석한 손이 왼손인지 오른손인지에
+      // 맞춰 각각 보관한다 — 기존 단일 촬영 경로(_sequenceActive==false)는
+      // 이 분기를 타지 않아 동작이 전혀 바뀌지 않는다.
+      if (_sequenceActive) {
+        if (_handSide == PalmHandSide.left) {
+          _leftResult = result.data;
+        } else {
+          _rightResult = result.data;
+        }
+      }
     } else {
       _state = LoadState.error(result.errorMessage ?? '손금 분석에 실패했습니다.');
     }
@@ -90,6 +162,16 @@ class PalmProvider extends ChangeNotifier {
   }
 
   Future<void> retry() => analyze();
+
+  /// 보관함/히스토리에서 과거 결과 1건만 단독 열람할 때 호출 — 이 경로는
+  /// 항상 "단일 결과" 아티팩트(fromPalm)로만 표시되어야 하므로, 혹시
+  /// 이전 세션의 양손 순차 상태가 남아 있다면 함께 초기화해 결과 화면이
+  /// 실수로 fromPalmPair 분기를 타지 않게 한다.
+  void _resetSequenceForStandaloneView() {
+    _sequenceActive = false;
+    _leftResult = null;
+    _rightResult = null;
+  }
 
   Future<void> loadHistory() async {
     final result = await _repository.getHistory();
@@ -102,6 +184,7 @@ class PalmProvider extends ChangeNotifier {
   void selectFromHistory(String id) {
     final found = _history.where((e) => e.id == id).toList();
     if (found.isNotEmpty) {
+      _resetSequenceForStandaloneView();
       _state = LoadState.success(found.first);
       notifyListeners();
     }
