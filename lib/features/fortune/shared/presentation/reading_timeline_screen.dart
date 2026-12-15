@@ -50,6 +50,8 @@ class ReadingTimelineScreen extends StatefulWidget {
     super.key,
     required this.artifact,
     required this.onFinished,
+    this.finishLabel,
+    this.headerLabel,
   });
 
   final ReadingArtifact artifact;
@@ -57,6 +59,19 @@ class ReadingTimelineScreen extends StatefulWidget {
   /// 마지막 단계(총평)에서 "총결과 보기"를 눌렀을 때 호출. 보통 기존
   /// FaceResultScreen/PalmResultScreen으로 pushReplacement한다.
   final VoidCallback onFinished;
+
+  /// [손금 손별 개별 풀이 — 옵션 2, 2026-12] 마지막 단계 CTA 문구를
+  /// 덮어쓴다. null이면 기존처럼 '◈ {kind.label} 총결과 보기 ›'를 쓴다.
+  /// 손금 왼손→오른손 순차 촬영 중 "방금 분석을 마친 손 1개"만의 개별
+  /// 풀이를 보여줄 때, 마지막 CTA를 "오른손 풀이 이어보기 ›"처럼 다음
+  /// 단계로 안내하는 문구로 바꾸기 위해 추가했다(동작은 여전히
+  /// [onFinished] 콜백이 전부 결정 — 이 필드는 순수 표시 문구일 뿐).
+  final String? finishLabel;
+
+  /// 상단 바 레이블을 덮어쓴다. null이면 기존처럼 '{kind.label} 풀이'를
+  /// 쓴다. 순차 촬영 중 "지금 어느 손을 보고 있는지" 구분을 돕기 위해
+  /// '손금 풀이 · 왼손'처럼 쓸 수 있다.
+  final String? headerLabel;
 
   @override
   State<ReadingTimelineScreen> createState() => _ReadingTimelineScreenState();
@@ -113,7 +128,9 @@ class _MeasureSpec {
   String format(double v) {
     if (ratio) return '${v.toStringAsFixed(1)}:1';
     final s = v.toStringAsFixed(decimals);
-    return unit == '%' || unit == '°' ? '$s$unit' : (unit.isEmpty ? s : '$s$unit');
+    return unit == '%' || unit == '°'
+        ? '$s$unit'
+        : (unit.isEmpty ? s : '$s$unit');
   }
 
   String tagFor(double frac) {
@@ -219,8 +236,13 @@ const _MeasureSpec _fallbackMeasureSpec = _MeasureSpec(
 
 /// (frac, spec) — key + 내용 해시로 결정적 슬라이더 위치를 만든다. 같은
 /// 결과를 다시 열어도 항상 같은 값이 나온다(세션마다 바뀌는 난수 아님).
-(double, _MeasureSpec) _decorativeMeasureFor(_TimelineItem item, ReadingKind kind) {
-  final table = kind == ReadingKind.face ? _faceMeasureSpecs : _palmMeasureSpecs;
+(double, _MeasureSpec) _decorativeMeasureFor(
+  _TimelineItem item,
+  ReadingKind kind,
+) {
+  final table = kind == ReadingKind.face
+      ? _faceMeasureSpecs
+      : _palmMeasureSpecs;
   final spec = table[item.key] ?? _fallbackMeasureSpec;
   final seed = '${item.key}|${item.title}|${item.body}'.hashCode;
   final rnd = math.Random(seed);
@@ -251,16 +273,18 @@ class _ReadingTimelineScreenState extends State<ReadingTimelineScreen>
       // "◈ 주제별 풀이" 그룹으로 이동했으므로(README §3-F17) 여기서는
       // 제외한다. (데이터 모델/빌더 로직 자체는 변경하지 않음 — 화면
       // 입력 단계에서만 필터링.)
-      ...widget.artifact.steps.where((s) => s.chip != '總').map(
-        (s) => _TimelineItem(
-          key: s.key,
-          title: s.title,
-          body: s.body,
-          detectionConfidence: s.detectionConfidence,
-          cite: s.cite,
-          measures: s.measures,
-        ),
-      ),
+      ...widget.artifact.steps
+          .where((s) => s.chip != '總')
+          .map(
+            (s) => _TimelineItem(
+              key: s.key,
+              title: s.title,
+              body: s.body,
+              detectionConfidence: s.detectionConfidence,
+              cite: s.cite,
+              measures: s.measures,
+            ),
+          ),
       _TimelineItem(
         key: widget.artifact.total.key,
         title: widget.artifact.total.title,
@@ -399,7 +423,7 @@ class _ReadingTimelineScreenState extends State<ReadingTimelineScreen>
             child: Column(
               children: [
                 _TopBar(
-                  label: '${kind.label} 풀이',
+                  label: widget.headerLabel ?? '${kind.label} 풀이',
                   paused: _paused,
                   onTogglePause: _togglePause,
                   onBack: canGoBack ? () => Navigator.of(context).pop() : null,
@@ -462,10 +486,7 @@ class _ReadingTimelineScreenState extends State<ReadingTimelineScreen>
                                   ],
                                 ),
                                 const SizedBox(height: 10),
-                                Text(
-                                  reveal.title,
-                                  style: GuinjiType.h1,
-                                ),
+                                Text(reveal.title, style: GuinjiType.h1),
                                 const SizedBox(height: 8),
                                 Text(reveal.body, style: GuinjiType.bodyText),
                                 const SizedBox(height: 16),
@@ -511,7 +532,9 @@ class _ReadingTimelineScreenState extends State<ReadingTimelineScreen>
                             const SizedBox(width: 10),
                             Expanded(
                               child: _GlowButton(
-                                label: '◈ ${kind.label} 총결과 보기 ›',
+                                label:
+                                    widget.finishLabel ??
+                                    '◈ ${kind.label} 총결과 보기 ›',
                                 onTap: widget.onFinished,
                               ),
                             ),
@@ -594,9 +617,7 @@ class _TopBar extends StatelessWidget {
           else
             const SizedBox(width: 34),
           Expanded(
-            child: Center(
-              child: Text(label, style: GuinjiType.h2),
-            ),
+            child: Center(child: Text(label, style: GuinjiType.h2)),
           ),
           InkWell(
             onTap: onTogglePause,
@@ -723,10 +744,7 @@ class _StageCard extends StatelessWidget {
               right: 12,
               top: 12,
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: GuinjiColors.scrim,
                   borderRadius: BorderRadius.circular(999),
@@ -800,10 +818,7 @@ class _MeasureSliderBox extends StatelessWidget {
                     color: GuinjiColors.muted,
                   ),
                   const SizedBox(width: 3),
-                  Text(
-                    '표준 구간',
-                    style: GuinjiType.monoSm.copyWith(fontSize: 9),
-                  ),
+                  Text('표준 구간', style: GuinjiType.monoSm.copyWith(fontSize: 9)),
                 ],
               ),
             ],
@@ -1032,10 +1047,7 @@ class _GlowButton extends StatelessWidget {
               ),
             ],
           ),
-          child: Text(
-            label,
-            style: GuinjiType.button,
-          ),
+          child: Text(label, style: GuinjiType.button),
         ),
       ),
     );

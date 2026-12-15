@@ -127,7 +127,17 @@ class ReadingArtifactBuilder {
   }
 
   /// 손금 결과를 ReadingArtifact로 변환한다.
-  static ReadingArtifact fromPalm(PalmResultModel result) {
+  ///
+  /// [보관함 라벨 구분 — 2026-12 추가] [handsLabel]은 순수 additive·선택
+  /// 파라미터다. `PalmResultModel` 자체에는 "이게 왼손인지 오른손인지"
+  /// 정보가 없으므로(palm_model.dart 참고), 호출부(화면)가 당시
+  /// `PalmProvider.handSide`를 보고 '왼손'/'오른손' 중 하나를 넘겨주면
+  /// 그대로 [ReadingArtifact.handsLabel]에 실어 보관함에 표시한다.
+  /// 넘기지 않으면(null) 기존과 동일하게 라벨 없이 저장된다 — 회귀 없음.
+  static ReadingArtifact fromPalm(
+    PalmResultModel result, {
+    String? handsLabel,
+  }) {
     final steps = <ReadingStep>[
       ...result.lines.entries.map(
         (e) => ReadingStep(
@@ -172,6 +182,7 @@ class ReadingArtifactBuilder {
       steps: steps,
       total: total,
       sourceResultId: result.id,
+      handsLabel: handsLabel,
     );
   }
 
@@ -253,6 +264,9 @@ class ReadingArtifactBuilder {
       // String으로 고정돼 있음, README §7 서버 히스토리 통합 작업이
       // 진행되면 이 지점을 함께 재검토한다).
       sourceResultId: right.id,
+      // [보관함 라벨 구분] 양손을 모두 분석해 병합한 아티팩트이므로
+      // 목업과 동일하게 '양손' 라벨을 붙인다.
+      handsLabel: '양손',
     );
   }
 

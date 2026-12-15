@@ -223,6 +223,7 @@ class ReadingArtifact {
     required this.total,
     required this.sourceResultId,
     this.photo = 'ephemeral',
+    this.handsLabel,
   });
 
   final String id;
@@ -239,6 +240,15 @@ class ReadingArtifact {
   /// 항상 'ephemeral'. 사진이 전혀 보관되지 않음을 명시하는 마커.
   final String photo;
 
+  /// [손금 왼손→오른손 순차 촬영 — 보관함 라벨 구분, 2026-12 추가]
+  /// 손금 전용 additive 필드 — 목업(`관상 손금 인터랙티브.html`)의
+  /// `x.hands.length === 2 ? '양손' : HAND_KO[x.hands[0]]` 라벨 패턴을
+  /// 그대로 재현한다. null(관상, 또는 구버전에 저장돼 이 필드가 없는
+  /// 손금 아티팩트)이면 보관함 화면은 기존처럼 라벨을 붙이지 않는다 —
+  /// 하위호환 100% 유지(fromJson에서 키가 없으면 null로 디코딩됨).
+  /// 값은 '양손' | '왼손' | '오른손' 중 하나.
+  final String? handsLabel;
+
   int get measuredCount => steps.fold(0, (sum, s) => sum + s.measures.length);
   int get interpretedCount => steps.length;
 
@@ -251,6 +261,7 @@ class ReadingArtifact {
     'total': total.toJson(),
     'sourceResultId': sourceResultId,
     'photo': photo,
+    if (handsLabel != null) 'handsLabel': handsLabel,
   };
 
   factory ReadingArtifact.fromJson(Map<String, dynamic> j) => ReadingArtifact(
@@ -266,6 +277,7 @@ class ReadingArtifact {
     total: ReadingTotal.fromJson(Map<String, dynamic>.from(j['total'])),
     sourceResultId: j['sourceResultId'] as String? ?? '',
     photo: 'ephemeral',
+    handsLabel: j['handsLabel'] as String?,
   );
 
   static String newId(ReadingKind kind) {

@@ -302,7 +302,15 @@ class _ArchiveTileV3State extends State<_ArchiveTileV3> {
                       children: [
                         Flexible(
                           child: Text(
-                            '${artifact.kind.label} · ${artifact.total.title}',
+                            // [보관함 라벨 구분 — 손금 왼손/오른손/양손,
+                            // 2026-12 추가] artifact.handsLabel이 있으면
+                            // (손금만 해당) 기존 "손금 · {총평제목}" 사이에
+                            // 끼워 "손금 · 양손 · {총평제목}"처럼 보여준다.
+                            // null이면(관상 전체 + 구버전 손금 아티팩트)
+                            // 기존과 완전히 동일한 문구 — 회귀 없음.
+                            artifact.handsLabel != null
+                                ? '${artifact.kind.label} · ${artifact.handsLabel} · ${artifact.total.title}'
+                                : '${artifact.kind.label} · ${artifact.total.title}',
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontFamily: MpV3Fonts.ui,

@@ -121,7 +121,18 @@ class _PalmResultScreenState extends State<PalmResultScreen> {
             left: provider.leftResult!,
             right: provider.rightResult!,
           )
-        : ReadingArtifactBuilder.fromPalm(result);
+        : ReadingArtifactBuilder.fromPalm(
+            result,
+            // [보관함 라벨 구분] 지금 막 촬영→분석한 단일 손 경로(순차
+            // 모드가 아니고, 히스토리 재열람도 아닌 경우)일 때만 현재
+            // handSide 라벨을 붙인다. 히스토리 재열람(widget.resultId !=
+            // null)은 당시 어느 손이었는지 추적할 길이 없으므로(구버전
+            // PalmResultModel에 손 정보 없음) null로 남겨 기존처럼 라벨
+            // 없이 보여준다.
+            handsLabel: (provider.sequenceActive || widget.resultId != null)
+                ? null
+                : (provider.handSide == PalmHandSide.left ? '왼손' : '오른손'),
+          );
     final partSteps = artifact.steps.where((s) => s.chip != '總').toList();
     final topicSteps = artifact.steps.where((s) => s.chip == '總').toList();
 
