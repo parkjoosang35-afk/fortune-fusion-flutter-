@@ -87,8 +87,7 @@ class ReadingArtifactBuilder {
           cite: CiteRef(
             src: _defaultCite(ReadingKind.face).src,
             srcKo: _defaultCite(ReadingKind.face).srcKo,
-            text:
-                '${_faceGung[e.key] ?? e.key}의 생김에 관한 전통 관상학의 일반론(요지).',
+            text: '${_faceGung[e.key] ?? e.key}의 생김에 관한 전통 관상학의 일반론(요지).',
           ),
         ),
       ),
@@ -107,10 +106,14 @@ class ReadingArtifactBuilder {
     ];
     final total = ReadingTotal(
       key: '總',
-      keyKo: '종합·總評',
+      keyKo: '종합 풀이',
       title: '관상 종합 풀이',
       body: result.summary,
       cite: _defaultCite(ReadingKind.face),
+      // [F17 총결과 — total.traits[]] 없는 숫자를 지어내지 않는다는
+      // v7.2 원칙을 지키기 위해, 엔진이 실제로 돌려준 topicResults
+      // 카테고리 이름만 "특징 칩"으로 재사용한다(최대 3개).
+      traits: result.topicResults.keys.where((k) => k != '종합').take(3).toList(),
     );
     return ReadingArtifact(
       id: ReadingArtifact.newId(ReadingKind.face),
@@ -155,10 +158,11 @@ class ReadingArtifactBuilder {
     ];
     final total = ReadingTotal(
       key: '自',
-      keyKo: '종합·總評',
+      keyKo: '종합 풀이',
       title: '손금 종합 풀이',
       body: result.summary,
       cite: _defaultCite(ReadingKind.palm),
+      traits: result.topicResults.keys.where((k) => k != '종합').take(3).toList(),
     );
     return ReadingArtifact(
       id: ReadingArtifact.newId(ReadingKind.palm),

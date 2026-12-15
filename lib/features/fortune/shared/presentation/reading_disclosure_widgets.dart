@@ -28,11 +28,7 @@ class ReadingFunDisclaimer extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.info_outline_rounded,
-            size: 15,
-            color: GuinjiColors.muted,
-          ),
+          Icon(Icons.info_outline_rounded, size: 15, color: GuinjiColors.muted),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -85,9 +81,7 @@ class ReadingCiteCard extends StatelessWidget {
               // 변경 없음, 레이아웃 제약만 추가).
               Expanded(
                 child: Text(
-                  cite.srcKo != null
-                      ? '${cite.src} · ${cite.srcKo}'
-                      : cite.src,
+                  cite.srcKo != null ? '${cite.src} · ${cite.srcKo}' : cite.src,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -99,10 +93,7 @@ class ReadingCiteCard extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 1,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(
                   color: const Color(0x1FC94A3B),
                   borderRadius: BorderRadius.circular(999),
@@ -130,10 +121,7 @@ class ReadingCiteCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             '원문을 그대로 인용한 것이 아니라 요지를 정리한 것입니다.',
-            style: TextStyle(
-              fontSize: 10,
-              color: GuinjiColors.muted,
-            ),
+            style: TextStyle(fontSize: 10, color: GuinjiColors.muted),
           ),
         ],
       ),
@@ -146,8 +134,16 @@ class ReadingCiteCard extends StatelessWidget {
 /// 텍스트 집계값(검출 부위 수·관찰 건수·문헌 수)만 사용한다(Option B 원칙).
 /// face_result_screen.dart/palm_result_screen.dart의 heroExtra에 쓰인다.
 class ReadingTotalHeroExtra extends StatelessWidget {
-  const ReadingTotalHeroExtra({super.key, required this.artifact});
+  const ReadingTotalHeroExtra({
+    super.key,
+    required this.artifact,
+    this.sealSize = 44,
+  });
   final ReadingArtifact artifact;
+
+  /// F17/P20 총결과 히어로는 64px 인장을 쓴다(README §3-F17) — 결과 화면
+  /// 내부 heroExtra에서는 기존 44px 그대로 유지.
+  final double sealSize;
 
   @override
   Widget build(BuildContext context) {
@@ -160,12 +156,12 @@ class ReadingTotalHeroExtra extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: sealSize,
+              height: sealSize,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: const Color(0xFFC94A3B),
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: BorderRadius.circular(sealSize * 0.2),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x40C94A3B),
@@ -174,24 +170,22 @@ class ReadingTotalHeroExtra extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Text(
-                total.key,
-                style: TextStyle(
-                  fontFamily: GuinjiType.display,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 22,
-                  color: GuinjiColors.ctaInk,
-                ),
+              // [★v3 최종 변경 §3 — 한자 전면 삭제] 과거 total.key(觀/自 등
+              // 한자 1자)를 그대로 찍던 인장을 아이콘으로 교체한다. 모델의
+              // total.key 필드 자체는 하위호환을 위해 유지한다.
+              child: Icon(
+                Icons.auto_awesome_rounded,
+                size: sealSize * 0.46,
+                color: GuinjiColors.ctaInk,
               ),
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: sealSize > 48 ? 14 : 10),
             Expanded(
               child: Text(
                 total.keyKo,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: GuinjiColors.fg2,
-                ),
+                style: sealSize > 48
+                    ? GuinjiType.h1
+                    : TextStyle(fontSize: 12.5, color: GuinjiColors.fg2),
               ),
             ),
           ],
@@ -207,7 +201,7 @@ class ReadingTotalHeroExtra extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        _ProofStrip(
+        ReadingProofStrip(
           items: [
             ('검출 부위', '${artifact.interpretedCount}'),
             ('관찰 항목', '${artifact.measuredCount}'),
@@ -223,8 +217,11 @@ class ReadingTotalHeroExtra extends StatelessWidget {
   }
 }
 
-class _ProofStrip extends StatelessWidget {
-  const _ProofStrip({required this.items});
+/// [F17/P20 총결과 재사용] 원래 `ReadingTotalHeroExtra` 내부 전용이던
+/// 3칸 통계 스트립을 공개 위젯으로 승격 — F17 전용 히어로(`ReadingTotalHero`)
+/// 에서도 같은 스타일을 그대로 재사용한다.
+class ReadingProofStrip extends StatelessWidget {
+  const ReadingProofStrip({super.key, required this.items});
   final List<(String, String)> items;
 
   @override

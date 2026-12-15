@@ -124,8 +124,7 @@ class ReadingStep {
     'chip': chip,
     'title': title,
     'body': body,
-    if (detectionConfidence != null)
-      'detectionConfidence': detectionConfidence,
+    if (detectionConfidence != null) 'detectionConfidence': detectionConfidence,
     'measures': measures.map((m) => m.toJson()).toList(),
     if (cite != null) 'cite': cite!.toJson(),
     'status': status,
@@ -155,14 +154,25 @@ class ReadingTotal {
     required this.title,
     required this.body,
     this.cite,
+    this.traits = const [],
   });
 
-  /// 총평 인장 한자 1자. 예: 관상 '晩', 손금 '自'.
+  /// 총평 인장 글자. 예: 관상 '總', 손금 '自'. [v9 남색 리디자인] 화면
+  /// 표시에는 더 이상 이 한자를 쓰지 않는다(한자 전면 삭제 — README
+  /// ★v3 최종 변경 §3). 모델 하위호환을 위해 필드 자체는 유지한다.
   final String key;
   final String keyKo;
   final String title;
   final String body;
   final CiteRef? cite;
+
+  /// [F17/P20 총결과 — README §3-F17 "특징 칩 3개(total.traits[], 신규
+  /// 필드)"] 없는 통계를 새로 지어내지 않는다(v7.2 원칙) — 이 필드는
+  /// 엔진이 실제로 반환한 topicResults 카테고리 이름(재물/애정/직업/건강
+  /// 등 "실존하는" 라벨)에서만 채워진다(`reading_artifact_builder.dart`
+  /// 참고). 엔진이 topicResults를 전혀 주지 않으면 빈 리스트로 남고,
+  /// 화면은 §5 "없을 때" 규칙대로 칩 영역을 숨긴다.
+  final List<String> traits;
 
   Map<String, dynamic> toJson() => {
     'key': key,
@@ -170,6 +180,7 @@ class ReadingTotal {
     'title': title,
     'body': body,
     if (cite != null) 'cite': cite!.toJson(),
+    if (traits.isNotEmpty) 'traits': traits,
   };
 
   factory ReadingTotal.fromJson(Map<String, dynamic> j) => ReadingTotal(
@@ -180,6 +191,9 @@ class ReadingTotal {
     cite: j['cite'] == null
         ? null
         : CiteRef.fromJson(Map<String, dynamic>.from(j['cite'])),
+    traits: (j['traits'] as List? ?? const [])
+        .map((e) => e.toString())
+        .toList(),
   );
 }
 
@@ -225,8 +239,7 @@ class ReadingArtifact {
   /// 항상 'ephemeral'. 사진이 전혀 보관되지 않음을 명시하는 마커.
   final String photo;
 
-  int get measuredCount =>
-      steps.fold(0, (sum, s) => sum + s.measures.length);
+  int get measuredCount => steps.fold(0, (sum, s) => sum + s.measures.length);
   int get interpretedCount => steps.length;
 
   Map<String, dynamic> toJson() => {

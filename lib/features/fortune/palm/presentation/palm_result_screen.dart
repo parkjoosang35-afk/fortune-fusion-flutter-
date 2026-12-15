@@ -4,31 +4,34 @@ import '../../../../core/utils/load_state.dart';
 import '../../../../core/web_ads/web_ad_config.dart';
 import '../../../../core/web_ads/widgets/web_ad_banner.dart';
 import '../../../../core/widgets/app_error_state.dart';
-import '../../../../core/widgets/result_card_stack.dart';
 import '../../../../core/widgets/result_text_scale_overlay.dart';
 import '../../guinji/theme/guinji_colors.dart';
 import '../../guinji/theme/guinji_typography.dart';
-import '../../guinji/widgets/hanja_stamp.dart';
 import '../../guinji/widgets/guinji_screen_bg.dart';
-import '../../../share/application/share_service.dart';
-import '../../../share/domain/share_result_model.dart';
 import '../application/palm_provider.dart';
 import '../domain/palm_model.dart';
-import '../../../../core/util/original_result_capture.dart';
-import '../../../../core/util/save_filename.dart';
+import '../../shared/domain/reading_artifact.dart';
 import '../../shared/domain/reading_artifact_builder.dart';
-import '../../shared/presentation/reading_disclosure_widgets.dart';
-import '../../shared/presentation/seal_reading_flow.dart';
+import '../../shared/presentation/reading_all_results_screen.dart';
+import '../../shared/presentation/reading_finish_flow.dart';
 import '../../../../core/sound/guinji_sound_service.dart';
+import '../../face/presentation/face_result_screen.dart' show TotalResultBody;
 
-/// [관상·손금 귀인지도 "새벽 한지" 리스킨] 손금 결과 화면.
+/// [관상·손금 남색 리디자인 v9 — P20 총결과] 손금 총결과 화면.
 ///
-/// [기존 시스템 유지 원칙] 결과 페이지 표준 스켈레톤인 [ResultCardStack]은
-/// 사주/타로/관상 결과 화면과 공유되는 컴포넌트이므로 내부 구조·스타일은
-/// 그대로 유지한다(사용자 승인 #1). 이 화면에서는 바깥쪽 배경/상단바만
-/// Dawn Hanji 톤(한지 배경 + 紋 인장 + 하자 라벨)으로 감싸고,
-/// [ResultCardStack]은 그 안에 "종이 위에 올려진 리포트 카드"처럼 얹는
-/// 방식으로 리스킨한다. [face_result_screen.dart]와 동일한 패턴이다.
+/// [face_result_screen.dart와 동일 구조] 공용 [TotalResultBody]를 그대로
+/// 재사용한다(README §4 "관상과 동일 규칙 + 손금 특이사항").
+///
+/// [P20 양손 비교표 — 설계 결정 기록] README는 先天→後天 비교표(선별
+/// 별점 + 변화 ↑/=/↓)를 요구하지만, 현재 `PalmResultModel`은 단일
+/// `lines: Map<String,String>`만 가지고 있어 "양손"을 구분할 데이터 자체가
+/// 없다(한 손만 촬영하는 현재 파이프라인 — `palm_capture_screen.dart`
+/// 헤더 주석 참고, P09/P10 순차 양손 촬영은 사용자 결정 보류 중 · API
+/// 2회 과금 여부 미정). 없는 비교 데이터를 꾸며내지 않는다는 v7.2 원칙에
+/// 따라, 이 비교표는 **양손 데이터가 실제로 존재할 때만** 추가하기로 하고
+/// 지금은 생략한다(README §5 "없을 때" 폴백 규칙과 동일한 논리 적용) —
+/// 양손 촬영 결정이 내려지면 `extraBeforeAccordion`에 비교표 위젯을
+/// 끼워 넣으면 된다(이미 그 훅을 열어 두었음).
 class PalmResultScreen extends StatefulWidget {
   final String? resultId;
   const PalmResultScreen({super.key, this.resultId});
@@ -37,17 +40,7 @@ class PalmResultScreen extends StatefulWidget {
   State<PalmResultScreen> createState() => _PalmResultScreenState();
 }
 
-/// 주제별 라인 아이콘 매핑(이모지 대체)
-const Map<String, IconData> _topicIcons = {
-  '재물': Icons.payments_outlined,
-  '애정': Icons.favorite_outline_rounded,
-  '직업': Icons.work_outline_rounded,
-  '건강': Icons.health_and_safety_outlined,
-};
-
 class _PalmResultScreenState extends State<PalmResultScreen> {
-  final _originalResultKey = GlobalKey();
-  final _originalHeaderKey = GlobalKey();
   @override
   void initState() {
     super.initState();
@@ -56,9 +49,6 @@ class _PalmResultScreenState extends State<PalmResultScreen> {
         context.read<PalmProvider>().selectFromHistory(widget.resultId!);
       });
     }
-    // [귀인지도 사운드 배치 개발 기획서 §5.2/§7.1] 결과 공개 화면 진입
-    // = "reveal" 덕킹(BGM -12dB/앰비언스 -12dB, attack 80ms/release
-    // 1500ms) 트리거.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       try {
         context.read<GuinjiSoundService>().duckMomentary('reveal');
@@ -80,56 +70,28 @@ class _PalmResultScreenState extends State<PalmResultScreen> {
             SafeArea(
               child: Column(
                 children: [
-                  OriginalResultScene(
-                    captureKey: _originalHeaderKey,
-                    background: GuinjiColors.bg1,
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: ClipRect(
-                            child: OverflowBox(
-                              alignment: Alignment.topCenter,
-                              minHeight: MediaQuery.sizeOf(context).height,
-                              maxHeight: MediaQuery.sizeOf(context).height,
-                              child: const GuinjiScreenBg(),
-                            ),
-                          ),
-                        ),
-                        _ResultTopBar(
-                          hanja: '紋',
-                          hanjaColor: GuinjiColors.stampMun,
-                          title: '手紋 · REPORT',
-                          onBack: canGoBack
-                              ? () => Navigator.of(context).pop()
-                              : null,
-                          onShare: state.isSuccess
-                              ? () => _shareResult(context, state.data!)
-                              : null,
-                        ),
-                      ],
-                    ),
+                  _TotalTopBar(
+                    title: '손금 · 종결',
+                    onBack: canGoBack
+                        ? () => Navigator.of(context).pop()
+                        : null,
                   ),
                   Expanded(
-                    child: state.isSuccess
-                        ? _buildResult(context, state.data!)
-                        : _PaperSheet(
-                            child: switch (state.status) {
-                              LoadStatus.loading => const Center(
-                                child: CircularProgressIndicator(),
-                              ),
-                              LoadStatus.error => AppErrorState(
-                                message: state.errorMessage ?? '분석에 실패했습니다.',
-                                onRetry: () => provider.retry(),
-                              ),
-                              LoadStatus.success => _buildResult(
-                                context,
-                                state.data!,
-                              ),
-                              LoadStatus.initial => const AppErrorState(
-                                message: '입력 정보가 없습니다.',
-                              ),
-                            },
-                          ),
+                    child: switch (state.status) {
+                      LoadStatus.loading => const Center(
+                        child: CircularProgressIndicator(),
+                      ),
+                      LoadStatus.error => AppErrorState(
+                        message: state.errorMessage ?? '분석에 실패했습니다.',
+                        onRetry: () => Navigator.of(
+                          context,
+                        ).pushReplacementNamed('/ai-fortune/palm/capture'),
+                      ),
+                      LoadStatus.success => _buildResult(context, state.data!),
+                      LoadStatus.initial => const AppErrorState(
+                        message: '입력 정보가 없습니다.',
+                      ),
+                    },
                   ),
                 ],
               ),
@@ -141,178 +103,72 @@ class _PalmResultScreenState extends State<PalmResultScreen> {
   }
 
   Widget _buildResult(BuildContext context, PalmResultModel result) {
-    final topicEntries = result.topicResults.entries
-        .where((e) => e.key != '종합')
-        .toList();
+    final artifact = ReadingArtifactBuilder.fromPalm(result);
+    final partSteps = artifact.steps.where((s) => s.chip != '總').toList();
+    final topicSteps = artifact.steps.where((s) => s.chip == '總').toList();
 
-    return ResultCardStack(
-      captureKey: _originalResultKey,
-      captureFrame: (child) => _PaperSheet(child: child),
-      heroCaption: '종합 손금 해석',
-      heroSummary: result.summary,
-      // [v7 통합 — TotalScreens.jsx 포팅] face_result_screen.dart와 동일
-      // 패턴. KeySeal+ProofStrip+출전+고지문을 한 번에 보여준다.
-      heroExtra: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ReadingTotalHeroExtra(
-            artifact: ReadingArtifactBuilder.fromPalm(result),
-          ),
-          const SizedBox(height: 12),
-          const ReadingFunDisclaimer(),
-        ],
-      ),
-      sectionTitle: '세부 리포트',
-      // [웹 일반 AdSense 전체 확장 — 손금] 히어로 카드(종합 손금 해석)와
-      // 세부 리포트 섹션 사이에 배치 — CTA("다시 분석하기"/"히스토리
-      // 보기")와는 섹션 전체 길이만큼 떨어져 있어 혼동 우려가 없다.
+    return TotalResultBody(
+      artifact: artifact,
+      kind: ReadingKind.palm,
+      partSteps: partSteps,
+      topicSteps: topicSteps,
       midAd: const WebAdBanner(surface: WebAdSurface.palm, adSlot: ''),
-      sections: [
-        ...result.lines.entries.map(
-          (e) => ResultSection(title: e.key, body: e.value),
-        ),
-        ...topicEntries.map(
-          (e) => ResultSection(
-            title: e.key,
-            body: e.value,
-            trailing: Icon(
-              _topicIcons[e.key] ?? Icons.auto_awesome_outlined,
-              size: 20,
-              color: Colors.black45,
-            ),
+      onAllResults: () => Navigator.of(context).push(
+        PageRouteBuilder(
+          opaque: false,
+          barrierColor: Colors.transparent,
+          transitionDuration: const Duration(milliseconds: 550),
+          reverseTransitionDuration: const Duration(milliseconds: 420),
+          pageBuilder: (_, __, ___) => ReadingAllResultsScreen(
+            artifact: artifact,
+            partSteps: partSteps,
+            topicSteps: topicSteps,
           ),
+          transitionsBuilder: (_, anim, __, child) {
+            final curved = CurvedAnimation(
+              parent: anim,
+              curve: const Cubic(0.22, 1, 0.36, 1),
+            );
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 1),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            );
+          },
         ),
-      ],
-      ctas: [
-        // [v7 통합 — 관상·손금 결과화면 + 소원방 봉인] face_result_screen.dart와
-        // 동일한 패턴. ResultCardStack 내부 구조는 건드리지 않는다.
-        ResultCta(
-          label: '🕯 이 풀이를 내 소원에 봉인하기',
-          icon: Icons.auto_awesome_rounded,
-          onTap: () => sealReadingToWishRoom(
-            context,
-            ReadingArtifactBuilder.fromPalm(result),
-          ),
-        ),
-        ResultCta(
-          label: '풀이만 보관하고 나가기',
-          icon: Icons.inventory_2_outlined,
-          onTap: () => keepReadingForLater(
-            context,
-            ReadingArtifactBuilder.fromPalm(result),
-          ),
-        ),
-        // [REQ-08 — 귀인지도_저장기능_정상화_개발지시서_v1.0] 기기 저장
-        // 버튼 문구를 전 화면 공통 "이미지로 저장"으로 통일.
-        ResultCta(
-          label: '이미지로 저장',
-          icon: Icons.download_rounded,
-          onTap: () => saveOriginalResult(
-            context,
-            _originalResultKey,
-            // [REQ-09] 파일명 규칙 통일: guinji_{서비스}_{결과ID}_{yyyyMMdd_HHmmss}.
-            name: buildSaveFileName('palm', result.id),
-            leadingKeys: [_originalHeaderKey],
-          ),
-        ),
-        ResultCta(
-          label: '다시 분석하기',
-          icon: Icons.refresh_rounded,
-          onTap: () =>
-              Navigator.of(context).pushNamed('/ai-fortune/palm/capture'),
-        ),
-        ResultCta(
-          label: '히스토리 보기',
-          icon: Icons.history_rounded,
-          onTap: () =>
-              Navigator.of(context).pushNamed('/ai-fortune/palm/history'),
-        ),
-        // [엔진 통합 지시문 STEP 3 — 2탭 도달성] face_result_screen.dart와
-        // 동일한 패턴으로 교차검증 화면 진입점을 추가한다.
-        ResultCta(
-          label: '다른 운세와 비교해보기',
-          icon: Icons.compare_arrows_rounded,
-          onTap: () => Navigator.of(context).pushNamed('/cross-check/result'),
-        ),
-      ],
-    );
-  }
-
-  /// [결과 공유 기능] `POST /api/public/share`로 공유 링크를 생성한 뒤 OS 공유
-  /// 시트로 전달한다. [payload]에는 화면 표시용 요약 값만 담고, 원본 촬영
-  /// 사진/실명 등 민감정보는 절대 포함하지 않는다(제안서 (h)절 보안 원칙).
-  void _shareResult(BuildContext context, PalmResultModel result) {
-    // [결과 공유 링크 콘텐츠 부실 버그 수정 — 타로/관상과 동일 원칙 적용]
-    // 손금은 lines(생명선/두뇌선/감정선/운명선)가 핵심 해석 대상이므로
-    // topicResults 3개만이 아니라 lines 전체도 highlights에 포함한다.
-    final lineLines = result.lines.entries
-        .map((e) => '${e.key}: ${e.value}')
-        .toList();
-    final topicLines = result.topicResults.entries
-        .map((e) => '${e.key}: ${e.value}')
-        .toList();
-    ShareService.shareResult(
-      context,
-      resultType: ShareResultType.palm,
-      title: '손금 결과 · 귀인지도',
-      description: result.summary,
-      payload: {
-        // [앱·웹 공유 구조 확정] admin_web 전용 렌더러가 생명선/두뇌선/
-        // 감정선/운명선과 주제별 운세를 구획으로 나눠 보여줄 수 있도록
-        // 구조화 필드를 추가한다(face_result_screen.dart와 동일 패턴).
-        'kind': 'palm',
-        'lines': result.lines,
-        'topicResults': result.topicResults,
-        'summary': result.summary,
-        'highlights': [...lineLines, ...topicLines],
-      },
-      sourceRefId: result.id,
-      originalResultKey: _originalResultKey,
-      originalLeadingKeys: [_originalHeaderKey],
+      ),
+      onFinish: () => finishReading(
+        context,
+        artifact: artifact,
+        feature: 'palm',
+        otherLabel: '관상도 보기',
+        otherRoute: '/ai-fortune/face/intro',
+      ),
     );
   }
 }
 
-/// 결과 화면 공용 상단바. [face_result_screen.dart]의 동명 위젯과 동일한
-/// 구조이나, 각 파일이 독립적으로 유지보수될 수 있도록 파일별로 각각 둔다.
-class _ResultTopBar extends StatelessWidget {
-  const _ResultTopBar({
-    required this.hanja,
-    required this.hanjaColor,
-    required this.title,
-    this.onBack,
-    this.onShare,
-  });
-
-  final String hanja;
-  final Color hanjaColor;
+class _TotalTopBar extends StatelessWidget {
+  const _TotalTopBar({required this.title, this.onBack});
   final String title;
   final VoidCallback? onBack;
-  final VoidCallback? onShare;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Row(
         children: [
           if (onBack != null)
             _CircleIconButton(icon: Icons.arrow_back_rounded, onTap: onBack!)
           else
             const SizedBox(width: 36),
-          const SizedBox(width: 10),
-          HanjaStamp(text: hanja, size: 28, color: hanjaColor, rotation: -6),
-          const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              title,
-              style: GuinjiType.monoSm.copyWith(color: GuinjiColors.accent),
-            ),
+            child: Center(child: Text(title, style: GuinjiType.monoSm)),
           ),
-          if (onShare != null)
-            _CircleIconButton(icon: Icons.ios_share_rounded, onTap: onShare!)
-          else
-            const SizedBox(width: 36),
+          const SizedBox(width: 36),
         ],
       ),
     );
@@ -340,38 +196,6 @@ class _CircleIconButton extends StatelessWidget {
         ),
         child: Icon(icon, size: 18, color: GuinjiColors.fg),
       ),
-    );
-  }
-}
-
-/// [ResultCardStack]을 감싸는 "종이 시트" 컨테이너. 상단 모서리만 둥글게 잘라
-/// 한지 배경 위에 리포트 용지가 얹힌 듯한 느낌을 준다. 내부 [child]는
-/// [ResultCardStack]이 그대로 렌더링하는 흰 배경 리스트 뷰이므로, 여기서는
-/// 바깥 프레임(둥근 모서리 + 은은한 그림자)만 추가하고 내부 스타일은 전혀
-/// 건드리지 않는다.
-class _PaperSheet extends StatelessWidget {
-  const _PaperSheet({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(24),
-          topRight: Radius.circular(24),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: GuinjiColors.sigil.withValues(alpha: 0.18),
-            blurRadius: 24,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: child,
     );
   }
 }
