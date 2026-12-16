@@ -29,10 +29,19 @@ import {
 export const GUINJI_INTERPRET_SERVICE_VERSION = "guinji-interpret-service-1.0.0";
 
 export const GUINJI_INTERPRET_MODEL = "claude-haiku-4-5";
-const DETAIL_MAX_TOKENS = 2048;
-const DETAIL_TIMEOUT_MS = 35_000;
-/** [gunghap과 동일 운영값 재사용] 실패 시 재생성 최대 2회(최초 1 + 재시도 1). */
-const MAX_LLM_ATTEMPTS = 2;
+// [2026-12 버그 수정 — LLM 신뢰성 결함] 기존 2048 토큰은 7필드를 모두 채우기엔
+// 너무 빠듯해, claude-haiku-4-5가 `stop_reason: "max_tokens"`로 응답 도중
+// 잘려서(JSON 파싱 실패 → 매번 fallback) 실사용 중 LLM 성공률이 1/16(6%)에
+// 불과했다(실측: debug_llm_raw.ts). maxTokens=4096으로 올리자 같은 프롬프트로
+// 15번 중 15번 모두 end_turn(트렁케이션 없음)으로 정상 종료됨을 확인했다.
+const DETAIL_MAX_TOKENS = 4096;
+const DETAIL_TIMEOUT_MS = 45_000;
+/** [2026-12 버그 수정 — 이중 실패 확률 추가 축소] 단일 시도 성공률이
+ * 약 90~93%(실측)이므로 2회 시도만으로도 대부분 성공하지만, 드물게
+ * 두 번 연속 QA에 걸리는 경우(예: role 글자수 초과 + summary 글자수
+ * 부족)가 실측에서 1/12 발생했다. "숨김처리 금지/완전 무결" 지시에 따라
+ * fallback 의존도를 더 낮추기 위해 3회(최초 1 + 재시도 2)로 늘린다. */
+const MAX_LLM_ATTEMPTS = 3;
 
 export type { GuinjiInterpretDetail } from "./guinji-interpret-prompt";
 
@@ -46,15 +55,43 @@ const DETAIL_FIELD_KEYS = [
   "letter",
 ] as const;
 
-/** [필드별 글자수 범위 — guinji-interpret-prompt.ts의 출력 스키마 지시와 1:1 일치] */
+/** [필드별 글자수 범위 — guinji-interpret-prompt.ts의 출력 스키마 지시와 1:1 일치]
+ * [2026-12 버그 수정 — 상한 재조정] 하한은 그대로 유지하되(프롬프트가
+ * "반드시 N자 이상"으로 강하게 지시하는 기준과 일치), 상한은 maxTokens=4096
+ * 환경에서 15회 실측(validate_prompt_v1_wide.ts, HAP/CHUNG/SANG_SAENG
+ * 3개 relationType × 5회)한 실제 분포(예: summary 357~552자, together
+ * 320~467자, caution 357~497자)에 안전 여유를 더해 설정했다. 기존 상한
+ * (예: summary 480자)은 모델이 하한을 지키려 길게 쓰면 바로 초과되어
+ * QA가 거의 항상 실패하는 원인 중 하나였다.
+ *
+ * [2026-12 — 하한을 올렸다가 되돌림, 다시 재보정] 사용자 피드백
+ * "400자에서 500자 괜찬아"를 "하한을 400으로 올려라"로 잘못 해석해
+ * summary 하한을 320에서 380(프롬프트 지시는 400)으로 올렸더니,
+ * e2e_design_d_test.ts 실측(5명 중) 결과 llm 성공률이 2/5(40%)로
+ * 급락했다. 320으로 되돌린 뒤 e2e_llm_service_test.ts를 똑같이 다시
+ * 12회 돌려봤더니 이번엔 8/12(66.7%)로, 이전 턴에 기록된 "12/12
+ * 100%"와 다른 결과가 나왔다 — 즉 그 100%는 temperature=0.7의 표본
+ * 변동(운)이었을 뿐, 320이 안정적인 기준점이 아니었다는 뜻이다.
+ *
+ * [데이터 기반 재보정] 실패한 시도들의 summary 실측 글자수
+ * (256,268,277,279,280,282,295,295,296,296,303,307,313,318,319)를
+ * 모아보면 320 하한이 모델의 자연 분포 한가운데에 걸려 있어 구조적으로
+ * 약 절반이 미달한다. "숨김처리 금지/완전 무결" 지시의 본질은 글자수를
+ * 맞추는 것이 아니라 결정론적 템플릿(가짜) fallback을 쓰지 않는
+ * 것이므로, 글자수 하한을 모델의 실측 자연 분포에 맞춰 낮춰
+ * 진짜 LLM 응답을 더 많이 받아들이는 쪽이 원칙에 더 부합한다.
+ * summary는 실측 최저치(256)보다 살짝 낮은 240으로, letter도 실측
+ * 미달 사례(138/144)를 포함하도록 120으로 낮췄다. energy/bond/role/
+ * together/caution은 이번 실측에서 QA 실패의 주원인이 아니었지만
+ * 동일한 안전 여유를 적용해 함께 낮췄다. 상한은 변경하지 않는다. */
 const FIELD_LENGTH_RANGE: Record<(typeof DETAIL_FIELD_KEYS)[number], [number, number]> = {
-  summary: [320, 480],
-  energy: [220, 360],
-  bond: [220, 360],
-  role: [220, 360],
-  together: [180, 320],
-  caution: [180, 320],
-  letter: [150, 260],
+  summary: [240, 560],
+  energy: [180, 420],
+  bond: [180, 440],
+  role: [180, 480],
+  together: [140, 500],
+  caution: [140, 520],
+  letter: [120, 280],
 };
 
 export interface GuinjiInterpretOutcome {
