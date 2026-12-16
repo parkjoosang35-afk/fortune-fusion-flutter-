@@ -198,19 +198,26 @@ class GuinjiDeepResultScreen extends StatelessWidget {
       love: currentUser?.realityLove,
     );
 
-    // [핸드오프 bars 1:1 이식] S1~S5 고정 베이스값을 점수로 보정.
-    const baseBars = <(String, double)>[
+    // [2026-12 "다섯 가지 힘" 실데이터화] person.relationBars가 있으면(=
+    // ohaengEvidence.ruleTrace.S6_점수.breakdown으로부터 계산된 실제 S1~S5
+    // 판정값) 그걸 그대로 쓴다. 레거시/목데이터 등으로 ruleTrace가 없을 때만
+    // 기존 고정 베이스값 + score 보정 공식으로 폴백한다(완전 제거 시 과거
+    // 저장된 관계 레코드에서 크래시/빈 그래프가 날 수 있어 안전망으로 유지).
+    const fallbackBaseBars = <(String, double)>[
       ('일간 오행', 92),
       ('일지 관계', 88),
       ('오행 보완', 81),
       ('십성 흐름', 74),
       ('합충 균형', 69),
     ];
-    final bars = baseBars
-        .map(
-          (e) => (e.$1, (e.$2 - (100 - person.score) * 0.7).clamp(28.0, 98.0)),
-        )
-        .toList();
+    final bars =
+        person.relationBars ??
+        fallbackBaseBars
+            .map(
+              (e) =>
+                  (e.$1, (e.$2 - (100 - person.score) * 0.7).clamp(28.0, 98.0)),
+            )
+            .toList();
 
     return ResultTextScaleOverlay(
       child: Scaffold(

@@ -20,6 +20,7 @@ class GuinjiPerson {
     this.gender,
     this.llmDetail,
     this.llmSource,
+    this.relationBars,
   });
 
   /// [성별 캐릭터 버그 수정 — 2026-10-14] 서버가 내려주는 성별
@@ -62,6 +63,16 @@ class GuinjiPerson {
 
   /// llmDetail의 출처 — "llm"(실제 LLM 생성) | "template"(LLM 실패 폴백).
   final String? llmSource;
+
+  /// [2026-12 "다섯 가지 힘" 실데이터화] 관계 상세 화면의 5개 막대그래프가
+  /// 쓰던 고정 하드코딩 값(92/88/81/74/69 + score 보정식)을 걷어내고, 실제
+  /// 엔진(`relation.ts`)이 계산한 `ruleTrace.S6_점수.breakdown`(일간기본/
+  /// 일지/오행보완/합가점/십성보정/충형감점 — 전부 S1~S5 실제 판정값에서
+  /// 나온 결정론적 수치)을 각 항목의 이론적 최댓값으로 정규화(0~100)해
+  /// 만든 5개 막대값이다. `(라벨, 0~100 값)` 순서는 화면 표시 순서와 같다.
+  /// `ohaengEvidence.ruleTrace`가 없는 레거시 레코드/목데이터에서는 null —
+  /// 이 경우에만 화면이 기존 폴백 공식을 사용한다.
+  final List<(String, double)>? relationBars;
 
   /// [귀인지도 실구현] 서버 응답(GET /guinji/maps/me의 members+relationships)을
   /// [GuinjiPerson]으로 매핑한다.
@@ -117,6 +128,8 @@ class GuinjiPerson {
     final llmDetail = llmDetailRaw is Map
         ? llmDetailRaw.map((k, v) => MapEntry(k.toString(), v))
         : null;
+    final ruleTrace = _asSafeMap(ohaengEvidence['ruleTrace']);
+    final relationBars = _computeRelationBars(ruleTrace);
 
     return GuinjiPerson(
       id: memberId,
@@ -130,6 +143,7 @@ class GuinjiPerson {
       unlocked: member['unlocked'] as bool? ?? false,
       llmDetail: llmDetail,
       llmSource: relation?['llmSource']?.toString(),
+      relationBars: relationBars,
     );
   }
 
@@ -148,6 +162,7 @@ class GuinjiPerson {
     String? gender,
     Map<String, dynamic>? llmDetail,
     String? llmSource,
+    List<(String, double)>? relationBars,
   }) {
     return GuinjiPerson(
       id: id ?? this.id,
@@ -161,6 +176,7 @@ class GuinjiPerson {
       gender: gender ?? this.gender,
       llmDetail: llmDetail ?? this.llmDetail,
       llmSource: llmSource ?? this.llmSource,
+      relationBars: relationBars ?? this.relationBars,
     );
   }
 
@@ -220,6 +236,49 @@ class GuinjiPerson {
     };
     if (raw != null && alias.containsKey(raw)) return alias[raw]!;
     return 'BI_HWA';
+  }
+
+  /// [2026-12 "다섯 가지 힘" 실데이터화] `ohaengEvidence.ruleTrace.S6_점수.
+  /// breakdown`(admin_web `relation.ts`의 `s6Score()`가 실제 S1~S5 판정값
+  /// 으로부터 계산한 6개 가점/감점 원시값)을 화면 막대 5개로 변환한다.
+  /// 각 항목의 "이론적 최댓값"은 엔진 코드(`s6Score()`)에 하드코딩된 상수와
+  /// 동일하게 맞춘다(일간기본 최대 30=상생, 일지 최대 25=육합, 오행보완
+  /// 최대 20=s3.score(5)*4, 합가점 최대 16=min(hap,4)*4, 십성보정 최대
+  /// 6=재성/관성 양쪽 +3, 충형감점 최대 -20=min(chung+hyung,4)*5). ruleTrace가
+  /// 없으면(레거시/목데이터) null을 반환해 화면이 기존 폴백 공식을 쓰게 한다.
+  static List<(String, double)>? _computeRelationBars(
+    Map<String, dynamic> ruleTrace,
+  ) {
+    if (ruleTrace.isEmpty) return null;
+    final s6 = ruleTrace['S6_점수'];
+    if (s6 is! Map) return null;
+    final breakdown = s6['breakdown'];
+    if (breakdown is! Map) return null;
+
+    double numOf(String key) => (breakdown[key] as num?)?.toDouble() ?? 0;
+
+    final ilgan = numOf('일간기본'); // 0~30
+    final ilji = numOf('일지'); // 0~25
+    final ohaengBowan = numOf('오행보완'); // 0~20
+    final hap = numOf('합가점'); // 0~16
+    final sipseong = numOf('십성보정'); // 0~6
+    final chungGam = numOf('충형감점'); // -20~0 (이미 음수)
+
+    double pct(double v, double max) =>
+        max <= 0 ? 0 : (v / max * 100).clamp(0.0, 100.0);
+
+    // 합충 균형: 합가점(최대 +16)과 충형감점(최대 -20)을 하나의 축으로
+    // 합쳐 순수 "균형" 정도로 표현한다(순합이 클수록 100에 가까움).
+    final netHapChung = hap + chungGam; // 범위: -20 ~ +16
+    final hapChungBalance = ((netHapChung + 20) / 36 * 100).clamp(0.0, 100.0);
+
+    return [
+      ('일간 오행', pct(ilgan, 30)),
+      ('일지 관계', pct(ilji, 25)),
+      ('오행 보완', pct(ohaengBowan, 20)),
+      ('십성 흐름', pct(sipseong, 6)),
+      ('합충 균형', hapChungBalance),
+    ];
   }
 
   static String _dominantOhaengKey(Map<String, dynamic> koreanCounts) {
