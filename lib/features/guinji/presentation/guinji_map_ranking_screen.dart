@@ -347,6 +347,17 @@ class _GuinjiMapRankingScreenState extends State<GuinjiMapRankingScreen> {
                       ? _RankTab(
                           sorted: sorted,
                           onPick: _openDetail,
+                          // [버그 수정 — "랭킹 탭에 성별/정보 수정 메뉴가
+                          // 없다"] 기존에는 "유형별 목록" 탭에만 ⋯ → 수정/
+                          // 삭제 메뉴가 연결돼 있었고, 가장 먼저 보이는
+                          // "랭킹" 탭(포디움 TOP3 + 4위 이하 리스트)에는
+                          // 아예 메뉴가 없어 잘못 입력한 멤버를 고칠 방법이
+                          // 보이지 않았다. 동일한 [_showMemberActions]
+                          // 바텀시트(수정/삭제)를 포디움은 길게 누르기로,
+                          // 4위 이하 리스트는 ⋯ 버튼으로 동일하게 연결한다.
+                          onMemberActions: widget.onMemberDelete == null
+                              ? null
+                              : _showMemberActions,
                           onInvite:
                               widget.onInvite ??
                               () => Navigator.of(
@@ -435,12 +446,17 @@ class _RankTab extends StatelessWidget {
     required this.onPick,
     required this.onInvite,
     required this.onShare,
+    this.onMemberActions,
   });
 
   final List<GuinjiPerson> sorted;
   final void Function(GuinjiPerson) onPick;
   final VoidCallback onInvite;
   final VoidCallback? onShare;
+
+  /// [버그 수정 — "랭킹 탭에 수정 메뉴가 없다"] null이면(onMemberDelete
+  /// 미지원 호출부) 길게 누르기/⋯를 노출하지 않는다 — 기존 동작 그대로.
+  final void Function(GuinjiPerson)? onMemberActions;
 
   @override
   Widget build(BuildContext context) {
@@ -529,6 +545,12 @@ class _RankTab extends StatelessWidget {
                             person: p,
                             rank: sorted.indexOf(p) + 1,
                             onTap: () => onPick(p),
+                            // [버그 수정] 포디움은 길게 누르면 수정/삭제
+                            // 바텀시트가 뜨도록 — 짧은 탭(onTap)은 기존처럼
+                            // 상세 화면으로 이동하므로 서로 충돌하지 않는다.
+                            onLongPress: onMemberActions == null
+                                ? null
+                                : () => onMemberActions!(p),
                           ),
                   ),
               ],
@@ -551,6 +573,11 @@ class _RankTab extends StatelessWidget {
                 rank: i + 4,
                 person: rest[i],
                 onTap: () => onPick(rest[i]),
+                // [버그 수정] 4위 이하 리스트에도 "유형별 목록" 탭과 동일한
+                // ⋯ → 정보 수정/지도에서 빼기 메뉴를 노출한다.
+                onDelete: onMemberActions == null
+                    ? null
+                    : () => onMemberActions!(rest[i]),
               ),
           ],
         ),
@@ -578,10 +605,15 @@ class _PodiumSlot extends StatelessWidget {
     required this.person,
     required this.rank,
     required this.onTap,
+    this.onLongPress,
   });
   final GuinjiPerson person;
   final int rank;
   final VoidCallback onTap;
+
+  /// [버그 수정 — "랭킹 탭에 수정 메뉴가 없다"] 포디움(TOP3)을 길게 누르면
+  /// 수정/삭제 바텀시트를 연다. null이면(미지원 호출부) 기존처럼 탭만 동작.
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -609,6 +641,7 @@ class _PodiumSlot extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -685,6 +718,33 @@ class _PodiumSlot extends StatelessWidget {
                     ),
                   ),
                 ),
+                // [버그 수정 — "랭킹 탭에 수정 메뉴가 없다"] 길게 누르기는
+                // 눈에 보이지 않아 발견하기 어려우므로, 얼굴 좌상단에 작은
+                // "⋯" 배지를 둬 탭하면 곧바로 수정/삭제 바텀시트가 열리게
+                // 한다(길게 누르기도 그대로 유지 — 둘 다 동작).
+                if (onLongPress != null)
+                  Positioned(
+                    left: 0,
+                    bottom: big ? -4 : -2,
+                    child: GestureDetector(
+                      onTap: onLongPress,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: const Color(0xCC14101F),
+                          border: Border.all(color: GmColors.bg, width: 1.5),
+                        ),
+                        child: const Icon(
+                          Icons.more_horiz,
+                          size: 14,
+                          color: GmColors.fg,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
