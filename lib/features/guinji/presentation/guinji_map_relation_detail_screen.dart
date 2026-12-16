@@ -623,10 +623,22 @@ class _GuinjiMapRelationDetailScreenState
                 Consumer2<ResultAccessProvider, LuckPouchProvider>(
                   builder: (context, resultAccess, luckPouch, _) {
                     final quote = resultAccess.quote;
+                    // [Design D — 2026-12 "광고 보고도 또 막히면 광고
+                    // 시청이 낭비된다"] GuinjiProvider.loadMyMap()이 이미
+                    // 받아 둔 "오늘 남은 해금 가능 횟수"를 읽어, 0이면
+                    // 광고를 아예 재생하기 전에(=시간 낭비 전에) 세 옵션
+                    // 모두 비활성화하고 안내 문구로 대체한다. 아직 조회
+                    // 전(null)이면 기존처럼 평소대로 활성 상태를 유지한다.
+                    final remainingToday = context
+                        .watch<GuinjiProvider>()
+                        .unlockRemainingToday;
+                    final dailyLimitReached =
+                        remainingToday != null && remainingToday <= 0;
                     return _SpecialLockedCard(
                       personName: person.name,
                       typeLabel: meta.label,
                       unlocking: _unlocking,
+                      dailyLimitReached: dailyLimitReached,
                       freePassRemaining: quote?.freePassRemaining ?? 0,
                       freePassHasLegacyUnlimited:
                           quote?.freePassHasLegacyUnlimited ?? false,
@@ -861,6 +873,7 @@ class _SpecialLockedCard extends StatefulWidget {
     required this.pouchBalance,
     required this.pouchPrice,
     this.unlocking = false,
+    this.dailyLimitReached = false,
   });
 
   /// [2026-12 보강 — COPY.md H6 "title = {이름}님과의 자세한 관계" ·
@@ -893,6 +906,15 @@ class _SpecialLockedCard extends StatefulWidget {
   final int pouchPrice;
 
   final bool unlocking;
+
+  /// [Design D — 2026-12 "광고 보고도 또 막히면 광고 시청이 낭비된다"]
+  /// 오늘 해금 가능 횟수(PointPolicy('guinji_unlock_special').dailyLimit
+  /// 기준)를 이미 모두 사용한 경우 true. 서버가 `GET /guinji/maps/me`로
+  /// 내려주는 `unlockRemainingToday`가 0 이하일 때 상위 위젯이 계산해
+  /// 전달한다 — 세 옵션(프리패스/복주머니/광고)을 전부 비활성화하고,
+  /// 특히 "광고 보고 무료로 보기"는 눌러도 어차피 서버가 거부하므로
+  /// 광고 재생 자체를 막아 사용자가 광고 시청을 낭비하지 않게 한다.
+  final bool dailyLimitReached;
 
   @override
   State<_SpecialLockedCard> createState() => _SpecialLockedCardState();
@@ -997,9 +1019,9 @@ class _SpecialLockedCardState extends State<_SpecialLockedCard> {
             ),
           ),
           const SizedBox(height: 14),
-          const Text(
-            '여는 방법을 골라 주세요',
-            style: TextStyle(
+          Text(
+            widget.dailyLimitReached ? '오늘은 여기까지예요' : '여는 방법을 골라 주세요',
+            style: const TextStyle(
               fontFamily: MyPageFonts.ui,
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
@@ -1007,7 +1029,34 @@ class _SpecialLockedCardState extends State<_SpecialLockedCard> {
             ),
           ),
           const SizedBox(height: 8),
-          if (widget.unlocking)
+          // [Design D — 2026-12] 오늘 해금 가능 횟수를 모두 사용한 경우,
+          // 프리패스/복주머니/광고 세 옵션과 하단 CTA 버튼을 전부 숨기고
+          // 안내 문구만 보여준다 — 특히 광고 옵션을 눌러 광고를 끝까지
+          // 시청했는데도 서버가 결국 거부하는(=시청 낭비) 상황을 막는다.
+          if (widget.dailyLimitReached)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+              decoration: BoxDecoration(
+                color: MyPageColors.red.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: MyPageColors.red.withValues(alpha: 0.18),
+                ),
+              ),
+              child: const Text(
+                '오늘 열어볼 수 있는 스페셜 해설 횟수를 모두 사용했어요.\n내일 다시 찾아와 주시면 새로 열어드릴게요.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: MyPageFonts.ui,
+                  fontSize: 12.5,
+                  height: 1.6,
+                  fontWeight: FontWeight.w600,
+                  color: MyPageColors.ink2,
+                ),
+              ),
+            )
+          else if (widget.unlocking)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
               child: Center(

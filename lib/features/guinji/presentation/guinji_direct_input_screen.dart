@@ -542,8 +542,16 @@ class _GuinjiDirectInputScreenState extends State<GuinjiDirectInputScreen> {
         ),
         if (_timeUnknown) ...[
           const SizedBox(height: 8),
+          // [Design C 버그수정 — 2026-12 "모순되는 두 안내" 통일] 기존에는
+          // 이 문구가 "정확도 다소 낮아짐"이라는 경고 톤이었는데, 바로
+          // 아래(항상 노출되는) 안내 박스는 "태어난 시간은 몰라도
+          // 괜찮아요"라는 정반대 톤이라 사용자가 "그래서 몰라도 되는
+          // 거야, 안 되는 거야?"로 혼란스러울 수 있었다. COPY.md
+          // `f.time.hint`(귀인지도 공식 카피)와 동일한 문구로 통일해,
+          // 두 안내가 "몰라도 괜찮다 + 알면 더 정확하다"는 하나의
+          // 일관된 메시지를 전달하도록 바꾼다.
           const Text(
-            '태어난 시간을 몰라요. 3기둥으로 계산합니다(정확도 다소 낮아짐).',
+            '시간을 몰라도 관계는 볼 수 있어요. 알면 조금 더 정확해져요.',
             style: TextStyle(
               fontFamily: GmText.ui,
               fontWeight: FontWeight.w600,

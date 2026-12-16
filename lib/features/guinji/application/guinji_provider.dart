@@ -89,6 +89,18 @@ class GuinjiProvider extends ChangeNotifier {
   /// 배너가 "축하 이벤트가 열렸어요" 문구로 계속 보일지 판단하는 용도).
   bool get milestoneReached => _map?['milestoneReached'] as bool? ?? false;
 
+  /// [Design D — 2026-12 "광고 보고도 또 막히면 광고 시청이 낭비된다"]
+  /// 서버(`GET /guinji/maps/me`)가 함께 내려주는 "오늘 남은 해금 가능
+  /// 횟수"(PointPolicy('guinji_unlock_special').dailyLimit 기준). 06
+  /// 결제 시트가 이 값으로 광고/프리패스/복주머니 버튼을 미리
+  /// 비활성화해, 어차피 서버가 LIMIT_REACHED로 거부할 시도(특히 광고
+  /// 시청 자체가 낭비되는 method="ad")를 막는다. 아직 조회 전이면
+  /// null — 이 경우 화면은 기존처럼 버튼을 활성 상태로 두고 실제
+  /// 해금 시도 결과(429)로만 판단한다(과도하게 비관적으로 막지 않기
+  /// 위함).
+  int? get unlockRemainingToday =>
+      (_map?['unlockRemainingToday'] as num?)?.toInt();
+
   /// [1회성 이벤트 소비] 이번 [loadMyMap] 호출에서 **막** 목표를 달성해
   /// 서버가 보너스 복주머니를 지급했는지. 화면이 이 값을 읽어 축하 다이얼로그를
   /// 띄운 뒤에는 반드시 [consumeMilestoneJustReached]를 호출해 꺼야 한다
