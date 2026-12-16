@@ -17,7 +17,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { earnLuckPouch, checkPolicyEligibility } from "@/lib/luck-pouch-engine";
-import { CORS_HEADERS, CORS_HEADERS_WITH_AUTH, requireUser, toGuinjiMapPublicId, toGuinjiMemberPublicId, unauthorizedResponse } from "../../_shared";
+import { CORS_HEADERS, CORS_HEADERS_WITH_AUTH, requireUser, toGuinjiMapPublicId, toGuinjiMemberPublicId, todayKstDateKey, unauthorizedResponse } from "../../_shared";
+
+// [Design D — 2026-12 "광고 보고도 또 막히면..." 광고 시청 낭비 방지]
+// unlocks/route.ts와 동일한 기본값(해당 PointPolicy가 아직 seed되지
+// 않은 극초기 상태에서만 쓰이는 방어값) — 단일 소스로 상수를 두 파일에
+// 중복 유지하는 대신 여기서도 동일 값을 선언한다(공용 lib로 뽑기엔
+// 이 파일 하나와 unlocks/route.ts 둘뿐이라 과한 추상화 방지).
+const GUINJI_UNLOCK_DAILY_LIMIT_DEFAULT = 5;
 
 export const dynamic = "force-dynamic";
 
@@ -106,6 +113,24 @@ export async function GET(request: NextRequest) {
 
     const relationshipByMemberId = new Map(map.relationships.map((r) => [r.memberId, r]));
 
+    // [Design D — 2026-12 "광고 보고도 한도 초과로 막히면 광고 시청이
+    // 낭비된다" 사용자 지시] 06 결제 시트가 광고/프리패스/복주머니 버튼을
+    // 누르기 "전에" 오늘 남은 해금 횟수를 미리 알 수 있도록, unlocks
+    // POST와 동일한 계산(오늘 KST unlock_record 건수 vs
+    // PointPolicy('guinji_unlock_special').dailyLimit)을 이 조회
+    // 응답에도 포함한다. 기존에는 이 숫자를 POST 시도 후 429 에러로만
+    // 알 수 있었다 — 특히 method="ad"는 광고를 다 본 "뒤" 서버가
+    // LIMIT_REACHED로 거부해, 사용자가 시간과 주의를 들여 시청한 광고가
+    // 완전히 헛수고가 되는 문제가 있었다.
+    const unlockPolicy = await prisma.pointPolicy.findUnique({
+      where: { sourceType: "guinji_unlock_special" },
+    });
+    const unlockDailyLimit = unlockPolicy?.dailyLimit ?? GUINJI_UNLOCK_DAILY_LIMIT_DEFAULT;
+    const unlockTodayCount = await prisma.guinjiUnlockRecord.count({
+      where: { userId: auth.userId, dateKey: todayKstDateKey() },
+    });
+    const unlockRemainingToday = Math.max(0, unlockDailyLimit - unlockTodayCount);
+
     return NextResponse.json(
       {
         success: true,
@@ -122,6 +147,9 @@ export async function GET(request: NextRequest) {
             milestoneReached: activeMemberCount >= GUINJI_MILESTONE_GOAL,
             milestoneJustReached,
             milestoneRewardPoint: milestoneJustReached ? milestoneRewardPoint : 0,
+            // [Design D] 06 결제 시트가 광고 버튼을 비활성화할지 미리
+            // 판단할 수 있는 오늘 남은 해금 가능 횟수.
+            unlockRemainingToday,
           },
           members: map.members.map((m) => ({
             memberId: toGuinjiMemberPublicId(m.id),
