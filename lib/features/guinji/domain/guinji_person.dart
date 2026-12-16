@@ -18,6 +18,8 @@ class GuinjiPerson {
     required this.note,
     this.unlocked = false,
     this.gender,
+    this.llmDetail,
+    this.llmSource,
   });
 
   /// [성별 캐릭터 버그 수정 — 2026-10-14] 서버가 내려주는 성별
@@ -49,6 +51,17 @@ class GuinjiPerson {
   /// 앱 재시작·화면 재진입 시에도 한번 해금한 관계는 계속 열린 상태로
   /// 보이게 한다("한번 열어본거 계속 열려야됨" 리포트 대응).
   final bool unlocked;
+
+  /// [2026-12 귀인지도 LLM 상세 해석] 해금 시점에 생성/캐시된 10장 풀이 중
+  /// LLM 담당 7개 필드(summary/energy/bond/role/together/caution/letter) —
+  /// 서버(`GET /guinji/maps/me`의 `relationships[].llmDetail` 또는
+  /// `POST /guinji/unlocks` 응답의 `detail`)가 내려준다. 아직 해금 전이거나
+  /// (레거시 데이터 등으로) 생성되지 않았으면 null — 이 경우 화면은
+  /// `guinji_deep_text.dart`의 결정론적 템플릿으로 폴백한다.
+  final Map<String, dynamic>? llmDetail;
+
+  /// llmDetail의 출처 — "llm"(실제 LLM 생성) | "template"(LLM 실패 폴백).
+  final String? llmSource;
 
   /// [귀인지도 실구현] 서버 응답(GET /guinji/maps/me의 members+relationships)을
   /// [GuinjiPerson]으로 매핑한다.
@@ -100,6 +113,10 @@ class GuinjiPerson {
     final reason = rawReason.split(' · ').first.trim();
     final otherElements =
         ohaengEvidence['other'] as Map<String, dynamic>? ?? const {};
+    final llmDetailRaw = relation?['llmDetail'];
+    final llmDetail = llmDetailRaw is Map
+        ? llmDetailRaw.map((k, v) => MapEntry(k.toString(), v))
+        : null;
 
     return GuinjiPerson(
       id: memberId,
@@ -111,6 +128,39 @@ class GuinjiPerson {
       score: chemistryScore,
       note: reason,
       unlocked: member['unlocked'] as bool? ?? false,
+      llmDetail: llmDetail,
+      llmSource: relation?['llmSource']?.toString(),
+    );
+  }
+
+  /// [편집 지원 — 기존 인스턴스의 llmDetail/llmSource를 보존한 채 일부
+  /// 필드만 바꾼 새 인스턴스를 만든다. GuinjiProvider.people의 소유자
+  /// 성별 보정(copy 생성) 등에서 재사용한다.
+  GuinjiPerson copyWith({
+    String? id,
+    String? name,
+    String? birth,
+    String? ohaeng,
+    String? relation,
+    int? score,
+    String? note,
+    bool? unlocked,
+    String? gender,
+    Map<String, dynamic>? llmDetail,
+    String? llmSource,
+  }) {
+    return GuinjiPerson(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      birth: birth ?? this.birth,
+      ohaeng: ohaeng ?? this.ohaeng,
+      relation: relation ?? this.relation,
+      score: score ?? this.score,
+      note: note ?? this.note,
+      unlocked: unlocked ?? this.unlocked,
+      gender: gender ?? this.gender,
+      llmDetail: llmDetail ?? this.llmDetail,
+      llmSource: llmSource ?? this.llmSource,
     );
   }
 

@@ -289,21 +289,14 @@ class GuinjiProvider extends ChangeNotifier {
 
     // [성별 캐릭터 버그 수정 — 2026-10-14] 나의정보에서 고른 성별을 소유자
     // 캐릭터에 반영한다(서버 멤버 응답에 성별이 없어 해시 폴백으로 그려지던 문제).
+    // [2026-12 LLM 상세 해석 연동] copyWith()를 사용해 llmDetail/llmSource를
+    // 보존한다(기존에는 GuinjiPerson(...)을 필드별로 다시 나열해 새로
+    // 추가된 필드가 누락되는 버그가 생기기 쉬웠다).
     if (_ownerGender != null) {
       result = result
           .map(
             (person) => person.id == 'owner'
-                ? GuinjiPerson(
-                    id: person.id,
-                    name: person.name,
-                    birth: person.birth,
-                    ohaeng: person.ohaeng,
-                    relation: person.relation,
-                    score: person.score,
-                    note: person.note,
-                    unlocked: person.unlocked,
-                    gender: _ownerGender,
-                  )
+                ? person.copyWith(gender: _ownerGender)
                 : person,
           )
           .toList();
@@ -869,6 +862,10 @@ class GuinjiProvider extends ChangeNotifier {
 
   /// POST /guinji/unlocks — 관계 상세 스페셜 해설 해금.
   /// 성공 시 true(호출부에서 UI 잠금 해제 처리), 실패 시 false([error] 참고).
+  /// [2026-12 LLM 상세 해석 연동] 서버는 해금 성공 직후(최대 90초, LLM
+  /// 2회 재시도 포함) `detail`(10장 풀이 중 LLM 7개 필드)/`llmSource`를
+  /// 함께 내려준다 — 이걸 로컬 `_relationships` 캐시에 즉시 반영해,
+  /// 재조회 없이도 Deep 화면이 방금 생성된 개인화 해석을 바로 보여주게 한다.
   Future<bool> unlock({
     required String memberId,
     required String method,
@@ -880,6 +877,21 @@ class GuinjiProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+    final data = result.data;
+    final detail = data?['detail'] as Map<String, dynamic>?;
+    final llmSource = data?['llmSource'] as String?;
+    if (detail != null) {
+      _relationships = _relationships.map((r) {
+        if (r['memberId'] != memberId) return r;
+        return {...r, 'llmDetail': detail, 'llmSource': llmSource};
+      }).toList();
+      // [해금 직후 불린 멤버도 unlocked:true로 즉시 반영 — 재조회 없이
+      // GuinjiPerson.unlocked가 true가 되도록 로컬 상태도 함께 갱신한다.
+      _members = _members.map((m) {
+        if (m['memberId'] != memberId) return m;
+        return {...m, 'unlocked': true};
+      }).toList();
+    }
     // [P3 앱 퍼널 이벤트 배선 — 2026-12] 광고 시청으로 해금에 성공한
     // 경우에만 기록한다(결제/프리패스 해금은 퍼널 계약상 집계 대상이
     // 아님). fire-and-forget — 실패해도 해금 자체는 이미 완료된 상태.
@@ -888,6 +900,7 @@ class GuinjiProvider extends ChangeNotifier {
         FunnelTracker.track(FunnelTracker.unlockAdWatched, mapToken: mapToken),
       );
     }
+    notifyListeners();
     return true;
   }
 

@@ -686,7 +686,10 @@ class GuinjiRepository {
   }
 
   /// POST /guinji/unlocks — 관계 상세의 스페셜 해설 해금(광고 또는 포인트).
-  /// 반환: {unlocked: true, remainingToday}
+  /// 반환: {unlocked: true, remainingToday, llmSource?, refunded?, detail?}
+  /// [2026-12 LLM 연동] 해금 성공 직후 서버가 Anthropic LLM(claude-haiku-4-5)을
+  /// 최대 2회(각 35초)까지 호출할 수 있어, 궁합지도 unlock()과 동일하게
+  /// 15초 -> 90초로 늘린다(LLM 지연 여유분 확보).
   Future<ApiResult<Map<String, dynamic>>> unlock({
     required String memberId,
     required String method, // 'ad' | 'point'
@@ -704,7 +707,7 @@ class GuinjiRepository {
             headers: {'Content-Type': 'application/json', ...authHeader},
             body: jsonEncode({'memberId': memberId, 'method': method}),
           )
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 90));
 
       final decoded = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode >= 400 || decoded['success'] != true) {

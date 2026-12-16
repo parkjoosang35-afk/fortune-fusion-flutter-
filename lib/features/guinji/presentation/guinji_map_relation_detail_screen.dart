@@ -318,16 +318,25 @@ class _GuinjiMapRelationDetailScreenState
         context.read<AuthProvider>().currentUser?.nickname ??
         context.read<GuinjiProvider>().mapName ??
         '나';
+    // [2026-12 LLM 상세 해석 연동] unlock() 직후 provider._relationships에
+    // llmDetail이 즉시 반영되므로, 캐시된 widget.person(화면 진입 시점
+    // 스냅샷) 대신 provider.people에서 같은 id의 최신 상태를 다시 찾아
+    // 넘긴다 — 그래야 방금 생성된 LLM 해석이 Deep 화면에 바로 보인다.
+    final latestPeople = context.read<GuinjiProvider>().people;
+    final latestPerson = latestPeople.firstWhere(
+      (p) => p.id == widget.person.id,
+      orElse: () => widget.person,
+    );
     Navigator.of(context).push(
       guinjiPageRoute(
         _justUnlocked
             ? GuinjiDeepIntroScreen(
-                person: widget.person,
+                person: latestPerson,
                 ownerName: ownerName,
                 onShare: _handleShare,
               )
             : GuinjiDeepResultScreen(
-                person: widget.person,
+                person: latestPerson,
                 ownerName: ownerName,
               ),
       ),

@@ -157,6 +157,31 @@ class GuinjiDeepResultScreen extends StatelessWidget {
           );
     final color = meta.color;
 
+    // [2026-12 LLM 해석 연동] 서버가 LLM(claude-haiku-4-5)으로 생성해 준
+    // person.llmDetail이 있으면 그 문장을 쓰고, 없으면(아직 미해금/구버전
+    // 캐시) guinji_deep_text.dart의 결정론적 폴백 문구를 그대로 쓴다.
+    // first/seasons/keywords/tips/title은 설계상 계속 정적 문구를 쓴다.
+    final llmDetail = person.llmDetail;
+    List<String> textsFor(String key, List<String> fallback) {
+      final raw = llmDetail?[key];
+      if (raw is String && raw.trim().isNotEmpty) {
+        return [_fill(raw)];
+      }
+      return fallback.map(_fill).toList();
+    }
+
+    final summaryTexts = textsFor('summary', deep.summary);
+    final energyTexts = textsFor('energy', deep.energy);
+    final bondTexts = textsFor('bond', deep.bond);
+    final roleTexts = textsFor('role', deep.role);
+    final togetherTexts = textsFor('together', deep.together);
+    final cautionTexts = textsFor('caution', deep.caution);
+    final llmLetterRaw = llmDetail?['letter'];
+    final letterDefault =
+        (llmLetterRaw is String && llmLetterRaw.trim().isNotEmpty)
+        ? llmLetterRaw
+        : deep.letter;
+
     // [Stage 4 — 귀인지도 서사 레이어 현실정보 반영] 로그인 사용자가 이미
     // 저장해 둔 "현실정보"(premium_saju_reality_screen.dart에서 입력,
     // UserModel.realityJob/realityLove) 중 이 화면의 핵심 질문("이 귀인이
@@ -272,9 +297,7 @@ class GuinjiDeepResultScreen extends StatelessWidget {
                                   no: 1,
                                   title: '한눈에 보는 두 사람',
                                   color: color,
-                                  child: _ParaGroup(
-                                    texts: deep.summary.map(_fill).toList(),
-                                  ),
+                                  child: _ParaGroup(texts: summaryTexts),
                                 ),
 
                                 _DeepChapter(
@@ -370,17 +393,13 @@ class GuinjiDeepResultScreen extends StatelessWidget {
                                   no: 4,
                                   title: '서로에게 흐르는 기운',
                                   color: color,
-                                  child: _ParaGroup(
-                                    texts: deep.energy.map(_fill).toList(),
-                                  ),
+                                  child: _ParaGroup(texts: energyTexts),
                                 ),
                                 _DeepChapter(
                                   no: 5,
                                   title: '마음 깊은 곳의 결',
                                   color: color,
-                                  child: _ParaGroup(
-                                    texts: deep.bond.map(_fill).toList(),
-                                  ),
+                                  child: _ParaGroup(texts: bondTexts),
                                 ),
 
                                 _DeepChapter(
@@ -411,9 +430,7 @@ class GuinjiDeepResultScreen extends StatelessWidget {
                                         ],
                                       ),
                                       const SizedBox(height: 18),
-                                      _ParaGroup(
-                                        texts: deep.role.map(_fill).toList(),
-                                      ),
+                                      _ParaGroup(texts: roleTexts),
                                     ],
                                   ),
                                 ),
@@ -422,17 +439,13 @@ class GuinjiDeepResultScreen extends StatelessWidget {
                                   no: 7,
                                   title: '함께하면 좋은 일',
                                   color: color,
-                                  child: _ParaGroup(
-                                    texts: deep.together.map(_fill).toList(),
-                                  ),
+                                  child: _ParaGroup(texts: togetherTexts),
                                 ),
                                 _DeepChapter(
                                   no: 8,
                                   title: '조심하면 좋은 것',
                                   color: color,
-                                  child: _ParaGroup(
-                                    texts: deep.caution.map(_fill).toList(),
-                                  ),
+                                  child: _ParaGroup(texts: cautionTexts),
                                 ),
 
                                 _DeepChapter(
@@ -566,7 +579,7 @@ class GuinjiDeepResultScreen extends StatelessWidget {
                                   ownerName: ownerName,
                                   initialText: _fill(
                                     pickLetter(
-                                      defaultLetter: deep.letter,
+                                      defaultLetter: letterDefault,
                                       seedKey: person.id.toString(),
                                     ),
                                   ),
