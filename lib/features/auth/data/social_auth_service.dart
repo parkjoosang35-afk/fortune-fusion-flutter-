@@ -171,14 +171,14 @@ class SocialAuthService {
     }
   }
 
-  /// [네이버 간편가입 연동 — 2026-12] 네이버 로그인 실행.
+  /// [네이버 간편가입 연동 — 2026-12, 2차 수정] 네이버 로그인 실행.
   ///
   /// 네이버는 카카오/구글과 달리 Flutter에서 바로 액세스 토큰을 얻을 수
   /// 있는 네이티브 SDK가 없다 — 표준 OAuth2 "인가 코드(authorization
   /// code)" 플로우만 지원한다. 그래서 흐름이 다르다:
   ///   1) flutter_web_auth_2로 네이버 로그인 페이지(브라우저/Custom Tab)를
-  ///      열고, 사용자가 로그인을 마치면 등록해둔 콜백 스킴으로
-  ///      리다이렉트된 URL 전체를 받는다.
+  ///      열고, 사용자가 로그인을 마치면 등록해둔 콜백 URL로 리다이렉트된
+  ///      URL 전체를 받는다.
   ///   2) 그 URL의 쿼리 파라미터에서 `code`(인가 코드)와 `state`(CSRF 방지용
   ///      랜덤 토큰, 우리가 보낸 값과 일치하는지 검증)를 추출한다.
   ///   3) `code`는 "액세스 토큰이 아니라 액세스 토큰으로 교환해야 하는
@@ -189,15 +189,42 @@ class SocialAuthService {
   ///      함께 담아 보냄 — social-auth-verify.ts의
   ///      exchangeNaverCodeForToken() 참고).
   ///
-  /// 플랫폼별 redirect_uri:
-  ///   - Android(APK): `{naverCallbackScheme}://callback` 커스텀 스킴.
-  ///     flutter_web_auth_2가 CallbackActivity(AndroidManifest.xml)로
-  ///     가로채 URL을 돌려준다.
-  ///   - Web: 이 앱 자신의 오리진에 배포된 정적 콜백 페이지
-  ///     (`web/naver_auth.html` — postMessage로 opener에게 URL을 돌려줌).
-  ///     네이버 Callback URL에는 `https://sintong.kr/app/naver_auth.html`
-  ///     같은 실제 https URL을 등록해야 한다(커스텀 스킴 불가 — 브라우저
-  ///     팝업이 일반 웹페이지로 리다이렉트되어야 하기 때문).
+  /// [2차 수정 — 커스텀 스킴 폐기, https 콜백 단일화]
+  /// 1차 구현에서는 Android에 `com.fortunefusion.fortune.naver://callback`
+  /// 커스텀 스킴을 쓰려 했으나, 네이버 개발자센터의 "Callback URL" 필드는
+  /// **http(s) URL만 허용**한다(공식 가이드: "서비스 URL: http://로
+  /// 시작되는 ... URL을 입력합니다" — naver.github.io/naver-openapi-guide/
+  /// appregister.html). 커스텀 스킴을 등록하려던 시도가 네이버 콘솔의
+  /// "로그인 오픈 API 서비스 환경" 전체를 깨뜨려 disp_stat=207 에러로
+  /// 이어졌다(실제 재현 확인, 2026-12-16).
+  ///
+  /// 그래서 플랫폼 불문하고 redirect_uri를 **항상 `https://<이 앱의
+  /// 오리진>/app/naver_auth.html` 하나로 통일**한다:
+  ///   - Web: `web/naver_auth.html`이 postMessage/localStorage로 opener에게
+  ///     콜백 URL을 돌려준다(기존과 동일).
+  ///   - Android(APK): flutter_web_auth_2 5.x의 Android App Links(Auth Tab)
+  ///     기능을 사용한다 — `callbackUrlScheme: 'https'` +
+  ///     `FlutterWebAuth2Options(httpsHost: 'sintong.kr', httpsPath:
+  ///     '/app/naver_auth.html')`을 넘기면, 네이버 인증이 끝나고 이
+  ///     https URL로 리다이렉트되는 순간 Android가 (Digital Asset
+  ///     Links로 소유권이 검증된) 우리 앱을 직접 열어 URL을 가로챈다 —
+  ///     실제로 naver_auth.html 페이지가 브라우저에 열리지 않는다(OS가
+  ///     네트워크 요청 전에 가로챔). 이 방식이 동작하려면
+  ///     `https://sintong.kr/.well-known/assetlinks.json`에
+  ///     `com.fortunefusion.fortune`의 release keystore SHA256 지문이
+  ///     등록되어 있어야 하며, 실제로 등록되어 있고 Google Digital Asset
+  ///     Links API로 검증까지 통과함을 확인했다(2026-12-16,
+  ///     digitalassetlinks.googleapis.com 응답에
+  ///     98:85:8E:...:E1:3D 지문이 정확히 일치).
+  ///   - AndroidManifest.xml의 `com.linusu.flutter_web_auth_2.
+  ///     CallbackActivity`도 이에 맞춰 `android:scheme="https"
+  ///     android:host="sintong.kr" android:pathPrefix="/app/
+  ///     naver_auth.html"` 형태의 intent-filter로 교체했다(커스텀 스킴
+  ///     intent-filter는 제거).
+  ///
+  /// 결과적으로 네이버 개발자센터에는 **PC웹/모바일웹 Callback URL을
+  /// `https://sintong.kr/app/naver_auth.html` 단 하나만** 등록하면 되고,
+  /// 모바일 전용 커스텀 스킴은 더 이상 등록할 필요도, 등록해서도 안 된다.
   static Future<SocialAuthResult?> signInWithNaver() async {
     if (SocialAuthConfig.naverClientId.isEmpty) {
       // ⚠️ 운영자가 아직 네이버 개발자센터 등록을 마치지 못해 Client ID가
@@ -205,9 +232,12 @@ class SocialAuthService {
       throw Exception('네이버 로그인이 아직 설정되지 않았습니다. 잠시 후 다시 시도해 주세요.');
     }
 
+    // [https 콜백 단일화] 웹/네이티브 모두 동일한 https URL을 쓴다.
+    // kIsWeb이면 현재 열려 있는 오리진(로컬 테스트 시 localhost:5060 등도
+    // 허용되도록) 기준, 네이티브(APK)는 항상 운영 도메인 고정.
     final redirectUri = kIsWeb
         ? '${Uri.base.origin}/app/naver_auth.html'
-        : '${SocialAuthConfig.naverCallbackScheme}://callback';
+        : 'https://${SocialAuthConfig.naverHttpsCallbackHost}${SocialAuthConfig.naverHttpsCallbackPath}';
     // [CSRF 방지] 네이버 공식 문서 권장: authorize 요청 시 보낸 state 값과
     // 콜백으로 돌아온 state 값이 일치하는지 반드시 확인해야 한다(그렇지
     // 않으면 공격자가 자신의 인가 코드를 피해자 세션에 주입하는 CSRF
@@ -223,15 +253,21 @@ class SocialAuthService {
 
     String result;
     try {
-      // [주의] flutter_web_auth_2는 Web 플랫폼에서도 callbackUrlScheme이
-      // RFC3986 scheme 형식(빈 문자열 불가)인지 검증한다(실제로는 Web
-      // 구현(web.dart)이 이 값을 콜백 판별에 사용하지 않고 항상
-      // `Uri.base.origin` 기준으로 postMessage/localStorage만 확인하지만,
-      // 공개 API의 유효성 검사 단계는 플랫폼과 무관하게 항상 통과시켜야
-      // 하므로 Web에서도 동일한 naverCallbackScheme 값을 그대로 넘긴다).
       result = await FlutterWebAuth2.authenticate(
         url: authUrl.toString(),
-        callbackUrlScheme: SocialAuthConfig.naverCallbackScheme,
+        // [https 콜백 단일화] 'https'로 고정 — Web에서는 web.dart가 이
+        // 값을 쓰지 않고 origin 기준으로만 판별하므로 무해하며, Android
+        // 에서는 AuthenticationManagementActivity.kt가
+        // `callbackScheme == "https" && callbackHost != null &&
+        // callbackPath != null`일 때 App Links(httpsHost/httpsPath)
+        // 경로를 타도록 분기한다(패키지 소스 확인 완료).
+        callbackUrlScheme: 'https',
+        options: kIsWeb
+            ? const FlutterWebAuth2Options()
+            : FlutterWebAuth2Options(
+                httpsHost: SocialAuthConfig.naverHttpsCallbackHost,
+                httpsPath: SocialAuthConfig.naverHttpsCallbackPath,
+              ),
       );
     } on PlatformException catch (e) {
       // flutter_web_auth_2는 사용자가 브라우저/Custom Tab을 그냥 닫아버린

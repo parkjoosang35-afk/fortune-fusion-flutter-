@@ -234,26 +234,52 @@
             android:name="flutterEmbedding"
             android:value="2" />
 
-        <!-- [네이버 간편가입 연동 — 2026-12] flutter_web_auth_2 패키지가 요구하는
-             콜백 수신용 Activity. 네이버는 카카오와 달리 네이티브 SDK가 없어
-             브라우저(Custom Tab) 기반 OAuth2 인가코드 플로우를 쓰는데, 인증을
-             마친 브라우저가 이 스킴으로 리다이렉트하면 OS가 이 Activity를
-             띄워 flutter_web_auth_2가 콜백 URL을 가로챌 수 있게 한다.
-             스킴은 social_auth_config.dart의 naverCallbackScheme 값과
-             반드시 일치해야 하며, 네이버 개발자센터 "모바일 웹" 환경의
-             "네이버 로그인 Callback URL"에도
-             `com.fortunefusion.fortune.naver://callback` 형태로 등록해야
-             한다. (카카오 콜백과는 별개의, 독립된 Activity — 위 MainActivity
-             intent-filter와 혼동하지 말 것.) -->
+        <!-- [네이버 간편가입 연동 — 2026-12, 2차 수정] flutter_web_auth_2 패키지가
+             요구하는 콜백 수신용 Activity.
+
+             [1차 구현의 문제 — 재발방지 기록] 처음에는 커스텀 URL 스킴
+             (`com.fortunefusion.fortune.naver://callback`)을 쓰려 했으나,
+             네이버 개발자센터의 Callback URL 필드는 http(s) URL만 허용해
+             이 커스텀 스킴 자체를 등록할 방법이 없었다. 등록을 시도하자
+             "로그인 오픈 API 서비스 환경" 설정 전체가 깨져 PC웹의 정상
+             https Callback URL까지 disp_stat=207 에러가 발생함을 실제
+             재현으로 확인했다(2026-12-16).
+
+             [2차 수정 — Android App Links로 전환] 네이버는 카카오와 달리
+             네이티브 SDK가 없어 브라우저(Auth Tab) 기반 OAuth2 인가코드
+             플로우를 쓰는데, flutter_web_auth_2 5.x는 `callbackUrlScheme:
+             'https'` + httpsHost/httpsPath 옵션을 주면 Android App Links
+             (Digital Asset Links로 소유권이 검증된 https URL)로 리다이렉트
+             되는 순간 OS가 브라우저 대신 이 앱을 직접 열어 콜백 URL을
+             가로채게 할 수 있다(AuthenticationManagementActivity.kt의
+             `callbackScheme == "https" && callbackHost != null &&
+             callbackPath != null` 분기 — 패키지 소스 확인 완료).
+
+             아래 host/pathPrefix 값은 social_auth_config.dart의
+             naverHttpsCallbackHost/naverHttpsCallbackPath와 반드시
+             일치해야 하며, `https://sintong.kr/.well-known/assetlinks.json`
+             에 com.fortunefusion.fortune의 release keystore SHA256 지문이
+             등록되어 있어야 한다(실제 등록 확인 및 Google Digital Asset
+             Links API 검증 통과 확인 완료, 2026-12-16). autoVerify="true"로
+             Android가 실제로 소유권을 검증하고 앱을 직접 열도록 한다.
+
+             네이버 개발자센터에는 PC웹/모바일웹 Callback URL 모두
+             `https://sintong.kr/app/naver_auth.html` 하나만 등록하면
+             된다(커스텀 스킴은 더 이상 등록 불필요/불가). -->
         <activity
             android:name="com.linusu.flutter_web_auth_2.CallbackActivity"
             android:exported="true"
             android:taskAffinity="">
-            <intent-filter android:label="flutter_web_auth_2">
+            <intent-filter
+                android:label="flutter_web_auth_2"
+                android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="com.fortunefusion.fortune.naver" />
+                <data
+                    android:scheme="https"
+                    android:host="sintong.kr"
+                    android:path="/app/naver_auth.html" />
             </intent-filter>
         </activity>
 

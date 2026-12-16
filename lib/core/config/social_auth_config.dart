@@ -54,12 +54,16 @@ class SocialAuthConfig {
   /// 개요 탭에서 발급받은 실제 Client ID.
   static const String naverClientId = 'xOGs6ZWk_1S78jQapFOp';
 
-  /// [네이버 간편가입 연동] flutter_web_auth_2가 OAuth 콜백을 가로채는 데
-  /// 사용하는 커스텀 URL 스킴. RFC3986 scheme 규칙(소문자 알파벳으로
-  /// 시작, 이후 알파벳/숫자/+/-/. 만 허용 — 언더스코어/대문자 불가)을
-  /// 지키기 위해 패키지명을 점(.)으로만 이어 붙인다(카카오의
-  /// kakao{네이티브앱키}://oauth 스킴과 동일한 역할, 다른 패턴).
-  /// 네이버 개발자센터 "모바일 웹" 환경의 "네이버 로그인 Callback URL"에
-  /// `$naverCallbackScheme://callback` 값을 등록해야 한다.
-  static const String naverCallbackScheme = 'com.fortunefusion.fortune.naver';
+  /// [네이버 간편가입 연동 — 2차 수정, 커스텀 스킴 폐기] 네이버 개발자센터의
+  /// Callback URL 필드는 http(s) URL만 허용한다(커스텀 스킴 등록 시도가
+  /// disp_stat=207 에러를 유발함을 실제로 확인 — social_auth_service.dart
+  /// signInWithNaver() 주석 참고). 그래서 Android에서도 커스텀 스킴 대신
+  /// Android App Links(Digital Asset Links로 검증된 https 리다이렉트를
+  /// Auth Tab이 가로채는 방식)를 사용한다. 이 두 값은
+  /// `https://sintong.kr/.well-known/assetlinks.json`에 등록된
+  /// com.fortunefusion.fortune 패키지 매핑과 AndroidManifest.xml의
+  /// flutter_web_auth_2 CallbackActivity intent-filter(android:host /
+  /// android:pathPrefix)에 정확히 일치해야 한다.
+  static const String naverHttpsCallbackHost = 'sintong.kr';
+  static const String naverHttpsCallbackPath = '/app/naver_auth.html';
 }
