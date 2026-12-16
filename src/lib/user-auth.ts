@@ -80,6 +80,13 @@ export function toUserDto(user: {
   gender: string | null;
   grade: { code: string } | null;
   welcomeGiftClaimed?: boolean;
+  // [마이페이지 — 가입 경로 표시] users.signupChannel("app"=이메일 가입,
+  // "kakao"=카카오, "google"=구글). 레거시 내부 점검용 값("internal_check" 등)
+  // 이 섞여 있을 수 있어, 클라이언트는 이 값을 그대로 매핑 테이블에 없으면
+  // "기타"로 표기하는 방어적 처리를 한다(Flutter UserModel.signupChannelLabel).
+  // 선택(optional) — 과거 일부 호출부가 narrowing select를 썼더라도 타입
+  // 오류 없이 통과하고, 그 경우에도 아래에서 안전한 기본값("app")으로 폴백한다.
+  signupChannel?: string;
   profile: {
     realName: string | null;
     birthDate: string | null;
@@ -139,6 +146,10 @@ export function toUserDto(user: {
     grade: user.grade?.code ?? "bronze",
     // [Phase C - 웰컴 리워드 팝업 1회성 노출] 서버 필드 기준 판별용.
     welcome_gift_claimed: user.welcomeGiftClaimed ?? false,
+    // [마이페이지 — 가입 경로 표시] Flutter UserModel.fromJson이 이 키를
+    // 못 찾으면 'app'으로 폴백하므로, undefined(호출부가 select로 이 필드를
+    // 빼고 조회한 극히 드문 경우)여도 안전하게 'app'으로 채운다.
+    signup_channel: user.signupChannel ?? "app",
   };
 }
 
