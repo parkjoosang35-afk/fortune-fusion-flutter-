@@ -27,6 +27,7 @@ class GuinjiMapRankingScreen extends StatefulWidget {
     this.initialTab = 0,
     this.onInvite,
     this.onMemberDelete,
+    this.onMemberEdit,
   });
 
   static const routeName = '/guinji-map/m/ranking';
@@ -46,6 +47,11 @@ class GuinjiMapRankingScreen extends StatefulWidget {
   /// [멤버 삭제] 유형별 목록 탭의 ⋯ → 확인 다이얼로그 승인 시 호출.
   /// null이면 삭제 UI를 노출하지 않는다.
   final void Function(GuinjiPerson person)? onMemberDelete;
+
+  /// [멤버 수정 — 2026-12] 유형별 목록 탭의 ⋯ → "수정" 선택 시 호출.
+  /// null이면 수정 UI를 노출하지 않는다(삭제만 있던 기존 ⋯ 메뉴를
+  /// "수정"/"삭제" 두 옵션으로 확장한다).
+  final void Function(GuinjiPerson person)? onMemberEdit;
 
   @override
   State<GuinjiMapRankingScreen> createState() => _GuinjiMapRankingScreenState();
@@ -75,6 +81,71 @@ class _GuinjiMapRankingScreenState extends State<GuinjiMapRankingScreen> {
       return false;
     }
     return true;
+  }
+
+  /// [⋯ 메뉴 — 2026-12 "수정" 옵션 추가] 기존에는 ⋯를 누르면 바로 삭제
+  /// 확인 다이얼로그가 떴지만, 이제 수정 기능도 생겨서 먼저 "수정"/
+  /// "삭제" 중 하나를 고르는 바텀시트를 보여준다. [onMemberEdit]가 없으면
+  /// (호출부 미지원) 기존처럼 삭제 확인으로 바로 들어간다(하위호환).
+  Future<void> _showMemberActions(GuinjiPerson p) async {
+    if (widget.onMemberEdit == null) {
+      await _confirmDelete(p);
+      return;
+    }
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: GmColors.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: GmColors.line,
+                borderRadius: BorderRadius.circular(9999),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined, color: GmColors.fg),
+              title: const Text(
+                '정보 수정',
+                style: TextStyle(
+                  fontFamily: GmText.ui,
+                  fontWeight: FontWeight.w600,
+                  color: GmColors.fg,
+                ),
+              ),
+              onTap: () => Navigator.of(sheetContext).pop('edit'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: GmColors.danger),
+              title: const Text(
+                '지도에서 빼기',
+                style: TextStyle(
+                  fontFamily: GmText.ui,
+                  fontWeight: FontWeight.w600,
+                  color: GmColors.danger,
+                ),
+              ),
+              onTap: () => Navigator.of(sheetContext).pop('delete'),
+            ),
+            const SizedBox(height: 6),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'edit') {
+      widget.onMemberEdit?.call(p);
+    } else if (action == 'delete') {
+      await _confirmDelete(p);
+    }
   }
 
   Future<void> _confirmDelete(GuinjiPerson p) async {
@@ -306,7 +377,7 @@ class _GuinjiMapRankingScreenState extends State<GuinjiMapRankingScreen> {
                           onPick: _openDetail,
                           onDelete: widget.onMemberDelete == null
                               ? null
-                              : _confirmDelete,
+                              : _showMemberActions,
                         ),
                 ),
               ],

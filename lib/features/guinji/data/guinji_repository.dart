@@ -486,6 +486,72 @@ class GuinjiRepository {
     }
   }
 
+  /// PATCH /guinji/maps/{mapId}/members/{memberId} — 지도 소유자가 잘못
+  /// 입력한 멤버의 이름/성별/생년월일/태어난 시간을 그 자리에서 고친다.
+  ///
+  /// [부분 수정] 호출부가 넘긴 필드만 JSON 바디에 포함시킨다(넘기지 않은
+  /// 필드는 서버에서 기존 값을 그대로 유지 — `addMemberDirect`처럼 모든
+  /// 필드를 필수로 보내지 않는다). `birthTime`은 명시적으로 `null`을 보내면
+  /// "시간 모름"으로 바뀐다(필드 자체를 넘기지 않는 것과 다름 — 그래서
+  /// `includeBirthTime` 플래그로 "이 필드를 이번 요청에 포함할지"를 따로
+  /// 받는다).
+  ///
+  /// 생년월일/성별/양력음력/태어난시간 중 하나라도 보내면 서버가 사주를
+  /// 재계산하고 관계(관계유형/궁합점수)를 재판정하며, 기존에 캐시돼 있던
+  /// LLM 스페셜 해설을 무효화한다(이미 지불한 해금 기록은 유지).
+  ///
+  /// 반환: {memberId, name, gender, solarLunar, birthDate, birthTime,
+  /// birthTimeMissing, relationship:{relationType, chemistryScore,
+  /// ohaengEvidence}|null, recalculated}
+  Future<ApiResult<Map<String, dynamic>>> editMember({
+    required String mapId,
+    required String memberId,
+    String? name,
+    String? gender, // 'male' | 'female'
+    String? solarLunar, // 'solar' | 'lunar'
+    String? birthDate, // 'YYYY-MM-DD'
+    bool includeBirthTime = false,
+    String? birthTime, // 'HH:mm' | null(= 시간 모름)
+    bool isLeapMonth = false,
+  }) async {
+    final uri = Uri.parse(
+      '${EnvConfig.adminApiBaseUrl}/api/public/guinji/maps/$mapId/members/$memberId',
+    );
+    debugPrint('[GuinjiRepository] [editMember] 요청 -> $uri');
+
+    try {
+      final authHeader = await AuthTokenStore.authHeader();
+      final response = await http
+          .patch(
+            uri,
+            headers: {'Content-Type': 'application/json', ...authHeader},
+            body: jsonEncode({
+              if (name != null) 'name': name,
+              if (gender != null) 'gender': gender,
+              if (solarLunar != null) 'solarLunar': solarLunar,
+              if (birthDate != null) 'birthDate': birthDate,
+              if (includeBirthTime) 'birthTime': birthTime,
+              if (solarLunar != null || birthDate != null)
+                'isLeapMonth': isLeapMonth,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode >= 400 || decoded['success'] != true) {
+        final error = decoded['error'] as String? ?? '수정에 실패했습니다.';
+        debugPrint('[GuinjiRepository] [editMember] 실패 -> $error');
+        return ApiResult.fail(error, code: decoded['code'] as String?);
+      }
+
+      final data = decoded['data'] as Map<String, dynamic>;
+      return ApiResult.ok(data);
+    } catch (e) {
+      debugPrint('[GuinjiRepository] [editMember] 예외 -> $e');
+      return ApiResult.fail('수정 처리 중 오류가 발생했습니다: $e');
+    }
+  }
+
   /// POST /guinji/maps/{mapId}/reissue — 초대 링크 재발급(소유자 전용).
   ///
   /// [귀인지도 초대링크 재발급 v1.1] 토큰 값 자체를 새로 발급하고

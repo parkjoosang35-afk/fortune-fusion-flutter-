@@ -92,6 +92,8 @@ import '../../features/guinji/presentation/guinji_input_screen.dart';
 import '../../features/guinji/presentation/guinji_calculating_screen.dart';
 import '../../features/guinji/presentation/guinji_map_result_screen.dart';
 import '../../features/guinji/presentation/guinji_direct_input_screen.dart';
+import '../../features/guinji/presentation/guinji_edit_member_screen.dart';
+import '../../features/guinji/domain/guinji_person.dart';
 import '../../features/guinji/presentation/guinji_map_share_screen.dart';
 import '../../features/guinji/presentation/guinji_guest_result_screen.dart';
 import '../../features/guinji/presentation/guinji_host_welcome_screen.dart';
@@ -502,6 +504,7 @@ class AppRouter {
                     );
                   }
                 },
+                onMemberEdit: (person) => _openGuinjiEditMember(context, person),
               );
             },
           ),
@@ -526,6 +529,7 @@ class AppRouter {
                     );
                   }
                 },
+                onMemberEdit: (person) => _openGuinjiEditMember(context, person),
               );
             },
           ),
@@ -1083,5 +1087,46 @@ Future<void> _issueAndShareGuinjiInvite(
     token,
     target: target,
     hostName: hostName,
+  );
+}
+
+/// [멤버 수정 — 2026-12] 랭킹 화면 "⋯ → 정보 수정"에서 호출. 서버 원본
+/// 멤버 레코드([GuinjiProvider.rawMemberById])에서 기존 값을 읽어
+/// [GuinjiEditMemberScreen]을 바텀시트로 연다 — 원본 레코드가 없으면
+/// (이론상 발생하지 않지만 방어적으로) 조용히 무시한다.
+void _openGuinjiEditMember(BuildContext context, GuinjiPerson person) {
+  final provider = context.read<GuinjiProvider>();
+  final raw = provider.rawMemberById(person.id);
+  if (raw == null) {
+    AppToast.show(context, '멤버 정보를 찾을 수 없습니다.');
+    return;
+  }
+  final birthDateStr = raw['birthDate'] as String? ?? '';
+  final birthParts = birthDateStr.split('-');
+  DateTime? initialBirthDate;
+  if (birthParts.length == 3) {
+    final y = int.tryParse(birthParts[0]);
+    final m = int.tryParse(birthParts[1]);
+    final d = int.tryParse(birthParts[2]);
+    if (y != null && m != null && d != null) {
+      try {
+        initialBirthDate = DateTime(y, m, d);
+      } catch (_) {
+        initialBirthDate = null;
+      }
+    }
+  }
+  Navigator.of(context).push(
+    guinjiPageRoute(
+      GuinjiEditMemberScreen(
+        memberId: person.id,
+        initialName: raw['name'] as String? ?? person.name,
+        initialGender: raw['gender'] as String?,
+        initialIsLunar: raw['solarLunar'] == 'lunar',
+        initialBirthDate: initialBirthDate,
+        initialBirthTime: raw['birthTime'] as String?,
+        initialTimeUnknown: raw['birthTimeMissing'] as bool? ?? false,
+      ),
+    ),
   );
 }

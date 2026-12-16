@@ -318,6 +318,17 @@ class GuinjiProvider extends ChangeNotifier {
 
   bool get isEmpty => _members.isEmpty;
 
+  /// [멤버 수정 화면 사전 채움용] 서버 원본 멤버 레코드(raw JSON)를
+  /// memberId로 찾는다. [GuinjiPerson]은 화면 표시용으로 가공된 값만
+  /// 가지고 있어(`birth`가 "YYYY·MM·DD" 문자열, `solarLunar`/`birthTime`
+  /// 원본이 없음) 수정 폼을 열 때는 이 원본 맵이 필요하다. 없으면 null.
+  Map<String, dynamic>? rawMemberById(String memberId) {
+    for (final m in _members) {
+      if (m['memberId'] == memberId) return m;
+    }
+    return null;
+  }
+
   /// 온보딩 화면 CTA — 로그인 회원 [UserModel]로 사주를 계산하고
   /// `POST /guinji/maps`를 호출해 내 귀인지도를 생성한다(이미 있으면 서버가
   /// 기존 지도를 그대로 반환 — 멱등).
@@ -736,6 +747,72 @@ class GuinjiProvider extends ChangeNotifier {
     }
 
     // 새 멤버가 반영된 최신 members/relationships를 다시 불러온다.
+    return await loadMyMap();
+  }
+
+  /// [멤버 수정 — 삭제 후 재등록 없이 그 자리에서 고치기] 지도 소유자가
+  /// 잘못 입력한 멤버의 이름/성별/생년월일/태어난 시간을 수정한다.
+  /// `PATCH /guinji/maps/{mapId}/members/{memberId}` 호출 후, 성공하면
+  /// [loadMyMap]을 다시 호출해 최신 상태(바뀐 이름/관계유형/궁합점수,
+  /// 그리고 재계산됐다면 무효화된 LLM 캐시까지)로 갱신한다.
+  ///
+  /// [낙관적 로컬 갱신을 쓰지 않는 이유] 생년월일/성별이 바뀌면 관계유형·
+  /// 궁합점수·오행 근거까지 통째로 바뀔 수 있고, 서버가 LLM 상세 해설
+  /// 캐시도 함께 리셋하므로(`relationship.llmDetailJson` 등) 로컬에서
+  /// 일부 필드만 patch하는 것보다 [addMemberDirect]와 동일하게 전체
+  /// 재조회가 더 안전하다.
+  ///
+  /// [birthTime 처리] 넘기지 않으면(null이고 [includeBirthTime]이 false)
+  /// 기존 값 유지. 시간을 "모름"으로 바꾸고 싶으면 [includeBirthTime]을
+  /// true로, [birthTime]은 null로 넘긴다.
+  ///
+  /// 반환값: 성공 시 true(호출부는 이후 [people]을 그대로 사용), 실패 시
+  /// false([error] 참고).
+  Future<bool> editMember({
+    required String memberId,
+    String? name,
+    String? gender, // 'male' | 'female'
+    bool? isLunar,
+    DateTime? birthDate,
+    bool includeBirthTime = false,
+    String? birthTime, // 'HH:mm', null이면 시간 모름
+    bool isLeapMonth = false,
+  }) async {
+    final currentMapId = mapId;
+    if (currentMapId == null) {
+      _error = '지도 정보가 없어 수정할 수 없습니다.';
+      notifyListeners();
+      return false;
+    }
+
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    final birthDateStr = birthDate == null
+        ? null
+        : '${birthDate.year.toString().padLeft(4, '0')}-${birthDate.month.toString().padLeft(2, '0')}-${birthDate.day.toString().padLeft(2, '0')}';
+
+    final result = await _repository.editMember(
+      mapId: currentMapId,
+      memberId: memberId,
+      name: name,
+      gender: gender,
+      solarLunar: isLunar == null ? null : (isLunar ? 'lunar' : 'solar'),
+      birthDate: birthDateStr,
+      includeBirthTime: includeBirthTime,
+      birthTime: birthTime,
+      isLeapMonth: isLeapMonth,
+    );
+
+    if (!result.success) {
+      _isLoading = false;
+      _error = result.errorMessage ?? '수정에 실패했습니다.';
+      notifyListeners();
+      return false;
+    }
+
+    // 수정된 관계유형/궁합점수/LLM 캐시 무효화 반영을 위해 전체 재조회.
     return await loadMyMap();
   }
 
