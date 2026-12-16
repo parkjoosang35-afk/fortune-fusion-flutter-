@@ -65,5 +65,5 @@ class SocialAuthConfig {
   /// flutter_web_auth_2 CallbackActivity intent-filter(android:host /
   /// android:pathPrefix)에 정확히 일치해야 한다.
   static const String naverHttpsCallbackHost = 'sintong.kr';
-  static const String naverHttpsCallbackPath = '/app/naver_auth.html';
+  static const String naverHttpsCallbackPath = '/app/naver-callback.html';
 }

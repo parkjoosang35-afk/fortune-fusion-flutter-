@@ -264,8 +264,17 @@
              Android가 실제로 소유권을 검증하고 앱을 직접 열도록 한다.
 
              네이버 개발자센터에는 PC웹/모바일웹 Callback URL 모두
-             `https://sintong.kr/app/naver_auth.html` 하나만 등록하면
-             된다(커스텀 스킴은 더 이상 등록 불필요/불가). -->
+             `https://sintong.kr/app/naver-callback.html` 하나만 등록하면
+             된다(커스텀 스킴은 더 이상 등록 불필요/불가).
+
+             [파일명 — 하이픈, 2026-12 수정] 네이버 콘솔에 실제로 등록된
+             Callback URL 값은 `naver-callback.html`(하이픈)이었다. 1차
+             구현에서 `naver_auth.html`(언더스코어)로 만들어 둔 것이
+             콘솔 등록값과 문자 단위로 불일치해 disp_stat=207 에러의
+             직접 원인이었음을 콘솔 스크린샷으로 확인했다. 아래
+             android:path 값도 함께 수정했다 — social_auth_config.dart의
+             naverHttpsCallbackPath, web/naver-callback.html 파일명과
+             항상 정확히 일치시킬 것. -->
         <activity
             android:name="com.linusu.flutter_web_auth_2.CallbackActivity"
             android:exported="true"
@@ -279,7 +288,7 @@
                 <data
                     android:scheme="https"
                     android:host="sintong.kr"
-                    android:path="/app/naver_auth.html" />
+                    android:path="/app/naver-callback.html" />
             </intent-filter>
         </activity>
 

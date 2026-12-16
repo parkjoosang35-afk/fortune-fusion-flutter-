@@ -14,9 +14,18 @@
 
   [배포 경로 주의] 운영 서버(sintong.kr)는 nginx가 Flutter Web 빌드를
   `/app/` 하위로 서빙한다(deploy_flutter_web_to_prod.sh 참고). 따라서 이
-  파일은 빌드 후 `https://sintong.kr/app/naver_auth.html`에 위치하게
-  되며, 네이버 개발자센터 "PC 웹" 환경의 "네이버 로그인 Callback URL"에
-  정확히 이 전체 URL을 등록해야 한다.
+  파일은 빌드 후 `https://sintong.kr/app/naver-callback.html`에 위치하게
+  된다.
+
+  [파일명 — 하이픈, 2026-12 수정] 네이버 개발자센터 콘솔에 실제로 등록된
+  Callback URL 값이 `https://sintong.kr/app/naver-callback.html`(하이픈)
+  이었다. 1차 구현에서는 이 파일명을 `naver_auth.html`(언더스코어)로
+  만들어 두었는데, redirect_uri가 콘솔 등록값과 "문자 단위로 정확히"
+  일치해야 한다는 네이버 규칙(help.naver.com/service/23029/contents/19600)
+  때문에 이 파일명 불일치 자체가 disp_stat=207 에러의 직접 원인이었다
+  (실제 콘솔 스크린샷으로 확인, 2026-12-16). 코드 쪽을 콘솔에 등록된
+  값에 맞춰 파일명을 변경했다 — 반드시 이 경로가 콘솔의 Callback URL과
+  정확히(프로토콜/호스트/경로/대소문자까지) 일치해야 한다.
 -->
 <html lang="ko">
 <head>

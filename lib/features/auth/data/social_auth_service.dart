@@ -199,17 +199,22 @@ class SocialAuthService {
   /// 이어졌다(실제 재현 확인, 2026-12-16).
   ///
   /// 그래서 플랫폼 불문하고 redirect_uri를 **항상 `https://<이 앱의
-  /// 오리진>/app/naver_auth.html` 하나로 통일**한다:
-  ///   - Web: `web/naver_auth.html`이 postMessage/localStorage로 opener에게
-  ///     콜백 URL을 돌려준다(기존과 동일).
+  /// 오리진>/app/naver-callback.html` 하나로 통일**한다(파일명이
+  /// 하이픈인 이유: 네이버 콘솔에 실제 등록된 Callback URL 값이
+  /// `naver-callback.html`이었고, redirect_uri는 등록값과 문자 단위로
+  /// 정확히 일치해야 하기 때문 — social_auth_config.dart
+  /// naverHttpsCallbackPath 참고):
+  ///   - Web: `web/naver-callback.html`이 postMessage/localStorage로
+  ///     opener에게 콜백 URL을 돌려준다(기존과 동일).
   ///   - Android(APK): flutter_web_auth_2 5.x의 Android App Links(Auth Tab)
   ///     기능을 사용한다 — `callbackUrlScheme: 'https'` +
-  ///     `FlutterWebAuth2Options(httpsHost: 'sintong.kr', httpsPath:
-  ///     '/app/naver_auth.html')`을 넘기면, 네이버 인증이 끝나고 이
+  ///     `FlutterWebAuth2Options(httpsHost: SocialAuthConfig.
+  ///     naverHttpsCallbackHost, httpsPath: SocialAuthConfig.
+  ///     naverHttpsCallbackPath)`을 넘기면, 네이버 인증이 끝나고 이
   ///     https URL로 리다이렉트되는 순간 Android가 (Digital Asset
   ///     Links로 소유권이 검증된) 우리 앱을 직접 열어 URL을 가로챈다 —
-  ///     실제로 naver_auth.html 페이지가 브라우저에 열리지 않는다(OS가
-  ///     네트워크 요청 전에 가로챔). 이 방식이 동작하려면
+  ///     실제로 naver-callback.html 페이지가 브라우저에 열리지 않는다
+  ///     (OS가 네트워크 요청 전에 가로챔). 이 방식이 동작하려면
   ///     `https://sintong.kr/.well-known/assetlinks.json`에
   ///     `com.fortunefusion.fortune`의 release keystore SHA256 지문이
   ///     등록되어 있어야 하며, 실제로 등록되어 있고 Google Digital Asset
@@ -218,13 +223,21 @@ class SocialAuthService {
   ///     98:85:8E:...:E1:3D 지문이 정확히 일치).
   ///   - AndroidManifest.xml의 `com.linusu.flutter_web_auth_2.
   ///     CallbackActivity`도 이에 맞춰 `android:scheme="https"
-  ///     android:host="sintong.kr" android:pathPrefix="/app/
-  ///     naver_auth.html"` 형태의 intent-filter로 교체했다(커스텀 스킴
-  ///     intent-filter는 제거).
+  ///     android:host="sintong.kr" android:path="/app/
+  ///     naver-callback.html"` 형태의 intent-filter로 교체했다(커스텀
+  ///     스킴 intent-filter는 제거).
   ///
   /// 결과적으로 네이버 개발자센터에는 **PC웹/모바일웹 Callback URL을
-  /// `https://sintong.kr/app/naver_auth.html` 단 하나만** 등록하면 되고,
-  /// 모바일 전용 커스텀 스킴은 더 이상 등록할 필요도, 등록해서도 안 된다.
+  /// `https://sintong.kr/app/naver-callback.html` 단 하나만** 등록하면
+  /// 되고, 모바일 전용 커스텀 스킴은 더 이상 등록할 필요도, 등록해서도
+  /// 안 된다.
+  ///
+  /// [로컬 테스트 주의] 네이버 콘솔에 `https://sintong.kr/app/
+  /// naver-callback.html` 하나만 등록된 상태라면, 로컬 미리보기
+  /// (`http://localhost:5060`)에서는 redirect_uri가 등록값과 달라
+  /// 동일한 disp_stat=207 에러가 재현된다 — 로컬에서 실제 로그인을
+  /// 끝까지 검증하려면 콘솔에 로컬 미리보기 Callback URL도 추가
+  /// 등록하거나, 운영 도메인(sintong.kr)에 배포한 뒤 테스트해야 한다.
   static Future<SocialAuthResult?> signInWithNaver() async {
     if (SocialAuthConfig.naverClientId.isEmpty) {
       // ⚠️ 운영자가 아직 네이버 개발자센터 등록을 마치지 못해 Client ID가
@@ -234,9 +247,11 @@ class SocialAuthService {
 
     // [https 콜백 단일화] 웹/네이티브 모두 동일한 https URL을 쓴다.
     // kIsWeb이면 현재 열려 있는 오리진(로컬 테스트 시 localhost:5060 등도
-    // 허용되도록) 기준, 네이티브(APK)는 항상 운영 도메인 고정.
+    // 허용되도록) 기준, 네이티브(APK)는 항상 운영 도메인 고정. 경로는
+    // 두 분기 모두 naverHttpsCallbackPath(네이버 콘솔 등록값과 일치)를
+    // 공유해 파일명이 어긋나는 사고를 재발 방지한다.
     final redirectUri = kIsWeb
-        ? '${Uri.base.origin}/app/naver_auth.html'
+        ? '${Uri.base.origin}${SocialAuthConfig.naverHttpsCallbackPath}'
         : 'https://${SocialAuthConfig.naverHttpsCallbackHost}${SocialAuthConfig.naverHttpsCallbackPath}';
     // [CSRF 방지] 네이버 공식 문서 권장: authorize 요청 시 보낸 state 값과
     // 콜백으로 돌아온 state 값이 일치하는지 반드시 확인해야 한다(그렇지
