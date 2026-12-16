@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<!--
+  [네이버 간편가입 연동 — 2026-12] Web 플랫폼에서 flutter_web_auth_2가 쓰는
+  OAuth 콜백 수신 페이지.
+
+  네이버 로그인 팝업(새 창)이 인증을 마치면 이 페이지로 리다이렉트된다.
+  flutter_web_auth_2의 웹 구현(web.dart)은 두 가지 방법으로 콜백 URL을
+  받는다:
+    1) window.opener.postMessage({'flutter-web-auth-2': <현재 URL>}, origin)
+    2) 위 메시지 수신이 실패할 경우를 대비한 폴백으로 localStorage에
+       'flutter-web-auth-2' 키로 같은 값을 저장(같은 오리진이면 opener 쪽
+       탭이 폴링으로 읽어간다).
+  이 페이지는 두 방법을 모두 수행한 뒤 창을 닫는다.
+
+  [배포 경로 주의] 운영 서버(sintong.kr)는 nginx가 Flutter Web 빌드를
+  `/app/` 하위로 서빙한다(deploy_flutter_web_to_prod.sh 참고). 따라서 이
+  파일은 빌드 후 `https://sintong.kr/app/naver_auth.html`에 위치하게
+  되며, 네이버 개발자센터 "PC 웹" 환경의 "네이버 로그인 Callback URL"에
+  정확히 이 전체 URL을 등록해야 한다.
+-->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <title>네이버 로그인 처리 중...</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+</head>
+<body>
+  <p style="font-family: sans-serif; text-align: center; margin-top: 40px;">
+    네이버 로그인 처리 중입니다. 이 창은 자동으로 닫힙니다...
+  </p>
+  <script>
+    (function () {
+      var currentUrl = window.location.href;
+      try {
+        if (window.opener) {
+          window.opener.postMessage({ 'flutter-web-auth-2': currentUrl }, window.location.origin);
+        }
+      } catch (e) {
+        // opener가 다른 오리진이거나 이미 닫힌 경우 — localStorage 폴백만으로 충분하다.
+      }
+      try {
+        window.localStorage.setItem('flutter-web-auth-2', currentUrl);
+      } catch (e) {
+        // localStorage를 못 쓰는 환경(시크릿 모드 등)이면 postMessage만으로 처리된다.
+      }
+      // 메시지가 opener 탭에 전달될 시간을 약간 준 뒤 창을 닫는다.
+      setTimeout(function () {
+        window.close();
+      }, 300);
+    })();
+  </script>
+</body>
+</html>

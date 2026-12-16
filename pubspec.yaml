@@ -167,6 +167,15 @@ dependencies:
                                  # 공유(guinji_share_kakao.dart) — kakao_flutter_sdk_user와
                                  # 동일 버전으로 고정(모노레포 버전 통일).
 
+  # [네이버 간편가입 연동 — 2026-12] 네이버는 카카오/구글과 달리 Flutter용
+  # 네이티브 SDK가 없고 브라우저 기반 OAuth2 인가코드 플로우만 지원한다.
+  # flutter_web_auth_2가 브라우저(Android: Custom Tab, Web: 새 창)를 열고
+  # 콜백 URL을 캡처해주는 역할을 한다. 6.x+는 Flutter >=3.47.0을 요구해
+  # 이 프로젝트의 고정 버전(3.35.4)과 호환되지 않으므로, 반드시 5.1.0을
+  # 사용한다(pub.dev API로 SDK 제약 확인 완료 — android/ios/web/linux/
+  # macos/windows 플랫폼 모두 지원).
+  flutter_web_auth_2: 5.1.0
+
   # [귀인지도 결과카드 "이미지 저장" 버그수정 — 2026-11] 지금까지 "이미지
   # 저장" 버튼이 실제로는 "공유하기"와 완전히 동일한 Share.shareXFiles()를
   # 호출해서, 사용자가 "저장"을 눌러도 항상 OS 공유 시트만 뜨고 갤러리에

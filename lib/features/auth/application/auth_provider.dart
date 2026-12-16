@@ -193,10 +193,15 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
+  /// [네이버 간편가입 연동] [redirectUri]는 provider == 'naver'일 때만
+  /// 필요하다(인가코드 교환 시 서버가 네이버에 다시 제시해야 하는 값 —
+  /// social_auth_service.dart의 signInWithNaver() 참고). 카카오/구글은
+  /// 전달하지 않아도 된다.
   Future<bool> loginWithSocial(
     String provider,
     String accessToken, {
     String tokenType = 'id_token',
+    String? redirectUri,
   }) async {
     _state = const LoadState.loading();
     notifyListeners();
@@ -209,6 +214,7 @@ class AuthProvider extends ChangeNotifier {
       accessToken,
       tokenType: tokenType,
       inviteClaimToken: inviteClaimToken,
+      redirectUri: redirectUri,
     );
     if (result.success && result.data != null) {
       await _loadGrade(result.data!);

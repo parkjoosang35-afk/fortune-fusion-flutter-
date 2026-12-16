@@ -84,9 +84,11 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
       _errorText = null;
     });
     try {
-      final authResult = provider == 'google'
-          ? await SocialAuthService.signInWithGoogle()
-          : await SocialAuthService.signInWithKakao();
+      final authResult = switch (provider) {
+        'google' => await SocialAuthService.signInWithGoogle(),
+        'naver' => await SocialAuthService.signInWithNaver(),
+        _ => await SocialAuthService.signInWithKakao(),
+      };
       if (authResult == null) {
         // 사용자가 인증 창에서 취소함 — 에러 없이 조용히 종료.
         if (mounted) setState(() => _isSubmitting = false);
@@ -97,6 +99,7 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
         authResult.provider,
         authResult.accessToken,
         tokenType: authResult.tokenType,
+        redirectUri: authResult.redirectUri,
       );
       if (!mounted) return;
       setState(() => _isSubmitting = false);
@@ -163,17 +166,6 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
       });
       AppToast.show(context, _errorText!, isError: true);
     }
-  }
-
-  /// [귀인지도 UI 리디자인 — 2026-12, 네이버 박스 추가] 네이버 간편가입은
-  /// Naver Developers 애플리케이션 등록(Client ID/Secret 발급)이 아직
-  /// 진행 전이라(사용자 요청으로 등록 절차 보류 — "나중에 하자") 실제
-  /// SDK 연동이 불가능하다. "가짜 성공 처리 금지" 원칙에 따라 눌렀을 때
-  /// 로그인에 성공한 것처럼 꾸미지 않고, 준비 중임을 토스트로 정직하게
-  /// 안내만 한다. Client ID/Secret이 발급되면 이 메서드를 `_socialAuth`
-  /// 호출로 교체하면 된다.
-  void _naverComingSoon() {
-    AppToast.show(context, '네이버 로그인은 아직 준비 중이에요', isError: false);
   }
 
   void _goEmail() {
@@ -385,17 +377,19 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
                         : () => _socialAuth('구글', 'google'),
                   ),
                   const SizedBox(height: 10),
-                  // [귀인지도 UI 리디자인 — 2026-12, "네이버로 시작하기 신규
-                  // 구성" 요청 반영] 네이버 공식 브랜드 그린(#03C75A) +
-                  // 흰색 'N' 로고로 카카오/구글과 동일한 버튼 규격을
-                  // 유지한다. Client ID/Secret 발급 전이라 탭 시
-                  // `_naverComingSoon()`으로 "준비 중" 안내만 한다.
+                  // [네이버 간편가입 연동 — 2026-12] 네이버 공식 브랜드
+                  // 그린(#03C75A) + 흰색 'N' 로고로 카카오/구글과 동일한
+                  // 버튼 규격을 유지한다. 실제 OAuth 로그인 연동 완료 —
+                  // `_socialAuth()`가 provider == 'naver' 분기로
+                  // SocialAuthService.signInWithNaver()를 호출한다.
                   _SocialChoiceButton(
                     backgroundColor: const Color(0xFF03C75A),
                     foregroundColor: Colors.white,
                     iconLabel: 'N',
                     label: _isLogin ? '네이버로 로그인' : '네이버로 시작하기',
-                    onTap: _isSubmitting ? null : _naverComingSoon,
+                    onTap: _isSubmitting
+                        ? null
+                        : () => _socialAuth('네이버', 'naver'),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),

@@ -39,4 +39,30 @@ class SocialAuthConfig {
   /// 필요할 수 있음).
   static const String kakaoJavaScriptAppKey =
       '76a00e4de08a24efb9a944d81ad9f19f';
+
+  /// [네이버 간편가입 연동 — 2026-12] 네이버 개발자센터(developers.naver.com)
+  /// > 내 애플리케이션 > 귀인지도 > 개요 탭에서 발급받는 Client ID.
+  /// Client Secret은 절대 여기(클라이언트 코드)에 두지 않는다 — APK를
+  /// 디컴파일하면 이 파일 안의 상수는 누구나 볼 수 있으므로, 인가코드→
+  /// 액세스토큰 교환에 필요한 Secret은 서버(admin_web .env의
+  /// NAVER_CLIENT_SECRET)에만 존재한다. 이 ID 값 자체는 OAuth 흐름을
+  /// "시작"하는 데만 쓰이고(authorize URL의 client_id 파라미터), 그 자체로
+  /// 로그인을 위조할 수 없다(구글/카카오 키들과 동일한 성격 — 클래스
+  /// 상단 주석 참고).
+  ///
+  /// ⚠️ TODO(운영자 조치 필요): 네이버 개발자센터 애플리케이션 등록이
+  /// 완료되면 발급받은 실제 Client ID로 교체해야 한다. 등록 전까지는
+  /// 빈 문자열이며, 이 상태로 로그인을 시도하면 네이버 인증 화면에서
+  /// "등록되지 않은 애플리케이션입니다" 오류가 뜬다(가짜 성공 처리
+  /// 없이 정직하게 실패함).
+  static const String naverClientId = '';
+
+  /// [네이버 간편가입 연동] flutter_web_auth_2가 OAuth 콜백을 가로채는 데
+  /// 사용하는 커스텀 URL 스킴. RFC3986 scheme 규칙(소문자 알파벳으로
+  /// 시작, 이후 알파벳/숫자/+/-/. 만 허용 — 언더스코어/대문자 불가)을
+  /// 지키기 위해 패키지명을 점(.)으로만 이어 붙인다(카카오의
+  /// kakao{네이티브앱키}://oauth 스킴과 동일한 역할, 다른 패턴).
+  /// 네이버 개발자센터 "모바일 웹" 환경의 "네이버 로그인 Callback URL"에
+  /// `$naverCallbackScheme://callback` 값을 등록해야 한다.
+  static const String naverCallbackScheme = 'com.fortunefusion.fortune.naver';
 }

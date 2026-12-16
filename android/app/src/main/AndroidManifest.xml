@@ -234,6 +234,29 @@
             android:name="flutterEmbedding"
             android:value="2" />
 
+        <!-- [네이버 간편가입 연동 — 2026-12] flutter_web_auth_2 패키지가 요구하는
+             콜백 수신용 Activity. 네이버는 카카오와 달리 네이티브 SDK가 없어
+             브라우저(Custom Tab) 기반 OAuth2 인가코드 플로우를 쓰는데, 인증을
+             마친 브라우저가 이 스킴으로 리다이렉트하면 OS가 이 Activity를
+             띄워 flutter_web_auth_2가 콜백 URL을 가로챌 수 있게 한다.
+             스킴은 social_auth_config.dart의 naverCallbackScheme 값과
+             반드시 일치해야 하며, 네이버 개발자센터 "모바일 웹" 환경의
+             "네이버 로그인 Callback URL"에도
+             `com.fortunefusion.fortune.naver://callback` 형태로 등록해야
+             한다. (카카오 콜백과는 별개의, 독립된 Activity — 위 MainActivity
+             intent-filter와 혼동하지 말 것.) -->
+        <activity
+            android:name="com.linusu.flutter_web_auth_2.CallbackActivity"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter android:label="flutter_web_auth_2">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.fortunefusion.fortune.naver" />
+            </intent-filter>
+        </activity>
+
         <!-- [소원방 v2.6 배경화면 — Android 실제 라이브 배경화면]
              docs/WALLPAPER.md §4 "Android — 진짜 라이브 배경화면" / §4 "6. 매니페스트
              등록". BIND_WALLPAPER 권한은 시스템만 이 서비스를 바인딩할 수 있게

@@ -273,16 +273,20 @@ class AuthRepository {
     }
   }
 
-  /// [로드맵⑤] 실제 카카오/구글 OAuth SDK 연동 완료.
-  /// [provider]는 'kakao' 또는 'google', [accessToken]은 각 SDK가 발급한
+  /// [로드맵⑤] 실제 카카오/구글/네이버 OAuth SDK 연동 완료.
+  /// [provider]는 'kakao'/'google'/'naver', [accessToken]은 각 SDK가 발급한
   /// 액세스 토큰(카카오)/ID 토큰(구글)이다. 서버(admin_web)가 이 토큰을 다시
-  /// 각 사(카카오/구글) API로 검증하므로, 클라이언트가 위조한 값으로는
+  /// 각 사(카카오/구글/네이버) API로 검증하므로, 클라이언트가 위조한 값으로는
   /// 로그인이 성립하지 않는다(가짜 성공 처리 금지 원칙 유지).
+  /// [redirectUri]는 네이버에만 필요하다(인가코드→액세스토큰 교환 시 코드를
+  /// 발급받을 때 사용한 redirect_uri와 정확히 일치해야 네이버 서버가 교환을
+  /// 허용한다 — OAuth2 표준 보안 요구사항). 카카오/구글은 무시된다.
   Future<ApiResult<UserModel>> socialLogin(
     String provider,
     String accessToken, {
     String tokenType = 'id_token',
     String? inviteClaimToken,
+    String? redirectUri,
   }) async {
     final uri = Uri.parse('$_base/social-login');
     try {
@@ -300,6 +304,10 @@ class AuthRepository {
               // 값을 소비한다 — 기존 사용자의 통상 로그인에는 영향이 없다.
               if (inviteClaimToken != null && inviteClaimToken.isNotEmpty)
                 'inviteClaimToken': inviteClaimToken,
+              // [네이버 간편가입 연동] provider == 'naver'일 때만 서버가
+              // 사용한다(인가코드 교환용).
+              if (redirectUri != null && redirectUri.isNotEmpty)
+                'redirectUri': redirectUri,
             }),
           )
           .timeout(const Duration(seconds: 10));

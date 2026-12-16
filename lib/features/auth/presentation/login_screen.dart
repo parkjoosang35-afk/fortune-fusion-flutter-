@@ -147,17 +147,20 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  /// [로드맵④] 카카오/구글 실제 SDK 로그인 연동.
-  /// SocialAuthService가 각 사 SDK로 로그인해 액세스 토큰을 받아오고,
-  /// 그 토큰을 AuthProvider.loginWithSocial()를 통해 서버(admin_web)로
-  /// 전달해 서버가 각 사 API로 다시 검증하는 방식이다(가짜 성공 처리 금지
-  /// 원칙 유지 — 클라이언트는 위조된 토큰으로 로그인을 성립시킬 수 없다).
+  /// [로드맵④] 카카오/구글/네이버 실제 SDK 로그인 연동.
+  /// SocialAuthService가 각 사 SDK로 로그인해 액세스 토큰(또는 네이버의
+  /// 경우 인가 코드)을 받아오고, 그 값을 AuthProvider.loginWithSocial()를
+  /// 통해 서버(admin_web)로 전달해 서버가 각 사 API로 다시 검증하는
+  /// 방식이다(가짜 성공 처리 금지 원칙 유지 — 클라이언트는 위조된 값으로
+  /// 로그인을 성립시킬 수 없다).
   Future<void> _socialLogin(String label, String provider) async {
     setState(() => _isSubmitting = true);
     try {
-      final authResult = provider == 'google'
-          ? await SocialAuthService.signInWithGoogle()
-          : await SocialAuthService.signInWithKakao();
+      final authResult = switch (provider) {
+        'google' => await SocialAuthService.signInWithGoogle(),
+        'naver' => await SocialAuthService.signInWithNaver(),
+        _ => await SocialAuthService.signInWithKakao(),
+      };
       if (authResult == null) {
         // 사용자가 로그인 창에서 취소함 — 에러 안내 없이 조용히 종료.
         setState(() => _isSubmitting = false);
@@ -168,6 +171,7 @@ class _LoginScreenState extends State<LoginScreen> {
         authResult.provider,
         authResult.accessToken,
         tokenType: authResult.tokenType,
+        redirectUri: authResult.redirectUri,
       );
       setState(() => _isSubmitting = false);
       if (!mounted) return;
@@ -232,13 +236,6 @@ class _LoginScreenState extends State<LoginScreen> {
   // [로그인 화면 "아이디/비밀번호 찾기" 버그수정 — 2026-09] 기존에는 서버
   // API가 없어 "추후 지원 예정" 안내만 띄웠으나, find_email_screen.dart /
   // reset_password_screen.dart 신설로 실제 동작하는 화면으로 연결한다.
-  /// [귀인지도 UI 리디자인 — 2026-12, 네이버 박스 추가] signup_choice_screen.
-  /// dart의 `_naverComingSoon()`과 동일한 사유/원칙 — Naver Developers
-  /// Client ID/Secret 발급이 보류된 상태라 실제 로그인 대신 "준비 중"
-  /// 안내만 한다(가짜 성공 처리 금지).
-  void _naverComingSoon() {
-    AppToast.show(context, '네이버 로그인은 아직 준비 중이에요', isError: false);
-  }
 
   void _findEmail() {
     Navigator.of(
@@ -451,14 +448,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         : () => _socialLogin('구글', 'google'),
                   ),
                   const SizedBox(height: 10),
-                  // [귀인지도 UI 리디자인 — 2026-12, "네이버로 로그인 삽입"
-                  // 요청 반영] Client ID/Secret 발급 전이라 탭 시
-                  // `_naverComingSoon()`으로 "준비 중" 안내만 한다(가짜
-                  // 성공 처리 금지).
+                  // [네이버 간편가입 연동 — 2026-12] 실제 네이버 OAuth 로그인
+                  // 연동 완료. 카카오/구글과 동일한 _socialLogin() 경로를
+                  // 그대로 탄다(내부에서 provider == 'naver' 분기로
+                  // SocialAuthService.signInWithNaver() 호출).
                   _SocialButton(
                     icon: Icons.near_me_rounded,
                     label: '네이버로 계속하기',
-                    onTap: _isSubmitting ? null : _naverComingSoon,
+                    onTap: _isSubmitting
+                        ? null
+                        : () => _socialLogin('네이버', 'naver'),
                   ),
                   const SizedBox(height: 18),
                   // `.bottom-link`

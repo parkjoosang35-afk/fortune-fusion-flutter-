@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
@@ -16,7 +17,7 @@ import '../../../core/config/social_auth_config.dart';
 /// 조용히 아무 것도 하지 않아야 한다. 그 외 예외는 그대로 던져 호출부가
 /// 사용자에게 실패를 안내하게 한다.
 class SocialAuthResult {
-  final String provider; // 'google' | 'kakao'
+  final String provider; // 'google' | 'kakao' | 'naver'
   final String accessToken;
   // [웹 소셜로그인 활성화] 구글 토큰의 종류. Android(APK)는 idToken을,
   // Web은 accessToken을 담아 보낸다(아래 signInWithGoogle() 주석 참고).
@@ -24,10 +25,18 @@ class SocialAuthResult {
   // 분기한다. 카카오는 항상 'id_token'이 아니지만 애초에 서버가 이 필드를
   // 카카오에는 사용하지 않으므로 기본값을 넣어도 무해하다.
   final String tokenType; // 'id_token' | 'access_token'
+  // [네이버 간편가입 연동] provider == 'naver'일 때만 채워진다. 네이버는
+  // accessToken 필드에 "액세스 토큰"이 아니라 "인가 코드(authorization
+  // code)"를 담아 보낸다(Client Secret이 필요한 코드→토큰 교환을 서버가
+  // 대신 수행하기 때문 — social-auth-verify.ts의 exchangeNaverCodeForToken()
+  // 참고). 그 교환에는 코드를 발급받을 때 사용한 redirect_uri가 정확히
+  // 일치해야 하므로 함께 전달한다.
+  final String? redirectUri;
   const SocialAuthResult(
     this.provider,
     this.accessToken, {
     this.tokenType = 'id_token',
+    this.redirectUri,
   });
 }
 
@@ -160,5 +169,93 @@ class SocialAuthService {
         rethrow;
       }
     }
+  }
+
+  /// [네이버 간편가입 연동 — 2026-12] 네이버 로그인 실행.
+  ///
+  /// 네이버는 카카오/구글과 달리 Flutter에서 바로 액세스 토큰을 얻을 수
+  /// 있는 네이티브 SDK가 없다 — 표준 OAuth2 "인가 코드(authorization
+  /// code)" 플로우만 지원한다. 그래서 흐름이 다르다:
+  ///   1) flutter_web_auth_2로 네이버 로그인 페이지(브라우저/Custom Tab)를
+  ///      열고, 사용자가 로그인을 마치면 등록해둔 콜백 스킴으로
+  ///      리다이렉트된 URL 전체를 받는다.
+  ///   2) 그 URL의 쿼리 파라미터에서 `code`(인가 코드)와 `state`(CSRF 방지용
+  ///      랜덤 토큰, 우리가 보낸 값과 일치하는지 검증)를 추출한다.
+  ///   3) `code`는 "액세스 토큰이 아니라 액세스 토큰으로 교환해야 하는
+  ///      값"이다. 그 교환에는 Client Secret이 필요한데, Secret을 이
+  ///      클라이언트(APK)에 넣으면 디컴파일로 유출될 수 있으므로, 이
+  ///      교환은 절대 여기서 하지 않고 서버(admin_web)에 그대로
+  ///      위임한다(SocialAuthResult.redirectUri에 교환용 redirect_uri를
+  ///      함께 담아 보냄 — social-auth-verify.ts의
+  ///      exchangeNaverCodeForToken() 참고).
+  ///
+  /// 플랫폼별 redirect_uri:
+  ///   - Android(APK): `{naverCallbackScheme}://callback` 커스텀 스킴.
+  ///     flutter_web_auth_2가 CallbackActivity(AndroidManifest.xml)로
+  ///     가로채 URL을 돌려준다.
+  ///   - Web: 이 앱 자신의 오리진에 배포된 정적 콜백 페이지
+  ///     (`web/naver_auth.html` — postMessage로 opener에게 URL을 돌려줌).
+  ///     네이버 Callback URL에는 `https://sintong.kr/app/naver_auth.html`
+  ///     같은 실제 https URL을 등록해야 한다(커스텀 스킴 불가 — 브라우저
+  ///     팝업이 일반 웹페이지로 리다이렉트되어야 하기 때문).
+  static Future<SocialAuthResult?> signInWithNaver() async {
+    if (SocialAuthConfig.naverClientId.isEmpty) {
+      // ⚠️ 운영자가 아직 네이버 개발자센터 등록을 마치지 못해 Client ID가
+      // 비어 있는 상태 — 가짜로 성공 처리하지 않고 정직하게 예외를 던진다.
+      throw Exception('네이버 로그인이 아직 설정되지 않았습니다. 잠시 후 다시 시도해 주세요.');
+    }
+
+    final redirectUri = kIsWeb
+        ? '${Uri.base.origin}/app/naver_auth.html'
+        : '${SocialAuthConfig.naverCallbackScheme}://callback';
+    // [CSRF 방지] 네이버 공식 문서 권장: authorize 요청 시 보낸 state 값과
+    // 콜백으로 돌아온 state 값이 일치하는지 반드시 확인해야 한다(그렇지
+    // 않으면 공격자가 자신의 인가 코드를 피해자 세션에 주입하는 CSRF
+    // 공격이 가능해진다).
+    final state = DateTime.now().microsecondsSinceEpoch.toString();
+
+    final authUrl = Uri.https('nid.naver.com', '/oauth2.0/authorize', {
+      'response_type': 'code',
+      'client_id': SocialAuthConfig.naverClientId,
+      'redirect_uri': redirectUri,
+      'state': state,
+    });
+
+    String result;
+    try {
+      // [주의] flutter_web_auth_2는 Web 플랫폼에서도 callbackUrlScheme이
+      // RFC3986 scheme 형식(빈 문자열 불가)인지 검증한다(실제로는 Web
+      // 구현(web.dart)이 이 값을 콜백 판별에 사용하지 않고 항상
+      // `Uri.base.origin` 기준으로 postMessage/localStorage만 확인하지만,
+      // 공개 API의 유효성 검사 단계는 플랫폼과 무관하게 항상 통과시켜야
+      // 하므로 Web에서도 동일한 naverCallbackScheme 값을 그대로 넘긴다).
+      result = await FlutterWebAuth2.authenticate(
+        url: authUrl.toString(),
+        callbackUrlScheme: SocialAuthConfig.naverCallbackScheme,
+      );
+    } on PlatformException catch (e) {
+      // flutter_web_auth_2는 사용자가 브라우저/Custom Tab을 그냥 닫아버린
+      // 경우에도 PlatformException을 던진다 — "취소"로 간주하고 null 반환.
+      if (e.code == 'CANCELED' || e.code == 'CANCELLED') return null;
+      rethrow;
+    }
+
+    final callbackUri = Uri.parse(result);
+    final returnedState = callbackUri.queryParameters['state'];
+    final code = callbackUri.queryParameters['code'];
+    final error = callbackUri.queryParameters['error'];
+
+    if (error != null) {
+      if (error == 'access_denied') return null; // 사용자가 동의 화면에서 취소
+      throw Exception('네이버 로그인에 실패했습니다: $error');
+    }
+    if (returnedState != state) {
+      throw Exception('네이버 로그인 상태값이 일치하지 않습니다. 다시 시도해 주세요.');
+    }
+    if (code == null || code.isEmpty) {
+      throw Exception('네이버 로그인 인가 코드를 받지 못했습니다. 다시 시도해 주세요.');
+    }
+
+    return SocialAuthResult('naver', code, redirectUri: redirectUri);
   }
 }
