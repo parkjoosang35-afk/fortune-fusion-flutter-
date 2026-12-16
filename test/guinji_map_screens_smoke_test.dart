@@ -87,8 +87,11 @@ void main() {
     await tester.pumpWidget(_wrap(const GuinjiInputScreen()));
     await tester.pump();
     expect(tester.takeException(), isNull);
-    // 폼 요소가 실제로 그려지는지 확인.
-    expect(find.text('지도 만들기'), findsOneWidget);
+    // [사주 입력창 통일 — 2026-12] 정통사주 02 화면과 동일한 입력 UI로
+    // 교체되면서 CTA 라벨이 '지도 만들기' → '내 귀인지도 만들기'로
+    // 바뀌었다(guinji_input_screen.dart 참고) — 폼 요소가 실제로 그려지는지
+    // 최신 라벨로 확인.
+    expect(find.text('내 귀인지도 만들기'), findsOneWidget);
   });
 
   // [버그 수정 회귀 방지 — 사주 재입력] "회원가입/로그인을 안 하고 내
@@ -100,15 +103,21 @@ void main() {
   testWidgets('I · Input 화면이 initialDraft로 재진입 시 이전 입력값을 복원한다', (
     tester,
   ) async {
+    // [사주 입력창 통일 — 2026-12] GuinjiMapEntryDraft가 분리된 연/월/일/시/분
+    // String 필드 대신 BirthdayPickerValue 호환 구조(int 연/월/일 +
+    // timeRangeStart(12지신 시간대 시작 시, int?))로 재설계됐다
+    // (pending_guinji_join.dart 참고) — 이 테스트도 그 시그니처를 그대로
+    // 따라간다. 생년월일/시간 자체는 이제 입력 박스 안에 텍스트로 노출되지
+    // 않고(§"배경 투명화") 상단 원국 프리뷰 카드(간지 한자)로만 반영되므로,
+    // 복원 여부는 텍스트로 직접 들어가는 닉네임 필드로 검증한다.
     const draft = GuinjiMapEntryDraft(
       nickname: '수아',
-      year: '1998',
-      month: '05',
-      day: '14',
-      hour: '09',
-      minute: '20',
-      calendarIndex: 1,
-      timeUnknown: false,
+      year: 1998,
+      month: 5,
+      day: 14,
+      timeRangeStart: 9, // 사시(09:00–11:00)
+      isLunar: true,
+      gender: 'female',
     );
     await tester.pumpWidget(
       _wrap(const GuinjiInputScreen(initialDraft: draft)),
@@ -119,11 +128,10 @@ void main() {
     // 나타날 수 있어 findsWidgets(1개 이상)로 검증한다 — 핵심은 "빈 폼이
     // 아니라 이전에 입력한 값이 실제로 화면에 존재하는가"이다.
     expect(find.text('수아'), findsWidgets);
-    expect(find.text('1998'), findsWidgets);
-    expect(find.text('05'), findsWidgets);
-    expect(find.text('14'), findsWidgets);
-    expect(find.text('09'), findsWidgets);
-    expect(find.text('20'), findsWidgets);
+    // 음력 세그먼트가 draft.isLunar(true)를 따라 선택되어 있는지 확인.
+    expect(find.text('음력'), findsWidgets);
+    // 성별 세그먼트가 draft.gender('female')를 따라 '여성'으로 선택됐는지 확인.
+    expect(find.text('여성'), findsWidgets);
   });
 
   testWidgets('C · Calculating 화면이 예외 없이 렌더된다', (tester) async {
@@ -145,11 +153,9 @@ void main() {
     // [v5 "심야의 신전" 포팅] 구버전 "가장 강한 인연" 섹션(및 그 빈 상태
     // 문구)은 v5 디자인에 없어 완전히 제거됐다. 빈 상태 안내는 이제
     // 지도 그래프 자체의 emptyHint로 표시된다(guinji_map_result_screen.dart
-    // 호출부 참고).
-    expect(
-      find.text('링크를 받은 지인이 생년월일을 입력하면\n이곳에 한 명씩 연결돼요'),
-      findsOneWidget,
-    );
+    // 호출부 참고). [COPY.md "empty.coach" 갱신] 문구가 '빈 자리를 눌러
+    // 보세요'로 바뀌었다 — 최신 고정 문구로 검증한다.
+    expect(find.text('빈 자리를 눌러 보세요'), findsOneWidget);
   });
 
   testWidgets('M · My Map 화면이 실제 people 데이터로 노드를 렌더한다', (
@@ -231,10 +237,11 @@ void main() {
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
-    // [A12 핸드오프 v4 재이식] 링크 복사 줄(실링크 텍스트 노출)은 §8
-    // 삭제 항목에 따라 제거됐다 — mapToken 공백 여부와 무관하게 항상
-    // 뜨는 시트 타이틀로 렌더 여부를 검증한다.
-    expect(find.text('귀인 초대하기'), findsOneWidget);
+    // [2027-03 초대 용어 통일 — 안 A] 시트 타이틀이 '귀인 초대하기' →
+    // '초대장 보내기'로 통일됐다(guinji_map_share_screen.dart 참고) —
+    // mapToken 공백 여부와 무관하게 항상 뜨는 시트 타이틀로 렌더 여부를
+    // 검증한다.
+    expect(find.text('초대장 보내기'), findsOneWidget);
   });
 
   testWidgets('S · Share 화면 "⋯" 버튼이 링크 관리 패널을 토글한다', (tester) async {
@@ -247,17 +254,21 @@ void main() {
       ),
     );
     await tester.pump();
-    // [A12 §3-1 "우상단 ⋯ → 링크 관리 패널"] 기본 상태에서는 패널이
-    // 접혀 있어야 한다.
-    expect(find.text('새 링크 만들기'), findsNothing);
+    // [Plan B — 1회용 초대 토큰, "새 링크 만들기" 버튼 제거]
+    // guinji_map_share_screen.dart의 _LinkManagementSection 참고: 공유
+    // 버튼을 누를 때마다 자동으로 1회용 토큰이 발급되므로 수동 재발급
+    // 버튼('새 링크 만들기')은 제거됐고, 이제 패널에는 '링크 관리'
+    // 구분선 + 중단/중단 해제 토글 버튼만 남는다. 기본 상태에서는
+    // 패널이 접혀 있어야 한다.
+    expect(find.text('링크 관리'), findsNothing);
     await tester.tap(find.byTooltip('링크 관리'));
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(find.text('새 링크 만들기'), findsOneWidget);
+    expect(find.text('링크 관리'), findsOneWidget);
     // 다시 탭하면 접힌다.
     await tester.tap(find.byTooltip('링크 관리'));
     await tester.pump();
-    expect(find.text('새 링크 만들기'), findsNothing);
+    expect(find.text('링크 관리'), findsNothing);
   });
 
   // [핸드오프 §05-3 `RankScreen` 1:1 이식] "유형별 목록"은 더 이상 별도
