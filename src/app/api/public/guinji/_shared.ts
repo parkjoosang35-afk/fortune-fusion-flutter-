@@ -15,7 +15,9 @@ export const CORS_HEADERS_WITH_AUTH = {
   "Access-Control-Allow-Origin": "*",
   // [2026-11 멤버 삭제 기능] DELETE 메서드 추가 — 소유자가 잘못 입력된
   // 멤버를 지우는 DELETE /guinji/maps/{mapId}/members/{memberId} API용.
-  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  // [2026-11 멤버 수정 기능] PATCH 메서드 추가 — 소유자가 멤버의 이름/생년월일/
+  // 성별 등을 수정하는 PATCH /guinji/maps/{mapId}/members/{memberId} API용.
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
