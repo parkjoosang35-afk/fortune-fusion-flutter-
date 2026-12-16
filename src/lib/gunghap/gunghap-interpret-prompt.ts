@@ -24,6 +24,16 @@
 // (`freeNarrative`)을 "이미 사용자에게 보여준 요약"으로 프롬프트에 포함해,
 // 유료 해석이 그것과 모순되는 내용을 만들지 않도록 한다(동일 FACT에서
 // 나온 두 해석이 서로 다른 얘기를 하면 사용자 신뢰가 깨짐).
+//
+// [Stage 4 — 현실정보 보조 입력] saju-renewal/interpret-prompt.ts의
+// buildRealitySection()과 동일한 설계를 재사용하되, 궁합지도 전용 경고
+// 한 줄을 추가한다: 이 현실정보는 "사람A(소유자) 개인의 현재 상황"일 뿐
+// "사람B(이번 상대)와의 관계"를 가리키는 게 아니다 — 예를 들어 소유자의
+// 연애 상태가 "연애 중"이어도, 그 연애 상대가 지금 궁합을 보는 바로 이
+// 사람B라고 절대 단정하면 안 된다(사람B는 썸/짝사랑/친구 등 전혀 다른
+// 관계일 수 있다). gunghap-reality-fields.ts가 분야별 화이트리스트로
+// 이미 "모순 가능성이 낮은 필드"만 골라 넘기지만, 프롬프트 레벨에서도
+// 이 경고를 명시해 2중으로 방어한다.
 import type { CategoryEvidence, GunghapCategoryId } from "./gunghap-category-rules";
 
 export const GUNGHAP_INTERPRET_PROMPT_VERSION = "gunghap-interpret-prompt-1.0.0";
@@ -66,6 +76,11 @@ export interface BuildGunghapInterpretPromptParams {
   /** [v2 재생성 루프] 직전 시도가 QA에서 위반한 항목(사람이 읽는 문장 목록).
    * 있으면 userPrompt 끝에 "아래를 고쳐서 다시 작성" 지시를 추가한다. */
   qaFeedback?: string[];
+  /** [Stage 4] gunghap-reality-fields.ts buildGunghapRealityDigestEntries()가
+   * 이 분야(categoryId)의 화이트리스트를 통과시킨 엔트리만 넘어온다. 비어
+   * 있으면(현실정보 미입력 회원, 혹은 이 분야가 화이트리스트에 없음) 기존
+   * 프롬프트와 100% 동일하게 동작한다. */
+  realityEntries?: Array<{ label: string; value: string }>;
 }
 
 export interface BuiltGunghapPrompt {
@@ -119,6 +134,36 @@ function buildFactDigest(evidence: CategoryEvidence): Record<string, unknown> {
     지지관계카운트: evidence.branchKindCounts,
     음양조화여부: evidence.yinYangHarmonious,
   };
+}
+
+/**
+ * [Stage 4 — 현실정보 보조 입력] saju-renewal/interpret-prompt.ts의
+ * buildRealitySection()과 동일한 설계(엔트리 없으면 빈 문자열 → 기존
+ * 프롬프트 100% 동일). 궁합지도 전용으로 "이 정보는 사람A 개인의 현재
+ * 상황일 뿐, 사람B(이번 상대)와의 관계를 가리키는 게 아니다"라는 경고를
+ * 추가한다 — gunghap-reality-fields.ts의 분야별 화이트리스트와 2중으로
+ * 모순 방지를 건다.
+ */
+function buildRealitySection(
+  entries: Array<{ label: string; value: string }>,
+  ownerName: string,
+  guestName: string,
+): string {
+  if (entries.length === 0) return "";
+  const lines = entries.map((e) => `- ${e.label}: ${e.value}`).join("\n");
+  return `
+[REALITY — "${ownerName}"님이 직접 알려준 현재 상황(참고용, FACT 아님)]
+아래는 "${ownerName}"님(사람A, 소유자) 본인이 스스로 입력한 지금의 상황입니다.
+궁합 판단 자체를 이 정보로 바꾸지 마세요(궁합은 오직 [FACT]로만 봅니다).
+가장 중요한 주의사항: 이 정보는 "${ownerName}"님 개인의 전반적인 현재 상황일
+뿐입니다 — 지금 "${guestName}"님(사람B)이 이 현실정보가 가리키는 배우자/연인
+본인이라고 절대 단정하지 마세요("${ownerName}"님의 연애/결혼 상태가 이미
+"${guestName}"님과의 관계를 뜻한다고 쓰지 마세요). 다만 이야기를 풀어줄 때
+"지금 이런 상황에 있는 사람"에게 하는 이야기처럼 톤과 예시를 자연스럽게
+맞추는 데만 참고하세요. 이 정보에 없는 세부사항(배우자 이름, 자녀 수, 회사명
+등)을 새로 지어내지 마세요.
+${lines}
+`;
 }
 
 const COMMON_RULES = `
@@ -186,14 +231,26 @@ score, confidence 같은 내부 필드명/코드는 참고만 하고 응답 텍�
 export function buildGunghapInterpretPrompt(
   params: BuildGunghapInterpretPromptParams,
 ): BuiltGunghapPrompt {
-  const { topic, evidence, grade, freeNarrative, owner, guest, relationTypeLabel, qaFeedback = [] } = params;
+  const {
+    topic,
+    evidence,
+    grade,
+    freeNarrative,
+    owner,
+    guest,
+    relationTypeLabel,
+    qaFeedback = [],
+    realityEntries = [],
+  } = params;
 
   const topicName = topic.subName ? `${topic.categoryLabel} · ${topic.subName}` : topic.categoryLabel;
+  const realitySection = buildRealitySection(realityEntries, owner.name, guest.name);
 
   const systemPrompt = [
     COMMON_RULES,
     "",
     `[이번 주제 고유 지침] ${CATEGORY_FOCUS_GUIDE[topic.categoryId]}`,
+    realitySection,
   ].join("\n");
 
   const factDigest = buildFactDigest(evidence);

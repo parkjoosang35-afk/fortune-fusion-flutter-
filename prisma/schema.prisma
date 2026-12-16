@@ -5402,6 +5402,12 @@ model GunghapInvite {
   majorId String? @map("major_id") // 예: "love"/"marriage"/...(GUNGHAP_CATEGORY_ORDER 8개 중 하나)
   subName String? @map("sub_name") // 예: "썸 단계 궁합" 등 ghSubs의 표시용 라벨(서버는 그대로 저장만, 검증 안 함)
 
+  // [Stage 4 — 궁합지도 서사 레이어 현실정보 반영] 초대 생성 시점에
+  // 소유자의 UserProfile.reality*를 1회만 읽어 얼려 둔 JSON 스냅샷.
+  // GunghapPairResult.ownerRealitySnapshotJson과 동일한 형식/원칙 —
+  // join 시점에 이 값을 결과 레코드로 그대로 복사한다(재조회하지 않음).
+  ownerRealitySnapshotJson String? @map("owner_reality_snapshot_json")
+
   // [2026-11 궁합 주제 반영 지시서 — Section 3] 미응답 초대 링크 7일 만료.
   // 생성 시점(tokenIssuedAt)+7일로 계산해 저장한다(매 조회 시 재계산 대신
   // 고정값 저장 — 추후 만료기간 정책이 바뀌어도 기존 발급분은 영향 없음).
@@ -5493,6 +5499,22 @@ model GunghapPairResult {
   llmSource      String?   @map("llm_source") // "llm" | "template"
   llmModel       String?   @map("llm_model")
   llmGeneratedAt DateTime? @map("llm_generated_at")
+
+  // [Stage 4 — 궁합지도 서사 레이어 현실정보 반영, 어뷰징 방지 설계]
+  // 이 궁합이 "생성되는 바로 그 순간"(INVITE: invites/route.ts 초대 생성
+  // 시점, DIRECT: direct/route.ts 결과 생성 시점)에 소유자의
+  // UserProfile.reality*(결혼/자녀/직업/연애/관심분야)를 1회만 읽어 JSON
+  // 스냅샷으로 얼려 둔다(gunghap-reality-fields.ts
+  // buildOwnerRealitySnapshotJson()). 손님이 현실정보를 전혀 입력하지
+  // 않았으면 null(기존 동작과 100% 동일 — 현실정보 없이 생성). 이후
+  // LLM 상세 해석 생성(gunghap-detail-generation.ts)은 반드시 이 저장된
+  // 스냅샷만 참조하고 UserProfile을 다시 조회하지 않는다 — 결제(100P)
+  // 완료 후 회원이 프로필의 현실정보를 아무리 반복 수정해도 이미 생성된
+  // 궁합 결과의 llmDetailJson 캐시가 무효화되지 않는다(= "프로필을 계속
+  // 바꿔 캐시를 무효화시켜 LLM을 공짜로 재호출"하는 어뷰징 경로 자체가
+  // 구조적으로 존재하지 않는다). INVITE 결과는 invite.ownerRealitySnapshotJson
+  // 값을 join 시점에 그대로 복사해 저장한다(게스트는 이 값에 관여하지 않음).
+  ownerRealitySnapshotJson String? @map("owner_reality_snapshot_json")
 
   engineVersion String   @default("gunghap-1.0.0") @map("engine_version")
   ruleVersion   String   @default("gunghap-rules-1.0.0") @map("rule_version")

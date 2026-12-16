@@ -25,6 +25,7 @@ import type { GunghapFactResult } from "./gunghap-relation-fact";
 import { categoryLabel } from "./gunghap-narrative";
 import { buildFreeNarrative7 } from "./gunghap-sub-narrative";
 import { generateGunghapInterpret, GUNGHAP_INTERPRET_MODEL } from "./gunghap-interpret-service";
+import { buildGunghapRealityDigestEntries } from "./gunghap-reality-fields";
 
 // [2026-11 유료 보고서 7단계 확대] 기존 4필드(레거시, majorId=null 8개
 // 분야 전체)는 그대로 유지되고, 주제 선택(majorId 있음) 경로만 새 3개
@@ -64,6 +65,11 @@ export interface GunghapPairResultForDetail {
   categoryResults: string;
   llmDetailJson: string | null;
   llmSource: string | null;
+  /** [Stage 4] 이 결과가 생성되던 순간에 얼려 둔 소유자 현실정보
+   * 스냅샷(JSON 문자열, 없으면 null) — 반드시 이 저장된 값만 참조하고
+   * 절대 UserProfile을 다시 조회하지 않는다(어뷰징 차단 원칙,
+   * gunghap-reality-fields.ts 파일 상단 주석 참고). */
+  ownerRealitySnapshotJson?: string | null;
 }
 
 export interface GunghapDetailResolveOutcome {
@@ -175,6 +181,16 @@ async function generateAndCacheDetail(
     },
   );
 
+  // [Stage 4 — 어뷰징 차단] 이 결과가 생성되던 "그 순간"에 얼려 둔
+  // 스냅샷만 읽는다 — 지금 이 함수가 실행되는 시점의 라이브
+  // UserProfile을 조회하는 코드는 절대 추가하지 않는다(생성 이후 프로필을
+  // 고쳐도 이미 저장된 result.ownerRealitySnapshotJson은 그대로이므로,
+  // 이 캐시가 재생성될 일이 없다 — 어뷰징 경로 자체가 존재하지 않음).
+  const realityEntries = buildGunghapRealityDigestEntries(
+    result.ownerRealitySnapshotJson,
+    targetCategoryId,
+  );
+
   const interpretOutcome = await generateGunghapInterpret({
     topic: {
       categoryId: targetCategoryId,
@@ -187,6 +203,7 @@ async function generateAndCacheDetail(
     owner: { name: ownerName, gender: ownerGender },
     guest: { name: result.guestName, gender: guestGender },
     relationTypeLabel: fact.base.relationTypeLabel,
+    realityEntries,
   });
 
   const llmDetailEntry: StoredCategoryResult = {

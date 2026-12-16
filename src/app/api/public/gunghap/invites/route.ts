@@ -25,6 +25,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { isValidGuinjiSajuInput } from "@/lib/guinji-relation-judger";
 import { GUNGHAP_CATEGORY_ORDER } from "@/lib/gunghap/gunghap-category-rules";
+import { buildOwnerRealitySnapshotJson } from "@/lib/gunghap/gunghap-reality-fields";
 import {
   CORS_HEADERS,
   CORS_HEADERS_WITH_AUTH,
@@ -96,6 +97,14 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // [Stage 4 — 궁합지도 서사 레이어 현실정보 반영] 초대가 생성되는 바로 이
+    // 순간에만 소유자의 UserProfile.reality*를 1회 읽어 스냅샷으로 얼린다
+    // (gunghap-reality-fields.ts 파일 상단 주석 "어뷰징 차단" 원칙 참고).
+    // 이후 이 값을 다시 조회하는 코드는 없다 — 결제 후 프로필을 아무리
+    // 고쳐도 이미 생성된 궁합에는 영향이 없다.
+    const ownerProfile = await prisma.userProfile.findUnique({ where: { userId: auth.userId } });
+    const ownerRealitySnapshotJson = buildOwnerRealitySnapshotJson(ownerProfile);
+
     // 토큰 충돌(사실상 발생하지 않지만 unique 제약 방어적 재시도) — 귀인지도
     // maps/route.ts와 동일 패턴.
     let created: { id: number; token: string; expiresAt: Date | null } | null = null;
@@ -114,6 +123,7 @@ export async function POST(request: NextRequest) {
             subName: subName || null,
             tokenIssuedAt: now,
             expiresAt,
+            ownerRealitySnapshotJson,
           },
           select: { id: true, token: true, expiresAt: true },
         });

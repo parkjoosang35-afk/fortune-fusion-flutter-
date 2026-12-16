@@ -83,6 +83,9 @@ export interface GenerateGunghapInterpretParams {
   relationTypeLabel: string;
   /** [테스트 전용 모킹 지점] 생략 시 실제 completeText(Anthropic API)를 사용한다. */
   llmCaller?: GunghapLlmCaller;
+  /** [Stage 4] gunghap-interpret-prompt.ts의 buildRealitySection()에 그대로
+   * 전달된다 — 비어 있으면 기존 동작과 100% 동일. */
+  realityEntries?: BuildGunghapInterpretPromptParams["realityEntries"];
 }
 
 function extractJsonObject(raw: string): unknown | null {
@@ -215,6 +218,7 @@ async function runSingleAttempt(
     guest: params.guest,
     relationTypeLabel: params.relationTypeLabel,
     qaFeedback,
+    realityEntries: params.realityEntries,
   });
 
   const raw = await llmCaller({

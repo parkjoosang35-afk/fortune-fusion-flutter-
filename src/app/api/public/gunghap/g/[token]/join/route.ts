@@ -295,6 +295,10 @@ export async function POST(
             // 다시 선택하지 않음 — 초대자가 고른 주제를 그대로 따른다).
             majorId: invite.majorId ?? null,
             subName: invite.subName ?? null,
+            // [Stage 4] 초대 생성 시점에 이미 얼려 둔 소유자 현실정보
+            // 스냅샷을 결과로 그대로 복사한다(join 시점에 다시 조회하지
+            // 않음 — gunghap-reality-fields.ts 어뷰징 차단 원칙 참고).
+            ownerRealitySnapshotJson: invite.ownerRealitySnapshotJson ?? null,
           },
         });
 

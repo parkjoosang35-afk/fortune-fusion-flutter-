@@ -45,6 +45,7 @@ import { guinjiSajuInputToV2 } from "@/lib/guinji-v2/adapter";
 import { calculateSajuViaPython, type SajuViaPythonResult } from "@/lib/saju-manseryeok-engine";
 import { computeGunghapResult, toFreeCategoryView, type StoredCategoryResult } from "@/lib/gunghap/gunghap-compute-helper";
 import { GUNGHAP_CATEGORY_ORDER } from "@/lib/gunghap/gunghap-category-rules";
+import { buildOwnerRealitySnapshotJson } from "@/lib/gunghap/gunghap-reality-fields";
 import type { GunghapFactResult } from "@/lib/gunghap/gunghap-relation-fact";
 import {
   CORS_HEADERS,
@@ -238,6 +239,12 @@ export async function POST(request: NextRequest) {
       partnerPersonInput,
     );
 
+    // [Stage 4 — 궁합지도 서사 레이어 현실정보 반영] 이 DIRECT 결과가
+    // 생성되는 바로 이 순간에만 소유자의 UserProfile.reality*를 1회 읽어
+    // 스냅샷으로 얼린다(invites/route.ts와 동일 원칙 — 어뷰징 차단).
+    const ownerProfile = await prisma.userProfile.findUnique({ where: { userId: auth.userId } });
+    const ownerRealitySnapshotJson = buildOwnerRealitySnapshotJson(ownerProfile);
+
     const outcome = await prisma.$transaction(async (tx) => {
       try {
         const created = await tx.gunghapPairResult.create({
@@ -261,6 +268,7 @@ export async function POST(request: NextRequest) {
             ruleVersion,
             majorId: majorId || null,
             subName: subName || null,
+            ownerRealitySnapshotJson,
           },
         });
         return { result: created, created: true };
