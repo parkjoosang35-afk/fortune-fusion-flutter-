@@ -427,6 +427,7 @@ class AppRouter {
                 // 않았거나 SajuRules 미로드 시 null → 섹션 자동 숨김.
                 ownerSajuSummary: provider.ownerSajuSummary,
                 ownerFacePath: provider.ownerFacePath,
+                ownerGender: provider.ownerGender,
               );
             },
           ),
@@ -827,10 +828,7 @@ class AppRouter {
       // sheet.dart 참고). capture/analyzing/reading/result/history 라우트는
       // 전혀 변경하지 않는다.
       case '/ai-fortune/face/intro':
-        return _pageNamed(
-          '/ai-fortune/face/intro',
-          const FaceIntroScreen(),
-        );
+        return _pageNamed('/ai-fortune/face/intro', const FaceIntroScreen());
       case '/ai-fortune/face/capture':
         return _pageNamed(
           '/ai-fortune/face/capture',
@@ -871,10 +869,7 @@ class AppRouter {
       // ── AI 손금 ──
       // [관상·손금 귀인지도 리스킨 v2 — P01/P02] face와 동일한 패턴.
       case '/ai-fortune/palm/intro':
-        return _pageNamed(
-          '/ai-fortune/palm/intro',
-          const PalmIntroScreen(),
-        );
+        return _pageNamed('/ai-fortune/palm/intro', const PalmIntroScreen());
       case '/ai-fortune/palm/capture':
         return _pageNamed(
           '/ai-fortune/palm/capture',

@@ -217,6 +217,8 @@ class _GuinjiDirectInputScreenState extends State<GuinjiDirectInputScreen> {
             if (newPerson.note.isNotEmpty) ('판정 근거', newPerson.note),
           ],
           unlocked: newPerson.unlocked,
+          gender: newPerson.gender,
+          memberId: newPerson.id,
           onShare: () {
             Navigator.of(rootContext).maybePop();
             Navigator.of(rootContext).pushNamed('/guinji-map/m/share');

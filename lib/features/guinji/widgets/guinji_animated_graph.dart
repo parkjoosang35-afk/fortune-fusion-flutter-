@@ -102,6 +102,7 @@ class GuinjiAnimatedRelationGraph extends StatefulWidget {
     this.centerTitle = '나',
     this.centerSubtitle = '',
     this.ownerFacePath,
+    this.ownerGender,
     this.onSelect,
     this.onTypeTap,
     this.onEmptySlotTap,
@@ -123,6 +124,14 @@ class GuinjiAnimatedRelationGraph extends StatefulWidget {
 
   /// 입력 화면에서 선택된 소유자의 얼굴. 참여자 얼굴과 분리한다.
   final String? ownerFacePath;
+
+  /// [Design B 버그수정 — 2026-12 "처음 잘못 고른 사람" 성별/캐릭터
+  /// 일관성] [ownerFacePath]가 아직 없을 때(캐릭터를 직접 고르지 않고
+  /// 지도를 만든 로그인 회원 등) 사용할 성별 기반 기본 얼굴 — 'male' |
+  /// 'female' | null. 기존에는 이 값이 없어 항상 여성(f30) 자산으로
+  /// 하드코딩 폴백했는데, 소유자가 남성으로 등록된 경우에도 "나" 캡슐이
+  /// 여성 얼굴로 보이는 버그가 있었다.
+  final String? ownerGender;
 
   final void Function(GuinjiPerson person)? onSelect;
 
@@ -266,22 +275,17 @@ class _GuinjiAnimatedRelationGraphState
       duration: const Duration(milliseconds: 900),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildLayout());
-    _loadFaceImage(
-      _ownerFaceAsset(fallback: 'assets/images/guinji/chars/f30_face.jpg'),
-      isOwner: true,
-    );
+    _loadFaceImage(_ownerFaceAsset(), isOwner: true);
   }
 
   @override
   void didUpdateWidget(covariant GuinjiAnimatedRelationGraph oldWidget) {
     super.didUpdateWidget(oldWidget);
     _rebuildLayout();
-    if (oldWidget.ownerFacePath != widget.ownerFacePath) {
+    if (oldWidget.ownerFacePath != widget.ownerFacePath ||
+        oldWidget.ownerGender != widget.ownerGender) {
       _ownerFaceImage = null;
-      _loadFaceImage(
-        _ownerFaceAsset(fallback: 'assets/images/guinji/chars/f30_face.jpg'),
-        isOwner: true,
-      );
+      _loadFaceImage(_ownerFaceAsset(), isOwner: true);
     }
   }
 
@@ -313,8 +317,17 @@ class _GuinjiAnimatedRelationGraphState
     if (mounted) setState(() {});
   }
 
-  String _ownerFaceAsset({required String fallback}) {
-    return widget.ownerFacePath ?? fallback;
+  /// [Design B 버그수정 — 2026-12] ownerFacePath가 있으면 그대로 쓰고,
+  /// 없으면 ownerGender('male'|'female')에 맞는 기본 얼굴로 폴백한다.
+  /// ownerGender도 없으면(레거시/미상) 기존과 동일하게 여성(f30) 폴백을
+  /// 유지한다(완전한 무작위보다, 적어도 이전 동작과 호환되는 결정적
+  /// 기본값이 낫다 — 신규 가입 경로는 이제 ownerGender를 항상 채운다).
+  String _ownerFaceAsset() {
+    if (widget.ownerFacePath != null) return widget.ownerFacePath!;
+    if (widget.ownerGender == 'male') {
+      return 'assets/images/guinji/chars/m30_face.jpg';
+    }
+    return 'assets/images/guinji/chars/f30_face.jpg';
   }
 
   // [2026-귀인지도 "느리다/무겁다/확대가 부자연스럽다" 근본 수정] 얼굴

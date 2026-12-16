@@ -33,6 +33,8 @@ class GuinjiNodeSheet extends StatelessWidget {
     this.onSeeMore,
     this.characterId,
     this.unlocked = false,
+    this.gender,
+    this.memberId,
   });
 
   final String name;
@@ -58,6 +60,18 @@ class GuinjiNodeSheet extends StatelessWidget {
   /// [v5] 결제로 이미 해금한 관계인지 — 해금 배지 + footer 문구 분기.
   final bool unlocked;
 
+  /// [Design B 버그수정 — 2026-12 "처음 잘못 고른 사람" 성별/캐릭터
+  /// 일관성] 서버가 내려주는 성별('male'|'female', 없으면 null). 시트가
+  /// 캐릭터를 자동 지정할 때 이 값을 [GuinjiCharacter.of]의 `gender`로
+  /// 넘겨 지도/관계상세/시트 어디서든 같은 사람은 항상 같은 성별 캐릭터로
+  /// 보이게 한다. null이면 기존처럼 이름 해시 기반 폴백을 쓴다.
+  final String? gender;
+
+  /// [위와 동일한 수정] [GuinjiCharacter.of]의 `stableKey`로 쓸 고유 식별자
+  /// (서버 memberId). null이면 기존처럼 이름을 stableKey로 쓴다 — 이름이
+  /// 같은 두 사람이 다른 캐릭터로 보이던 동명이인 문제도 함께 줄어든다.
+  final String? memberId;
+
   @override
   Widget build(BuildContext context) {
     final spec = guinjiTypeOf(relationKey);
@@ -70,7 +84,11 @@ class GuinjiNodeSheet extends StatelessWidget {
         : () {
             final birth = parseGuinjiBirthLabel(birthLabel);
             if (birth == null) return null;
-            return GuinjiCharacter.of(birth: birth, stableKey: name);
+            return GuinjiCharacter.of(
+              birth: birth,
+              gender: GuinjiCharacter.fromKey(gender),
+              stableKey: memberId ?? name,
+            );
           }();
 
     final reasons = guinjiReasons[relationKey] ?? const [];
@@ -728,6 +746,8 @@ Future<void> showGuinjiNodeSheet({
   VoidCallback? onShare,
   VoidCallback? onSeeMore,
   bool unlocked = false,
+  String? gender,
+  String? memberId,
 }) {
   return showGmBottomSheet(
     context: context,
@@ -741,6 +761,8 @@ Future<void> showGuinjiNodeSheet({
       onShare: onShare,
       onSeeMore: onSeeMore,
       unlocked: unlocked,
+      gender: gender,
+      memberId: memberId,
     ),
   );
 }

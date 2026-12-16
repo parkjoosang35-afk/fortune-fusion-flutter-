@@ -45,6 +45,7 @@ class GuinjiMapResultScreen extends StatefulWidget {
     this.people = const [],
     this.ownerSajuSummary,
     this.ownerFacePath,
+    this.ownerGender,
     this.onNodeTap,
     this.onInvite,
     this.onOpenFriends,
@@ -54,6 +55,10 @@ class GuinjiMapResultScreen extends StatefulWidget {
 
   final String ownerName;
   final String? ownerFacePath;
+
+  /// [Design B 버그수정 — 2026-12] ownerFacePath가 없을 때 중앙 "나" 캡슐이
+  /// 올바른 성별 기본 얼굴로 보이도록 전달한다('male'|'female'|null).
+  final String? ownerGender;
 
   /// 실제 참여자 목록(`GuinjiProvider.people`에서 전달). 비어 있으면
   /// "아직 참여한 귀인이 없어요" 안내를 보여준다.
@@ -282,6 +287,8 @@ class _GuinjiMapResultScreenState extends State<GuinjiMapResultScreen> {
       // 그대로 전달 — 결제완료 사용자는 시트에 성공 박스 + "✓ 열어 둔
       // 풀이 바로 보기" 버튼이 보이게 한다(QA_CHECKLIST.md H5 행).
       unlocked: person.unlocked,
+      gender: person.gender,
+      memberId: person.id,
       onShare: () {
         Navigator.of(context).maybePop();
         Navigator.of(context).pushNamed('/guinji-map/m/share');
@@ -593,6 +600,7 @@ class _GuinjiMapResultScreenState extends State<GuinjiMapResultScreen> {
                     centerTitle: '${widget.ownerName}님',
                     centerSubtitle: '나',
                     ownerFacePath: widget.ownerFacePath,
+                    ownerGender: widget.ownerGender,
                     people: widget.people,
                     showControls: false,
                     onSelect: _handleNodeTap,

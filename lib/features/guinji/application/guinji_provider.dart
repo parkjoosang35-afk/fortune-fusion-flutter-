@@ -347,13 +347,26 @@ class GuinjiProvider extends ChangeNotifier {
         timeUnknown: jeontongInput.birthTimeUnknown,
       );
 
-      final result = await _repository.createMap(saju: sajuJson);
+      final result = await _repository.createMap(
+        gender: sajuGender,
+        saju: sajuJson,
+      );
       if (!result.success) {
         _isLoading = false;
         _error = result.errorMessage ?? '지도 생성에 실패했습니다.';
         notifyListeners();
         return false;
       }
+
+      // [Design B 버그수정 — 2026-12 "처음 잘못 고른 사람" 성별/캐릭터
+      // 일관성] 기존에는 이 메서드가 sajuGender를 사주 계산(대운 방향)에만
+      // 쓰고 _ownerGender에는 전혀 저장하지 않았다 — 로그인 회원이 이
+      // 경로(createMapForUser, 이미 완성된 프로필)로 지도를 만들면
+      // `people` getter의 소유자 성별 보정이 항상 건너뛰어져, 소유자
+      // 캐릭터가 이름 해시 기반 폴백으로만 그려지는 버그가 있었다.
+      // createMapWithInput()(신규 I 화면 경로)은 이미 _ownerGender를
+      // 저장하므로, 두 경로를 동일하게 맞춘다.
+      _ownerGender = sajuGender;
 
       // 생성/조회 성공 후 곧바로 최신 상태(members/relationships 포함)를
       // 다시 불러온다 — createMap 응답에는 mapId/token만 있고 members는
