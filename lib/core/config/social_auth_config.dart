@@ -50,12 +50,9 @@ class SocialAuthConfig {
   /// 로그인을 위조할 수 없다(구글/카카오 키들과 동일한 성격 — 클래스
   /// 상단 주석 참고).
   ///
-  /// ⚠️ TODO(운영자 조치 필요): 네이버 개발자센터 애플리케이션 등록이
-  /// 완료되면 발급받은 실제 Client ID로 교체해야 한다. 등록 전까지는
-  /// 빈 문자열이며, 이 상태로 로그인을 시도하면 네이버 인증 화면에서
-  /// "등록되지 않은 애플리케이션입니다" 오류가 뜬다(가짜 성공 처리
-  /// 없이 정직하게 실패함).
-  static const String naverClientId = '';
+  /// [2026-12 발급 완료] 네이버 개발자센터 > 귀인지도 애플리케이션 >
+  /// 개요 탭에서 발급받은 실제 Client ID.
+  static const String naverClientId = 'xOGs6ZWk_1S78jQapFOp';
 
   /// [네이버 간편가입 연동] flutter_web_auth_2가 OAuth 콜백을 가로채는 데
   /// 사용하는 커스텀 URL 스킴. RFC3986 scheme 규칙(소문자 알파벳으로
