@@ -148,6 +148,13 @@ export async function GET(request: NextRequest) {
               relationType: r.relationType,
               chemistryScore: r.chemistryScore,
               ohaengEvidence: JSON.parse(r.ohaengEvidence),
+              // [2026-12 귀인지도 LLM 상세 해석] 이미 해금 때 생성/캐시된
+              // 10장 풀이 중 LLM 담당 7개 필드가 있으면 함께 내려준다 —
+              // 앱을 나갔다 재진입해도(=unlocks POST 응답을 다시 받지
+              // 못해도) 캐시된 LLM 해석을 그대로 보여주기 위함. 아직
+              // 해금 전/생성 전이면 null.
+              llmDetail: r.llmDetailJson ? JSON.parse(r.llmDetailJson) : null,
+              llmSource: r.llmSource ?? null,
             })),
         },
       },

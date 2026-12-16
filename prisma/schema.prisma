@@ -4363,10 +4363,24 @@ model GuinjiRelationship {
   memberId       Int      @unique @map("member_id") // GuinjiMapMember.id, 1:1(멤버당 관계 1건)
   relationType   String   @map("relation_type") // guin/oreunpal/inyeon/salrim/horang
   chemistryScore Int      @map("chemistry_score") // 0~100 (M2: 오행50+신살30+합20)
-  ohaengEvidence String   @map("ohaeng_evidence") // JSON: {mine:{...}, other:{...}, reason}
+  ohaengEvidence String   @map("ohaeng_evidence") // JSON: {mine:{...}, other:{...}, reason, ruleTrace}
   calculatedAt   DateTime @default(now()) @map("calculated_at") // M9 재계산 시각(UPSERT마다 갱신)
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // [2026-12 귀인지도 LLM 상세 해석 — 궁합지도 gunghap-interpret 패턴 이식]
+  // 스페셜 해설 해금(POST /guinji/unlocks) 시점에 1회만 실제 LLM
+  // (claude-haiku-4-5, src/lib/llm-client.ts)을 호출해 생성한 10장 서사
+  // 캐시. llmDetailJson=LLM이 생성한 7개 챕터(summary/energy/bond/role/
+  // together/caution/letter) JSON, llmSource="llm"(정상)|"template"
+  // (LLM 실패 폴백 — guinji_deep_text.dart 결정론적 템플릿 그대로 사용),
+  // llmModel/llmGeneratedAt=감사(audit)용 메타데이터. [멤버 정보 수정 시
+  // 무효화] PATCH .../members/[memberId]에서 생년월일/성별이 바뀌면 이
+  // 캐시를 null로 리셋해 재해석을 유도한다(이미 지불한 해금 기록은 보존).
+  llmDetailJson  String?   @map("llm_detail_json")
+  llmSource      String?   @map("llm_source") // "llm" | "template"
+  llmModel       String?   @map("llm_model")
+  llmGeneratedAt DateTime? @map("llm_generated_at")
 
   map    GuinjiMap       @relation(fields: [mapId], references: [id])
   owner  User            @relation(fields: [ownerId], references: [id])
@@ -4401,7 +4415,12 @@ model GuinjiUnlockRecord {
   userId    Int      @map("user_id")
   memberId  Int      @map("member_id")
   dateKey   String   @map("date_key") // KST "YYYY-MM-DD" — 일 5회 한도 집계 기준
-  method    String // ad/point
+  method    String // ad/point/freepass
+  // [2026-12 LLM 실패 환불 — 궁합지도 GunghapUnlockRecord.amount 패턴 이식]
+  // method="point"로 실제 차감된 금액(포인트 정책이 나중에 바뀌어도 당시
+  // 차감액을 그대로 보존 — 환불 시 "현재 가격"이 아니라 이 값을 돌려준다).
+  // ad/freepass는 포인트 차감이 없으므로 0.
+  amount    Int      @default(0)
   createdAt DateTime @default(now()) @map("created_at")
 
   user   User            @relation(fields: [userId], references: [id])

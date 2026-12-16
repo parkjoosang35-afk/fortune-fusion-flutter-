@@ -24,10 +24,22 @@
 // [에러 매핑] MEMBER_NOT_FOUND(404) / FORBIDDEN(403) / LIMIT_REACHED(429)
 //   / INSUFFICIENT_BALANCE(400, point 방식 잔액 부족)
 //   / NO_FREEPASS_BALANCE(403, freepass 방식인데 보유 프리패스 없음)
+//
+// [2026-12 사용자 지시 — "귀인지도도 해석을 LLM을 써서 정확하게 관계에
+// 대해서 해석을 해줘야 해"] 해금 성공 직후, 궁합지도 unlock/route.ts와
+// 동일한 원칙으로 LLM(claude-haiku-4-5) 10장 풀이를 생성/캐시한다.
+// [LLM 호출 시점 — 트랜잭션 밖] Anthropic API 호출은 최대 35초×2회
+// 걸릴 수 있어, DB 트랜잭션(SQLite 단일 writer) 안에서 호출하면 그
+// 시간만큼 다른 모든 쓰기 요청이 block된다. 순서: 1) 1차 트랜잭션(멱등
+// 확인 + 차감 + UnlockRecord 생성) → 2) 트랜잭션 밖 LLM 호출
+// (resolveGuinjiDetail) → 3) method="point"이고 LLM이 끝내 실패해
+// template로 귀결된 경우에만 자동 환불(궁합지도와 동일 원칙 — ad/
+// freepass는 애초에 포인트 차감이 없으므로 환불 대상이 아니다).
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { spendLuckPouch } from "@/lib/luck-pouch-engine";
 import { consumeFreePassOnce } from "@/lib/result-access-service";
+import { resolveGuinjiDetail, serializeGuinjiDetail } from "@/lib/guinji-v2/guinji-detail-generation";
 import {
   CORS_HEADERS,
   CORS_HEADERS_WITH_AUTH,
@@ -106,7 +118,11 @@ export async function POST(request: NextRequest) {
         const todayCount = await tx.guinjiUnlockRecord.count({
           where: { userId: auth.userId, dateKey },
         });
-        return { alreadyUnlocked: true, remainingToday: Math.max(0, dailyLimit - todayCount) };
+        return {
+          alreadyUnlocked: true,
+          remainingToday: Math.max(0, dailyLimit - todayCount),
+          member,
+        };
       }
 
       // [일 5회 한도] 오늘(KST) 신규 해금 건수가 이미 한도에 도달했으면 거부.
@@ -150,6 +166,7 @@ export async function POST(request: NextRequest) {
           memberId: member.id,
           dateKey,
           method,
+          amount: method === "point" ? unlockAmount : 0,
         },
       });
 
@@ -157,8 +174,68 @@ export async function POST(request: NextRequest) {
         alreadyUnlocked: false,
         remainingToday: Math.max(0, dailyLimit - (todayCount + 1)),
         freePassRemaining,
+        member,
+        chargedAmount: method === "point" ? unlockAmount : 0,
+        chargedMethod: method,
       };
     });
+
+    // ── [LLM 생성/캐시 — 트랜잭션 밖] 관계 레코드를 조회해 10장 풀이 중
+    // LLM 담당 7개 필드를 해금 직후 생성(또는 캐시 반환)한다. 관계가 아직
+    // 계산되지 않은 레거시/이상 상태(이론상 발생하지 않아야 함 — 멤버
+    // 생성 시 항상 judgeGuinjiRelationV2()가 함께 호출됨)에서는 LLM
+    // 생성을 건너뛰고 detail:null로 응답한다(기존 동작과 동일하게 깨지지
+    // 않도록 방어).
+    const relationship = await prisma.guinjiRelationship.findUnique({
+      where: { memberId: outcome.member.id },
+    });
+
+    let detailPayload: ReturnType<typeof serializeGuinjiDetail> | null = null;
+    let llmSourceForResponse: "llm" | "template" | null = null;
+    let refunded = false;
+
+    if (relationship) {
+      const ownerUser = await prisma.user.findUnique({
+        where: { id: auth.userId },
+        select: { nickname: true, gender: true },
+      });
+      const detailOutcome = await resolveGuinjiDetail(
+        relationship,
+        { name: ownerUser?.nickname ?? "나", gender: ownerUser?.gender ?? null },
+        { name: outcome.member.name, gender: outcome.member.gender },
+      );
+      detailPayload = serializeGuinjiDetail(detailOutcome.detail);
+      llmSourceForResponse = detailOutcome.llmSource;
+
+      // [LLM 실패 환불] 이번 호출에서 새로 생성했고, 이번에 실제로
+      // 포인트를 차감(method="point")했는데 LLM이 끝내 실패해 template로
+      // 귀결된 경우에만 환불한다. ad/freepass는 포인트 차감이 없으므로
+      // 환불 대상이 아니고, alreadyUnlocked(캐시 재열람)도 생성을 다시
+      // 하지 않으므로 generatedJustNow가 false라 이 분기를 타지 않는다.
+      if (
+        detailOutcome.generatedJustNow &&
+        llmSourceForResponse === "template" &&
+        !outcome.alreadyUnlocked &&
+        outcome.chargedMethod === "point" &&
+        outcome.chargedAmount > 0
+      ) {
+        try {
+          refunded = await refundGuinjiUnlockAmount(auth.userId, outcome.member.id, outcome.chargedAmount);
+        } catch (e) {
+          console.error(
+            `[guinji/unlocks] LLM 실패 환불 처리 실패 memberId=${outcome.member.id}:`,
+            e,
+          );
+        }
+      } else if (llmSourceForResponse === "template") {
+        // 캐시 재열람 등으로 과거에 이미 환불 처리됐는지 조회(배너 재노출용).
+        const pastRefund = await prisma.pointHistory.findFirst({
+          where: { sourceType: "guinji_unlock_special_refund", sourceId: outcome.member.id },
+          select: { id: true },
+        });
+        refunded = pastRefund != null;
+      }
+    }
 
     return NextResponse.json(
       {
@@ -169,6 +246,9 @@ export async function POST(request: NextRequest) {
           ...(outcome.freePassRemaining !== undefined
             ? { freePassRemaining: outcome.freePassRemaining }
             : {}),
+          ...(llmSourceForResponse ? { llmSource: llmSourceForResponse } : {}),
+          refunded,
+          detail: detailPayload,
         },
       },
       { headers: CORS_HEADERS }
@@ -199,4 +279,47 @@ export async function POST(request: NextRequest) {
 
 export async function OPTIONS() {
   return new NextResponse(null, { status: 200, headers: CORS_HEADERS_WITH_AUTH });
+}
+
+/**
+ * [LLM 실패 환불 — 단건, 멱등] 궁합지도 refundGunghapUnlockAmount()와 동일
+ * 원칙. `PointHistory(sourceType: "guinji_unlock_special_refund",
+ * sourceId: memberId)` 행의 존재 여부로 멱등을 보장한다.
+ */
+async function refundGuinjiUnlockAmount(
+  userId: number,
+  memberId: number,
+  amount: number,
+): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const already = await tx.pointHistory.findFirst({
+      where: { sourceType: "guinji_unlock_special_refund", sourceId: memberId },
+      select: { id: true },
+    });
+    if (already) return false;
+
+    const wallet = await tx.wallet.findFirst({
+      where: { userId, currencyType: "POINT", deletedAt: null },
+    });
+    if (!wallet) return false;
+
+    const balanceAfter = wallet.balance + amount;
+    await tx.wallet.update({
+      where: { id: wallet.id },
+      data: { balance: balanceAfter, balanceSyncedAt: new Date() },
+    });
+    await tx.pointHistory.create({
+      data: {
+        walletId: wallet.id,
+        userId,
+        amount,
+        type: "earn",
+        sourceType: "guinji_unlock_special_refund",
+        sourceId: memberId,
+        balanceAfter,
+        memo: "귀인지도 스페셜 해설 생성 실패로 인한 자동 환불(무료 템플릿으로 대체 제공)",
+      },
+    });
+    return true;
+  });
 }
