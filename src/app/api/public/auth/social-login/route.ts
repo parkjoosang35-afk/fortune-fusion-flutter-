@@ -16,6 +16,7 @@ import { signUserToken, toUserDto, clientIp } from "@/lib/user-auth";
 import { earnLuckPouch, consumeInviteRewardClaim } from "@/lib/luck-pouch-engine";
 import {
   verifySocialToken,
+  verifyNaverAuthCode,
   SocialVerifyError,
   type VerifiedSocialUser,
 } from "@/lib/social-auth-verify";
@@ -24,9 +25,52 @@ export const dynamic = "force-dynamic";
 
 const CORS_HEADERS = { "Access-Control-Allow-Origin": "*" };
 
+/** 소셜 제공자별 기본 닉네임(힌트가 없을 때 사용). */
+function defaultNicknameFor(provider: string): string {
+  if (provider === "kakao") return "카카오유저";
+  if (provider === "naver") return "네이버유저";
+  return "구글유저";
+}
+
+/** 소셜 제공자가 발급한 고유 ID를 users 테이블의 해당 컬럼에 매핑한 where 절을 만든다. */
+function socialIdWhere(provider: string, socialId: string): Prisma.UserWhereUniqueInput {
+  if (provider === "kakao") return { kakaoId: socialId };
+  if (provider === "naver") return { naverId: socialId };
+  return { googleId: socialId };
+}
+
+/**
+ * 소셜 제공자가 발급한 고유 ID를 users 테이블의 해당 컬럼에 매핑한
+ * update/create data 조각을 만든다.
+ * [타입 주의] 반환 타입을 `Prisma.UserUpdateInput`으로 두면 `...spread`로
+ * `tx.user.create()`의 리터럴에 섞일 때 전체 객체 타입이 UpdateInput쪽으로
+ * 굳어버려(update 전용 `StringFieldUpdateOperationsInput` 래퍼 타입까지
+ * 포함) create 쪽 필드(email/nickname 등)와 타입 충돌이 난다. 순수 평범한
+ * 문자열 필드 타입으로만 선언하면 create/update 양쪽 모두에 구조적으로
+ * 호환된다.
+ */
+function socialIdData(
+  provider: string,
+  socialId: string
+): { kakaoId?: string; googleId?: string; naverId?: string } {
+  if (provider === "kakao") return { kakaoId: socialId };
+  if (provider === "naver") return { naverId: socialId };
+  return { googleId: socialId };
+}
+
+/** 이미 이 provider로 연동된 계정인지(자동 연동 충돌 판별용) 확인한다. */
+function isAlreadyLinked(
+  user: { kakaoId: string | null; googleId: string | null; naverId: string | null },
+  provider: string
+): boolean {
+  if (provider === "kakao") return user.kakaoId != null;
+  if (provider === "naver") return user.naverId != null;
+  return user.googleId != null;
+}
+
 /** 소셜 제공 닉네임 힌트를 기반으로, users.nickname UNIQUE 제약을 지키는 닉네임을 만든다. */
 async function buildUniqueNickname(hint: string | null, provider: string): Promise<string> {
-  const base = (hint?.trim() || (provider === "kakao" ? "카카오유저" : "구글유저")).slice(0, 16);
+  const base = (hint?.trim() || defaultNicknameFor(provider)).slice(0, 16);
   for (let attempt = 0; attempt < 5; attempt++) {
     const candidate = attempt === 0 ? base : `${base}${Math.floor(1000 + Math.random() * 9000)}`;
     const exists = await prisma.user.findUnique({ where: { nickname: candidate } });
@@ -46,6 +90,14 @@ export async function POST(request: NextRequest) {
     // 필드가 없으면 기존 동작(id_token)과 100% 동일하게 유지된다.
     tokenType?: "id_token" | "access_token";
     inviteClaimToken?: string; // [1000 복주머니 리퍼럴 보상 — 2026-12] g/[token] 게스트 결과에서 발급된 claimToken(선택, 신규 가입에만 적용).
+    // [네이버 간편가입 연동] 네이버는 카카오/구글처럼 클라이언트가 바로
+    // access_token을 얻지 못하고 "인가 코드(authorization code)"만 받는다.
+    // provider === "naver"일 때는 accessToken 필드에 바로 이 인가 코드를
+    // 담아 보내고(네이밍은 바뀌지 않음 — AuthRepository.socialLogin()의
+    // 기존 시그니처를 그대로 재사용), 코드 교환에 필요한 redirectUri를
+    // 이 필드로 추가 전달한다. Secret은 서버(.env)에만 있으므로 이 교환은
+    // 반드시 서버(verifyNaverAuthCode)에서 수행한다.
+    redirectUri?: string;
   };
   try {
     body = await request.json();
@@ -61,7 +113,8 @@ export async function POST(request: NextRequest) {
   const tokenType: "id_token" | "access_token" =
     body.tokenType === "access_token" ? "access_token" : "id_token";
   const inviteClaimToken = body.inviteClaimToken?.trim() || null;
-  if (provider !== "kakao" && provider !== "google") {
+  const redirectUri = body.redirectUri?.trim() || "";
+  if (provider !== "kakao" && provider !== "google" && provider !== "naver") {
     return NextResponse.json(
       { success: false, error: "지원하지 않는 로그인 방식입니다.", code: "UNSUPPORTED_PROVIDER" },
       { status: 400, headers: CORS_HEADERS }
@@ -73,13 +126,23 @@ export async function POST(request: NextRequest) {
       { status: 400, headers: CORS_HEADERS }
     );
   }
+  if (provider === "naver" && !redirectUri) {
+    return NextResponse.json(
+      { success: false, error: "네이버 로그인에 필요한 redirectUri가 전달되지 않았습니다." },
+      { status: 400, headers: CORS_HEADERS }
+    );
+  }
 
   const ipAddress = clientIp(request);
 
-  // [1] 카카오/구글 공식 서버에 토큰을 다시 제시해 검증 — 여기서 실패하면 즉시 종료.
+  // [1] 카카오/구글/네이버 공식 서버에 토큰(또는 인가 코드)을 다시 제시해
+  // 검증 — 여기서 실패하면 즉시 종료(가짜 성공 처리 금지).
   let verified: VerifiedSocialUser;
   try {
-    verified = await verifySocialToken(provider, accessToken, tokenType);
+    verified =
+      provider === "naver"
+        ? await verifyNaverAuthCode(accessToken, redirectUri)
+        : await verifySocialToken(provider, accessToken, tokenType);
   } catch (e) {
     const message = e instanceof SocialVerifyError ? e.message : `${provider} 인증 확인 중 오류가 발생했습니다.`;
     await prisma.userLoginLog.create({
@@ -99,10 +162,7 @@ export async function POST(request: NextRequest) {
 
   try {
     let existing = await prisma.user.findUnique({
-      where:
-        provider === "kakao"
-          ? { kakaoId: verified.socialId }
-          : { googleId: verified.socialId },
+      where: socialIdWhere(provider, verified.socialId),
       include: { grade: true, profile: true },
     });
 
@@ -124,16 +184,11 @@ export async function POST(request: NextRequest) {
         where: { email: verified.email },
         include: { grade: true, profile: true },
       });
-      const alreadyLinkedToOtherAccount =
-        byEmail != null &&
-        (provider === "kakao" ? byEmail.kakaoId != null : byEmail.googleId != null);
+      const alreadyLinkedToOtherAccount = byEmail != null && isAlreadyLinked(byEmail, provider);
       if (byEmail && !alreadyLinkedToOtherAccount) {
         existing = await prisma.user.update({
           where: { id: byEmail.id },
-          data:
-            provider === "kakao"
-              ? { kakaoId: verified.socialId }
-              : { googleId: verified.socialId },
+          data: socialIdData(provider, verified.socialId),
           include: { grade: true, profile: true },
         });
       }
@@ -213,9 +268,7 @@ export async function POST(request: NextRequest) {
         data: {
           email: verified.email,
           nickname,
-          ...(provider === "kakao"
-            ? { kakaoId: verified.socialId }
-            : { googleId: verified.socialId }),
+          ...socialIdData(provider, verified.socialId),
           signupChannel: provider,
           gradeId: bronzeGrade?.id ?? null,
           termsAgreedAt: now,

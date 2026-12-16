@@ -158,6 +158,11 @@ model User {
   // 계정을 식별/생성한다(이메일이 없거나 비공개일 수 있어 email 필드에 의존하지 않음).
   kakaoId            String?   @unique @map("kakao_id")
   googleId           String?   @unique @map("google_id")
+  // [네이버 간편가입 연동] 카카오/구글과 동일한 패턴 — 네이버가 발급하는
+  // 고유 사용자 ID(응답 필드 `response.id`). verifyNaverAccessToken()이
+  // 네이버 공식 API(/v1/nid/me)로 재검증한 뒤에만 이 값으로 회원을
+  // 식별/생성한다(가짜 성공 처리 금지 원칙 — kakaoId/googleId와 동일).
+  naverId            String?   @unique @map("naver_id")
   gradeId            Int?      @map("grade_id")
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @updatedAt @map("updated_at")

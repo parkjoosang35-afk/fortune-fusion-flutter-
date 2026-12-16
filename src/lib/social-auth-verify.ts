@@ -152,10 +152,130 @@ export async function verifyKakaoAccessToken(
 }
 
 /**
+ * [네이버 간편가입 연동] 인가 코드(authorization code) → 액세스 토큰 교환.
+ *
+ * 네이버는 카카오/구글과 달리 Flutter 클라이언트에서 직접 액세스 토큰을
+ * 받을 수 있는 네이티브 SDK 경로가 없다(브라우저 기반 OAuth2 인가 코드
+ * 플로우만 지원). 이 교환에는 Client Secret이 필요한데, Secret을 Flutter
+ * 클라이언트에 심으면 APK를 디컴파일해 Secret이 유출될 수 있으므로
+ * ["서버만 비밀을 가진다"는 이 프로젝트의 기존 원칙(카카오/구글도 토큰
+ * 검증은 전부 서버에서 수행)을 그대로 지켜 교환 자체를 서버에서 수행한다.
+ * Flutter는 인가 코드(code)와 그 코드를 받을 때 사용한 redirect_uri만
+ * 서버로 넘기고, Secret은 .env(NAVER_CLIENT_SECRET)에만 존재한다.
+ */
+async function exchangeNaverCodeForToken(
+  code: string,
+  redirectUri: string
+): Promise<string> {
+  const clientId = process.env.NAVER_CLIENT_ID;
+  const clientSecret = process.env.NAVER_CLIENT_SECRET;
+  if (!clientId || !clientSecret) {
+    throw new SocialVerifyError(
+      "서버에 NAVER_CLIENT_ID/NAVER_CLIENT_SECRET 환경변수가 설정되지 않았습니다."
+    );
+  }
+  if (!redirectUri) {
+    throw new SocialVerifyError("네이버 로그인 redirect_uri가 전달되지 않았습니다.");
+  }
+
+  const url = new URL("https://nid.naver.com/oauth2.0/token");
+  url.searchParams.set("grant_type", "authorization_code");
+  url.searchParams.set("client_id", clientId);
+  url.searchParams.set("client_secret", clientSecret);
+  url.searchParams.set("redirect_uri", redirectUri);
+  url.searchParams.set("code", code);
+
+  let response: Response;
+  try {
+    response = await fetch(url.toString(), { method: "GET" });
+  } catch (e) {
+    throw new SocialVerifyError(`네이버 토큰 교환 서버 요청 실패: ${e}`);
+  }
+
+  const data = (await response.json().catch(() => null)) as {
+    access_token?: string;
+    error?: string;
+    error_description?: string;
+  } | null;
+
+  if (!response.ok || !data?.access_token) {
+    const reason = data?.error_description || data?.error || "알 수 없는 오류";
+    throw new SocialVerifyError(`네이버 인가 코드가 유효하지 않습니다: ${reason}`);
+  }
+
+  return data.access_token;
+}
+
+/**
+ * 네이버 액세스 토큰 검증.
+ * 카카오와 동일하게 "이 토큰으로 실제 프로필 조회 API를 호출해서 성공하면
+ * 유효한 토큰"이라는 방식이다(네이버 공식 문서 권장 패턴).
+ * https://openapi.naver.com/v1/nid/me
+ */
+export async function verifyNaverAccessToken(
+  accessToken: string
+): Promise<VerifiedSocialUser> {
+  let response: Response;
+  try {
+    response = await fetch("https://openapi.naver.com/v1/nid/me", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  } catch (e) {
+    throw new SocialVerifyError(`네이버 인증 서버 요청 실패: ${e}`);
+  }
+
+  if (!response.ok) {
+    throw new SocialVerifyError("네이버 로그인 토큰이 유효하지 않습니다.");
+  }
+
+  const data = (await response.json()) as {
+    resultcode?: string;
+    message?: string;
+    response?: {
+      id?: string;
+      email?: string;
+      nickname?: string;
+      profile_image?: string;
+      name?: string;
+    };
+  };
+
+  if (data.resultcode !== "00" || !data.response?.id) {
+    throw new SocialVerifyError(
+      `네이버 인증 응답에서 사용자 정보를 찾을 수 없습니다: ${data.message ?? "unknown"}`
+    );
+  }
+
+  return {
+    socialId: data.response.id,
+    email: data.response.email ?? null,
+    profileImage: data.response.profile_image ?? null,
+    nicknameHint: data.response.nickname ?? data.response.name ?? null,
+  };
+}
+
+/**
+ * 네이버 인가 코드를 받아 [교환 → 검증]을 한 번에 수행하는 헬퍼.
+ * route.ts에서 provider === "naver"일 때 이 함수를 사용한다.
+ */
+export async function verifyNaverAuthCode(
+  code: string,
+  redirectUri: string
+): Promise<VerifiedSocialUser> {
+  const accessToken = await exchangeNaverCodeForToken(code, redirectUri);
+  return verifyNaverAccessToken(accessToken);
+}
+
+/**
  * provider 문자열에 맞는 검증 함수를 골라 실행한다.
  * [웹 소셜로그인 활성화] `tokenType`은 구글에만 의미가 있다(카카오는 항상
  * accessToken 한 종류만 사용). Flutter 클라이언트는 플랫폼에 따라 구글
  * 토큰 종류를 다르게 보낸다 — Android(APK): idToken, Web: accessToken.
+ * [네이버 간편가입 연동] 네이버는 이 함수로 처리하지 않는다 — 인가 코드
+ * 교환에 redirectUri가 추가로 필요하므로 route.ts에서 verifyNaverAuthCode()
+ * 를 직접 호출한다(이 함수는 provider==="naver"가 들어오면 명시적으로
+ * 거부해 호출부의 실수를 조기에 드러낸다).
  */
 export async function verifySocialToken(
   provider: string,
