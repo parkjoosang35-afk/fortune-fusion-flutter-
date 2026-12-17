@@ -302,10 +302,12 @@ model UserProfile {
   // 기존 회원은 전부 null이며, 마이페이지에서 1회 입력하면 채워진다
   // (소급 강제 입력 요구 없음 — 신당 진입 시에만 안내).
   realName             String?   @map("real_name")
-  // [태어난 곳(birthPlace) 필드 삭제 — 2026-12] 애플리케이션 코드(route.ts,
-  // user-auth.ts)에서는 완전히 제거했다. DB 컬럼(birth_place)은 Prisma
-  // 마이그레이션(DROP COLUMN) 적용 전까지 당분간 미사용 상태로 남겨둔다
-  // (다음 세션에서 마이그레이션 생성/적용 + `prisma generate` 재실행 필요).
+  // [태어난 곳(birthPlace) 필드 삭제 — 2026-12 완료] Python saju_engine이
+  // 진태양시 보정을 longitude=126.98(서울 고정값) 하드코딩으로만 적용하고
+  // API 스키마에 birth_place가 없어 실제 계산에 전혀 반영되지 않아
+  // 완전히 제거했다. 애플리케이션 코드(route.ts, user-auth.ts)와 DB 컬럼
+  // (마이그레이션 20261219010000_drop_user_profile_birth_place로 DROP
+  // COLUMN 적용 완료, 113건 데이터 보존 확인) 모두 제거 완료 상태다.
   birthDate            String?   @map("birth_date") // 민감정보(암호화 대상), 로컬 개발단계에서는 평문 문자열로 보관
   birthTime            String?   @map("birth_time")
   isLunar              Boolean   @default(false) @map("is_lunar")

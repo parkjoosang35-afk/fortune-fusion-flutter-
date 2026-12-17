@@ -1,0 +1,16 @@
+-- [태어난 곳(birth_place) 필드 삭제 — 2026-12]
+--
+-- [배경] Python saju_engine(saju_calculator.py calculate_saju())이 진태양시
+-- 보정을 longitude=126.98(서울 고정값) 하드코딩으로만 적용하고, API 스키마
+-- (BirthInput/BirthInputV3, api/saju_api.py)에 longitude/birth_place 필드
+-- 자체가 없어 클라이언트가 어떤 지역을 보내도 계산 결과에 전혀 반영되지
+-- 않았다(saju-engine-client.ts 주석 및 saju_api.py 직접 확인으로 검증 완료).
+-- 사실상 미사용 표시용 필드였으므로 사용자 요청에 따라 완전히 제거한다.
+--
+-- [애플리케이션 코드 선행 제거 완료] admin_web(profile/route.ts,
+-- user-auth.ts)과 Flutter 클라이언트 양쪽 모두 이 컬럼을 참조하는 코드를
+-- 이미 제거했다 — 이 마이그레이션은 DB 컬럼만 뒤따라 정리한다.
+--
+-- SQLite 3.35.0+ 는 ALTER TABLE ... DROP COLUMN을 네이티브로 지원한다
+-- (현재 환경 3.44.4) — 테이블 재작성 없이 그대로 적용 가능하다.
+ALTER TABLE "user_profiles" DROP COLUMN "birth_place";
