@@ -308,6 +308,32 @@ class DowanyeoPdfBuilder {
               ),
             ),
             pw.SizedBox(height: 18),
+            // [서비스-7 PDF 저장 오류 수정] `pw.Text`는 내부적으로
+            // `RichText`를 상속하는데, `RichText.canSpan`은
+            // `overflow == TextOverflow.span`일 때만 true가 되어
+            // `pw.MultiPage`가 이 위젯을 여러 페이지로 나눠 담을 수
+            // 있게 해준다 — 기본값(`TextOverflow.visible`)으로는
+            // "분할 불가능한 한 덩어리"로 취급된다.
+            //
+            // dowanyeo_v2(`dowanyeo_sections.py`)의 실제 섹션 본문은
+            // 최소 1,100자~최대 6,000자(평균 약 3,300자)로, A4 한
+            // 페이지(이 문서의 본문 영역 높이 약 730pt, 11.5pt 폰트
+            // 기준 대략 1,500~1,800자 분량)를 수시로 넘긴다. 분량이
+            // 많은 섹션(특히 8번 "min 4,000~max 6,000자")에서는 본문
+            // 텍스트 1개 위젯의 렌더링 높이가 페이지 높이를 초과해
+            // `pw.MultiPage.generate()`가
+            // "Widget won't fit into the page as its height (...)
+            // exceed a page height (...)" 예외를 던지고, 그 예외가
+            // `DowanyeoPdfBuilder.build()` → `_generatePdf()`까지
+            // 전파되어 공유 화면의 넓은 `catch (_)`에서 "PDF 저장
+            // 중 오류가 발생했어요"로만 뭉뚱그려 표시됐다 — 사용자가
+            // 신고한 "저장 시 오류 발생" 버그의 실제 원인.
+            //
+            // `overflow: TextOverflow.span`을 지정하면 `canSpan`이
+            // true가 되어 `pw.MultiPage`가 텍스트를 페이지 경계에서
+            // 자동으로 끊어 다음 페이지로 이어서 그려준다(짧은
+            // 섹션에는 아무 영향 없음 — 한 페이지에 다 들어가면
+            // 그대로 한 번에 그려짐).
             pw.Text(
               body,
               style: pw.TextStyle(
@@ -316,6 +342,7 @@ class DowanyeoPdfBuilder {
                 lineSpacing: 5,
                 color: ink,
               ),
+              overflow: pw.TextOverflow.span,
             ),
             pw.SizedBox(height: 18),
             ..._chapterInfographicsOf(chapters, story.no, name),
