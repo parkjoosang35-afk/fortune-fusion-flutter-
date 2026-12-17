@@ -26,7 +26,6 @@ class SajuEntryDraft {
     required this.gender,
     required this.isLunar,
     this.isLeapMonth = false,
-    required this.birthPlace,
   });
 
   final String nickname;
@@ -46,7 +45,6 @@ class SajuEntryDraft {
 
   /// 음력(isLunar=true)일 때만 의미가 있는 윤달 여부. 양력이면 항상 false.
   final bool isLeapMonth;
-  final String birthPlace;
 }
 
 /// [PendingGuinjiMapEntryStore와 동일한 1회성 메모리 저장소 패턴] 정통사주

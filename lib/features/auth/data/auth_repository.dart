@@ -362,7 +362,6 @@ class AuthRepository {
               // 윤달 개념을 사용하지 않는다는 원칙을 서버 전송 시점에도 지킨다).
               'is_leap_month': updated.isLunar ? updated.isLeapMonth : false,
               'birth_time_unknown': updated.birthTimeUnknown,
-              'birth_place': updated.birthPlace,
               'gender': updated.gender,
               if (realitySave != null) ...{
                 'reality_save': realitySave,

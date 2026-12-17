@@ -173,7 +173,6 @@ class ManseryeokCoreEngine {
     required String gender,
     required CalendarInputType calendarType,
     bool isLeapMonth = false,
-    String? birthPlace,
     int utcOffsetMinutes = kstUtcOffsetMinutes,
     ZiHourPolicy ziHourPolicy = ZiHourPolicy.lateZiSameDay,
     DaewoonStartPrecision daewoonStartPrecision =
@@ -188,7 +187,6 @@ class ManseryeokCoreEngine {
       gender: gender,
       calendarType: calendarType,
       isLeapMonth: isLeapMonth,
-      birthPlace: birthPlace,
       utcOffsetMinutes: utcOffsetMinutes,
       ziHourPolicy: ziHourPolicy,
       daewoonStartPrecision: daewoonStartPrecision,
@@ -209,7 +207,6 @@ class ManseryeokCoreEngine {
     required String gender,
     required CalendarInputType calendarType,
     bool isLeapMonth = false,
-    String? birthPlace,
     int utcOffsetMinutes = kstUtcOffsetMinutes,
     ZiHourPolicy ziHourPolicy = ZiHourPolicy.lateZiSameDay,
     DaewoonStartPrecision daewoonStartPrecision =
@@ -241,7 +238,6 @@ class ManseryeokCoreEngine {
       minute: minute,
       isLeapMonth: isLeapMonth,
       gender: gender,
-      birthPlace: birthPlace,
       utcOffsetMinutes: utcOffsetMinutes,
     );
 

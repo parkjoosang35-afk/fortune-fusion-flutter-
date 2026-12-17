@@ -41,33 +41,6 @@ void replayPendingSajuEntry() {
   });
 }
 
-/// docs/09_기획검수_확인사항.md Q-10 "권고안대로 On"(진태양시 경도 보정
-/// 기본 적용 + 02/03 화면 안내 문구 노출)에 대응하는 국내 주요 도시 목록.
-///
-/// [버그수정 — "경기도도 없음"] 기존 목록은 8대 광역시 중 7개 + 제주만
-/// 있고, 9개 광역도(경기/강원/충북/충남/전북/전남/경북/경남) 전체가
-/// 빠져 있었다. 전국 17개 광역시·도를 전부 포함하도록 확장한다 — 순서는
-/// 행정안전부 표기 순(특별시 → 광역시 → 도).
-const List<String> _kBirthPlaceOptions = [
-  '서울',
-  '부산',
-  '인천',
-  '대구',
-  '대전',
-  '광주',
-  '울산',
-  '세종',
-  '경기',
-  '강원',
-  '충북',
-  '충남',
-  '전북',
-  '전남',
-  '경북',
-  '경남',
-  '제주',
-];
-
 /// [귀인지도 정통사주 리뉴얼 — 다크 디자인 핸드오프] 화면② 출생정보 입력.
 /// `design_files/saju/screens-a.jsx`의 `ScreenInput`을 재현한다 — 상단
 /// "태어난 순간을 정확히 알려주세요" 타이틀, 입력값으로 실시간 갱신되는
@@ -181,10 +154,6 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
   bool _nicknameBlinking = false;
   String? _nicknameError;
 
-  /// docs/03 §02 "태어난 곳" — 기본값 서울(진태양시 보정 예시와 동일),
-  /// "변경"으로 다른 도시를 고를 수 있다.
-  String _birthPlace = '서울';
-
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _birthDateFieldKey = GlobalKey();
 
@@ -247,9 +216,6 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
       if (user.gender == 'male' || user.gender == 'female') {
         _gender = user.gender!;
       }
-      if (user.birthPlace != null && user.birthPlace!.isNotEmpty) {
-        _birthPlace = user.birthPlace!;
-      }
       // [출생정보 수정 기능 — 버그수정] 양력/음력(_isLunar) 프리필이
       // 빠져 있었다 — 수정 모드로 재진입했을 때 음력으로 저장한 사용자가
       // 항상 "양력"으로 되돌아와 보이는 문제가 있었다.
@@ -289,7 +255,6 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
       _gender = draft.gender;
       _isLunar = draft.isLunar;
       _isLeapMonth = draft.isLunar ? draft.isLeapMonth : false;
-      _birthPlace = draft.birthPlace;
       _nicknameController.text = draft.nickname;
     }
     // [사주엔진 통일 — 3단계, Task 12d] initState()는 async로 선언할 수
@@ -453,93 +418,6 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
     unawaited(_recomputeLivePreview());
   }
 
-  /// docs/03 §02 "태어난 곳 — 입력 박스(좌 지역명, 우 "변경")". 전용
-  /// 피커가 없었으므로, 기존 바텀시트 톤(SajuDarkBase 계열 다크 배경)에
-  /// 맞춘 최소 목록 선택 시트를 새로 만든다.
-  Future<void> _changeBirthPlace() async {
-    // [작은 화면/글자확대 잘림 수정 — 2026 반응형 규격 통일] 17개 지역
-    // Wrap 목록이 isScrollControlled 없이 showModalBottomSheet로 열려
-    // Flutter 기본 동작으로 높이가 화면 절반 고정됐다. 글자 확대(1.3배)
-    // 조건에서 320×568·360×640 두 폭 모두 바닥 오버플로가 실측됐다
-    // (최대 131px). 다른 시트들과 동일한 표준 패턴 — isScrollControlled:
-    // true + SingleChildScrollView — 로 "내용이 들어가면 그대로, 넘칠
-    // 때만 스크롤"되게 한다. 디자인(배경색·모서리·목록 레이아웃)은
-    // 그대로다.
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: SajuInk.i900,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetContext) {
-        return SafeArea(
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    '태어난 곳을 선택해주세요',
-                    style: TextStyle(
-                      fontFamily: SajuType.serif,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 17,
-                      color: SajuGold.g100,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _kBirthPlaceOptions.map((place) {
-                      final selectedNow = place == _birthPlace;
-                      return InkWell(
-                        onTap: () => Navigator.of(sheetContext).pop(place),
-                        borderRadius: BorderRadius.circular(9),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(9),
-                            border: Border.all(
-                              color: selectedNow
-                                  ? SajuText.lineGold
-                                  : SajuText.line,
-                            ),
-                            color: selectedNow
-                                ? SajuText.fg.withValues(alpha: 0.12)
-                                : Colors.transparent,
-                          ),
-                          child: Text(
-                            place,
-                            style: TextStyle(
-                              fontFamily: SajuType.ui,
-                              fontSize: 14,
-                              color: selectedNow
-                                  ? SajuGold.g100
-                                  : SajuText.muted,
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-    if (selected == null) return;
-    setState(() => _birthPlace = selected);
-  }
-
   /// [사주엔진 통일 — 3단계, Task 12d] 입력값(생년월일시/성별/음력·윤달)이
   /// 바뀔 때마다 호출해 [_preview]를 다시 계산한다(가짜 데모 사주 금지 —
   /// 사용자가 아직 날짜를 선택하지 않았으면 null로 전부 빈 칸(—) 표시).
@@ -672,7 +550,6 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
             gender: _gender,
             isLunar: _isLunar,
             isLeapMonth: isLeapMonth,
-            birthPlace: _birthPlace,
           ),
         ),
       );
@@ -716,7 +593,6 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
       isLunar: _isLunar,
       isLeapMonth: isLeapMonth,
       birthTimeUnknown: birthTimeUnknown,
-      birthPlace: _birthPlace,
       gender: _gender,
       nickname: nickname,
     );
@@ -823,7 +699,6 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
   Widget _buildBody(BuildContext context, {required bool moon}) {
     final preview = _preview;
     final timeUnknown = _birthValue?.time == null;
-    final showSolarTimeNote = !timeUnknown;
     final titleColor = moon ? IntroPalette.textPrimary : SajuGold.g100;
     final titleStyle = moon
         ? IntroTextStyles.formTitle(color: titleColor)
@@ -852,7 +727,6 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
     final hintColor = moon ? IntroPalette.textSecondary : SajuText.faint;
     final mutedColor = moon ? IntroPalette.textSecondary : SajuText.muted;
     final errorColor = moon ? IntroPalette.danger : const Color(0xFFE08A7E);
-    final requiredMarkColor = moon ? IntroPalette.rose : SajuGold.g500;
     final cardBorderColor = moon ? IntroPalette.cardBorder : SajuText.line;
     final cardFillColor = moon
         ? IntroPalette.primaryLight
@@ -1198,66 +1072,6 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                   },
                 ),
                 const SizedBox(height: 14),
-
-                // docs/03 §02 "태어난 곳" + 진태양시 보정 안내(C-02-6).
-                SajuFieldLabel(label: '태어난 곳', done: true, moon: moon),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SajuInputBoxTap(
-                        onTap: _changeBirthPlace,
-                        moon: moon,
-                        child: Text(
-                          _birthPlace,
-                          style: TextStyle(
-                            fontFamily: moon ? 'Pretendard' : SajuType.ui,
-                            fontSize: 15,
-                            color: fieldTextColor,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    InkWell(
-                      onTap: _changeBirthPlace,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 14,
-                        ),
-                        child: Text(
-                          '변경',
-                          style: TextStyle(
-                            fontFamily: moon ? 'Pretendard' : SajuType.ui,
-                            fontSize: 12,
-                            color: hintColor,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (showSolarTimeNote)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: RichText(
-                      text: TextSpan(
-                        style: TextStyle(
-                          fontFamily: moon ? 'Pretendard' : SajuType.ui,
-                          fontSize: 12,
-                          height: 1.5,
-                          color: mutedColor,
-                        ),
-                        children: [
-                          TextSpan(
-                            text: '☼ ',
-                            style: TextStyle(color: requiredMarkColor),
-                          ),
-                          TextSpan(text: '$_birthPlace 기준 태양시로 보정하여 계산합니다.'),
-                        ],
-                      ),
-                    ),
-                  ),
 
                 // [공통 저장 실패 안내] 생년월일 관련이 아닌 그 외
                 // 실패(서버 오류 등)는 화면 하단에 그대로 노출한다.

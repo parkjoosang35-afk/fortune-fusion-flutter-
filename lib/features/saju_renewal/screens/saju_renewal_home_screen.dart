@@ -84,16 +84,17 @@ class _SajuRenewalHomeScreenState extends State<SajuRenewalHomeScreen> {
   }
 
   /// docs/03 §01 인터랙션: "CTA 탭: 프로필 완전(생년월일·양음력·성별·
-  /// 출생지 + 시간 또는 "모름" 명시) → 03 직행, 아니면 → 02."
-  /// 02 화면(birth_input_screen)이 생년월일/양음력/시간(또는 모름)/
-  /// 성별/태어난 곳(기본값 "서울")을 모두 저장하므로, 한 번이라도 02를
-  /// 완료한 사용자는 이 기준을 모두 만족한다.
+  /// 시간 또는 "모름" 명시) → 03 직행, 아니면 → 02."
+  /// 02 화면(birth_input_screen)이 생년월일/양음력/시간(또는 모름)/성별을
+  /// 모두 저장하므로, 한 번이라도 02를 완료한 사용자는 이 기준을 모두
+  /// 만족한다.
   /// [프로필 완전성 판정 통합, 2026-12] 실제 판정 로직은 공용 함수
-  /// [isSajuProfileComplete]로 일원화됐다 — 이 화면만 `birthPlace`(출생지)
-  /// 보유까지 추가로 요구하므로 `requireBirthPlace: true`로 호출한다
-  /// (판정 기준 자체는 기존과 1도 다르지 않음, 회귀 없음).
-  bool _isProfileComplete(UserModel? user) =>
-      isSajuProfileComplete(user, requireBirthPlace: true);
+  /// [isSajuProfileComplete]로 일원화됐다.
+  /// [태어난 곳(birthPlace) 필드 삭제 — 2026-12] 과거에는 이 화면만
+  /// `birthPlace` 보유까지 추가로 요구했으나, birthPlace 필드 자체가
+  /// 삭제되면서 이 요구사항도 함께 제거한다(사용자 요청, 계산 영향 없음
+  /// 확인됨).
+  bool _isProfileComplete(UserModel? user) => isSajuProfileComplete(user);
 
   /// [비회원 둘러보기 및 로그인 연속성 — 정통사주, 귀인지도 패턴 적용]
   /// @deprecated 기존에는 이 함수가 02(BirthInputScreen) 진입 *전*에 로그인을
@@ -551,8 +552,7 @@ class _BirthInfoSummaryRow extends StatelessWidget {
     final timeLabel = user.birthTimeUnknown
         ? '시간모름'
         : (user.birthTime ?? '시간모름');
-    final place = user.birthPlace ?? '';
-    return '$date · $timeLabel · $genderLabel · $place';
+    return '$date · $timeLabel · $genderLabel';
   }
 
   @override

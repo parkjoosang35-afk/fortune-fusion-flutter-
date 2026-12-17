@@ -1,15 +1,23 @@
 /// 04A 도메인 A `users`+`user_profiles` 대응 Dart 모델(DTO)
 ///
 /// [귀인지도 2단계 - 회원/운세 프로필 통합] isLeapMonth(윤달 여부)/
-/// birthTimeUnknown(출생시간 모름 여부)/birthPlace(출생지역) 3개 필드를
-/// 추가한다. 계산엔진(ManseryeokCoreEngine, PHASE1~4)이 이미 지원하는
-/// BirthInfo.isLeapMonth/birthPlace를 그대로 연결하는 값이며, 계산 로직
-/// 자체는 전혀 변경하지 않는다.
+/// birthTimeUnknown(출생시간 모름 여부) 필드를 추가한다. 계산엔진
+/// (ManseryeokCoreEngine, PHASE1~4)이 이미 지원하는 BirthInfo.isLeapMonth를
+/// 그대로 연결하는 값이며, 계산 로직 자체는 전혀 변경하지 않는다.
 /// - isLeapMonth: 음력(isLunar=true)일 때만 의미가 있고, 양력이면 항상
 ///   false로 취급한다(UI에서도 음력 선택 시에만 노출).
 /// - birthTimeUnknown: true여도 계산엔진에는 기존과 동일하게 관례값(12:00)이
 ///   전달된다. 이 플래그는 결과 화면에서 "정확도가 낮을 수 있습니다" 안내
 ///   문구를 노출할지 판단하는 용도로만 사용한다.
+///
+/// [태어난 곳(birthPlace) 필드 삭제 — 2026-12] Python saju_engine
+/// (saju_calculator.py calculate_saju())은 진태양시 보정을 longitude=126.98
+/// (서울 고정값) 하드코딩으로만 적용하고, API 스키마(BirthInput/
+/// BirthInputV3)에는 longitude/birth_place 필드 자체가 없어 클라이언트가
+/// 어떤 값을 보내도 계산에 전혀 반영되지 않았다(확인 완료). 즉 사용자가
+/// 어떤 지역을 선택하든 항상 서울 기준으로만 계산됐으므로, 이 필드는
+/// 실제 계산 정확도에 영향을 주지 못하는 사실상 미사용 표시용 필드였다
+/// — 사용자 요청으로 완전히 제거한다.
 class UserModel {
   final String id;
   final String nickname;
@@ -25,7 +33,6 @@ class UserModel {
   final bool isLunar;
   final bool isLeapMonth;
   final bool birthTimeUnknown;
-  final String? birthPlace;
   // [정통종합사주 04 현실정보 "저장" 토글 — Stage 2] 회원이 04 화면에서
   // "다음에도 이 정보로 시작하기"를 켠 경우에만 서버(UserProfile)에
   // 보관되는 값. 전부 null(그리고 realityUpdatedAt도 null)이면 "저장
@@ -61,7 +68,6 @@ class UserModel {
     this.isLunar = false,
     this.isLeapMonth = false,
     this.birthTimeUnknown = false,
-    this.birthPlace,
     this.realityMarriage,
     this.realityKids,
     this.realityJob,
@@ -99,7 +105,6 @@ class UserModel {
     bool? isLunar,
     bool? isLeapMonth,
     bool? birthTimeUnknown,
-    String? birthPlace,
     String? realityMarriage,
     String? realityKids,
     String? realityJob,
@@ -119,7 +124,6 @@ class UserModel {
       isLunar: isLunar ?? this.isLunar,
       isLeapMonth: isLeapMonth ?? this.isLeapMonth,
       birthTimeUnknown: birthTimeUnknown ?? this.birthTimeUnknown,
-      birthPlace: birthPlace ?? this.birthPlace,
       realityMarriage: realityMarriage ?? this.realityMarriage,
       realityKids: realityKids ?? this.realityKids,
       realityJob: realityJob ?? this.realityJob,
@@ -143,7 +147,6 @@ class UserModel {
     'is_lunar': isLunar,
     'is_leap_month': isLeapMonth,
     'birth_time_unknown': birthTimeUnknown,
-    'birth_place': birthPlace,
     'reality_marriage': realityMarriage,
     'reality_kids': realityKids,
     'reality_job': realityJob,
@@ -166,7 +169,6 @@ class UserModel {
     isLunar: json['is_lunar'] as bool? ?? false,
     isLeapMonth: json['is_leap_month'] as bool? ?? false,
     birthTimeUnknown: json['birth_time_unknown'] as bool? ?? false,
-    birthPlace: json['birth_place'] as String?,
     realityMarriage: json['reality_marriage'] as String?,
     realityKids: json['reality_kids'] as String?,
     realityJob: json['reality_job'] as String?,

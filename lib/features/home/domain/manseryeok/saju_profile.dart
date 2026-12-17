@@ -78,7 +78,6 @@ class BirthInfo {
     required this.minute,
     required this.isLeapMonth,
     required this.gender,
-    this.birthPlace,
     this.utcOffsetMinutes = kstUtcOffsetMinutes,
   });
 
@@ -97,9 +96,6 @@ class BirthInfo {
 
   /// 'male' | 'female'.
   final String gender;
-
-  /// 출생지 표기(선택, 예: "서울" | "New York, USA"). 해외 출생 확장용.
-  final String? birthPlace;
 
   /// 출생지 표준시의 UTC 오프셋(분). 기본값은 KST(+540분).
   /// [manseryeok_policy.dart]의 시간대 정책 참고 — 이 값으로 입력된
