@@ -25,6 +25,7 @@ import 'widgets/auth_checkbox.dart';
 import 'widgets/auth_form_field.dart';
 import 'widgets/auth_form_header.dart';
 import 'widgets/auth_primary_button.dart';
+import 'widgets/auth_social_choice_button.dart';
 
 /// 03단계 §3.3 공통/온보딩 - LoginScreen
 ///
@@ -430,18 +431,30 @@ class _LoginScreenState extends State<LoginScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  // [로드맵④ 완료] 카카오/구글 실제 SDK 연동 완료 - "준비 중"
-                  // 라벨 제거.
-                  _SocialButton(
-                    icon: Icons.chat_bubble_rounded,
+                  // [로그인 화면 디자인 통일 — 2026-12 사용자 요청] 이전에는
+                  // 이 화면만 어두운 회색 윤곽선 버튼(_SocialButton)을 써서
+                  // "02 회원가입/로그인 선택" 화면(signup_choice_screen.dart)의
+                  // 브랜드색 pill 박스 버튼과 시각적으로 전혀 다른 느낌이었다
+                  // ("디자인을 2번 박스로 만들어줘 통일성이 없어서 그래" 지적).
+                  // 동일한 공용 위젯(AuthSocialChoiceButton)으로 교체해 두
+                  // 화면이 같은 색상/모양의 버튼을 공유한다(로직은 전혀 다루지
+                  // 않음 — _socialLogin() 호출만 그대로).
+                  AuthSocialChoiceButton(
+                    backgroundColor: const Color(0xFFFEE500),
+                    foregroundColor: const Color(0xFF191600),
+                    iconLabel: 'K',
                     label: '카카오로 계속하기',
                     onTap: _isSubmitting
                         ? null
                         : () => _socialLogin('카카오', 'kakao'),
                   ),
                   const SizedBox(height: 10),
-                  _SocialButton(
-                    icon: Icons.g_mobiledata_rounded,
+                  AuthSocialChoiceButton(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF1F1F1F),
+                    iconLabel: 'G',
+                    iconBorder: const Color(0xFFDDDDDD),
+                    iconColor: const Color(0xFF4285F4),
                     label: '구글로 계속하기',
                     onTap: _isSubmitting
                         ? null
@@ -452,8 +465,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   // 연동 완료. 카카오/구글과 동일한 _socialLogin() 경로를
                   // 그대로 탄다(내부에서 provider == 'naver' 분기로
                   // SocialAuthService.signInWithNaver() 호출).
-                  _SocialButton(
-                    icon: Icons.near_me_rounded,
+                  AuthSocialChoiceButton(
+                    backgroundColor: const Color(0xFF03C75A),
+                    foregroundColor: Colors.white,
+                    iconLabel: 'N',
                     label: '네이버로 계속하기',
                     onTap: _isSubmitting
                         ? null
@@ -497,36 +512,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// [Phase B 핸드오프 반영] 소셜 로그인 버튼 — 카드 배경 + 옅은 테두리의
-/// outlined 스타일(핸드오프에는 소셜 로그인 UI가 없어 기존 톤을 그대로
-/// Moonlit Crystal 팔레트로만 재도색했다).
-class _SocialButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  const _SocialButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48,
-      child: OutlinedButton.icon(
-        onPressed: onTap,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: IntroPalette.primaryLight,
-          side: const BorderSide(color: IntroPalette.cardBorder),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-        icon: Icon(icon, size: 18, color: IntroPalette.textPrimary),
-        label: Text(label, style: IntroTextStyles.btnGhost()),
-      ),
-    );
-  }
-}
+// [2026-12 디자인 통일] 이전에는 여기에 전용 outlined 스타일 버튼
+// (`_SocialButton`)이 있었으나, "02 회원가입/로그인 선택" 화면과
+// 디자인을 통일하기 위해 `widgets/auth_social_choice_button.dart`의
+// 공용 `AuthSocialChoiceButton`으로 교체하고 이 클래스는 삭제했다.

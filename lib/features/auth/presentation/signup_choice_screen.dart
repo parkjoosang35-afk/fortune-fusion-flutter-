@@ -20,6 +20,7 @@ import '../application/auth_provider.dart';
 import '../data/social_auth_service.dart';
 import 'signup_screen.dart';
 import 'login_screen.dart';
+import 'widgets/auth_social_choice_button.dart';
 
 /// 02 "회원가입 선택" / "로그인 선택" 화면.
 ///
@@ -348,7 +349,7 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
                     ),
                   ),
                   // `.su-btns`
-                  _SocialChoiceButton(
+                  AuthSocialChoiceButton(
                     // [색상 버그 수정] 이전 "genspark auto-backup" 커밋
                     // (86afb17f)에서 다른 화면들의 SafeArea 일괄 수정과
                     // 뒤섞여 실수로 카카오 고유 브랜드 색(#FEE500)이
@@ -365,7 +366,7 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
                         : () => _socialAuth('카카오', 'kakao'),
                   ),
                   const SizedBox(height: 10),
-                  _SocialChoiceButton(
+                  AuthSocialChoiceButton(
                     backgroundColor: Colors.white,
                     foregroundColor: const Color(0xFF1F1F1F),
                     iconLabel: 'G',
@@ -382,7 +383,7 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
                   // 버튼 규격을 유지한다. 실제 OAuth 로그인 연동 완료 —
                   // `_socialAuth()`가 provider == 'naver' 분기로
                   // SocialAuthService.signInWithNaver()를 호출한다.
-                  _SocialChoiceButton(
+                  AuthSocialChoiceButton(
                     backgroundColor: const Color(0xFF03C75A),
                     foregroundColor: Colors.white,
                     iconLabel: 'N',
@@ -513,85 +514,6 @@ class _SignupChoiceScreenState extends State<SignupChoiceScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// `.su-btn.kakao` / `.su-btn.google` — 좌측 원형 아이콘 뱃지 + 중앙 라벨.
-class _SocialChoiceButton extends StatelessWidget {
-  const _SocialChoiceButton({
-    required this.backgroundColor,
-    required this.foregroundColor,
-    required this.iconLabel,
-    required this.label,
-    required this.onTap,
-    this.iconBorder,
-    this.iconColor,
-  });
-
-  final Color backgroundColor;
-  final Color foregroundColor;
-  final String iconLabel;
-  final String label;
-  final VoidCallback? onTap;
-  final Color? iconBorder;
-  final Color? iconColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final disabled = onTap == null;
-    return SizedBox(
-      height: 54,
-      child: Material(
-        color: disabled
-            ? backgroundColor.withValues(alpha: 0.5)
-            : backgroundColor,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned(
-                left: 18,
-                child: Container(
-                  width: 22,
-                  height: 22,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: iconColor == null
-                        ? foregroundColor
-                        : Colors.transparent,
-                    border: iconBorder != null
-                        ? Border.all(color: iconBorder!)
-                        : null,
-                  ),
-                  child: Text(
-                    iconLabel,
-                    style: TextStyle(
-                      fontFamily: 'Pretendard',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: iconColor ?? backgroundColor,
-                    ),
-                  ),
-                ),
-              ),
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: 'Pretendard',
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: foregroundColor,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
