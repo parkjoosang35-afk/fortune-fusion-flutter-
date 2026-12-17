@@ -4225,6 +4225,21 @@ model GuinjiMap {
   // 이 필드를 갱신하면 이후 신규 멤버 판정부터 반영됨 — 기존 관계 재계산은
   // 별도 트리거 필요, 이번 Phase 범위 밖).
   ownerSajuParsed String?   @map("owner_saju_parsed")
+  // [2026-12 신규 — 소유자(본인) 정보 수정 기능] 기존에는 소유자의
+  // 원본 생년월일/시간/성별을 전혀 저장하지 않고(위 ownerSajuParsed는
+  // 이미 계산된 사주 "결과"만 담음), 지도 생성 시 한 번 계산해 넣고
+  // 끝이었다 — 그래서 "나도 성별/생년월일을 잘못 입력했는데 고칠 수
+  // 없다"는 문제가 있었다(사용자 지적). 멤버(GuinjiMapMember)와 동일한
+  // 원본 필드를 소유자에게도 추가해, PATCH로 다시 계산·수정할 수 있게
+  // 한다. 전부 nullable — 기존 지도(마이그레이션 이전 생성분)는 이
+  // 필드들이 비어 있을 수 있으며, 그 경우 수정 화면이 로그인 회원의
+  // 일반 프로필(UserModel) 값으로 최초 1회 보완해 채운다.
+  ownerGender           String?   @map("owner_gender") // male/female
+  ownerSolarLunar       String?   @map("owner_solar_lunar") // solar/lunar
+  ownerBirthDate        String?   @map("owner_birth_date") // YYYY-MM-DD
+  ownerBirthTime        String?   @map("owner_birth_time") // HH:mm, null=미입력
+  ownerBirthTimeMissing Boolean   @default(false) @map("owner_birth_time_missing")
+  ownerIsLeapMonth      Boolean   @default(false) @map("owner_is_leap_month")
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
   deletedAt       DateTime? @map("deleted_at")

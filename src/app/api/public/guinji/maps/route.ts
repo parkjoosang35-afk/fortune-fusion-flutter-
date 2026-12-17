@@ -11,6 +11,12 @@
 // 있으면 새로 만들지 않고 기존 지도를 그대로 반환한다(200) — 온보딩 화면
 // 재진입 시 에러 없이 항상 "내 지도"로 안내하기 위함(개발계획서 §1 "온보딩
 // →지도" 1:1 흐름과 일치).
+//
+// [2026-12 신규 — 소유자(본인) 원본 생년월일 저장] 기존에는 saju(이미
+// 계산된 결과)만 ownerSajuParsed에 캐시하고 원본 입력값은 저장하지
+// 않아, 이후 "본인 정보 수정"(PATCH .../owner) 시 재계산할 원본이 없는
+// 문제가 있었다. gender/solarLunar/birthDate/birthTime/isLeapMonth는
+// 전부 선택 필드 — 보내지 않아도(구버전 클라이언트) 기존처럼 동작한다.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import {
@@ -29,7 +35,15 @@ export async function POST(request: NextRequest) {
   const auth = await requireUser(request);
   if (!auth) return unauthorizedResponse();
 
-  let body: { name?: string; saju?: unknown };
+  let body: {
+    name?: string;
+    saju?: unknown;
+    gender?: string; // 'male' | 'female'
+    solarLunar?: string; // 'solar' | 'lunar'
+    birthDate?: string; // 'YYYY-MM-DD'
+    birthTime?: string | null; // 'HH:mm' | null(= 시간 모름)
+    isLeapMonth?: boolean;
+  };
   try {
     body = await request.json();
   } catch {
@@ -45,6 +59,33 @@ export async function POST(request: NextRequest) {
       { status: 400, headers: CORS_HEADERS }
     );
   }
+
+  // [소유자 원본 생년월일 — 전부 선택 필드] 보냈다면 members/direct와
+  // 동일한 형식 검증을 적용한다(틀린 형식을 그대로 저장해 이후 PATCH
+  // .../owner 재계산이 깨지는 것을 방지). 하나라도 형식이 틀리면 saju
+  // 계산 자체는 클라이언트가 이미 끝냈으므로, 저장은 생략하고(원본 필드만
+  // null 유지) 지도 생성 자체는 막지 않는다 — 구버전/이상 입력 방어적 처리.
+  const ownerGender =
+    body.gender === "male" || body.gender === "female" ? body.gender : undefined;
+  const ownerSolarLunar =
+    body.solarLunar === "lunar" ? "lunar" : body.solarLunar === "solar" ? "solar" : undefined;
+  const ownerBirthDate =
+    typeof body.birthDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.birthDate.trim())
+      ? body.birthDate.trim()
+      : undefined;
+  let ownerBirthTime: string | null | undefined;
+  let ownerBirthTimeMissing: boolean | undefined;
+  if (body.birthTime !== undefined) {
+    const t = body.birthTime?.trim();
+    if (t && /^\d{2}:\d{2}$/.test(t)) {
+      ownerBirthTime = t;
+      ownerBirthTimeMissing = false;
+    } else {
+      ownerBirthTime = null;
+      ownerBirthTimeMissing = true;
+    }
+  }
+  const ownerIsLeapMonth = ownerSolarLunar === "lunar" && body.isLeapMonth === true;
 
   try {
     // 이미 지도가 있으면 그대로 반환(멱등) — @@unique([ownerId]) 보장.
@@ -74,6 +115,12 @@ export async function POST(request: NextRequest) {
             name,
             token,
             ownerSajuParsed: JSON.stringify(body.saju),
+            ...(ownerGender !== undefined ? { ownerGender } : {}),
+            ...(ownerSolarLunar !== undefined ? { ownerSolarLunar } : {}),
+            ...(ownerBirthDate !== undefined ? { ownerBirthDate } : {}),
+            ...(ownerBirthTime !== undefined ? { ownerBirthTime } : {}),
+            ...(ownerBirthTimeMissing !== undefined ? { ownerBirthTimeMissing } : {}),
+            ...(ownerSolarLunar !== undefined ? { ownerIsLeapMonth } : {}),
           },
           select: { id: true, token: true },
         });

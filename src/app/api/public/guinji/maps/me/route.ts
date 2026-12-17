@@ -150,6 +150,17 @@ export async function GET(request: NextRequest) {
             // [Design D] 06 결제 시트가 광고 버튼을 비활성화할지 미리
             // 판단할 수 있는 오늘 남은 해금 가능 횟수.
             unlockRemainingToday,
+            // [2026-12 신규 — 소유자(본인) 원본 생년월일] PATCH
+            // .../owner로 "본인 정보 수정" 화면을 미리 채우기 위한 원본
+            // 값. 이 지도가 마이그레이션 이전에 생성됐다면 전부 null일
+            // 수 있다 — 그 경우 클라이언트가 로그인 회원의 일반 프로필
+            // (UserModel)로 최초 1회 보완해 채운다.
+            ownerGender: map.ownerGender ?? null,
+            ownerSolarLunar: map.ownerSolarLunar ?? null,
+            ownerBirthDate: map.ownerBirthDate ?? null,
+            ownerBirthTime: map.ownerBirthTime ?? null,
+            ownerBirthTimeMissing: map.ownerBirthTimeMissing,
+            ownerIsLeapMonth: map.ownerIsLeapMonth,
           },
           members: map.members.map((m) => ({
             memberId: toGuinjiMemberPublicId(m.id),
