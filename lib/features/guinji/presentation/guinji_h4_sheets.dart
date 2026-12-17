@@ -366,33 +366,38 @@ class _GuinjiEmptySlotSheetBody extends StatelessWidget {
                   ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
-                decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: GmColors.hair)),
-                ),
-                child: Column(
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed: onInvite,
-                        style: gmPrimary(),
-                        child: Text('✉ ${slot.label}에게 초대장 보내기'),
+              // [2026-12 버그수정 — Android 시스템 네비게이션 바에 버튼
+              // 잘림, guinji_node_sheet.dart와 동일한 패턴] SafeArea로 감싼다.
+              SafeArea(
+                top: false,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+                  decoration: const BoxDecoration(
+                    border: Border(top: BorderSide(color: GmColors.hair)),
+                  ),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: ElevatedButton(
+                          onPressed: onInvite,
+                          style: gmPrimary(),
+                          child: Text('✉ ${slot.label}에게 초대장 보내기'),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: OutlinedButton(
-                        onPressed: onDirect,
-                        style: gmGhost(),
-                        child: const Text('생년월일을 알아요 · 직접 입력'),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: OutlinedButton(
+                          onPressed: onDirect,
+                          style: gmGhost(),
+                          child: const Text('생년월일을 알아요 · 직접 입력'),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -750,18 +755,22 @@ class _GuinjiTypeInfoSheetBody extends StatelessWidget {
                 ),
               ),
               // footer: Ghost "확인" 하나만 — SPEC §6 H4-b "초대 버튼 없음".
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
-                decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: GmColors.hair)),
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    style: gmGhost(),
-                    child: const Text('확인'),
+              // [2026-12 버그수정] 동일하게 SafeArea 추가.
+              SafeArea(
+                top: false,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+                  decoration: const BoxDecoration(
+                    border: Border(top: BorderSide(color: GmColors.hair)),
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      style: gmGhost(),
+                      child: const Text('확인'),
+                    ),
                   ),
                 ),
               ),

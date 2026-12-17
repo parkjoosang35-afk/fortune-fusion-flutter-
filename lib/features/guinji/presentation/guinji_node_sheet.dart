@@ -363,47 +363,56 @@ class GuinjiNodeSheet extends StatelessWidget {
               ),
 
               // ── footer: 공유 / 자세히 보기 ──
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
-                decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: GmColors.hair)),
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 92,
-                      height: 50,
-                      child: OutlinedButton(
-                        onPressed: onShare,
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: GmColors.line),
-                          foregroundColor: GmColors.fg,
-                          shape: const StadiumBorder(),
-                        ),
-                        child: const Text(
-                          '공유',
-                          style: TextStyle(
-                            fontFamily: GmText.ui,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: SizedBox(
+              // [2026-12 버그수정 — Android 시스템 네비게이션 바에 버튼
+              // 잘림] 이 Container가 SafeArea 없이 고정 padding만 쓰고
+              // 있어, 3버튼 제스처 바가 있는 기기에서 하단 버튼이 시스템
+              // 네비게이션 바에 가려지는 문제가 있었다(사용자 스크린샷
+              // 확인). 다른 정상 시트들(guinji_map_share_screen.dart 등)과
+              // 동일하게 SafeArea로 감싸 하단 inset만큼 자동으로 띄운다.
+              SafeArea(
+                top: false,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+                  decoration: const BoxDecoration(
+                    border: Border(top: BorderSide(color: GmColors.hair)),
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 92,
                         height: 50,
-                        child: ElevatedButton(
-                          onPressed: onSeeMore,
-                          style: gmPrimary(),
-                          child: Text(
-                            unlocked ? '✓ 열어 둔 풀이 바로 보기' : '더 자세한 관계 보기',
+                        child: OutlinedButton(
+                          onPressed: onShare,
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: GmColors.line),
+                            foregroundColor: GmColors.fg,
+                            shape: const StadiumBorder(),
+                          ),
+                          child: const Text(
+                            '공유',
+                            style: TextStyle(
+                              fontFamily: GmText.ui,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: SizedBox(
+                          height: 50,
+                          child: ElevatedButton(
+                            onPressed: onSeeMore,
+                            style: gmPrimary(),
+                            child: Text(
+                              unlocked ? '✓ 열어 둔 풀이 바로 보기' : '더 자세한 관계 보기',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

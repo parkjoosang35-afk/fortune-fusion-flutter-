@@ -25,6 +25,7 @@ import 'guinji_h4_sheets.dart';
 import 'guinji_map_relation_detail_screen.dart';
 import 'guinji_node_sheet.dart';
 import '../../../theme/app_background.dart';
+import '../../../core/widgets/midnight_bottom_nav.dart' show MidnightNavTokens;
 
 /// M · My Map — `/guinji-map/m`
 ///
@@ -758,7 +759,22 @@ class _GuinjiMapResultScreenState extends State<GuinjiMapResultScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 40),
+                  // [2026-12 버그수정 — 하단 카드 그리드 잘림] 이 화면은
+                  // `_guinjiNamed()`를 통해 바깥 `wrapWithGlobalBottomNav()`
+                  // Scaffold에 한 번 더 감싸여 `MainBottomNavBar`
+                  // (`MidnightBottomNavBar`, contentReserve 66 + 기기 하단
+                  // 세이프에어리어)가 화면 맨 아래에 추가로 깔린다. 기존
+                  // 고정값 40px는 이 바 높이를 고려하지 않아, 스크롤을 끝까지
+                  // 내려도 "여섯 가지 인연" 그리드의 마지막 줄이 바 뒤에
+                  // 가려 보였다(사용자 스크린샷 확인). 바 높이
+                  // (contentReserve + 기기별 하단 inset)만큼 여백을 더해
+                  // 항상 완전히 스크롤해 볼 수 있게 한다.
+                  SizedBox(
+                    height:
+                        40 +
+                        MidnightNavTokens.contentReserve +
+                        MediaQuery.of(context).padding.bottom,
+                  ),
                 ],
               ),
             ),
@@ -844,7 +860,7 @@ class _GuinjiInviteBox extends StatelessWidget {
                     ),
                     SizedBox(height: 5),
                     Text(
-                      '카카오톡으로 보내면 지인이 직접 입력해요\n앱으로 참여하면 +20P',
+                      '카카오톡으로 보내면 지인이 직접 입력해요',
                       style: TextStyle(
                         fontFamily: GmText.ui,
                         fontSize: 12.5,
