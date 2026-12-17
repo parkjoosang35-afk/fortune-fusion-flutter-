@@ -51,7 +51,12 @@ class _TermHitBox {
 /// `[[termKey|쉬운 표현]]` 마크업이 섞인 문자열을 파싱해, 등록된 용어는
 /// 점선 밑줄 + 탭-시트로, 미등록 용어는 쉬운 표현만 평범하게 렌더한다.
 class GuinjiTermText extends StatefulWidget {
-  const GuinjiTermText({super.key, required this.text, this.style, this.textAlign});
+  const GuinjiTermText({
+    super.key,
+    required this.text,
+    this.style,
+    this.textAlign,
+  });
 
   final String text;
   final TextStyle? style;
@@ -128,7 +133,9 @@ class _GuinjiTermTextState extends State<GuinjiTermText> {
   @override
   Widget build(BuildContext context) {
     final opener = GuinjiTermScope.maybeOf(context);
-    final base = widget.style ?? const TextStyle(fontSize: 13, height: 1.5, color: GmColors.fg);
+    final base =
+        widget.style ??
+        const TextStyle(fontSize: 13, height: 1.5, color: GmColors.fg);
     final spans = <InlineSpan>[];
     final termBoxes = <_TermHitBox>[];
     var last = 0;
@@ -241,7 +248,8 @@ class _GuinjiDashedUnderlinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _GuinjiDashedUnderlinePainter oldDelegate) => false;
+  bool shouldRepaint(covariant _GuinjiDashedUnderlinePainter oldDelegate) =>
+      false;
 }
 
 /// 용어 바텀시트 — 쉬운 설명 1~2문장 + 닫기(근거는 항상 1클릭 원칙).

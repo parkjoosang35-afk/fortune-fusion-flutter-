@@ -35,13 +35,15 @@ const List<GuinjiTermEntry> kGuinjiTermDictionary = [
   GuinjiTermEntry(
     termKey: 'ilgan',
     sheetTitle: '일간 (日干)',
-    note: '태어난 날의 하늘 기운(천간)으로, 사주에서 "나 자신"을 나타내는 중심 글자예요. '
+    note:
+        '태어난 날의 하늘 기운(천간)으로, 사주에서 "나 자신"을 나타내는 중심 글자예요. '
         '두 사람의 일간이 서로 어떤 오행 관계인지가 궁합 판정의 출발점이 돼요.',
   ),
   GuinjiTermEntry(
     termKey: 'ilji',
     sheetTitle: '일지 (日支)',
-    note: '태어난 날의 땅 기운(지지)으로, 배우자·가장 가까운 관계의 자리를 뜻해요. '
+    note:
+        '태어난 날의 땅 기운(지지)으로, 배우자·가장 가까운 관계의 자리를 뜻해요. '
         '두 사람의 일지가 합을 이루면 자연스럽게 끌리고, 충을 이루면 부딪히기 쉬워요.',
   ),
   GuinjiTermEntry(
@@ -52,13 +54,15 @@ const List<GuinjiTermEntry> kGuinjiTermDictionary = [
   GuinjiTermEntry(
     termKey: 'jaesung',
     sheetTitle: '재성 (財星)',
-    note: '내가 다루고 관리하는 대상(돈·결과물 등)을 나타내는 기운이에요. '
+    note:
+        '내가 다루고 관리하는 대상(돈·결과물 등)을 나타내는 기운이에요. '
         '식상이 만든 것을 재성이 결실로 거둬들이는 흐름이 자연스러운 조합이에요.',
   ),
   GuinjiTermEntry(
     termKey: 'sipseong',
     sheetTitle: '십성 (十星)',
-    note: '두 사람의 기운을 10가지 역할(비견·식상·재성·관성·인성 등)로 나눠 보는 분류예요. '
+    note:
+        '두 사람의 기운을 10가지 역할(비견·식상·재성·관성·인성 등)로 나눠 보는 분류예요. '
         '어떤 십성이 강한지에 따라 관계의 색깔이 달라져요.',
   ),
   GuinjiTermEntry(
@@ -74,7 +78,8 @@ const List<GuinjiTermEntry> kGuinjiTermDictionary = [
   GuinjiTermEntry(
     termKey: 'hapchung',
     sheetTitle: '합충 (合沖)',
-    note: '합(끌어당김)과 충(부딪힘)을 함께 이르는 말이에요. 합이 많으면 관계가 편안하고, '
+    note:
+        '합(끌어당김)과 충(부딪힘)을 함께 이르는 말이에요. 합이 많으면 관계가 편안하고, '
         '충이 많으면 자극과 변화가 많은 관계가 돼요.',
   ),
   GuinjiTermEntry(
@@ -85,7 +90,8 @@ const List<GuinjiTermEntry> kGuinjiTermDictionary = [
   GuinjiTermEntry(
     termKey: 'geopjae',
     sheetTitle: '겁재 (劫財)',
-    note: '비견과 비슷하게 나와 같은 결의 기운이지만 조금 더 경쟁적인 성격이에요. '
+    note:
+        '비견과 비슷하게 나와 같은 결의 기운이지만 조금 더 경쟁적인 성격이에요. '
         '함께 있으면 서로 자극을 주고받는 사이가 되기 쉬워요.',
   ),
   GuinjiTermEntry(
@@ -96,7 +102,8 @@ const List<GuinjiTermEntry> kGuinjiTermDictionary = [
   GuinjiTermEntry(
     termKey: 'gwanseong',
     sheetTitle: '관성 (官星)',
-    note: '나를 다듬고 통제하는 기운이에요. 책임감·규율을 뜻하지만, 강하면 상대를 이끌거나 '
+    note:
+        '나를 다듬고 통제하는 기운이에요. 책임감·규율을 뜻하지만, 강하면 상대를 이끌거나 '
         '압박하려는 긴장감이 생기기도 해요.',
   ),
 ];

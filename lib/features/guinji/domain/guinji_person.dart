@@ -272,12 +272,16 @@ class GuinjiPerson {
     final netHapChung = hap + chungGam; // 범위: -20 ~ +16
     final hapChungBalance = ((netHapChung + 20) / 36 * 100).clamp(0.0, 100.0);
 
+    // [귀인지도 수정요청 1 — 2026-12] "다섯 가지 힘" 막대 라벨의 전문
+    // 용어(일간/일지/십성/합충)에 `[[termKey|원문표현]]` 마크업을 삽입 —
+    // 노출 텍스트는 원문과 동일하고 탭하면 쉬운 설명이 뜬다
+    // (`guinji_deep_result_screen.dart`가 `GuinjiTermText`로 렌더).
     return [
-      ('일간 오행', pct(ilgan, 30)),
-      ('일지 관계', pct(ilji, 25)),
+      ('[[ilgan|일간]] 오행', pct(ilgan, 30)),
+      ('[[ilji|일지]] 관계', pct(ilji, 25)),
       ('오행 보완', pct(ohaengBowan, 20)),
-      ('십성 흐름', pct(sipseong, 6)),
-      ('합충 균형', hapChungBalance),
+      ('[[sipseong|십성]] 흐름', pct(sipseong, 6)),
+      ('[[hapchung|합충]] 균형', hapChungBalance),
     ];
   }
 

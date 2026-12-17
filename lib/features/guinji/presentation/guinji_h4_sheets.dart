@@ -19,15 +19,24 @@ import '../theme/guinji_map_theme.dart';
 import '../theme/guinji_type_spec.dart';
 import '../widgets/guinji_layout.dart' show GuinjiTpSlot, tpSlotTotal;
 import '../widgets/guinji_map_widgets.dart';
+import '../widgets/guinji_term_text.dart';
 
 /// COPY.md §1-3 "어떻게 판정하나요" — H4-b `how.title` 본문.
+///
+/// [귀인지도 수정요청 1 — 2026-12] 전문 용어(일간/일지)에
+/// `[[termKey|원문표현]]` 마크업을 삽입 — 노출 텍스트는 원문과 동일하고
+/// 탭하면 `guinji_term_dictionary.dart`의 쉬운 설명이 바텀시트로 뜬다
+/// (`_GjInfoCard` child를 `GuinjiTermText`로 렌더, 시트 전체를
+/// `GuinjiTermSheetHost`로 감싸 콜백 연결).
 const Map<String, String> _gjHowJudged = {
-  'CHEON_GWII': '일간 오행이 서로 살리고, 부족한 오행까지 크게 채워 줄 때 나와요. 여섯 유형 중 가장 높은 단계예요.',
-  'SANG_SAENG': '한쪽의 일간이 다른 쪽을 생(生)해 줄 때 나와요. 한 사람이 다른 사람을 키워 주는 흐름이에요.',
-  'HAP': '두 사람의 일지(태어난 날의 지지)가 합을 이룰 때 나와요. 자연스럽게 끌리는 인연이에요.',
-  'BI_HWA': '두 사람의 일간 오행이 같을 때 나와요. 결이 비슷해 편안한 동행이에요.',
-  'SANG_GEUK': '일간 오행이 서로 극할 때 나와요. 긴장이 있지만 조율하면 서로를 다듬어 줘요.',
-  'CHUNG': '일지가 충(沖)할 때 나와요. 부딪히는 만큼 배울 점도 많은 인연이에요.',
+  'CHEON_GWII':
+      '[[ilgan|일간]] 오행이 서로 살리고, 부족한 오행까지 크게 채워 줄 때 나와요. 여섯 유형 중 가장 높은 단계예요.',
+  'SANG_SAENG':
+      '한쪽의 [[ilgan|일간]]이 다른 쪽을 생(生)해 줄 때 나와요. 한 사람이 다른 사람을 키워 주는 흐름이에요.',
+  'HAP': '두 사람의 [[ilji|일지]](태어난 날의 지지)가 [[hap|합]]을 이룰 때 나와요. 자연스럽게 끌리는 인연이에요.',
+  'BI_HWA': '두 사람의 [[ilgan|일간]] 오행이 같을 때 나와요. 결이 비슷해 편안한 동행이에요.',
+  'SANG_GEUK': '[[ilgan|일간]] 오행이 서로 극할 때 나와요. 긴장이 있지만 조율하면 서로를 다듬어 줘요.',
+  'CHUNG': '[[ilji|일지]]가 [[chung|충]](沖)할 때 나와요. 부딪히는 만큼 배울 점도 많은 인연이에요.',
 };
 
 /// COPY.md §1-1 "이어가는 법" 3개 전부(유형 안내 시트는 3개 모두 노출).
@@ -447,13 +456,18 @@ Future<void> showGuinjiTypeInfoSheet({
 }) {
   return showGmBottomSheet<void>(
     context: context,
-    builder: (sheetContext) => _GuinjiTypeInfoSheetBody(
-      typeKey: typeKey,
-      people: people,
-      onPerson: (p) {
-        Navigator.of(sheetContext).pop();
-        onPerson(p);
-      },
+    // [귀인지도 수정요청 1] 이 시트의 "어떻게 판정하나요" 카드가
+    // `GuinjiTermText`로 일간/일지/합/충 등을 탭-설명 가능하게 렌더하므로
+    // `GuinjiTermSheetHost`로 감싸 탭 콜백을 연결한다.
+    builder: (sheetContext) => GuinjiTermSheetHost(
+      child: _GuinjiTypeInfoSheetBody(
+        typeKey: typeKey,
+        people: people,
+        onPerson: (p) {
+          Navigator.of(sheetContext).pop();
+          onPerson(p);
+        },
+      ),
     ),
   );
 }
@@ -570,8 +584,8 @@ class _GuinjiTypeInfoSheetBody extends StatelessWidget {
                       _GjInfoCard(
                         title: '◇ 어떻게 판정하나요',
                         color: color,
-                        child: Text(
-                          _gjHowJudged[typeKey] ?? spec.desc,
+                        child: GuinjiTermText(
+                          text: _gjHowJudged[typeKey] ?? spec.desc,
                           style: const TextStyle(
                             fontFamily: GmText.ui,
                             fontSize: 14,

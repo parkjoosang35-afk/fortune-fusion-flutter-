@@ -387,365 +387,371 @@ class _GuinjiMapRelationDetailScreenState
             children: [
               const Positioned.fill(child: GmTempleBg()),
               child,
-          ],
-        ),
-        // [2026-귀인지도 수정요청 3] 하단 "공유"/"자세한 관계 풀이" 버튼이
-        // 기기 시스템 내비게이션 바에 가려 잘리던 문제 수정 — 고정 32px
-        // 대신 MediaQuery의 실제 하단 안전영역 높이를 더해 기기별로
-        // 달라지는 네비게이션 바 높이에 대응한다.
-        padding: EdgeInsets.fromLTRB(
-          20,
-          16,
-          20,
-          32 + MediaQuery.of(context).padding.bottom,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Hero — 아바타 + 이름 + 관계 라벨 + 점수.
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 28,
-                  horizontal: 20,
-                ),
-                decoration: BoxDecoration(
-                  color: GmColors.card,
-                  border: Border.all(color: GmColors.line),
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [color, color.withValues(alpha: 0.85)],
+            ],
+          ),
+          // [2026-귀인지도 수정요청 3] 하단 "공유"/"자세한 관계 풀이" 버튼이
+          // 기기 시스템 내비게이션 바에 가려 잘리던 문제 수정 — 고정 32px
+          // 대신 MediaQuery의 실제 하단 안전영역 높이를 더해 기기별로
+          // 달라지는 네비게이션 바 높이에 대응한다.
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            32 + MediaQuery.of(context).padding.bottom,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Hero — 아바타 + 이름 + 관계 라벨 + 점수.
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 28,
+                    horizontal: 20,
+                  ),
+                  decoration: BoxDecoration(
+                    color: GmColors.card,
+                    border: Border.all(color: GmColors.line),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            colors: [color, color.withValues(alpha: 0.85)],
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: color.withValues(alpha: 0.35),
+                              blurRadius: 24,
+                              spreadRadius: 2,
+                            ),
+                          ],
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: color.withValues(alpha: 0.35),
-                            blurRadius: 24,
-                            spreadRadius: 2,
+                        alignment: Alignment.center,
+                        child: Text(
+                          initial,
+                          style: const TextStyle(
+                            fontFamily: GmText.display,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      GmChip(
+                        label: meta.label,
+                        leading: Icon(meta.icon, size: 13, color: color),
+                        background: color.withValues(alpha: 0.12),
+                        foreground: color,
+                        borderColor: color.withValues(alpha: 0.25),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        person.name,
+                        style: const TextStyle(
+                          fontFamily: GmText.display,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: GmColors.fg,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        person.birth,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: GmColors.dim,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            '${person.score}',
+                            style: TextStyle(
+                              fontSize: 44,
+                              fontWeight: FontWeight.w700,
+                              color: color,
+                              height: 1,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Text(
+                            '/ 100',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: GmColors.muted,
+                            ),
                           ),
                         ],
                       ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        initial,
-                        style: const TextStyle(
-                          fontFamily: GmText.display,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        '관계 케미 점수',
+                        style: TextStyle(fontSize: 10.5, color: GmColors.dim),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    GmChip(
-                      label: meta.label,
-                      leading: Icon(meta.icon, size: 13, color: color),
-                      background: color.withValues(alpha: 0.12),
-                      foreground: color,
-                      borderColor: color.withValues(alpha: 0.25),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      person.name,
-                      style: const TextStyle(
-                        fontFamily: GmText.display,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: GmColors.fg,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      person.birth,
-                      style: const TextStyle(fontSize: 11, color: GmColors.dim),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          '${person.score}',
-                          style: TextStyle(
-                            fontSize: 44,
-                            fontWeight: FontWeight.w700,
-                            color: color,
-                            height: 1,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Text(
-                          '/ 100',
-                          style: TextStyle(fontSize: 13, color: GmColors.muted),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    const Text(
-                      '관계 케미 점수',
-                      style: TextStyle(fontSize: 10.5, color: GmColors.dim),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-              // 관계의 결.
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: GmColors.card,
-                  border: Border.all(color: GmColors.line),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const GmLabelMini('관계의 결'),
-                    const SizedBox(height: 10),
-                    Text(
-                      meta.long,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        height: 1.7,
-                        color: GmColors.fg,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    _MomentRow(
-                      color: color,
-                      label: '함께 있으면 좋은 순간',
-                      desc: _goodMoment(category),
-                    ),
-                    const SizedBox(height: 8),
-                    _MomentRow(
-                      color: GmColors.danger,
-                      label: '조심할 순간',
-                      desc: _carefulMoment(category),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // [핸드오프 CDetail "이렇게 판정했어요" 이식] S1~S5 룰트레이스를
-              // 사람이 읽을 수 있는 문장으로 보여준다(`guinjiReasons`, 관계
-              // 유형별 고정 3줄). 지금까지 `guinji_reasons.dart`가 작성만
-              // 되어 있고 실제 화면 어디에서도 쓰이지 않던 누락을 해소한다.
-              _ReasonsCard(relationKey: person.relation),
-              const SizedBox(height: 12),
-
-              // 오행 근거.
-              if (ohaeng != null)
+                // 관계의 결.
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     color: GmColors.card,
                     border: Border.all(color: GmColors.line),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: ohaeng.color.withValues(alpha: 0.16),
-                          border: Border.all(
-                            color: ohaeng.color.withValues(alpha: 0.5),
-                          ),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Text(
-                          ohaeng.label,
-                          style: TextStyle(
-                            fontFamily: GmText.display,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 18,
-                            color: ohaeng.color,
-                          ),
+                      const GmLabelMini('관계의 결'),
+                      const SizedBox(height: 10),
+                      Text(
+                        meta.long,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          height: 1.7,
+                          color: GmColors.fg,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${ohaeng.name}(${ohaeng.label}) 기운의 사람',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: GmColors.fg,
-                              ),
-                            ),
-                            // [2026-귀인지도 수정요청 4 — "상생동행 눌렀을 때
-                            // 이상한 안내"] 과거엔 여기에 `person.note`(서버
-                            // `reason` — "나와 상대의 관계" 판정 문장, 예:
-                            // "일간 오행이 나(목)→상대(화)로 생(生)하는 상생
-                            // 관계")를 그대로 넣었다. 하지만 이 카드 제목은
-                            // "화(火) 기운의 사람"처럼 상대방의 오행 자체를
-                            // 가리키는데, 본문은 "관계"를 설명해 제목과 안
-                            // 맞고, 바로 위 "이렇게 판정했어요" 카드와 내용도
-                            // 거의 중복됐다. 제목에 맞게 그 오행 고유의 성향
-                            // 설명(`GuinjiOhaengMeta.desc`)으로 교체한다.
-                            const SizedBox(height: 2),
-                            Text(
-                              ohaeng.desc,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: GmColors.muted,
-                              ),
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 14),
+                      _MomentRow(
+                        color: color,
+                        label: '함께 있으면 좋은 순간',
+                        desc: _goodMoment(category),
+                      ),
+                      const SizedBox(height: 8),
+                      _MomentRow(
+                        color: GmColors.danger,
+                        label: '조심할 순간',
+                        desc: _carefulMoment(category),
                       ),
                     ],
                   ),
                 ),
-              const SizedBox(height: 12),
+                const SizedBox(height: 12),
 
-              // [웹 일반 AdSense 전체 확장 — 귀인지도] "관계의 결"/"오행
-              // 근거"(콘텐츠) 다음, 스페셜 해설 잠금 카드(광고 보고 열기
-              // CTA 포함) 앞에 배치한다 — 해금 버튼과 직접 인접하지 않도록
-              // 위 SizedBox(12) 간격을 그대로 유지한 채 추가로 삽입한다.
-              const WebAdInPage(surface: WebAdSurface.guinji, adSlot: ''),
-              const SizedBox(height: 12),
+                // [핸드오프 CDetail "이렇게 판정했어요" 이식] S1~S5 룰트레이스를
+                // 사람이 읽을 수 있는 문장으로 보여준다(`guinjiReasons`, 관계
+                // 유형별 고정 3줄). 지금까지 `guinji_reasons.dart`가 작성만
+                // 되어 있고 실제 화면 어디에서도 쓰이지 않던 누락을 해소한다.
+                _ReasonsCard(relationKey: person.relation),
+                const SizedBox(height: 12),
 
-              // 스페셜 해설 잠금/해금 — 06 결제 시트 3택(프리패스/복주머니/광고).
-              if (!_specialUnlocked)
-                Consumer2<ResultAccessProvider, LuckPouchProvider>(
-                  builder: (context, resultAccess, luckPouch, _) {
-                    final quote = resultAccess.quote;
-                    // [Design D — 2026-12 "광고 보고도 또 막히면 광고
-                    // 시청이 낭비된다"] GuinjiProvider.loadMyMap()이 이미
-                    // 받아 둔 "오늘 남은 해금 가능 횟수"를 읽어, 0이면
-                    // 광고를 아예 재생하기 전에(=시간 낭비 전에) 세 옵션
-                    // 모두 비활성화하고 안내 문구로 대체한다. 아직 조회
-                    // 전(null)이면 기존처럼 평소대로 활성 상태를 유지한다.
-                    final remainingToday = context
-                        .watch<GuinjiProvider>()
-                        .unlockRemainingToday;
-                    final dailyLimitReached =
-                        remainingToday != null && remainingToday <= 0;
-                    return _SpecialLockedCard(
-                      personName: person.name,
-                      typeLabel: meta.label,
-                      unlocking: _unlocking,
-                      dailyLimitReached: dailyLimitReached,
-                      freePassRemaining: quote?.freePassRemaining ?? 0,
-                      freePassHasLegacyUnlimited:
-                          quote?.freePassHasLegacyUnlimited ?? false,
-                      freePassAvailable: quote?.freePassAvailable ?? false,
-                      // [QA_CHECKLIST H6 "복주머니 부족 비활성 + 충전 링크"]
-                      // 서버 PointPolicy('guinji_unlock_special').amount는
-                      // 조회 API가 없어(해금 시에만 트랜잭션으로 차감) 클라가
-                      // 직접 받을 수 없다 — admin_web
-                      // prisma/seed_guinji_point_policies.ts에 등록된 고정값
-                      // 50을 그대로 사용한다(구계열 guinji_relation_detail_
-                      // screen.dart도 동일하게 "복주머니 50P로 열기"로
-                      // 하드코딩되어 있던 전례와 일치).
-                      pouchBalance: luckPouch.balance,
-                      pouchPrice: _specialUnlockPouchPrice,
-                      onUnlockFreePass: () => _handleUnlock('freepass'),
-                      onUnlockAd: () => _handleUnlock('ad'),
-                      onUnlockPouch: () => _handleUnlock('point'),
-                      onChargePouch: _openPouchCharge,
-                    );
-                  },
-                )
-              else
-                _SpecialUnlockedCard(
-                  person: person,
-                  meta: meta,
-                  ohaeng: ohaeng,
-                  color: color,
-                ),
-
-              // [핸드오프 CDetail 하단 버튼 1:1 이식] JSX는 "공유"(좌측
-              // 104px, 테두리만)과 "더 자세한 관계 보기"/"자세한 관계 다시
-              // 보기"(우측 flex:1, 채움)를 **항상 나란히** 배치한다(해금
-              // 전후 모두 버튼은 1쌍만 존재, 레이블만 바뀐다). 해금 전에는
-              // 위 [_SpecialLockedCard]가 핸드오프 `PaySheet`(모달)를
-              // 인라인 카드로 이미 펼쳐 보여주므로, "더보기" 버튼은 해금
-              // 후(`_openDeep`, 10장 풀이로 이동)에만 의미가 있다 —
-              // 잠금 상태에서는 "공유" 버튼만 전체 폭으로 둔다.
-              const SizedBox(height: 16),
-              if (_specialUnlocked)
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 104,
-                      child: Semantics(
-                        identifier: 'guinji_relation_detail_share_button',
-                        button: true,
-                        child: OutlinedButton(
-                          onPressed: _handleShare,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: GmColors.fg,
-                            side: const BorderSide(color: GmColors.line),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(27),
+                // 오행 근거.
+                if (ohaeng != null)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: GmColors.card,
+                      border: Border.all(color: GmColors.line),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: ohaeng.color.withValues(alpha: 0.16),
+                            border: Border.all(
+                              color: ohaeng.color.withValues(alpha: 0.5),
                             ),
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          child: const Text(
-                            '공유',
+                          child: Text(
+                            ohaeng.label,
                             style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
+                              fontFamily: GmText.display,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 18,
+                              color: ohaeng.color,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${ohaeng.name}(${ohaeng.label}) 기운의 사람',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: GmColors.fg,
+                                ),
+                              ),
+                              // [2026-귀인지도 수정요청 4 — "상생동행 눌렀을 때
+                              // 이상한 안내"] 과거엔 여기에 `person.note`(서버
+                              // `reason` — "나와 상대의 관계" 판정 문장, 예:
+                              // "일간 오행이 나(목)→상대(화)로 생(生)하는 상생
+                              // 관계")를 그대로 넣었다. 하지만 이 카드 제목은
+                              // "화(火) 기운의 사람"처럼 상대방의 오행 자체를
+                              // 가리키는데, 본문은 "관계"를 설명해 제목과 안
+                              // 맞고, 바로 위 "이렇게 판정했어요" 카드와 내용도
+                              // 거의 중복됐다. 제목에 맞게 그 오행 고유의 성향
+                              // 설명(`GuinjiOhaengMeta.desc`)으로 교체한다.
+                              const SizedBox(height: 2),
+                              Text(
+                                ohaeng.desc,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: GmColors.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 12),
+
+                // [웹 일반 AdSense 전체 확장 — 귀인지도] "관계의 결"/"오행
+                // 근거"(콘텐츠) 다음, 스페셜 해설 잠금 카드(광고 보고 열기
+                // CTA 포함) 앞에 배치한다 — 해금 버튼과 직접 인접하지 않도록
+                // 위 SizedBox(12) 간격을 그대로 유지한 채 추가로 삽입한다.
+                const WebAdInPage(surface: WebAdSurface.guinji, adSlot: ''),
+                const SizedBox(height: 12),
+
+                // 스페셜 해설 잠금/해금 — 06 결제 시트 3택(프리패스/복주머니/광고).
+                if (!_specialUnlocked)
+                  Consumer2<ResultAccessProvider, LuckPouchProvider>(
+                    builder: (context, resultAccess, luckPouch, _) {
+                      final quote = resultAccess.quote;
+                      // [Design D — 2026-12 "광고 보고도 또 막히면 광고
+                      // 시청이 낭비된다"] GuinjiProvider.loadMyMap()이 이미
+                      // 받아 둔 "오늘 남은 해금 가능 횟수"를 읽어, 0이면
+                      // 광고를 아예 재생하기 전에(=시간 낭비 전에) 세 옵션
+                      // 모두 비활성화하고 안내 문구로 대체한다. 아직 조회
+                      // 전(null)이면 기존처럼 평소대로 활성 상태를 유지한다.
+                      final remainingToday = context
+                          .watch<GuinjiProvider>()
+                          .unlockRemainingToday;
+                      final dailyLimitReached =
+                          remainingToday != null && remainingToday <= 0;
+                      return _SpecialLockedCard(
+                        personName: person.name,
+                        typeLabel: meta.label,
+                        unlocking: _unlocking,
+                        dailyLimitReached: dailyLimitReached,
+                        freePassRemaining: quote?.freePassRemaining ?? 0,
+                        freePassHasLegacyUnlimited:
+                            quote?.freePassHasLegacyUnlimited ?? false,
+                        freePassAvailable: quote?.freePassAvailable ?? false,
+                        // [QA_CHECKLIST H6 "복주머니 부족 비활성 + 충전 링크"]
+                        // 서버 PointPolicy('guinji_unlock_special').amount는
+                        // 조회 API가 없어(해금 시에만 트랜잭션으로 차감) 클라가
+                        // 직접 받을 수 없다 — admin_web
+                        // prisma/seed_guinji_point_policies.ts에 등록된 고정값
+                        // 50을 그대로 사용한다(구계열 guinji_relation_detail_
+                        // screen.dart도 동일하게 "복주머니 50P로 열기"로
+                        // 하드코딩되어 있던 전례와 일치).
+                        pouchBalance: luckPouch.balance,
+                        pouchPrice: _specialUnlockPouchPrice,
+                        onUnlockFreePass: () => _handleUnlock('freepass'),
+                        onUnlockAd: () => _handleUnlock('ad'),
+                        onUnlockPouch: () => _handleUnlock('point'),
+                        onChargePouch: _openPouchCharge,
+                      );
+                    },
+                  )
+                else
+                  _SpecialUnlockedCard(
+                    person: person,
+                    meta: meta,
+                    ohaeng: ohaeng,
+                    color: color,
+                  ),
+
+                // [핸드오프 CDetail 하단 버튼 1:1 이식] JSX는 "공유"(좌측
+                // 104px, 테두리만)과 "더 자세한 관계 보기"/"자세한 관계 다시
+                // 보기"(우측 flex:1, 채움)를 **항상 나란히** 배치한다(해금
+                // 전후 모두 버튼은 1쌍만 존재, 레이블만 바뀐다). 해금 전에는
+                // 위 [_SpecialLockedCard]가 핸드오프 `PaySheet`(모달)를
+                // 인라인 카드로 이미 펼쳐 보여주므로, "더보기" 버튼은 해금
+                // 후(`_openDeep`, 10장 풀이로 이동)에만 의미가 있다 —
+                // 잠금 상태에서는 "공유" 버튼만 전체 폭으로 둔다.
+                const SizedBox(height: 16),
+                if (_specialUnlocked)
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 104,
+                        child: Semantics(
+                          identifier: 'guinji_relation_detail_share_button',
+                          button: true,
+                          child: OutlinedButton(
+                            onPressed: _handleShare,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: GmColors.fg,
+                              side: const BorderSide(color: GmColors.line),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(27),
+                              ),
+                            ),
+                            child: const Text(
+                              '공유',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Semantics(
-                        identifier: 'guinji_relation_detail_deep_button',
-                        button: true,
-                        child: GmRoseButton(
-                          label: '자세한 관계 풀이 10장 전체 보기',
-                          icon: Icons.menu_book_outlined,
-                          onPressed: _openDeep,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Semantics(
+                          identifier: 'guinji_relation_detail_deep_button',
+                          button: true,
+                          child: GmRoseButton(
+                            label: '자세한 관계 풀이 10장 전체 보기',
+                            icon: Icons.menu_book_outlined,
+                            onPressed: _openDeep,
+                          ),
                         ),
                       ),
+                    ],
+                  )
+                else
+                  Semantics(
+                    identifier: 'guinji_relation_detail_share_button',
+                    button: true,
+                    child: GmRoseButton(
+                      label: '이 관계 공유하기',
+                      icon: Icons.ios_share,
+                      onPressed: _handleShare,
                     ),
-                  ],
-                )
-              else
-                Semantics(
-                  identifier: 'guinji_relation_detail_share_button',
-                  button: true,
-                  child: GmRoseButton(
-                    label: '이 관계 공유하기',
-                    icon: Icons.ios_share,
-                    onPressed: _handleShare,
                   ),
+                const SizedBox(height: 12),
+                const Text(
+                  '"재미·참고용" 콘텐츠. 절대적 판단이 아니에요.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 10, color: GmColors.dim),
                 ),
-              const SizedBox(height: 12),
-              const Text(
-                '"재미·참고용" 콘텐츠. 절대적 판단이 아니에요.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 10, color: GmColors.dim),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
