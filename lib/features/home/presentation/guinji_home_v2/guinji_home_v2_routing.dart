@@ -138,10 +138,20 @@ void openCompatibilityMap(BuildContext context) => Navigator.of(
 /// 라우트·이미지는 그대로 두고, 궁합지도/오늘의 운세 2개만 새로 추가한다
 /// (신규 라우팅 로직 없음 — 기존 [openCompatibilityMap]/
 /// [openTodayFortune] 그대로 재사용).
+// [2026-12 메뉴 아이콘 최신화 — 서비스-6] 위 8개 카드는 그리드뷰
+// ([GuinjiEngineCardGrid])와 동일한 데이터를 가리켜야 하는데, 과거
+// 궁합지도/오늘의 운세 2개만 신규 이미지로 추가되고 나머지 6개
+// (귀인지도/정통사주/타로/소원방/관상/손금)는 Midnight Navy 리뉴얼 이전의
+// 구(舊) `sheet-N-*.jpg` 이미지가 그대로 남아 있었다 — 운세 엔진 헤더
+// 우측 ☰ 버튼으로 "리스트 보기"로 전환하면 그리드 보기와 다른 예전
+// 이미지가 보이는 불일치 버그였다. 6개 전부 그리드뷰와 동일한
+// `menu/*.jpg|png` 최신 이미지·크롭 정렬로 교체해 두 보기가 완전히
+// 같은 이미지를 쓰도록 통일한다(신규 이미지 생성 없음 — 이미 그리드뷰가
+// 쓰는 최신 에셋을 그대로 재사용).
 final List<GHomeV2SheetCard> sHomeV2SheetCards = [
   GHomeV2SheetCard(
     category: SHomeV2Category.guide,
-    thumbAsset: 'assets/images/guinji_home_v2/sheet-4-guide.jpg',
+    thumbAsset: 'assets/images/guinji_home_v2/menu/guin_map_crop.jpg',
     title: '귀인지도',
   ),
   GHomeV2SheetCard(
@@ -151,23 +161,21 @@ final List<GHomeV2SheetCard> sHomeV2SheetCards = [
   ),
   GHomeV2SheetCard(
     category: SHomeV2Category.saju,
-    thumbAsset: 'assets/images/guinji_home_v2/sheet-3-saju.jpg',
+    thumbAsset: 'assets/images/guinji_home_v2/menu/saju.png',
     title: '정통사주',
-    // 얼굴이 약 25~35% 지점 — "조금 내리고"(살짝 아래로) 요청 반영.
-    imageAlignment: Alignment(0, -0.3),
+    imageAlignment: Alignment(0, -0.4),
   ),
   GHomeV2SheetCard(
     category: SHomeV2Category.tarot,
-    thumbAsset: 'assets/images/guinji_home_v2/sheet-2-tarot.jpg',
+    thumbAsset: 'assets/images/guinji_home_v2/menu/tarot_sun.jpg',
     title: '타로',
-    // [얼굴 잘림 수정] 인물 얼굴이 원본 사진 상단부(약 15~30% 지점)에
-    // 있어 기본 중앙 크롭에서 완전히 잘려 나갔다 — 상단 쪽으로 크게 이동.
-    imageAlignment: Alignment(0, -0.8),
+    imageAlignment: Alignment(0, -0.1),
   ),
   GHomeV2SheetCard(
     category: SHomeV2Category.wish,
-    thumbAsset: 'assets/images/guinji_home_v2/sheet-1-wish.jpg',
+    thumbAsset: 'assets/images/guinji_home_v2/menu/sowon_pray.jpg',
     title: '소원방',
+    imageAlignment: Alignment(0, -0.08),
   ),
   GHomeV2SheetCard(
     thumbAsset: 'assets/images/guinji_home_v2/menu/today_phone.jpg',
@@ -176,16 +184,16 @@ final List<GHomeV2SheetCard> sHomeV2SheetCards = [
         openTodayFortune(ctx, tapPosition: sajuCardCenterOf(ctx)),
   ),
   GHomeV2SheetCard(
-    thumbAsset: 'assets/images/guinji_home_v2/sheet-5-face.jpg',
+    thumbAsset: 'assets/images/guinji_home_v2/menu/gwansang.png',
     title: '관상',
     customOnTap: openFaceReading,
-    // 얼굴이 약 30~45% 지점 — "좀 내리고"(살짝 아래로) 요청 반영.
-    imageAlignment: Alignment(0, -0.15),
+    imageAlignment: Alignment(0, -0.4),
   ),
   GHomeV2SheetCard(
-    thumbAsset: 'assets/images/guinji_home_v2/sheet-6-palm.jpg',
+    thumbAsset: 'assets/images/guinji_home_v2/menu/songeum2.png',
     title: '손금',
     customOnTap: openPalmReading,
+    imageAlignment: Alignment.topCenter,
   ),
 ];
 
