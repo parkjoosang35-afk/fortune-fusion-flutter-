@@ -15,6 +15,7 @@ import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../saju_renewal/data/saju_visual_adapter.dart';
 import '../../saju_renewal/theme/saju_dark_tokens.dart';
 import '../../saju_renewal/widgets/saju_base_widgets.dart';
+import '../../saju_renewal/widgets/saju_reality_info_section.dart';
 import '../../saju_renewal/widgets/saju_visual_widgets.dart';
 import '../application/guinji_provider.dart';
 import '../character/guinji_character.dart';
@@ -136,6 +137,16 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
 
   /// 자동 생성 실패 시 보여줄 에러(폼으로 자동 전환되며 상단에 노출).
   String? _autoError;
+
+  /// [현실정보 입력 확장 — "정통사주 입력창 하고 귀인지도 궁합지도에도
+  /// 넣기로 햇잔아"] [BirthInputScreen]과 동일한 로컬 state 패턴. 이
+  /// 화면의 제출 로직([GuinjiProvider.createMapWithInput])은 현실정보를
+  /// 모르므로(귀인지도 지도 생성 자체와는 무관한 값), 제출 직전에
+  /// [AuthProvider.updateProfile]을 별도로 한 번 더 호출해 저장한다 —
+  /// 지도 생성 성공/실패와 무관하게 "모두 선택 사항"이므로 이 저장이
+  /// 실패해도 지도 생성 흐름을 막지 않는다.
+  SajuRealityInput _reality = const SajuRealityInput();
+  bool _saveReality = false;
 
   @override
   void initState() {
@@ -276,6 +287,19 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
     }
     _isLunar = user.isLunar;
     _isLeapMonth = user.isLunar ? user.isLeapMonth : false;
+    // [현실정보 입력 확장] 서버에 이전에 저장해 둔 현실정보가 있으면
+    // (정통사주/정통종합사주 어느 화면에서 저장했든) 그대로 불러와
+    // 미리 채운다 — premium_saju의 Stage 2 자동 불러오기와 동일한 UX.
+    if (user.hasSavedReality) {
+      _reality = SajuRealityInput(
+        marriage: user.realityMarriage,
+        kids: user.realityKids,
+        job: user.realityJob,
+        love: user.realityLove,
+        interest: user.realityInterest,
+      );
+      _saveReality = true;
+    }
   }
 
   UserModel? get _currentUserOrNull {
@@ -479,6 +503,28 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
       _submitting = true;
       _formError = null;
     });
+
+    // [현실정보 입력 확장] createMapWithInput과는 완전히 별개 경로로
+    // [AuthProvider.updateProfile]을 호출해 현실정보 저장/삭제만
+    // 처리한다 — "모두 선택 사항"이므로 이 호출의 성공/실패는 귀인지도
+    // 생성 흐름에 전혀 영향을 주지 않는다(결과를 기다리지 않고 바로
+    // 다음 단계로 진행, premium_saju의 "저장 실패는 조용히 넘어간다"와
+    // 동일 원칙).
+    final needsRealityClear =
+        !_saveReality && (auth.currentUser?.hasSavedReality ?? false);
+    if (_saveReality || needsRealityClear) {
+      unawaited(
+        auth.updateProfile(
+          realitySave: _saveReality,
+          realityMarriage: _reality.marriage,
+          realityKids: _reality.kids,
+          realityJob: _reality.job,
+          realityLove: _reality.love,
+          realityInterest: _reality.interest,
+        ),
+      );
+    }
+
     // [백지 화면 버그수정] createMapWithInput 내부의 전통사주 엔진(Phase
     // 1→4)은 수 초간 동기로 도는 무거운 작업이라, 웹(CanvasKit)에서는
     // 로딩 상태가 그려지기도 전에 메인 스레드가 봉쇄돼 아이보리 백지
@@ -869,6 +915,18 @@ class _GuinjiInputScreenState extends State<GuinjiInputScreen> {
                           );
                           unawaited(_recomputePreview());
                         },
+                      ),
+                      const SizedBox(height: 14),
+
+                      // [현실정보 입력 확장 — "정통사주 입력창 하고
+                      // 귀인지도 궁합지도에도 넣기로 햇잔아"]
+                      // [BirthInputScreen]과 동일한 섹션을 그대로 이식.
+                      SajuRealityInfoSection(
+                        value: _reality,
+                        onChanged: (next) => setState(() => _reality = next),
+                        saveReality: _saveReality,
+                        onSaveRealityChanged: (v) =>
+                            setState(() => _saveReality = v),
                       ),
 
                       if (_formError != null) ...[

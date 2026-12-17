@@ -20,6 +20,7 @@ import '../domain/pending_saju_entry.dart';
 import '../state/saju_renewal_provider.dart';
 import '../theme/saju_dark_tokens.dart';
 import '../widgets/saju_base_widgets.dart';
+import '../widgets/saju_reality_info_section.dart';
 import '../widgets/saju_visual_widgets.dart';
 import 'calculating_screen.dart';
 import 'question_picker_screen.dart';
@@ -185,6 +186,23 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
   /// 그 사이 더 최신 토큰이 발급됐으면(=이 응답은 구식) 무시한다.
   Object? _previewRequestToken;
 
+  /// [현실정보 입력 확장 — "정통사주 입력창 하고 귀인지도 궁합지도에도
+  /// 넣기로 햇잔아"] 지금까지 정통종합사주(premium_saju) 04 화면에만
+  /// 있던 결혼/자녀/직업/연애/관심분야 입력을 이 화면에도 추가한다.
+  /// [PremiumSajuState]는 premium_saju 피처 전용 Provider라 재사용할 수
+  /// 없으므로, 이 화면도 `_gender`/`_isLunar`와 동일하게 로컬 state로
+  /// 보관하고 기존 [AuthProvider.updateProfile]에 그대로 얹어 보낸다 —
+  /// 새 API/새 저장소는 전혀 없다.
+  SajuRealityInput _reality = const SajuRealityInput();
+  bool _saveReality = false;
+
+  /// [회원가입 플로우 제외] `isSignupFlow`는 "사주정보를 입력해야 가입이
+  /// 완료돼요" 전제로 최소 입력(생년월일시/성별)만 강제하는 화면이다 —
+  /// 선택 사항인 현실정보까지 여기서 요구하면 가입 완료를 늦추는 마찰이
+  /// 생기므로, 가입 플로우에서는 이 섹션을 보여주지 않는다(수정 모드/
+  /// 일반 정통사주 입력에서는 보여준다).
+  bool get _showRealitySection => !widget.isSignupFlow;
+
   @override
   void initState() {
     super.initState();
@@ -228,6 +246,21 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
       _originalBirthTimeUnknown = user.birthTimeUnknown;
       _originalIsLunar = user.isLunar;
       _originalIsLeapMonth = _isLeapMonth;
+      // [현실정보 입력 확장] 서버에 이전에 저장해 둔 현실정보가 있으면
+      // (premium_saju 04 화면에서 "다음에도 이 정보로 시작하기"를 켜고
+      // 저장한 경우 등) 이 화면에서도 그대로 불러와 미리 채운다 — 저장
+      // 토글 역시 기본으로 켜 둔다(premium_saju의 Stage 2 자동 불러오기와
+      // 동일한 UX).
+      if (user.hasSavedReality) {
+        _reality = SajuRealityInput(
+          marriage: user.realityMarriage,
+          kids: user.realityKids,
+          job: user.realityJob,
+          love: user.realityLove,
+          interest: user.realityInterest,
+        );
+        _saveReality = true;
+      }
     }
     // [버그수정 — 이름 입력란] 회원가입 시 받은 닉네임을 기본값으로 채워
     // 보여준다(비어있지 않은 한 그대로 쓸 수 있고, 원하면 바로 고칠 수 있음).
@@ -587,6 +620,17 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
       _nicknameError = null;
     });
 
+    // [현실정보 입력 확장] 이 섹션이 보이는 화면(가입 플로우 제외)에서만
+    // 저장/삭제 신호를 함께 보낸다 — premium_saju와 동일한 계약:
+    // realitySave=true면 입력값을 저장, false인데 서버에 이미 저장된
+    // 값이 있으면 지운다, 섹션 자체가 없으면(가입 플로우) null을 보내
+    // 서버 보관값을 건드리지 않는다.
+    final needsRealityClear =
+        !_saveReality && (auth.currentUser?.hasSavedReality ?? false);
+    final realitySave = _showRealitySection && (_saveReality || needsRealityClear)
+        ? _saveReality
+        : null;
+
     final ok = await auth.updateProfile(
       birthDate: birthDateStr,
       birthTime: birthTimeStr,
@@ -595,6 +639,12 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
       birthTimeUnknown: birthTimeUnknown,
       gender: _gender,
       nickname: nickname,
+      realitySave: realitySave,
+      realityMarriage: _reality.marriage,
+      realityKids: _reality.kids,
+      realityJob: _reality.job,
+      realityLove: _reality.love,
+      realityInterest: _reality.interest,
     );
 
     if (!mounted) return;
@@ -1072,6 +1122,19 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                   },
                 ),
                 const SizedBox(height: 14),
+
+                // [현실정보 입력 확장 — "정통사주 입력창 하고 귀인지도
+                // 궁합지도에도 넣기로 햇잔아"] 가입 플로우에서는 숨기고
+                // (최소 입력만 요구), 일반 입력/수정 모드에서만 보여준다.
+                if (_showRealitySection)
+                  SajuRealityInfoSection(
+                    value: _reality,
+                    onChanged: (next) => setState(() => _reality = next),
+                    saveReality: _saveReality,
+                    onSaveRealityChanged: (v) =>
+                        setState(() => _saveReality = v),
+                    moon: moon,
+                  ),
 
                 // [공통 저장 실패 안내] 생년월일 관련이 아닌 그 외
                 // 실패(서버 오류 등)는 화면 하단에 그대로 노출한다.
