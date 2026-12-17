@@ -9,6 +9,7 @@ import '../widgets/premium_saju_screen_scaffold.dart';
 import '../widgets/premium_saju_widgets.dart';
 import 'premium_saju_preview_screen.dart';
 import 'premium_saju_time_unknown_sheet.dart';
+import '../../../saju_renewal/screens/birth_input_screen.dart';
 
 /// README §5 "02 기본정보 확인" — `app3-screens.jsx`의 `A3Basic` 1:1 포팅.
 ///
@@ -18,6 +19,12 @@ import 'premium_saju_time_unknown_sheet.dart';
 /// "정보가 없거나 틀리면" 분기는 이 턴에서 새 화면을 만들지 않고, 기존
 /// 앱의 마이페이지 "사주정보 수정" 화면으로 보낸다(README 명시사항 —
 /// DEV_PROMPT.md "새 화면/시스템을 만들지 않는다" 원칙).
+///
+/// [QA 수정 — 운세서비스 수정요청 서비스-3] 위 원칙대로 "기존정보(자동
+/// 연결)" 화면에는 수정 진입점이 없어, 정보가 틀려도 고칠 방법이 없는
+/// 버그였다. 마이페이지(`my_screen_v3.dart`)가 이미 쓰고 있는 동일한
+/// `BirthInputScreen(isEditMode: true)` 경로를 그대로 재사용해 "정보
+/// 수정" 링크를 추가한다 — 새 화면/로직을 만들지 않는다는 원칙을 지킨다.
 ///
 /// [QA 수정] 상단 바 제목이 'STEP 1 / 3 · 기본정보'로 영문 모노 라벨을
 /// 포함하고 있었다 — README §3-1이 "영문 모노 라벨(`STEP 1 / 3` 등)은
@@ -113,6 +120,39 @@ class PremiumSajuBasicScreen extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 12,
                                 color: colors.ivory2,
+                              ),
+                            ),
+                          ),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () async {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const BirthInputScreen(
+                                    isEditMode: true,
+                                  ),
+                                ),
+                              );
+                              // [수정 후 즉시 반영] BirthInputScreen이
+                              // AuthProvider.currentUser를 갱신하므로,
+                              // 이 화면은 `context.watch<AuthProvider>()`
+                              // 를 이미 쓰고 있어 pop 후 자동 리빌드된다
+                              // — 별도 setState 불필요.
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              child: Text(
+                                '정보 수정',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.gold,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: colors.gold,
+                                ),
                               ),
                             ),
                           ),

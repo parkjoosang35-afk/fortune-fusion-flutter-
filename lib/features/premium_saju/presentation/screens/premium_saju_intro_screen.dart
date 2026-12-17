@@ -199,6 +199,10 @@ class PremiumSajuIntroScreen extends StatelessWidget {
 class _InfoCardsRow extends StatelessWidget {
   const _InfoCardsRow();
 
+  // [QA 수정 — 운세서비스 수정요청 서비스-4] 둘째 카드 라벨을 "추가
+  // 질문 · 선택 사항"에서 "내 정보 추가하기"로 변경 — 무엇을 하는
+  // 카드인지(탭하면 04 현실정보 입력 전 미리 설명을 보여줌) 더 직관적
+  // 으로 전달한다. 다른 카드와 같은 "제목 두 줄" 구조는 유지한다.
   static const List<(String, String, String)> _rows = [
     (
       '기존 정보',
@@ -208,8 +212,8 @@ class _InfoCardsRow extends StatelessWidget {
           '확인 화면)에서 바로 수정할 수 있어요.',
     ),
     (
-      '추가 질문',
-      '선택 사항',
+      '내 정보',
+      '추가하기',
       '결혼 · 자녀 · 직업 · 연애 등 현재 상황을 몇 가지 더 알려주시면 '
           '풀이가 더 구체적이고 현실적으로 깊어져요. 모두 선택 사항이라 '
           '답하지 않고 넘어가도 괜찮아요.',
