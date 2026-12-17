@@ -217,7 +217,13 @@ export async function POST(
             success: true,
             data: {
               ownerName: map.owner.nickname,
-              ownerGender: map.owner.gender ?? null,
+              // [2026-12 성별 불일치 버그 수정] "내 정보 수정"(PATCH .../owner)은
+              // 계정 전역 User.gender가 아니라 귀인지도 전용 GuinjiMap.ownerGender를
+              // 갱신한다. 여기서 계정 전역 값(map.owner.gender)만 읽으면, 사용자가
+              // 귀인지도에서 성별을 고쳐도 이미 보낸/기존 초대장 결과에는 반영되지
+              // 않는 모순이 생긴다 — GuinjiMap.ownerGender를 우선하고, 레거시 지도
+              // (이 필드가 아직 없는 경우)만 계정 전역 값으로 폴백한다.
+              ownerGender: map.ownerGender ?? map.owner.gender ?? null,
               relationType: existingMember.relationship.relationType,
               chemistryScore: existingMember.relationship.chemistryScore,
               timeUnknown: existingMember.birthTimeMissing,
@@ -416,7 +422,12 @@ export async function POST(
           // 호스트(초대한 사람) 성별에 맞는 캐릭터(도령/선녀)를 보여주기 위해
           // 추가. User.gender는 선택 입력 필드라 비어있을 수 있어(null),
           // 클라이언트는 null일 때 중립/기본 캐릭터로 폴백해야 한다.
-          ownerGender: map.owner.gender ?? null,
+          // [2026-12 성별 불일치 버그 수정] "귀인지도에서 내 정보를 남자로
+          // 바꿨는데 초대장은 여자로 간다" 버그의 원인 — "내 정보 수정"은
+          // GuinjiMap.ownerGender만 갱신하고 계정 전역 User.gender는 건드리지
+          // 않는다. map.owner.gender(계정 전역)만 읽으면 귀인지도에서의 수정이
+          // 전혀 반영되지 않으므로, 귀인지도 전용 필드를 우선 사용한다.
+          ownerGender: map.ownerGender ?? map.owner.gender ?? null,
           relationType: outcome.relationship.relationType,
           chemistryScore: outcome.relationship.chemistryScore,
           timeUnknown: guestSajuResult.timeUnknown,
