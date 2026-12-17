@@ -34,14 +34,22 @@ import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../home/domain/user_profile_to_jeontong_adapter.dart';
 import '../../saju_renewal/data/saju_visual_adapter.dart';
 import '../../saju_renewal/screens/birth_input_screen.dart';
-import '../../saju_renewal/widgets/saju_visual_widgets.dart' show SajuPillarGrid;
+import '../../saju_renewal/widgets/saju_reality_info_section.dart'
+    show SajuRealityInput;
+import '../../saju_renewal/widgets/saju_visual_widgets.dart'
+    show SajuPillarGrid;
 import '../application/gunghap_provider.dart';
 import '../domain/gunghap_data.dart';
 import '../share/gunghap_share_kakao.dart'
-    show shareGunghapInvite, copyGunghapInviteLink, buildGunghapInviteLink, GunghapShareTarget;
+    show
+        shareGunghapInvite,
+        copyGunghapInviteLink,
+        buildGunghapInviteLink,
+        GunghapShareTarget;
 import '../theme/gh_tokens.dart';
 import '../theme/gh_typography.dart';
 import '../widgets/gh_button.dart';
+import '../widgets/gh_reality_info_section.dart';
 import '../widgets/gh_screen.dart';
 import '../widgets/star_map.dart';
 import 'gunghap_result_screen.dart';
@@ -75,6 +83,34 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
   // 로직 없음).
   SajuVisualProfile? _ownerPreview;
   String? _ownerPreviewKey;
+
+  /// [현실정보 입력 확장 — "정통사주 입력창 하고 귀인지도 궁합지도에도
+  /// 넣기로 햇잔아"] admin_web `gunghap-reality-fields.ts`의
+  /// `buildOwnerRealitySnapshotJson`은 초대장/다이렉트 궁합 "생성 시점"에
+  /// 로그인 회원(소유자) 본인의 `UserProfile.reality*`를 1회 스냅샷한다
+  /// — 상대방(게스트) 정보가 아니라 소유자 본인 정보이므로, 상대방 정보를
+  /// 입력받는 [GunghapDirectInputScreen]이 아니라 "보내는 사람 · 나" 카드가
+  /// 있는 이 화면에서 입력받는다. 값/프리필은 [BirthInputScreen]/
+  /// [GuinjiInputScreen]과 동일한 로컬 state 패턴 — 저장은 초대장 생성
+  /// 직전에 기존 [AuthProvider.updateProfile]을 별도 호출해 처리한다.
+  SajuRealityInput _reality = const SajuRealityInput();
+  bool _saveReality = false;
+  bool _realityPrefilled = false;
+
+  void _ensureRealityPrefilled(UserModel? user) {
+    if (_realityPrefilled || user == null) return;
+    _realityPrefilled = true;
+    if (user.hasSavedReality) {
+      _reality = SajuRealityInput(
+        marriage: user.realityMarriage,
+        kids: user.realityKids,
+        job: user.realityJob,
+        love: user.realityLove,
+        interest: user.realityInterest,
+      );
+      _saveReality = true;
+    }
+  }
 
   String _userKeyOf(UserModel? user) =>
       '${user?.birthDate}|${user?.birthTime}|${user?.isLunar}|'
@@ -136,6 +172,27 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
     if (user == null) return;
 
     setState(() => _creating = true);
+
+    // [현실정보 입력 확장] 초대장 생성 직전에 현실정보 저장/삭제를
+    // 먼저 반영한다 — gunghap-reality-fields.ts의
+    // buildOwnerRealitySnapshotJson이 "생성 시점"의 UserProfile.reality*
+    // 값을 그대로 스냅샷하므로, 초대장 생성 API 호출보다 반드시 먼저
+    // 완료되어야 이번에 고친 값이 스냅샷에 반영된다(결과를 기다리되,
+    // 저장 실패는 조용히 넘어간다 — "모두 선택 사항"이므로 초대장 생성
+    // 자체를 막지 않는다).
+    final needsRealityClear = !_saveReality && user.hasSavedReality;
+    if (_saveReality || needsRealityClear) {
+      await auth.updateProfile(
+        realitySave: _saveReality,
+        realityMarriage: _reality.marriage,
+        realityKids: _reality.kids,
+        realityJob: _reality.job,
+        realityLove: _reality.love,
+        realityInterest: _reality.interest,
+      );
+      if (!mounted) return;
+    }
+
     final provider = context.read<GunghapProvider>();
     final ok = await provider.createInviteForUser(
       user,
@@ -268,6 +325,7 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
     final me = auth.currentUser;
     if (!created) {
       unawaited(_ensureOwnerPreview(me));
+      _ensureRealityPrefilled(me);
     }
 
     // [v4 핸드오프 S11/S13] 생성 전(폼)과 생성 후(공유)는 명세상 전혀 다른
@@ -307,7 +365,6 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
         children: [
           const GHSteps(step: 2, total: 3, labels: ['분야', '상대', '분석']),
           GHTitle(
-            
             title: '상대방에게\n초대장을 보내 볼까요',
             sub: '생년월일을 몰라도 괜찮아요. 상대방이 직접 입력해요.',
           ),
@@ -351,14 +408,21 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
                           ),
                           const SizedBox(width: 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: GHColors.mint.withValues(alpha: .12),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               '회원 정보',
-                              style: GHText.ui(size: 10, weight: FontWeight.w700, color: GHColors.mint),
+                              style: GHText.ui(
+                                size: 10,
+                                weight: FontWeight.w700,
+                                color: GHColors.mint,
+                              ),
                             ),
                           ),
                         ],
@@ -377,7 +441,14 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
                       builder: (_) => const BirthInputScreen(isEditMode: true),
                     ),
                   ),
-                  child: Text('수정', style: GHText.ui(size: 12.5, weight: FontWeight.w700, color: GHColors.accent)),
+                  child: Text(
+                    '수정',
+                    style: GHText.ui(
+                      size: 12.5,
+                      weight: FontWeight.w700,
+                      color: GHColors.accent,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -420,7 +491,10 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
                     border: Border.all(color: GHColors.lineSoft),
                   ),
                   alignment: Alignment.center,
-                  child: Text('?', style: GHText.cardTitle(size: 18, color: GHColors.gray)),
+                  child: Text(
+                    '?',
+                    style: GHText.cardTitle(size: 18, color: GHColors.gray),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -445,12 +519,32 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('함께 볼 궁합', style: GHText.ui(size: 13, color: GHColors.gray)),
+                Text(
+                  '함께 볼 궁합',
+                  style: GHText.ui(size: 13, color: GHColors.gray),
+                ),
                 Text(
                   widget.subName!,
-                  style: GHText.ui(size: 13.5, weight: FontWeight.w700, color: GHColors.accent),
+                  style: GHText.ui(
+                    size: 13.5,
+                    weight: FontWeight.w700,
+                    color: GHColors.accent,
+                  ),
                 ),
               ],
+            ),
+          ],
+          // [현실정보 입력 확장 — "정통사주 입력창 하고 귀인지도
+          // 궁합지도에도 넣기로 햇잔아"] 로그인 회원(초대장을 만드는
+          // "나")만 입력할 수 있다 — 비로그인 상태에서는 저장할 계정이
+          // 없으므로 숨긴다.
+          if (me != null) ...[
+            const SizedBox(height: 14),
+            GhRealityInfoSection(
+              value: _reality,
+              onChanged: (next) => setState(() => _reality = next),
+              saveReality: _saveReality,
+              onSaveRealityChanged: (v) => setState(() => _saveReality = v),
             ),
           ],
           if (!context.read<AuthProvider>().isLoggedIn) ...[
@@ -528,10 +622,8 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
               label: '⧉ 링크 복사',
               variant: GHButtonVariant.secondary,
               size: GHButtonSizeT.sm,
-              onPressed: () => copyGunghapInviteLink(
-                context,
-                provider.inviteToken,
-              ),
+              onPressed: () =>
+                  copyGunghapInviteLink(context, provider.inviteToken),
             ),
           ),
         ],
@@ -572,14 +664,21 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
                     ),
                     const SizedBox(height: 10),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: GHColors.accent.withValues(alpha: .1),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
                         '나와 궁합 확인하기',
-                        style: GHText.ui(size: 12.5, weight: FontWeight.w700, color: GHColors.accent),
+                        style: GHText.ui(
+                          size: 12.5,
+                          weight: FontWeight.w700,
+                          color: GHColors.accent,
+                        ),
                       ),
                     ),
                   ],
@@ -613,7 +712,11 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
                 ),
                 child: Text(
                   '⧉ 메시지 복사',
-                  style: GHText.ui(size: 12.5, weight: FontWeight.w700, color: GHColors.accent),
+                  style: GHText.ui(
+                    size: 12.5,
+                    weight: FontWeight.w700,
+                    color: GHColors.accent,
+                  ),
                 ),
               ),
             ],
@@ -638,7 +741,11 @@ class _GunghapInviteScreenState extends State<GunghapInviteScreen> {
               ),
               child: Text(
                 messagePreview,
-                style: GHText.ui(size: 12.5, height: 1.6, color: GHColors.muted),
+                style: GHText.ui(
+                  size: 12.5,
+                  height: 1.6,
+                  color: GHColors.muted,
+                ),
               ),
             ),
           ),

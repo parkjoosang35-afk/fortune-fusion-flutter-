@@ -627,7 +627,8 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
     // 서버 보관값을 건드리지 않는다.
     final needsRealityClear =
         !_saveReality && (auth.currentUser?.hasSavedReality ?? false);
-    final realitySave = _showRealitySection && (_saveReality || needsRealityClear)
+    final realitySave =
+        _showRealitySection && (_saveReality || needsRealityClear)
         ? _saveReality
         : null;
 
@@ -686,9 +687,7 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
     // 사용자는 추천 흐름(03 계산중→04)을 거치지 않고, 저장이 끝난
     // facts를 그대로 쓸 수 있는 질문 고르기 화면으로 바로 보낸다.
     if (widget.goToQuestionPickerAfterSave) {
-      Navigator.of(
-        context,
-      ).pushReplacement(
+      Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const QuestionPickerScreen()),
       );
       return;
@@ -1115,9 +1114,7 @@ class _BirthInputScreenState extends State<BirthInputScreen> {
                   value: _gender == 'male' ? '남성' : '여성',
                   moon: moon,
                   onChange: (v) {
-                    setState(
-                      () => _gender = v == '남성' ? 'male' : 'female',
-                    );
+                    setState(() => _gender = v == '남성' ? 'male' : 'female');
                     unawaited(_recomputeLivePreview());
                   },
                 ),

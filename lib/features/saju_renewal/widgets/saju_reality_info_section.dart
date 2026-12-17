@@ -94,12 +94,7 @@ const List<String> kSajuRealityJobOptions = [
   '은퇴',
   '기타',
 ];
-const List<String> kSajuRealityLoveOptions = [
-  '솔로',
-  '연애 중',
-  '결혼생활 중',
-  '비공개',
-];
+const List<String> kSajuRealityLoveOptions = ['솔로', '연애 중', '결혼생활 중', '비공개'];
 const List<String> kSajuRealityInterestOptions = [
   '재물',
   '사업',
@@ -271,7 +266,11 @@ class SajuRealitySaveToggleRow extends StatelessWidget {
               ),
             ),
           ),
-          Switch(value: value, onChanged: onChanged, activeThumbColor: activeColor),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeThumbColor: activeColor,
+          ),
         ],
       ),
     );
