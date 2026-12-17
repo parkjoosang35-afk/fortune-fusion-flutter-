@@ -170,7 +170,7 @@ class PremiumSajuIntroScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
                 child: GoldButton(
-                  label: '정통종합사주 신청하기',
+                  label: '정통종합사주 시작하기',
                   onPressed: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
