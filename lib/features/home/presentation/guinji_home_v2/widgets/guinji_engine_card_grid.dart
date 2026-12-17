@@ -54,12 +54,17 @@ List<_EngineCard> _buildCards(BuildContext context) => [
     title: '귀인지도',
     hanjaLabel: '貴人 · GUIN',
     big: true,
-    // [2026-운세서비스 수정요청 #6 — "예전 이미지" 교체] 카카오톡
-    // 공유용 OG 이미지(admin_web public/guinji/og-guinji-1200x630.png와
-    // 동일 컨셉 — 황금빛 중심에서 뻗어나가는 길에 인물들이 서 있는
-    // 고지도 일러스트)를 홈 카드에도 그대로 재사용한다. 기존
-    // guin_map_crop.jpg(옛 고지도 이미지)를 대체.
-    asset: 'assets/images/guinji_home_v2/menu/guin_map_og_new.jpg',
+    // [Assets 표] guin_map.jpg는 사전에 README 지정 크롭 영역(x 23.4~
+    // 83.5%, y 25~60%)으로 미리 잘라낸 guin_map_crop.jpg를 쓴다(원본을
+    // 런타임에 166.5% 확대+좌표 이동하는 CSS 트릭 대신, 네이티브에서는
+    // README가 권장한 "해당 영역을 잘라낸 별도 이미지" 방식을 그대로
+    // 따름 — 결과物은 동일, 런타임 비용은 더 적음).
+    //
+    // [주의 — 2026-12 오사고 수정됨] guin_map_og_new.jpg /
+    // gunghap_map_og_new.jpg 는 카카오톡 공유용 OG(Open Graph) 썸네일
+    // 전용 이미지이며, 홈 카드용이 아니다. 과거 한 번 이 두 파일로
+    // 잘못 교체되었다가 원상복구된 적이 있으니 다시 혼동하지 말 것.
+    asset: 'assets/images/guinji_home_v2/menu/guin_map_crop.jpg',
     onTap: (ctx) => openSubScreen(ctx, SHomeV2Category.guide),
   ),
   _EngineCard(
@@ -67,10 +72,8 @@ List<_EngineCard> _buildCards(BuildContext context) => [
     // "宮合 · HARMONY" 라벨을 요청에 따라 제거(hanjaLabel: null).
     title: '궁합지도',
     big: true,
-    // [2026-운세서비스 수정요청 #6 — "예전 이미지" 교체] 카카오톡
-    // 공유용 OG 이미지(수묵화 스타일 고지도 + 인연을 잇는 금빛 실)를
-    // 홈 카드에도 그대로 재사용한다. 기존 gunghap_map.jpg를 대체.
-    asset: 'assets/images/guinji_home_v2/menu/gunghap_map_og_new.jpg',
+    asset: 'assets/images/guinji_home_v2/menu/gunghap_map.jpg',
+    alignment: const Alignment(0, -0.16), // center 42%
     onTap: (ctx) => openCompatibilityMap(ctx),
   ),
   _EngineCard(
