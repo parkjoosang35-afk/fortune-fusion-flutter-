@@ -10,8 +10,10 @@
 // 게스트가 제출 *전에* 호출할 수 없다(401). 서버에도 초대 순번(inviteNo)·
 // 지역(region)·연령대(ageGroup) 필드 자체가 존재하지 않는다(`GuinjiMap`/
 // `User` 스키마 확인 완료). 따라서 이 위젯은:
-//   - 메타 태그 행: 서버 데이터 대신 "INVITATION" + 지도 생성일 기반
-//     연-월-일-한자요일만 표시(순번 없이)
+//   - 메타 태그 행: 서버 데이터 대신 지도 생성일 기반 연-월-일-한자요일만
+//     표시(순번 없이). [2026-12 업데이트] 기존에는 좌측에 영문
+//     "INVITATION" 라벨을 함께 표시했으나, "초대장 맨위 영어 없애고"
+//     요청에 따라 라벨을 제거하고 날짜만 우측 정렬로 표시한다.
 //   - 친구 메시지: 서버 메시지가 없으므로 README가 명시한 기본값 그대로 사용
 //   - FROM 서명: 지역/연령대 데이터가 없어 "익명의 친구"로 대체(이름 노출
 //     금지 원칙은 그대로 유지)
@@ -202,28 +204,15 @@ class _GuinjiInvitationLetterState extends State<GuinjiInvitationLetter>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // 1) 메타 태그 행 — 한 줄 고정(nowrap)
-                  // [작은 화면/글자확대 잘림 수정 — 2026 반응형 규격 통일]
-                  // "INVITATION" + dateTag(최대 "2026 · 10 · 15 · 木") 두
-                  // 텍스트 폭 합이 좁은 화면(360dp 이하)이나 시스템 글자
-                  // 확대 설정에서 한 줄 가용폭을 넘어 RenderFlex 오버플로가
-                  // 발생했다(표준 390×844 폭 기준 실측 22px 초과). 좌측
-                  // 라벨은 고정 유지하고, 우측 날짜만 Flexible로 감싸
-                  // 공간이 부족할 때 말줄임(ellipsis)되도록 한다 — 디자인
-                  // (좌:라벨/우:날짜 양끝 정렬)과 폰트/색상은 그대로다.
+                  // [영문 라벨 제거 — 2026-12 사용자 요청 "초대장 맨위 영어
+                  // 없애고"] 기존에는 좌측에 영문 "INVITATION" 라벨을 두고
+                  // 우측에 dateTag를 양끝 정렬(spaceBetween)했으나, 영문
+                  // 노출을 없애 달라는 요청에 따라 라벨을 제거하고 dateTag만
+                  // 우측 정렬로 남긴다(레이아웃 폭 오버플로 방지용
+                  // Flexible+ellipsis 처리는 그대로 유지).
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      const Text(
-                        'INVITATION',
-                        style: TextStyle(
-                          fontFamily: GiFonts.mono,
-                          fontWeight: FontWeight.w500,
-                          fontSize: 9,
-                          letterSpacing: 9 * 0.2,
-                          color: GiColors.hanjiMeta,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
                       // [한글 깨짐 버그 수정 — 2026-10 운영 배포 검증] dateTag는
                       // "2026 · 10 · 15 · 木" 형태로 끝에 한자 요일이 섞여
                       // 들어간다. IBMPlexMono는 영문 전용 모노스페이스
