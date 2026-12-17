@@ -50,6 +50,35 @@ class _PremiumSajuReadingScreenState extends State<PremiumSajuReadingScreen> {
   final Map<int, GlobalKey> _chipKeys = {
     for (final s in kPremiumSajuStories) s.no: GlobalKey(),
   };
+
+  /// [서비스-8 "스크롤하면 처음으로 돌아가는 버그" 수정] 상단 고정 칩 바
+  /// (가로 `ListView`) 전용 스크롤 컨트롤러.
+  ///
+  /// 근본 원인: 기존에는 활성 칩이 바뀔 때마다
+  /// `Scrollable.ensureVisible(chipContext, ...)`(정적 메서드, 특정
+  /// 컨트롤러가 아니라 "그 context를 감싼 가장 가까운 Scrollable"부터
+  /// 시작)를 호출했다. 이 메서드는 `scrollable.dart`의
+  /// `while (scrollable != null) { ...; scrollable = Scrollable.maybeOf(context); }`
+  /// 루프대로 **가장 가까운 Scrollable 하나가 아니라, 그 위에 중첩된
+  /// 모든 조상 Scrollable까지 전부** 타고 올라가며 각각에
+  /// `ensureVisible`을 적용한다. 이 칩 바는 `pinned: true`인
+  /// `SliverPersistentHeader` 안에 있고, 그 Sliver는 바깥쪽 세로
+  /// `CustomScrollView`의 자식이므로 — 칩(가로 리스트의 자식)을
+  /// "보이게" 하려는 호출이 가로 리스트뿐 아니라 바깥쪽 세로
+  /// `CustomScrollView`까지 전파되어, 핀 고정된 헤더 영역 전체를
+  /// 화면 중앙(`alignment: 0.5`)에 두려고 시도하면서 **세로 스크롤
+  /// 위치를 강제로 0 쪽으로 되돌려 버렸다** — 바로 이것이 사용자가
+  /// 신고한 "스크롤로 내려보면 화면이 다시 처음으로 돌아간다" 버그의
+  /// 실제 메커니즘이다(최소 재현 테스트로 직접 확인 — 세로 위치가
+  /// 1200→0까지 역행함).
+  ///
+  /// 해결: 칩 바에 전용 [ScrollController]를 달아 두고,
+  /// `Scrollable.ensureVisible(context)`(상위로 전파) 대신 이 컨트롤러의
+  /// `position.ensureVisible()`을 **직접** 호출한다 — 이 호출은 이
+  /// 컨트롤러가 연결된 가로 `ScrollPosition` 단 하나에만 적용되고
+  /// 조상 Scrollable로는 전혀 전파되지 않으므로, 바깥쪽 세로 스크롤
+  /// 위치는 항상 그대로 유지된다(최소 재현 테스트로 수정 확인 완료).
+  final ScrollController _chipBarController = ScrollController();
   bool _showToTop = false;
 
   /// 지금 화면에서 "읽는 중"으로 판정된 이야기 번호(1~9). 상단 고정 칩
@@ -85,6 +114,7 @@ class _PremiumSajuReadingScreenState extends State<PremiumSajuReadingScreen> {
   @override
   void dispose() {
     _scrollController.dispose();
+    _chipBarController.dispose();
     super.dispose();
   }
 
@@ -123,9 +153,15 @@ class _PremiumSajuReadingScreenState extends State<PremiumSajuReadingScreen> {
   void _scrollChipIntoView(int storyNo) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _chipKeys[storyNo]?.currentContext;
-      if (ctx != null) {
-        Scrollable.ensureVisible(
-          ctx,
+      final renderObject = ctx?.findRenderObject();
+      // [서비스-8 수정] `Scrollable.ensureVisible(ctx, ...)`(조상
+      // Scrollable까지 전부 전파)이 아니라, 칩 바 전용
+      // `_chipBarController.position.ensureVisible()`을 직접 호출한다 —
+      // 이 가로 스크롤 하나에만 적용되고 바깥쪽 세로 스크롤에는 영향을
+      // 주지 않는다(위 [_chipBarController] 필드 설명 참고).
+      if (renderObject != null && _chipBarController.hasClients) {
+        _chipBarController.position.ensureVisible(
+          renderObject,
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeOut,
           alignment: 0.5,
@@ -246,6 +282,7 @@ class _PremiumSajuReadingScreenState extends State<PremiumSajuReadingScreen> {
                       onTap: _scrollTo,
                       activeStoryNo: _activeStoryNo,
                       chipKeys: _chipKeys,
+                      chipBarController: _chipBarController,
                     ),
                   ),
                   SliverPadding(
@@ -308,6 +345,7 @@ class _StoryChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.onTap,
     required this.activeStoryNo,
     required this.chipKeys,
+    required this.chipBarController,
   });
 
   final PremiumSajuColors colors;
@@ -318,10 +356,15 @@ class _StoryChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
   /// 요구사항).
   final int activeStoryNo;
 
-  /// 각 칩의 [GlobalKey] — 활성 칩이 바뀔 때 `Scrollable.ensureVisible`로
-  /// 가로 칩 바를 자동 스크롤하기 위해 상위(`_PremiumSajuReadingScreenState`)
-  /// 와 공유한다.
+  /// 각 칩의 [GlobalKey] — 활성 칩이 바뀔 때 가로 칩 바를 자동 스크롤해
+  /// 보이게 하기 위해 상위(`_PremiumSajuReadingScreenState`)와 공유한다.
   final Map<int, GlobalKey> chipKeys;
+
+  /// [서비스-8 수정] 칩 바(가로 `ListView`) 전용 스크롤 컨트롤러 —
+  /// `_PremiumSajuReadingScreenState._chipBarController`와 동일 인스턴스.
+  /// 이 컨트롤러를 통해서만 칩 자동 스크롤을 수행해야 바깥쪽 세로
+  /// 스크롤이 영향을 받지 않는다(`_scrollChipIntoView` 설명 참고).
+  final ScrollController chipBarController;
 
   @override
   double get minExtent => 54;
@@ -339,6 +382,7 @@ class _StoryChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
       color: colors.navy,
       alignment: Alignment.center,
       child: ListView.separated(
+        controller: chipBarController,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
         itemCount: kPremiumSajuStories.length,
