@@ -953,8 +953,14 @@ class _SpecialLockedCardState extends State<_SpecialLockedCard> {
   void didUpdateWidget(covariant _SpecialLockedCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     // 프리패스를 쓸 수 없게 되면(조회 완료 후 0회) 기본 선택을 광고로
-    // 옮겨 둔다 — 비활성 옵션이 선택된 채로 남아 있지 않도록.
-    if (!widget.freePassAvailable && _pick == _PayPick.freepass) {
+    // 옮겨 둔다 — 비활성 옵션이 선택된 채로 남아 있지 않도록. 단, 오늘
+    // 해금 횟수를 모두 쓴 경우(dailyLimitReached) 광고 옵션 자체가
+    // 화면에서 숨겨지므로(아래 build 참고) 광고로는 전환하지 않는다 —
+    // 이 경우 복주머니 옵션은 CTA 버튼 없이 탭 즉시 해금되는 방식이라
+    // _pick 값과 무관하게 계속 사용 가능하다.
+    if (!widget.freePassAvailable &&
+        _pick == _PayPick.freepass &&
+        !widget.dailyLimitReached) {
       _pick = _PayPick.ad;
     }
   }
@@ -1020,7 +1026,7 @@ class _SpecialLockedCardState extends State<_SpecialLockedCard> {
           ),
           const SizedBox(height: 14),
           Text(
-            widget.dailyLimitReached ? '오늘은 여기까지예요' : '여는 방법을 골라 주세요',
+            widget.dailyLimitReached ? '오늘 광고 횟수는 다 썼어요' : '여는 방법을 골라 주세요',
             style: const TextStyle(
               fontFamily: MyPageFonts.ui,
               fontSize: 11.5,
@@ -1029,34 +1035,43 @@ class _SpecialLockedCardState extends State<_SpecialLockedCard> {
             ),
           ),
           const SizedBox(height: 8),
-          // [Design D — 2026-12] 오늘 해금 가능 횟수를 모두 사용한 경우,
-          // 프리패스/복주머니/광고 세 옵션과 하단 CTA 버튼을 전부 숨기고
-          // 안내 문구만 보여준다 — 특히 광고 옵션을 눌러 광고를 끝까지
-          // 시청했는데도 서버가 결국 거부하는(=시청 낭비) 상황을 막는다.
+          // [2026-운세서비스 수정요청 — 귀인지도#4 / 결정 B] 기존 Design
+          // D(2026-12)는 오늘 해금 가능 횟수를 모두 쓰면 프리패스·복주머니·
+          // 광고 세 옵션과 CTA 버튼을 전부 숨기고 안내 문구만 보여줬다.
+          // 광고 시청 뒤 서버가 거부하는(=시청 낭비) 문제는 "광고" 옵션만
+          // 숨기는 것으로 충분히 막을 수 있고, 프리패스/복주머니는 서버가
+          // 거부할 이유가 없는 결제 수단이므로 계속 노출해 사용자가 오늘
+          // 중에도 결제로 바로 열어볼 수 있게 한다.
           if (widget.dailyLimitReached)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
-              decoration: BoxDecoration(
-                color: MyPageColors.red.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: MyPageColors.red.withValues(alpha: 0.18),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 12,
+                  horizontal: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: MyPageColors.red.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: MyPageColors.red.withValues(alpha: 0.18),
+                  ),
+                ),
+                child: const Text(
+                  '오늘 광고로 열어볼 수 있는 횟수를 모두 사용했어요.\n프리패스나 복주머니로는 계속 열어볼 수 있어요.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: MyPageFonts.ui,
+                    fontSize: 12.5,
+                    height: 1.6,
+                    fontWeight: FontWeight.w600,
+                    color: MyPageColors.ink2,
+                  ),
                 ),
               ),
-              child: const Text(
-                '오늘 열어볼 수 있는 스페셜 해설 횟수를 모두 사용했어요.\n내일 다시 찾아와 주시면 새로 열어드릴게요.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: MyPageFonts.ui,
-                  fontSize: 12.5,
-                  height: 1.6,
-                  fontWeight: FontWeight.w600,
-                  color: MyPageColors.ink2,
-                ),
-              ),
-            )
-          else if (widget.unlocking)
+            ),
+          if (widget.unlocking)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
               child: Center(
@@ -1121,47 +1136,61 @@ class _SpecialLockedCardState extends State<_SpecialLockedCard> {
                   ),
                 ),
               ),
-            const SizedBox(height: 8),
-            // ③ ☾ 광고 보고 무료로 보기.
-            _PayOptionTile(
-              icon: const _IcoAd(),
-              title: '광고 보고 무료로 보기',
-              sub: '짧은 광고 한 편이면 열려요',
-              right: '무료',
-              selected: _pick == _PayPick.ad,
-              disabled: false,
-              onTap: () => setState(() => _pick = _PayPick.ad),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: MyPageColors.red,
-                  borderRadius: BorderRadius.circular(MyPageRadius.pill),
-                  boxShadow: MyPageShadows.cta,
-                ),
-                child: TextButton(
-                  onPressed: _handlePrimaryCta,
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFFBF1DE),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(MyPageRadius.pill),
-                    ),
+            // [2026-운세서비스 수정요청 — 귀인지도#4 / 결정 B] "광고 보고
+            // 무료로 보기"만 dailyLimitReached일 때 숨긴다 — 서버가 결국
+            // LIMIT_REACHED(429)로 거부할 시청을 사전에 막기 위함이며,
+            // 프리패스/복주머니는 서버가 거부할 이유가 없는 결제 수단이라
+            // 계속 노출한다.
+            if (!widget.dailyLimitReached) ...[
+              const SizedBox(height: 8),
+              // ③ ☾ 광고 보고 무료로 보기.
+              _PayOptionTile(
+                icon: const _IcoAd(),
+                title: '광고 보고 무료로 보기',
+                sub: '짧은 광고 한 편이면 열려요',
+                right: '무료',
+                selected: _pick == _PayPick.ad,
+                disabled: false,
+                onTap: () => setState(() => _pick = _PayPick.ad),
+              ),
+            ],
+            // [결정 B] 하단 CTA는 "프리패스로 열기"/"광고 보고 열기"
+            // 둘 중 하나를 실행하는 버튼이다. dailyLimitReached일 때는
+            // 광고 옵션이 없으므로, 프리패스를 쓸 수 있을 때만(즉 눌러서
+            // 할 수 있는 동작이 실제로 있을 때만) 버튼을 보여준다 —
+            // 둘 다 불가능하면 복주머니 탭(즉시 해금)만 남는다.
+            if (!widget.dailyLimitReached || widget.freePassAvailable) ...[
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: MyPageColors.red,
+                    borderRadius: BorderRadius.circular(MyPageRadius.pill),
+                    boxShadow: MyPageShadows.cta,
                   ),
-                  child: Text(
-                    _pick == _PayPick.freepass ? '프리패스 1회로 열기' : '광고 보고 열기',
-                    style: const TextStyle(
-                      fontFamily: MyPageFonts.ui,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFFFBF1DE),
+                  child: TextButton(
+                    onPressed: _handlePrimaryCta,
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFFBF1DE),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(MyPageRadius.pill),
+                      ),
+                    ),
+                    child: Text(
+                      _pick == _PayPick.freepass ? '프리패스 1회로 열기' : '광고 보고 열기',
+                      style: const TextStyle(
+                        fontFamily: MyPageFonts.ui,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFFBF1DE),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
           ],
         ],
       ),

@@ -181,12 +181,38 @@ class PalmProvider extends ChangeNotifier {
     }
   }
 
-  void selectFromHistory(String id) {
+  /// [손금 "입력 정보가 없습니다" 버그수정 — 2026-? ] 기존에는 `_history`에
+  /// 해당 id가 없으면(예: 히스토리 화면에서 넘어왔지만 이 Provider
+  /// 인스턴스에서는 아직 `loadHistory()`가 끝나지 않은 레이스 상황, 혹은
+  /// `PalmReadingTimelineScreen`이 결과 없이 `/ai-fortune/palm/result`로
+  /// 인자 없이 되돌아가 resultId 자체가 null인 경우) 조용히 아무 것도 하지
+  /// 않아 `state`가 영원히 `.initial`에 머물렀다 — 이것이 "손금 · 종결"
+  /// 화면에서 `AppErrorState(message: '입력 정보가 없습니다.')`가 재시도
+  /// 버튼도 없이 고착되어 보이는 버그의 근본 원인이다(palm_result_screen.dart
+  /// 의 `LoadStatus.initial` 분기). 이제 못 찾으면 먼저 `loadHistory()`를
+  /// 한 번 더 실행해 재조회하고, 그래도 없으면 명확한 에러 상태(재시도
+  /// 버튼 있음, palm_result_screen.dart의 `LoadStatus.error` 분기가 이미
+  /// `onRetry`로 촬영 화면 이동을 제공함)로 전환한다 — "고착"을 없앤다.
+  Future<void> selectFromHistory(String id) async {
     final found = _history.where((e) => e.id == id).toList();
     if (found.isNotEmpty) {
       _resetSequenceForStandaloneView();
       _state = LoadState.success(found.first);
       notifyListeners();
+      return;
     }
+    _state = const LoadState.loading();
+    notifyListeners();
+    await loadHistory();
+    final retry = _history.where((e) => e.id == id).toList();
+    if (retry.isNotEmpty) {
+      _resetSequenceForStandaloneView();
+      _state = LoadState.success(retry.first);
+    } else {
+      _state = const LoadState.error(
+        '이 결과를 찾을 수 없어요. 분석 기록이 삭제되었거나 만료되었을 수 있어요.',
+      );
+    }
+    notifyListeners();
   }
 }
