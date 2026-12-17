@@ -69,9 +69,14 @@ export async function authenticateRequest(
  * UserModel(Flutter) DTO 변환 — users + user_profiles(1:1) + user_grades(마스터) 매핑
  *
  * [귀인지도 2단계 - 회원/운세 프로필 통합] isLeapMonth(윤달)/birthTimeUnknown
- * (출생시간 모름 여부)/birthPlace(출생지역) 3개 필드를 추가 노출한다. 계산엔진
- * (ManseryeokCoreEngine)이 이미 지원하는 필드만 연결했으며, DTO 변환 로직
- * 외에는 어떤 계산도 수행하지 않는다.
+ * (출생시간 모름 여부) 필드를 추가 노출한다. 계산엔진(ManseryeokCoreEngine)이
+ * 이미 지원하는 필드만 연결했으며, DTO 변환 로직 외에는 어떤 계산도 수행하지
+ * 않는다.
+ *
+ * [태어난 곳(birthPlace) 필드 삭제 — 2026-12] Python saju_engine이 진태양시
+ * 보정을 longitude=126.98(서울 고정값) 하드코딩으로만 적용하고 API 스키마에
+ * birth_place가 없어 실제 계산에 전혀 반영되지 않았다(확인 완료) — 사용자
+ * 요청으로 완전히 제거한다.
  */
 export function toUserDto(user: {
   id: number;
@@ -94,7 +99,6 @@ export function toUserDto(user: {
     isLunar: boolean;
     isLeapMonth: boolean;
     birthTimeUnknown: boolean;
-    birthPlace: string | null;
     // [정통종합사주 04 현실정보 "저장" 토글 — Stage 2] 전부 선택값,
     // 저장 안 함 상태면 전부 null(realityUpdatedAt도 null).
     realityMarriage?: string | null;
@@ -133,7 +137,6 @@ export function toUserDto(user: {
     is_lunar: user.profile?.isLunar ?? false,
     is_leap_month: user.profile?.isLeapMonth ?? false,
     birth_time_unknown: user.profile?.birthTimeUnknown ?? false,
-    birth_place: user.profile?.birthPlace ?? null,
     // [정통종합사주 04 현실정보 "저장" 토글 — Stage 2] 전부 null이면
     // "저장 안 함" — Flutter 04 화면이 이 값으로 입력창 초기값을 채운다.
     reality_marriage: user.profile?.realityMarriage ?? null,

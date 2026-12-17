@@ -42,7 +42,10 @@ export async function PATCH(request: NextRequest) {
     // birth_time_unknown: 계산에는 영향 없음(관례값 12:00 그대로 사용), 결과 화면 안내 문구 노출용으로만 저장.
     is_leap_month?: boolean;
     birth_time_unknown?: boolean;
-    birth_place?: string | null;
+    // [태어난 곳(birth_place) 필드 삭제 — 2026-12] Python saju_engine이
+    // 진태양시 보정을 longitude=126.98(서울 고정값) 하드코딩으로만 적용하고
+    // API 스키마에 birth_place가 없어 실제 계산에 전혀 반영되지 않았다
+    // (확인 완료) — 사용자 요청으로 완전히 제거한다.
     // [정통종합사주 04 현실정보 "저장" 토글 — Stage 2] reality_save가
     // 이번 요청에 명시적으로 들어있을 때만 아래 5개 필드를 건드린다
     // (다른 필드들과 동일한 "undefined면 기존 값 유지" 관례).
@@ -211,7 +214,6 @@ export async function PATCH(request: NextRequest) {
               isLunar: body.is_lunar ?? false,
               isLeapMonth: body.is_leap_month ?? false,
               birthTimeUnknown: body.birth_time_unknown ?? false,
-              birthPlace: body.birth_place ?? null,
               ...realityCreate,
             },
             update: {
@@ -223,7 +225,6 @@ export async function PATCH(request: NextRequest) {
               ...(body.birth_time_unknown !== undefined
                 ? { birthTimeUnknown: body.birth_time_unknown }
                 : {}),
-              ...(body.birth_place !== undefined ? { birthPlace: body.birth_place } : {}),
               ...realityUpdate,
               // [sajuRev 자동 증가 — 기존 버그 수정] 스키마 주석은 "사주정보
               // 수정 저장 시 이 값을 올려 FortunePeriodResult 캐시를
