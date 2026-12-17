@@ -101,6 +101,22 @@ class GuinjiProvider extends ChangeNotifier {
   int? get unlockRemainingToday =>
       (_map?['unlockRemainingToday'] as num?)?.toInt();
 
+  /// [지도 소유자(나) 본인 수정 — 사전 채움용] 서버에 저장된 소유자 원본
+  /// 생년월일시. 이 지도가 owner 수정 기능 추가 이전에 생성됐다면 전부
+  /// null일 수 있다 — 그 경우 수정 화면이 [UserModel]의 일반 프로필 값으로
+  /// 최초 1회 보완해 채워야 한다(서버가 레거시 지도의 부분 수정을 거부하므로
+  /// 최초 수정 시에는 반드시 전체 필드를 채워 보내야 함).
+  String? get ownerSolarLunarRaw => _map?['ownerSolarLunar'] as String?;
+  String? get ownerBirthDateRaw => _map?['ownerBirthDate'] as String?;
+  String? get ownerBirthTimeRaw => _map?['ownerBirthTime'] as String?;
+  bool get ownerBirthTimeMissingRaw =>
+      _map?['ownerBirthTimeMissing'] as bool? ?? false;
+  bool get ownerIsLeapMonthRaw => _map?['ownerIsLeapMonth'] as bool? ?? false;
+
+  /// 서버에 소유자 원본 생년월일이 이미 저장되어 있는지(= 레거시 지도가
+  /// 아닌지). true면 성별만 바꾸는 부분 수정도 허용된다.
+  bool get hasOwnerBirthInfo => ownerBirthDateRaw != null;
+
   /// [1회성 이벤트 소비] 이번 [loadMyMap] 호출에서 **막** 목표를 달성해
   /// 서버가 보너스 복주머니를 지급했는지. 화면이 이 값을 읽어 축하 다이얼로그를
   /// 띄운 뒤에는 반드시 [consumeMilestoneJustReached]를 호출해 꺼야 한다
@@ -813,6 +829,82 @@ class GuinjiProvider extends ChangeNotifier {
     }
 
     // 수정된 관계유형/궁합점수/LLM 캐시 무효화 반영을 위해 전체 재조회.
+    return await loadMyMap();
+  }
+
+  /// [지도 소유자(나) 본인 수정] "나도 잘못 넣었는데" — 지도 소유자 본인이
+  /// 잘못 입력한 성별/생년월일시를 그 자리에서 고친다.
+  /// `PATCH /guinji/maps/{mapId}/owner` 호출 후, 성공하면 [loadMyMap]을
+  /// 다시 호출해 최신 상태(소유자 정보 + 전체 멤버의 재계산된 관계유형·
+  /// 궁합점수, 그리고 무효화된 LLM 캐시까지)로 갱신한다.
+  ///
+  /// [editMember와의 차이] 소유자는 지도의 모든 관계에서 고정
+  /// 기준점이므로, 서버가 활성 멤버 "전원"의 관계를 재계산한다(멤버 1명만
+  /// 재계산하는 editMember와 다름) — 그래서 멤버 수가 많을수록 이
+  /// 호출의 응답 시간이 길어질 수 있다.
+  ///
+  /// [레거시 지도 방어] 서버에 저장된 원본 생년월일이 전혀 없는 지도(이
+  /// 기능 추가 이전에 생성된 지도)에서 일부 필드만(예: 성별만) 보내면
+  /// 서버가 실패를 반환한다 — 호출부(수정 화면)는 최초 1회 수정 시
+  /// 성별+양력음력+생년월일을 전부 함께 받아 보내야 한다.
+  ///
+  /// [birthTime 처리] 넘기지 않으면(null이고 [includeBirthTime]이 false)
+  /// 기존 값 유지. 시간을 "모름"으로 바꾸고 싶으면 [includeBirthTime]을
+  /// true로, [birthTime]은 null로 넘긴다.
+  ///
+  /// 반환값: 성공 시 true(호출부는 이후 [people]을 그대로 사용), 실패 시
+  /// false([error] 참고).
+  Future<bool> updateOwnerInfo({
+    String? gender, // 'male' | 'female'
+    bool? isLunar,
+    DateTime? birthDate,
+    bool includeBirthTime = false,
+    String? birthTime, // 'HH:mm', null이면 시간 모름
+    bool isLeapMonth = false,
+  }) async {
+    final currentMapId = mapId;
+    if (currentMapId == null) {
+      _error = '지도 정보가 없어 수정할 수 없습니다.';
+      notifyListeners();
+      return false;
+    }
+
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    final birthDateStr = birthDate == null
+        ? null
+        : '${birthDate.year.toString().padLeft(4, '0')}-${birthDate.month.toString().padLeft(2, '0')}-${birthDate.day.toString().padLeft(2, '0')}';
+
+    final result = await _repository.updateOwner(
+      mapId: currentMapId,
+      gender: gender,
+      solarLunar: isLunar == null ? null : (isLunar ? 'lunar' : 'solar'),
+      birthDate: birthDateStr,
+      includeBirthTime: includeBirthTime,
+      birthTime: birthTime,
+      isLeapMonth: isLeapMonth,
+    );
+
+    if (!result.success) {
+      _isLoading = false;
+      _error = result.errorMessage ?? '수정에 실패했습니다.';
+      notifyListeners();
+      return false;
+    }
+
+    // [성별 캐릭터 즉시 반영] loadMyMap()이 돌아오기 전에도 people
+    // getter가 바로 새 성별을 반영하도록 먼저 갱신해둔다(editMember는
+    // 멤버 성별을 이렇게 캐시하지 않지만, 소유자 성별은 _ownerGender에
+    // 별도 캐시되어 있어 즉시 갱신하지 않으면 재조회 전까지 옛 성별로
+    // 보일 수 있다).
+    if (gender != null) {
+      _ownerGender = gender;
+    }
+
+    // 수정된 소유자 정보 + 전체 멤버 관계유형/궁합점수/LLM 캐시 무효화
+    // 반영을 위해 전체 재조회.
     return await loadMyMap();
   }
 

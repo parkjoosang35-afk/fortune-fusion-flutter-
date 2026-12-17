@@ -50,6 +50,7 @@ class GuinjiMapResultScreen extends StatefulWidget {
     this.onNodeTap,
     this.onInvite,
     this.onOpenFriends,
+    this.onOwnerTap,
   });
 
   static const routeName = '/guinji-map/m';
@@ -79,6 +80,12 @@ class GuinjiMapResultScreen extends StatefulWidget {
 
   /// 상단 "목록 보기" 탭 콜백 — 기본값은 F(Friend List) 화면으로 push.
   final VoidCallback? onOpenFriends;
+
+  /// [지도 소유자(나) 본인 수정 — 2026-12] 중앙 "나" 캡슐 탭 콜백. null이면
+  /// 그래프 내부([GuinjiAnimatedRelationGraph.onOwnerTap])가 null을 그대로
+  /// 받아 탭 반응이 없다(하위호환 — 이 화면을 재사용하는 다른 경로, 예:
+  /// 게스트/타인 지도 보기에서는 "본인 수정"이 의미가 없으므로 생략 가능).
+  final VoidCallback? onOwnerTap;
 
   @override
   State<GuinjiMapResultScreen> createState() => _GuinjiMapResultScreenState();
@@ -605,6 +612,9 @@ class _GuinjiMapResultScreenState extends State<GuinjiMapResultScreen> {
                     people: widget.people,
                     showControls: false,
                     onSelect: _handleNodeTap,
+                    // [지도 소유자(나) 본인 수정 — 2026-12] 중앙 "나" 캡슐
+                    // 탭 → 상위(라우터)가 넘겨준 콜백 그대로 전달.
+                    onOwnerTap: widget.onOwnerTap,
                     // [v5 `onSeat`/`setFilter` 이식] 바깥 한자 인장을 탭하면
                     // 해당 유형 필터를 토글한다(상단 칩과 동일한 상태 공유).
                     onTypeTap: _handleTypeTap,

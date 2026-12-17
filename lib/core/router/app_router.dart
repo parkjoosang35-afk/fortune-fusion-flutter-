@@ -93,6 +93,8 @@ import '../../features/guinji/presentation/guinji_calculating_screen.dart';
 import '../../features/guinji/presentation/guinji_map_result_screen.dart';
 import '../../features/guinji/presentation/guinji_direct_input_screen.dart';
 import '../../features/guinji/presentation/guinji_edit_member_screen.dart';
+import '../../features/guinji/presentation/guinji_edit_owner_screen.dart';
+import '../../features/auth/application/auth_provider.dart';
 import '../../features/guinji/domain/guinji_person.dart';
 import '../../features/guinji/presentation/guinji_map_share_screen.dart';
 import '../../features/guinji/presentation/guinji_guest_result_screen.dart';
@@ -430,6 +432,7 @@ class AppRouter {
                 ownerSajuSummary: provider.ownerSajuSummary,
                 ownerFacePath: provider.ownerFacePath,
                 ownerGender: provider.ownerGender,
+                onOwnerTap: () => _openGuinjiEditOwner(context),
               );
             },
           ),
@@ -1126,6 +1129,86 @@ void _openGuinjiEditMember(BuildContext context, GuinjiPerson person) {
         initialBirthDate: initialBirthDate,
         initialBirthTime: raw['birthTime'] as String?,
         initialTimeUnknown: raw['birthTimeMissing'] as bool? ?? false,
+      ),
+    ),
+  );
+}
+
+/// [지도 소유자(나) 본인 수정 — 2026-12] 중앙 "나" 캡슐을 탭하면 호출된다.
+/// [GuinjiProvider.hasOwnerBirthInfo]가 true면(이 기능 추가 이후 생성된
+/// 지도, 또는 이미 한 번 수정한 지도) 서버에 저장된 원본 값을 그대로
+/// 초기값으로 전달한다.
+///
+/// [레거시 지도 방어] hasOwnerBirthInfo가 false면(이 기능 추가 이전에
+/// 생성된 지도라 서버에 소유자 원본 생년월일이 전혀 없음) 로그인 회원의
+/// 일반 프로필([UserModel])로 초기값을 보완한다 — 완전히 비어 있는 입력칸
+/// 보다 사용자가 이미 가입 시 입력한 값으로 미리 채워주는 편이 "처음
+/// 수정"의 체감 난이도를 낮춘다. [UserModel]도 없으면(이론상 비로그인
+/// 상태는 이 화면에 도달할 수 없지만 방어적으로) 전부 빈 값으로 연다.
+void _openGuinjiEditOwner(BuildContext context) {
+  final provider = context.read<GuinjiProvider>();
+  final user = context.read<AuthProvider>().currentUser;
+
+  String? initialGender;
+  bool initialIsLunar = false;
+  DateTime? initialBirthDate;
+  String? initialBirthTime;
+  bool initialTimeUnknown = false;
+  bool initialIsLeapMonth = false;
+
+  if (provider.hasOwnerBirthInfo) {
+    initialGender = provider.ownerGender;
+    initialIsLunar = provider.ownerSolarLunarRaw == 'lunar';
+    final birthDateStr = provider.ownerBirthDateRaw ?? '';
+    final parts = birthDateStr.split('-');
+    if (parts.length == 3) {
+      final y = int.tryParse(parts[0]);
+      final m = int.tryParse(parts[1]);
+      final d = int.tryParse(parts[2]);
+      if (y != null && m != null && d != null) {
+        try {
+          initialBirthDate = DateTime(y, m, d);
+        } catch (_) {
+          initialBirthDate = null;
+        }
+      }
+    }
+    initialBirthTime = provider.ownerBirthTimeRaw;
+    initialTimeUnknown = provider.ownerBirthTimeMissingRaw;
+    initialIsLeapMonth = provider.ownerIsLeapMonthRaw;
+  } else if (user != null) {
+    if (user.gender == 'male' || user.gender == 'female') {
+      initialGender = user.gender;
+    }
+    initialIsLunar = user.isLunar;
+    final birthDateStr = user.birthDate ?? '';
+    final parts = birthDateStr.split('-');
+    if (parts.length == 3) {
+      final y = int.tryParse(parts[0]);
+      final m = int.tryParse(parts[1]);
+      final d = int.tryParse(parts[2]);
+      if (y != null && m != null && d != null) {
+        try {
+          initialBirthDate = DateTime(y, m, d);
+        } catch (_) {
+          initialBirthDate = null;
+        }
+      }
+    }
+    initialBirthTime = user.birthTime;
+    initialTimeUnknown = user.birthTimeUnknown;
+    initialIsLeapMonth = user.isLunar ? user.isLeapMonth : false;
+  }
+
+  Navigator.of(context).push(
+    guinjiPageRoute(
+      GuinjiEditOwnerScreen(
+        initialGender: initialGender,
+        initialIsLunar: initialIsLunar,
+        initialBirthDate: initialBirthDate,
+        initialBirthTime: initialBirthTime,
+        initialTimeUnknown: initialTimeUnknown,
+        initialIsLeapMonth: initialIsLeapMonth,
       ),
     ),
   );

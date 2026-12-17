@@ -552,6 +552,79 @@ class GuinjiRepository {
     }
   }
 
+  /// PATCH /guinji/maps/{mapId}/owner — 지도 소유자(본인)의 성별/생년월일시를
+  /// 그 자리에서 고친다.
+  ///
+  /// [배경] 사용자 지적: "나도 잘못 넣었는데"(본인 성별/생년월일을 잘못
+  /// 입력했는데 고칠 방법이 없다). [editMember]가 "지인(멤버)" 수정용이라면
+  /// 이건 "지도 소유자 본인" 수정용 — admin_web
+  /// `maps/[mapId]/owner/route.ts` 신규 PATCH에 대응한다.
+  ///
+  /// [editMember와의 핵심 차이 — 전원 재계산] 소유자는 지도 안의 모든
+  /// 관계에서 고정 기준점이므로, 정보가 바뀌면 서버가 활성 멤버 "전원"의
+  /// 관계를 재판정하고 LLM 캐시를 전부 무효화한다(멤버 1명만 재계산하는
+  /// editMember와 다름 — 응답의 `recalculatedMemberCount`로 몇 명이
+  /// 갱신됐는지 확인할 수 있다).
+  ///
+  /// [레거시 지도 방어] 이 지도가 마이그레이션 이전 생성분이라 서버에
+  /// 저장된 원본 생년월일이 전혀 없는 상태에서 일부 필드만(예: 성별만)
+  /// 보내면 서버가 400을 반환한다 — 최초 1회는 반드시 성별+양력음력+
+  /// 생년월일을 전부 함께 보내야 한다(UI가 이를 강제해야 함).
+  ///
+  /// [부분 수정] [editMember]와 동일한 규칙 — 호출부가 넘긴 필드만 JSON
+  /// 바디에 포함시킨다. `birthTime`은 명시적으로 `null`을 보내면 "시간
+  /// 모름"으로 바뀐다(그래서 `includeBirthTime` 플래그로 "이 필드를 이번
+  /// 요청에 포함할지"를 따로 받는다).
+  ///
+  /// 반환: {mapId, ownerGender, ownerSolarLunar, ownerBirthDate,
+  /// ownerBirthTime, ownerBirthTimeMissing, ownerIsLeapMonth, recalculated,
+  /// recalculatedMemberCount}
+  Future<ApiResult<Map<String, dynamic>>> updateOwner({
+    required String mapId,
+    String? gender, // 'male' | 'female'
+    String? solarLunar, // 'solar' | 'lunar'
+    String? birthDate, // 'YYYY-MM-DD'
+    bool includeBirthTime = false,
+    String? birthTime, // 'HH:mm' | null(= 시간 모름)
+    bool isLeapMonth = false,
+  }) async {
+    final uri = Uri.parse(
+      '${EnvConfig.adminApiBaseUrl}/api/public/guinji/maps/$mapId/owner',
+    );
+    debugPrint('[GuinjiRepository] [updateOwner] 요청 -> $uri');
+
+    try {
+      final authHeader = await AuthTokenStore.authHeader();
+      final response = await http
+          .patch(
+            uri,
+            headers: {'Content-Type': 'application/json', ...authHeader},
+            body: jsonEncode({
+              if (gender != null) 'gender': gender,
+              if (solarLunar != null) 'solarLunar': solarLunar,
+              if (birthDate != null) 'birthDate': birthDate,
+              if (includeBirthTime) 'birthTime': birthTime,
+              if (solarLunar != null || birthDate != null)
+                'isLeapMonth': isLeapMonth,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode >= 400 || decoded['success'] != true) {
+        final error = decoded['error'] as String? ?? '수정에 실패했습니다.';
+        debugPrint('[GuinjiRepository] [updateOwner] 실패 -> $error');
+        return ApiResult.fail(error, code: decoded['code'] as String?);
+      }
+
+      final data = decoded['data'] as Map<String, dynamic>;
+      return ApiResult.ok(data);
+    } catch (e) {
+      debugPrint('[GuinjiRepository] [updateOwner] 예외 -> $e');
+      return ApiResult.fail('수정 처리 중 오류가 발생했습니다: $e');
+    }
+  }
+
   /// POST /guinji/maps/{mapId}/reissue — 초대 링크 재발급(소유자 전용).
   ///
   /// [귀인지도 초대링크 재발급 v1.1] 토큰 값 자체를 새로 발급하고

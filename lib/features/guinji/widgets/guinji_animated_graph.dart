@@ -104,6 +104,7 @@ class GuinjiAnimatedRelationGraph extends StatefulWidget {
     this.ownerFacePath,
     this.ownerGender,
     this.onSelect,
+    this.onOwnerTap,
     this.onTypeTap,
     this.onEmptySlotTap,
     this.interactive = true,
@@ -134,6 +135,14 @@ class GuinjiAnimatedRelationGraph extends StatefulWidget {
   final String? ownerGender;
 
   final void Function(GuinjiPerson person)? onSelect;
+
+  /// [2026-12 신규 — 지도 소유자 본인 수정] 중앙 "나" 캡슐을 탭했을 때
+  /// 호출된다. 기존에는 이 중앙 캡슐에 탭 히트테스트 자체가 없어 눌러도
+  /// 아무 반응이 없었다(사용자 지적: "본인도 고칠수있게 해줘") —
+  /// [onSelect](참여자 노드용)와 별개의 콜백으로, 호출부가 소유자 정보
+  /// 수정 화면을 여는 데 사용한다. null이면 중앙 캡슐은 계속 탭 반응이
+  /// 없다(하위호환 — 기존 호출부가 이 콜백을 넘기지 않으면 동작 변화 없음).
+  final VoidCallback? onOwnerTap;
 
   /// [v5 `onSeat`/`setFilter` 이식] 바깥 한자 인장(관계유형 범례)을 탭했을
   /// 때 호출된다. 인원이 있는 유형이면 "그 유형만 강조 필터 토글", 없는
@@ -405,6 +414,17 @@ class _GuinjiAnimatedRelationGraphState
     return null;
   }
 
+  /// [2026-12 신규 — 지도 소유자 본인 수정] 중앙 "나" 캡슐 히트테스트.
+  /// 반경은 [_hitTestNode]와 동일한 여유 배율(1.6)을 적용해 실제 그려지는
+  /// 원([tpOwnerRadius])보다 살짝 넉넉하게 눌러도 반응하게 한다.
+  bool _hitTestOwner(Offset local) {
+    final c = _toCanvasSpace(local);
+    final dx = c.dx - tpCenterX;
+    final dy = c.dy - tpCenterY;
+    const r = tpOwnerRadius;
+    return dx * dx + dy * dy <= r * r * 1.6;
+  }
+
   GuinjiTpSlot? _hitTestEmptySlot(Offset local) {
     final c = _toCanvasSpace(local);
     final filled = widget.people.map((p) => p.name).toSet();
@@ -564,6 +584,15 @@ class _GuinjiAnimatedRelationGraphState
                   _selected = _selected == tapped ? null : tapped;
                 });
                 widget.onSelect?.call(tapped);
+                return;
+              }
+              // [2026-12 신규 — 지도 소유자 본인 수정] 참여자 노드가 아니면
+              // 중앙 "나" 캡슐을 확인한다(노드 히트테스트가 우선이므로
+              // 캡슐과 노드가 겹칠 일은 없지만, 순서상 방어적으로 노드
+              // 판정 다음에 둔다).
+              if (widget.onOwnerTap != null &&
+                  _hitTestOwner(details.localPosition)) {
+                widget.onOwnerTap!.call();
                 return;
               }
               final type = _hitTestTypeLegend(details.localPosition);
