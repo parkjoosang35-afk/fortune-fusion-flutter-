@@ -563,6 +563,22 @@ class GuinjiProvider extends ChangeNotifier {
       _ownerFacePath = null;
       _ownerGender = null;
     }
+    // [귀인지도 수정요청 2 — "나" 캡슐 성별 불일치 버그 수정] 기존에는
+    // _ownerGender가 지도를 "생성"하는 순간(createMapForUser/
+    // createMapWithInput)에만 채워지고, 이 메서드(앱 재시작·화면
+    // 재진입마다 호출되는 일반 재조회 경로)에서는 서버가 함께 내려주는
+    // `map.ownerGender`(POST /guinji/maps에서 이미 저장된 값, `GET
+    // /guinji/maps/me` 응답에 항상 포함)로 동기화하는 코드가 없었다.
+    // 그 결과 지도를 만든 바로 그 세션 이후(앱 재시작 등)에는 항상
+    // null로 되돌아가, 중앙 "나" 캡슐이 ownerGender 기반 폴백 기본값인
+    // 여성(f30) 얼굴로 그려지는 버그가 있었다("사용자(남자)가 지도에서
+    // 여자로 표현됨" 리포트). 서버 값이 있으면 항상 그것으로 덮어써
+    // 단일 소스(서버)와 항상 일치하게 한다 — updateOwnerInfo()가 미리
+    // 세팅해 둔 낙관적 값도 이 재조회로 다시 서버 값과 맞춰진다.
+    final serverOwnerGender = _map?['ownerGender'] as String?;
+    if (serverOwnerGender == 'male' || serverOwnerGender == 'female') {
+      _ownerGender = serverOwnerGender;
+    }
     if (_ownerFacePath == null && mapId != null) {
       try {
         final prefs = await SharedPreferences.getInstance();

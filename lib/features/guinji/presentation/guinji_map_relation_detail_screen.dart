@@ -25,6 +25,7 @@ import '../share/guinji_share_kakao.dart'
     show guinjiRelationDetailTemplate, shareOgImageUrl;
 import '../theme/guinji_map_theme.dart';
 import '../widgets/guinji_map_widgets.dart';
+import '../widgets/guinji_term_text.dart';
 import 'guinji_deep_intro_screen.dart';
 import 'guinji_deep_result_screen.dart';
 import '../../../theme/app_background.dart';
@@ -373,13 +374,19 @@ class _GuinjiMapRelationDetailScreenState
       // 로 감싸 바깥 `Stack`(기본 loose fit)이 실제 콘텐츠 크기에 맞춰
       // 높이를 정하게 하면, `GmTempleBg` 내부의 `StackFit.expand`도
       // 그 bounded 크기를 그대로 받아 정상 렌더링된다.
-      body: OriginalResultBody(
-        captureKey: _originalResultKey,
-        background: Colors.transparent,
-        frame: (child) => Stack(
-          children: [
-            const Positioned.fill(child: GmTempleBg()),
-            child,
+      // [귀인지도 수정요청 1 — 전문 용어 가독성 개선] 이 화면의
+      // "이렇게 판정했어요" 카드(`_ReasonsCard`)가 `GuinjiTermText`로
+      // 전문 용어(일간/일지/식상/재성/비견/겁재 등)를 탭-설명 가능하게
+      // 렌더하므로, 화면 전체를 [GuinjiTermSheetHost]로 감싸 탭 콜백을
+      // 연결한다.
+      body: GuinjiTermSheetHost(
+        child: OriginalResultBody(
+          captureKey: _originalResultKey,
+          background: Colors.transparent,
+          frame: (child) => Stack(
+            children: [
+              const Positioned.fill(child: GmTempleBg()),
+              child,
           ],
         ),
         // [2026-귀인지도 수정요청 3] 하단 "공유"/"자세한 관계 풀이" 버튼이
@@ -739,6 +746,7 @@ class _GuinjiMapRelationDetailScreenState
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -788,8 +796,8 @@ class _ReasonsCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(
-                      row[1],
+                    child: GuinjiTermText(
+                      text: row[1],
                       style: const TextStyle(
                         fontSize: 13,
                         height: 1.5,

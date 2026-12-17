@@ -577,9 +577,18 @@ class _GuinjiDirectInputScreenState extends State<GuinjiDirectInputScreen> {
               // [2026-12 보강 — COPY.md H10 "note" 대조] 원문
               // "직접 입력한 인연은 나만 볼 수 있어요. 태어난 시간은
               // 몰라도 괜찮아요."로 교정한다.
+              //
+              // [귀인지도 수정요청 3 — 2026-12] "태어난시간은 몰라도
+              // 괜찮아요"라고만 안내되어, 시간을 몰라도 정확도에 전혀
+              // 영향이 없는 것처럼 오해할 수 있다는 리포트에 따라, 뒤에
+              // "태어난 시간을 모르면 정확성이 떨어집니다" 안내를 덧붙인다
+              // (COPY.md H10 문구 자체는 그대로 유지하고 보강만 추가 —
+              // `guinji_map_guest_join_screen.dart`가 이미 쓰는
+              // "정확도가 조금 낮아질 수 있어요" 톤과 통일).
               Expanded(
                 child: Text(
-                  '직접 입력한 인연은 나만 볼 수 있어요. 태어난 시간은 몰라도 괜찮아요.',
+                  '직접 입력한 인연은 나만 볼 수 있어요. 태어난 시간은 몰라도 괜찮아요. '
+                  '다만 태어난 시간을 모르면 정확성이 떨어집니다.',
                   style: TextStyle(
                     fontFamily: GmText.ui,
                     fontWeight: FontWeight.w600,
