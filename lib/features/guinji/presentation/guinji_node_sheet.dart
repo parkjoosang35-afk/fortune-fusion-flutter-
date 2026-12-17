@@ -7,6 +7,7 @@ import '../theme/guinji_map_theme.dart';
 import '../theme/guinji_type_spec.dart';
 import '../widgets/guinji_animated_graph.dart' show parseGuinjiBirthLabel;
 import '../widgets/guinji_map_widgets.dart';
+import '../widgets/guinji_term_text.dart';
 
 /// N · Node Sheet — M(My Map) 화면 위에 `showModalBottomSheet`로 띄우는
 /// 인물 상세 바텀시트.
@@ -297,8 +298,8 @@ class GuinjiNodeSheet extends StatelessWidget {
                                             ),
                                             const SizedBox(width: 10),
                                             Expanded(
-                                              child: Text(
-                                                reasons[i][1],
+                                              child: GuinjiTermText(
+                                                text: reasons[i][1],
                                                 style: const TextStyle(
                                                   fontFamily: GmText.ui,
                                                   fontWeight: FontWeight.w500,
@@ -760,18 +761,23 @@ Future<void> showGuinjiNodeSheet({
 }) {
   return showGmBottomSheet(
     context: context,
-    builder: (_) => GuinjiNodeSheet(
-      name: name,
-      birthLabel: birthLabel,
-      relationKey: relationKey,
-      score: score,
-      narratorText: narratorText,
-      evidenceRows: evidenceRows,
-      onShare: onShare,
-      onSeeMore: onSeeMore,
-      unlocked: unlocked,
-      gender: gender,
-      memberId: memberId,
+    // [귀인지도 수정요청 1] "왜 이렇게 나왔나요" 섹션이 GuinjiTermText로
+    // 일간/일지 등을 탭-설명 가능하게 렌더하므로 GuinjiTermSheetHost로
+    // 감싸 탭 콜백을 연결한다.
+    builder: (_) => GuinjiTermSheetHost(
+      child: GuinjiNodeSheet(
+        name: name,
+        birthLabel: birthLabel,
+        relationKey: relationKey,
+        score: score,
+        narratorText: narratorText,
+        evidenceRows: evidenceRows,
+        onShare: onShare,
+        onSeeMore: onSeeMore,
+        unlocked: unlocked,
+        gender: gender,
+        memberId: memberId,
+      ),
     ),
   );
 }

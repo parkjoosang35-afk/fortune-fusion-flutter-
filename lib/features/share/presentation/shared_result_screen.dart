@@ -18,6 +18,7 @@ import '../../guinji/deep/guinji_reasons.dart';
 import '../../guinji/domain/guinji_relation_meta.dart';
 import '../../guinji/theme/guinji_map_theme.dart';
 import '../../guinji/widgets/guinji_map_widgets.dart';
+import '../../guinji/widgets/guinji_term_text.dart';
 import '../../../theme/app_background.dart';
 
 /// [결과 공유 기능] `/r/{shareId}` 딥링크(앱 설치 상태에서 App Links로
@@ -100,14 +101,19 @@ class _SharedResultScreenState extends State<SharedResultScreen> {
         child: Scaffold(
           backgroundColor: AppBackground.base,
           appBar: GmTopBar(back: true, title: shared.title),
-          body: SafeArea(
-            child: _loading
-                ? const Center(
-                    child: CircularProgressIndicator(color: GmColors.gold),
-                  )
-                : _error != null
-                ? AppErrorState(message: _error!, onRetry: _load)
-                : _buildRelationshipResult(context, shared),
+          // [귀인지도 수정요청 1] "이렇게 판정했어요" 카드가 GuinjiTermText로
+          // 일간/일지 등을 탭-설명 가능하게 렌더하므로 GuinjiTermSheetHost로
+          // 감싸 탭 콜백을 연결한다.
+          body: GuinjiTermSheetHost(
+            child: SafeArea(
+              child: _loading
+                  ? const Center(
+                      child: CircularProgressIndicator(color: GmColors.gold),
+                    )
+                  : _error != null
+                  ? AppErrorState(message: _error!, onRetry: _load)
+                  : _buildRelationshipResult(context, shared),
+            ),
           ),
         ),
       );
@@ -327,8 +333,8 @@ class _SharedResultScreenState extends State<SharedResultScreen> {
                             ),
                             const SizedBox(width: 6),
                             Expanded(
-                              child: Text(
-                                row[1],
+                              child: GuinjiTermText(
+                                text: row[1],
                                 style: const TextStyle(
                                   fontSize: 13,
                                   height: 1.5,
