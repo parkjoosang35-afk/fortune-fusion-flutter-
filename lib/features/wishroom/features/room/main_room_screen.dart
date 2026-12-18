@@ -4677,12 +4677,15 @@ class _ShareSheetState extends State<_ShareSheet> {
     );
   }
 
+  // [QA 14건 — #10] 탐색 탭 제목을 "모두의 소원방"→"함께 빌기"로 통일한 것에
+  // 맞춰, 같은 화면(공개범위 설명)에서 쓰던 옛 명칭도 함께 바꿨다 — 의미 변경
+  // 없이 명칭만 하단바/탭 제목과 일치.
   String _visDesc(Visibility v) {
     switch (v) {
       case Visibility.PUBLIC:
-        return '모두의 소원방에도 보이고, 링크로도 들어올 수 있어요.';
+        return '함께 빌기에도 보이고, 링크로도 들어올 수 있어요.';
       case Visibility.LINK:
-        return '링크를 받은 분만 들어와 응원할 수 있어요. 모두의 소원방에는 보이지 않아요.';
+        return '링크를 받은 분만 들어와 응원할 수 있어요. 함께 빌기에는 보이지 않아요.';
       case Visibility.PRIVATE:
         return '나만 보기에서는 공유할 수 없어요. 공유하려면 공개 범위를 바꿔주세요.';
     }

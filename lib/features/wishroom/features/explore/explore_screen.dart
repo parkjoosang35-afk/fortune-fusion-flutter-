@@ -129,7 +129,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             right: 110,
                             child: Center(
                               child: Text(
-                                '모두의 소원방',
+                                // [QA 14건 — #10] 탭/하단바/안내에서는 전부
+                                // "함께 빌기"라는 용어를 쓰는데 이 화면 제목만
+                                // "모두의 소원방"으로 달라 명칭이 둘로 보였다
+                                // — 하단바(wr_bottom_nav.dart) 라벨과 통일.
+                                '함께 빌기',
                                 style: WrF.display(22),
                                 overflow: TextOverflow.ellipsis,
                                 maxLines: 1,
@@ -633,10 +637,39 @@ class _TopCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
+                  // [QA 14건 — #8] TOP3 랭킹 카드엔 누구 방인지(anonOwner)와
+                  // 응원수만 있고 "무슨 소원"인지, "며칠째" 빌고 있는지가 전혀
+                  // 없어 피드 카드(아래)와 정보량 격차가 컸다 — room.text(소원
+                  // 문장)·room.daysLit(며칠째)는 서버가 이미 내려주는 값이므로
+                  // 발명 없이 그대로 노출.
                   Text(
-                    '❤ ${room.supportCount}',
-                    style: WrF.body(10.5, color: WrC.blossom2),
+                    room.text,
+                    style: WrF.body(
+                      10,
+                      color: const Color(0xD9FFF0E6),
+                      height: 1.25,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Text(
+                        '❤ ${room.supportCount}',
+                        style: WrF.body(10.5, color: WrC.blossom2),
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          '${room.daysLit}일째',
+                          style: WrF.body(10.5, color: WrC.muted),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -839,7 +872,10 @@ class _FeedCardState extends State<_FeedCard> {
                                     children: [
                                       Text(
                                         '❤ ${room.supportCount}',
-                                        style: WrF.body(11.5, color: WrC.blossom2),
+                                        style: WrF.body(
+                                          11.5,
+                                          color: WrC.blossom2,
+                                        ),
                                       ),
                                       const SizedBox(width: 10),
                                       Text(
@@ -847,8 +883,13 @@ class _FeedCardState extends State<_FeedCard> {
                                         style: WrF.body(11.5, color: WrC.muted),
                                       ),
                                       const SizedBox(width: 10),
+                                      // [QA 14건 — #9] "Lv.${room.level}"(레벨)
+                                      // 대신 "N일째"(며칠째 빌고 있는 방인지,
+                                      // room.daysLit) — 함께빌기 피드는 레벨
+                                      // 과시가 아니라 "얼마나 오래 빌어온
+                                      // 소원인지"가 핵심 정보라는 QA 지적 반영.
                                       Text(
-                                        'Lv.${room.level}',
+                                        '${room.daysLit}일째',
                                         style: WrF.body(11.5, color: WrC.muted),
                                       ),
                                     ],
@@ -867,8 +908,14 @@ class _FeedCardState extends State<_FeedCard> {
                                   decoration: room.supportedToday
                                       ? WrDeco.btnDark
                                       : WrDeco.btnPink,
+                                  // [QA 14건 — #9] "응원하기"(하트 아이콘 없는
+                                  // 범용 문구) → "🙏 함께 빌기"(하단바 탭·안내
+                                  // 문구에서 이미 쓰는 "함께 빌기" 용어와 통일,
+                                  // 아이콘도 🙏로 교체).
                                   child: Text(
-                                    room.supportedToday ? '응원함' : '응원하기',
+                                    room.supportedToday
+                                        ? '🙏 함께 빌었어요'
+                                        : '🙏 함께 빌기',
                                     style: WrF.body(
                                       12,
                                       w: FontWeight.w700,
