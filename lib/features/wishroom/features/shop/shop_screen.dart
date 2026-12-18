@@ -539,14 +539,21 @@ class _ShopScreenState extends State<ShopScreen> {
       itemBuilder: (_, i) {
         final it = items[i];
         final on = room.equip.all.contains(it.id);
-        return _Tile(
-          wrItem: it,
-          name: it.name,
-          sub: it.tier,
-          price: it.owned ? null : it.price,
-          own: it.owned,
-          ownLabel: on ? '놓여 있음' : '보유',
-          onClick: () => _buyItem(context, p, room, open, it),
+        // [QA 테스트 보조 — 대표 지시, 기본 규칙화] shop_outfit_$id/shop_char_$id와
+        // 동일한 패턴 — 좌표 클릭 대신 이름표로 구매 플로우를 트리거할 수 있도록
+        // identifier 부여. 시각적 변화 없음.
+        return Semantics(
+          identifier: 'shop_item_${it.id}',
+          button: true,
+          child: _Tile(
+            wrItem: it,
+            name: it.name,
+            sub: it.tier,
+            price: it.owned ? null : it.price,
+            own: it.owned,
+            ownLabel: on ? '놓여 있음' : '보유',
+            onClick: () => _buyItem(context, p, room, open, it),
+          ),
         );
       },
     );
