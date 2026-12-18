@@ -176,6 +176,42 @@ class _WishRoomShellState extends State<WishRoomShell> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
+                    // [QA 14건 — #13] "神 귀인지도" 홈 탭을 맨 오른쪽 → 맨 왼쪽으로
+                    // 이동(wr_bottom_nav.dart의 wrBottomNavBar()와 동일 수정 —
+                    // 파일 상단 주석대로 "1바이트도 다르지 않게" 유지하기 위해
+                    // 여기도 같은 자리로 옮긴다). 동작(wrExitHome)은 그대로.
+                    SizedBox(
+                      width: WrSize.navItemW,
+                      height: 48,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => wrExitHome(context),
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // [v5 S2] 매핑표 "神 귀인지도" — app3/shell.jsx
+                              // nav-home 버튼("神" 글리프)과 동일하게 교체.
+                              Text(
+                                '神',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  color: WrC.muted,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '귀인지도',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: WrC.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                     for (var i = 0; i < _tabs.length; i++)
                       // [v5 S2] 매핑표 00-C "하단바 탭: 🔒 + 흐림 · 누르면 안내 시트
                       // … (화면 이동 안 함)" — lock key가 있고 room.isFeatureUnlocked()가
@@ -263,45 +299,6 @@ class _WishRoomShellState extends State<WishRoomShell> {
                           );
                         },
                       ),
-                    // [버그수정 — 사용자 리포트: "하단바에 귀인지도 메인으로
-                    // 들어가는 홈바가없고"] 소원방 모듈 5탭 어디에도 앱의
-                    // 메인 화면(귀인지도 홈)으로 돌아가는 진입점이 바텀탭에
-                    // 없었다(각 화면 상단 WrNavPill의 홈 아이콘만 있었는데,
-                    // 스크롤하면 가려지거나 사용자가 찾지 못했다). 다른 탭과
-                    // 동일한 터치 영역/스타일로 "귀인지도" 홈 탭을 추가해
-                    // wrExitHome()으로 앱 루트까지 pop한다.
-                    SizedBox(
-                      width: WrSize.navItemW,
-                      height: 48,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => wrExitHome(context),
-                        child: Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // [v5 S2] 매핑표 "神 귀인지도" — app3/shell.jsx
-                              // nav-home 버튼("神" 글리프)과 동일하게 교체.
-                              Text(
-                                '神',
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  color: WrC.muted,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                '귀인지도',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: WrC.muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),

@@ -52,6 +52,32 @@ Widget wrBottomNavBar(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
+            // [QA 14건 — #13] "神 귀인지도" 홈 탭을 맨 오른쪽 → 맨 왼쪽으로 이동.
+            // 터치 영역/스타일/동작(wrExitHome)은 전혀 바꾸지 않고 Row 안에서의
+            // 위치만 옮긴다(다른 5탭과 동일한 SizedBox+GestureDetector 그대로).
+            SizedBox(
+              width: WrSize.navItemW,
+              height: 48,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => wrExitHome(context),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // [v5 S2] 매핑표 "神 귀인지도" — app3/shell.jsx
+                      // nav-home 버튼("神" 글리프)과 동일.
+                      const Text('神', style: TextStyle(fontSize: 17, color: WrC.muted)),
+                      const SizedBox(height: 3),
+                      const Text(
+                        '귀인지도',
+                        style: TextStyle(fontSize: 10, color: WrC.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
             for (var i = 0; i < wrShellTabLabels.length; i++)
               // [v5 S2] 매핑표 00-C "하단바 탭: 🔒 + 흐림 · 누르면 안내 시트
               // … (화면 이동 안 함)" — lock key가 있고 room.isFeatureUnlocked()가
@@ -147,32 +173,6 @@ Widget wrBottomNavBar(
                   );
                 },
               ),
-            // [버그수정 — 사용자 리포트: "하단바에 귀인지도 메인으로
-            // 들어가는 홈바가없고"] 다른 탭과 동일한 터치 영역/스타일로
-            // "귀인지도" 홈 탭을 추가해 wrExitHome()으로 앱 루트까지 pop한다.
-            SizedBox(
-              width: WrSize.navItemW,
-              height: 48,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => wrExitHome(context),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // [v5 S2] 매핑표 "神 귀인지도" — app3/shell.jsx
-                      // nav-home 버튼("神" 글리프)과 동일.
-                      const Text('神', style: TextStyle(fontSize: 17, color: WrC.muted)),
-                      const SizedBox(height: 3),
-                      const Text(
-                        '귀인지도',
-                        style: TextStyle(fontSize: 10, color: WrC.muted),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
       ),
