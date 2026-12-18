@@ -66,9 +66,13 @@ const List<Tour21Step> kTour21Steps = [
 ];
 
 class Tour21Screen extends StatefulWidget {
-  const Tour21Screen({super.key, required this.onEnd});
+  const Tour21Screen({super.key, required this.onEnd, this.replay = false});
   /// true = "🙏 진짜 첫 기도 올리러 가기"(실제 정성 유도), false = 건너뜀.
   final ValueChanged<bool> onEnd;
+  /// [QA 14건 — #1] TOUR21_SPEC.md §4 "E2·E3로 들어왔을 때 제목 첫 줄은
+  /// 「다시 걸어볼까요」로" — E1(생애 첫 기도 직후 자동)은 false(기본값),
+  /// ⋯ 메뉴(E2)·홈 칩(E3)으로 다시 들어온 경우에는 true로 전달한다.
+  final bool replay;
   @override
   State<Tour21Screen> createState() => _Tour21ScreenState();
 }
@@ -124,7 +128,7 @@ class _Tour21ScreenState extends State<Tour21Screen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('✧ 21 DAYS · 1분 미리보기', style: WrF.mono(size: 11, color: WrC.blossom2)),
             const SizedBox(height: 10),
-            Text('첫 기도가 닿았어요', style: WrF.display(20, color: Colors.white), textAlign: TextAlign.center),
+            Text(widget.replay ? '다시 걸어볼까요' : '첫 기도가 닿았어요', style: WrF.display(20, color: Colors.white), textAlign: TextAlign.center),
             const SizedBox(height: 4),
             Text('앞으로 21일, 미리 걸어볼까요', style: WrF.body(13, color: WrC.muted), textAlign: TextAlign.center),
             const SizedBox(height: 16),
@@ -137,13 +141,13 @@ class _Tour21ScreenState extends State<Tour21Screen> {
                 ),
             ]),
             const SizedBox(height: 18),
-            SizedBox(width: double.infinity, height: WrSize.btnH, child: DecoratedBox(decoration: WrDeco.btnGold,
+            Semantics(identifier: 'tour_start', button: true, child: SizedBox(width: double.infinity, height: WrSize.btnH, child: DecoratedBox(decoration: WrDeco.btnGold,
               child: Material(color: Colors.transparent, child: InkWell(borderRadius: BorderRadius.circular(16),
                 onTap: () => setState(() => _i = 0),
-                child: const Center(child: Text('✦ 21일 미리 걸어보기', style: TextStyle(fontFamily: 'Pretendard', fontWeight: FontWeight.w800, fontSize: 15, color: Color(0xFF4A2A10)))))))),
+                child: const Center(child: Text('✦ 21일 미리 걸어보기', style: TextStyle(fontFamily: 'Pretendard', fontWeight: FontWeight.w800, fontSize: 15, color: Color(0xFF4A2A10))))))))),
             const SizedBox(height: 10),
-            GestureDetector(onTap: () => _finish(false),
-              child: Text('괜찮아요, 바로 시작할게요', style: WrF.body(12.5, color: WrC.muted))),
+            Semantics(identifier: 'tour_skip_start', button: true, child: GestureDetector(onTap: () => _finish(false),
+              child: Text('괜찮아요, 바로 시작할게요', style: WrF.body(12.5, color: WrC.muted)))),
           ]),
         ),
       ),
@@ -165,8 +169,8 @@ class _Tour21ScreenState extends State<Tour21Screen> {
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), color: k <= _i ? WrC.blossom2 : Colors.white24),
             )),
         ])),
-        Positioned(right: 16, top: 24, child: GestureDetector(onTap: () => _finish(false),
-          child: Text('그만 보기', style: WrF.body(12, color: WrC.muted)))),
+        Positioned(right: 16, top: 24, child: Semantics(identifier: 'tour_stop', button: true, child: GestureDetector(onTap: () => _finish(false),
+          child: Text('그만 보기', style: WrF.body(12, color: WrC.muted))))),
         // 점선 하이라이트 링(장식용 — 실제 해당 UI는 다른 탭에 있을 수 있어 장식 효과로만 둔다)
         Positioned(left: x - 44, top: y - 44, child: IgnorePointer(child: Container(
           width: 88, height: 88,

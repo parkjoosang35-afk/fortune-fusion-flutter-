@@ -150,6 +150,10 @@ class _MainRoomScreenState extends State<MainRoomScreen>
   // Tour21을 띄운다. GuidePrefs.I.tour21Done으로 "한 번이라도 봤으면 다시 안 뜸"을 보장.
   bool _firstTimeAfterPray = false;
   bool _tour21 = false;
+  // [QA 14건 — #1] E2(⋯ 메뉴)·E3(홈 칩)로 다시 연 경우 시작 카드 제목을
+  // "다시 걸어볼까요"로 보여주기 위한 플래그(TOUR21_SPEC.md §4). E1(생애 첫
+  // 기도 자동 진입)은 이 값을 건드리지 않아 기본 false(= "첫 기도가 닿았어요").
+  bool _tour21Replay = false;
   // [A12 신규] app3/tour.jsx TomorrowCard — 생애 첫 기도가 아닌 매일 기도 직후
   // "내일(또는 며칠 뒤)은 무엇이 열려요"를 1번 더 보여준다. app3/shell.jsx
   // `afterPray(first)` 1:1 — first면 Tour21(_tour21), 아니면 이 카드(_tmr).
@@ -627,6 +631,15 @@ class _MainRoomScreenState extends State<MainRoomScreen>
         room: room,
         openGuide: _openGuide,
         openShare: () => _openShareSheet(room),
+        // [QA 14건 — #1] E2 진입점(⋯ 메뉴 맨 위 「✦ 21일 미리보기」, TOUR21_SPEC.md
+        // §2). 시트를 닫고 "다시 걸어볼까요" 변형으로 Tour21을 띄운다.
+        openTour21: () {
+          Navigator.of(context).pop();
+          setState(() {
+            _tour21Replay = true;
+            _tour21 = true;
+          });
+        },
         // [v2.1 §14.4] 웹 전용 "움직임 줄이기" — 기존 pauseBtn과 동일한
         // _webPaused 플래그를 그대로 토글한다(서버 저장 없음, 이 화면
         // 로컬 상태). 사용자 지시: "휴대폰의 동작 줄이기 설정도 따르게
@@ -1223,8 +1236,12 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                     child: WrCanvasScaler(
                       contentHeight: 820,
                       child: Tour21Screen(
+                        replay: _tour21Replay,
                         onEnd: (remind) {
-                          setState(() => _tour21 = false);
+                          setState(() {
+                            _tour21 = false;
+                            _tour21Replay = false;
+                          });
                           // [S6 — 대표님 판정 반영] shell.jsx onEnd 콜백 `if (!v.goal)
                           // window.WRF.setGoal(21)` 1:1 — 미리보기를 끝낼 때 아직 기도
                           // 목표를 정하지 않았다면(새로 만든 방이라 항상 이 경우) 21일로
@@ -3236,12 +3253,15 @@ class _CareSheet extends StatefulWidget {
     required this.openShare,
     required this.webPaused,
     required this.onToggleWebPaused,
+    required this.openTour21,
   });
   final WishRoom room;
   final void Function([String? focus]) openGuide;
   final VoidCallback openShare;
   final bool webPaused;
   final ValueChanged<bool> onToggleWebPaused;
+  // [QA 14건 — #1] E2 진입점 콜백 — ⋯ 메뉴 맨 위 「✦ 21일 미리보기」 행을 누르면 호출.
+  final VoidCallback openTour21;
   @override
   State<_CareSheet> createState() => _CareSheetState();
 }
@@ -3362,6 +3382,20 @@ class _CareSheetState extends State<_CareSheet> {
                   ),
                 ),
               ),
+            // [QA 14건 — #1] E2 진입점 — TOUR21_SPEC.md §2 "⋯ 소원방 돌보기 맨 위
+            // 줄 「✦ 21일 미리보기」 · 항상 열림 · 잠금 없음". kCareMenuInfos 10줄보다
+            // 앞에 둔다. 항상 열려 있으므로 _careRow(lockKey 기반)가 아니라 별도
+            // Semantics(identifier: 'menu_tour')로 감싼 전용 행으로 그린다.
+            Semantics(
+              identifier: 'menu_tour',
+              button: true,
+              child: _plainRow(
+                ic: '✦',
+                t: '21일 미리보기',
+                s: '21일 동안 무엇이 열리는지 1분 만에 미리 걸어봐요',
+                onTap: widget.openTour21,
+              ),
+            ),
             // 10줄 — kCareMenuInfos(menuinfo.js INFO) 순서 그대로.
             for (final info in kCareMenuInfos)
               _careRow(
