@@ -280,16 +280,31 @@ class _ShopScreenState extends State<ShopScreen> {
       itemBuilder: (_, i) {
         final c = list[i];
         final owned = p.me?.ownedChars.contains(c.id) ?? (c.price == 0);
+        // [QA 14건 — #14] 이벤트 수호자(아랑·다온·율·가람, grade=='event')는 상점에서
+        // 구매할 수 없다(price=null인데 `price: c.price ?? 0`로 0원 처리되어 실제로는
+        // 공짜 구매가 가능해지는 결제 우회 버그였다 — character_shop_screen.dart는
+        // grade=='event' 분기가 있었지만 이 화면엔 전혀 없었다). 아직 보유하지 않은
+        // 이벤트 수호자는 가격 배지("❤ 응원") 대신 "이벤트로만" 라벨만 보여주고
+        // (outfit 탭의 lockedLabel 패턴 재사용), onClick에서도 구매 플로우를 막는다.
+        final isEvent = !owned && c.grade == 'event';
         return _Tile(
           imgProvider: AssetImage(cat.charImage(c.id, WrTheme.free)),
           glyph: c.emblem,
           name: c.name,
           sub: c.title,
-          price: c.price,
+          price: isEvent ? null : c.price,
           own: owned,
           // app3/shopscreen.jsx Tile ownLabel 1:1 — `v.guardian===c.id?'✓ 함께하는 중':'모셨어요'`.
           ownLabel: p.me?.repChar == c.id ? '✓ 함께하는 중' : '모셨어요',
-          onClick: () => _buyCharacter(context, p, room, open, c, owned),
+          lockedLabel: isEvent ? '이벤트로만' : null,
+          dim: isEvent,
+          onClick: () {
+            if (isEvent) {
+              WrToast.show(context, '이벤트 미션으로만 만날 수 있어요');
+              return;
+            }
+            _buyCharacter(context, p, room, open, c, owned);
+          },
         );
       },
     );
@@ -303,6 +318,12 @@ class _ShopScreenState extends State<ShopScreen> {
     WrCharacter c,
     bool owned,
   ) async {
+    // [QA 14건 — #14 방어 — 호출부가 또 생겨도 공짜 구매가 재발하지 않도록]
+    // 이벤트 수호자는 보유 전이면 절대 결제 플로우를 열지 않는다.
+    if (!owned && c.grade == 'event') {
+      WrToast.show(context, '이벤트 미션으로만 만날 수 있어요');
+      return;
+    }
     if (owned) {
       if (p.me?.repChar == c.id) return;
       final ok = await p.setCharacter(c.id);
