@@ -1,6 +1,12 @@
 // SCR-08 알림 `/noti` (탭3) — docs/SCREENS.md §SCR-08 · app2/screens-c2.jsx › Noti() 1:1 이식
-// 필터 칩(전체·응원·복주머니·댓글·시스템) + 알림 행(44px 아이콘 타일 + 안읽음 dot + ago() 상대시간)
-// + "모두 읽음" + 빈 상태("아직 조용한 밤이에요"). 탭하면 읽음 처리 후 메인 탭으로 이동한다.
+// 필터 칩(함께빌기·메시지·복주머니·수호자·열림·시스템) + 알림 행(44px 아이콘 타일 + 안읽음 dot
+// + ago() 상대시간) + "모두 읽음" + 빈 상태("아직 조용한 밤이에요"). 탭하면 읽음 처리 후 메인
+// 탭으로 이동한다.
+// [QA 14건 — #12] 원래 칩(전체/응원/복주머니/댓글/시스템)을 {함께빌기,메시지,복주머니,수호자,
+// 열림,시스템}으로 교체 — 단, 라벨만 바꾸면 응원/댓글/수호자/열림 칩이 서버에 발송 로직이
+// 없어 영원히 비는 걸 전수 grep으로 확인했다. supports/comments/gifts/dispatch/unlock-ack
+// 라우트에 실제 createNotification() 호출을 추가(서버 측 작업)한 뒤에만 이 칩 교체가
+// 의미 있다 — "발명 금지" 원칙에 따라 라벨 교체와 실제 발송 엔진 추가를 함께 한다.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../application/wishroom_provider.dart';
@@ -10,13 +16,17 @@ import '../../core/wr_nav_pill.dart';
 import '../../../../theme/app_background.dart';
 import '../../../../core/widgets/sized_asset_image.dart';
 
-enum _NotiFilter { all, support, pouch, comment, system }
+enum _NotiFilter { together, message, pouch, guardian, unlock, system }
 
-// NOTI_IMG — 원본 screens-c2.jsx:5 매핑 1:1. 유형별 44px 아이콘 타일에 쓰는 아이템 PNG.
+// NOTI_IMG — 유형별 44px 아이콘 타일에 쓰는 아이템 PNG. SUPPORT/COMMENT/POUCH는 원본
+// screens-c2.jsx:5 매핑 유지. [QA 14건 — #12 신규] GUARDIAN/UNLOCK은 각각 수호자 캐릭터
+// 느낌의 종(bell)과 기능이 열리는 느낌의 등불(lantern)로 매핑 — 기존 아이템 카탈로그
+// 안에서만 고른다(새 에셋 발명 없음).
 const Map<NotiType, String> _notiImg = {
   NotiType.SUPPORT: 'lotus', NotiType.POUCH: 'pouch', NotiType.COMMENT: 'petal',
   NotiType.STATUS: 'c_basic', NotiType.GROWTH: 'spark', NotiType.COMPLETE: 'chest',
   NotiType.UNSEAL: 'c_basic', NotiType.REVIEW: 'petal',
+  NotiType.GUARDIAN: 'bell', NotiType.UNLOCK: 'lantern',
 };
 
 class WrNotificationsScreen extends StatefulWidget {
@@ -26,7 +36,7 @@ class WrNotificationsScreen extends StatefulWidget {
 }
 
 class _WrNotificationsScreenState extends State<WrNotificationsScreen> {
-  _NotiFilter _filter = _NotiFilter.all;
+  _NotiFilter _filter = _NotiFilter.together;
 
   @override
   void initState() {
@@ -34,12 +44,16 @@ class _WrNotificationsScreenState extends State<WrNotificationsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => context.read<WishRoomProvider>().loadNotifications());
   }
 
+  // [QA 14건 — #12] 기존엔 '전체'가 기본/첫 칩이었으나 신규 스펙엔 '전체'가 없다 —
+  // together(함께빌기)를 첫 칩이자 기본 선택값으로 둔다. 각 칩은 정확히 1개의 NotiType에
+  // 대응(기존 '시스템'만 여러 타입을 묶는 예외 유지).
   bool _matches(NotiType t, _NotiFilter f) {
     switch (f) {
-      case _NotiFilter.all: return true;
-      case _NotiFilter.support: return t == NotiType.SUPPORT;
+      case _NotiFilter.together: return t == NotiType.SUPPORT;
+      case _NotiFilter.message: return t == NotiType.COMMENT;
       case _NotiFilter.pouch: return t == NotiType.POUCH;
-      case _NotiFilter.comment: return t == NotiType.COMMENT;
+      case _NotiFilter.guardian: return t == NotiType.GUARDIAN;
+      case _NotiFilter.unlock: return t == NotiType.UNLOCK;
       case _NotiFilter.system: return t == NotiType.STATUS || t == NotiType.GROWTH || t == NotiType.COMPLETE || t == NotiType.UNSEAL || t == NotiType.REVIEW;
     }
   }
@@ -84,10 +98,11 @@ class _WrNotificationsScreenState extends State<WrNotificationsScreen> {
             Expanded(child: SizedBox(
               height: 34,
               child: ListView(scrollDirection: Axis.horizontal, children: [
-                _chip('전체', _NotiFilter.all),
-                _chip('응원', _NotiFilter.support),
+                _chip('함께빌기', _NotiFilter.together),
+                _chip('메시지', _NotiFilter.message),
                 _chip('복주머니', _NotiFilter.pouch),
-                _chip('댓글', _NotiFilter.comment),
+                _chip('수호자', _NotiFilter.guardian),
+                _chip('열림', _NotiFilter.unlock),
                 _chip('시스템', _NotiFilter.system),
               ]),
             )),

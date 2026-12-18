@@ -6,7 +6,9 @@ enum RoomStatus { DRAFT, ACTIVE, GROWING, COMPLETED, SEALED, ARCHIVED }
 enum Visibility { PUBLIC, LINK, PRIVATE }
 /// 꾸미기 슬롯 7종 — 최대 개수는 data/wishroom_data.json › SLOTS[].max
 enum Slot { CANDLE, FLOWER, DECORATION, BACKGROUND, SPECIAL, SEAL, THEME }
-enum NotiType { SUPPORT, POUCH, COMMENT, STATUS, GROWTH, COMPLETE, UNSEAL, REVIEW }
+// [QA 14건 — #12] GUARDIAN(수호자 도착)/UNLOCK(기능 열림) 신규 추가 — 서버
+// _shared.ts WrNotiType과 1:1. 기존 8종 뒤에 append(하위호환, fromJson _enum 폴백 안전).
+enum NotiType { SUPPORT, POUCH, COMMENT, STATUS, GROWTH, COMPLETE, UNSEAL, REVIEW, GUARDIAN, UNLOCK }
 enum Behavior { idle, gaze, pray, flower, pouch, celebrate }
 /// 소원방 테마 — 방 그림 · 의상 · 정성 의식이 바뀜 (docs/THEME.md)
 enum WrTheme { free, god, buddha, shaman }
