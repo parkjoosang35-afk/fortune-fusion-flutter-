@@ -541,6 +541,23 @@ export function findItem(id: string): WrItemDef | undefined {
   return ITEM_BY_ID.get(id);
 }
 
+// [QA 14건 — #12 신규] 수호자 코드(F00 등) → 실제 이름(하린 등) 조회. data/wishroom_data.json
+// CHARACTERS[].name(발명 없음, 기존 캐릭터 카탈로그 그대로) — 알림 문구 "{이름}이(가) 찾아왔어요"에 사용.
+const CHARACTER_BY_CODE = new Map(WR.CHARACTERS.map((c) => [c.code ?? c.id, c]));
+export function findCharacter(code: string): WrCharacterDef | undefined {
+  return CHARACTER_BY_CODE.get(code);
+}
+
+// [QA 14건 — #5 서버 이식] Flutter korean_josa.dart의 hasFinalConsonant/josaIGa와 완전히
+// 동일한 유니코드 한글 완성형(가=0xAC00~힣=0xD7A3) 코드포인트 판정 — "{수호자 이름}이(가)
+// 찾아왔어요" 알림 문구용. 발명 없이 수학적으로 결정되는 값이라 어떤 이름이 와도 정확하다.
+export function josaIGa(text: string): string {
+  if (!text) return "가";
+  const code = text.charCodeAt(text.length - 1);
+  if (code < 0xac00 || code > 0xd7a3) return "가";
+  return (code - 0xac00) % 28 !== 0 ? "이" : "가";
+}
+
 /** 장착 아이템 effect 합. aura === wishColor 이면 ×1.5(all 제외). 항목별 EFFECT_CAP 적용. [SERVER] */
 export function effectsOf(equip: EquipShape, wishColor: string): EffectsResult {
   const ids = [

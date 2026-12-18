@@ -6,7 +6,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { filterText, WishRoomError } from "@/lib/wishroom-engine";
-import { requireUser, unauthorizedResponse, wishroomOptionsResponse, CORS_HEADERS, toErrorResponse, parseWishRoomDbId, enforceRateLimitAndLog, getBlockedUserIds } from "../../../_shared";
+import { createNotification } from "@/lib/notification-engine";
+import { requireUser, unauthorizedResponse, wishroomOptionsResponse, CORS_HEADERS, toErrorResponse, parseWishRoomDbId, enforceRateLimitAndLog, getBlockedUserIds, wrNotificationDeepLink } from "../../../_shared";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +79,19 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         include: { user: { select: { nickname: true } } },
       });
       await tx.wishRoom.update({ where: { id: dbId }, data: { commentCount: { increment: 1 } } });
+
+      // [QA 14건 — #12 신규] 방 주인에게 COMMENT 알림 — 자기 자신의 방에 자기가 댓글을
+      // 남기는 경우(이 라우트는 자기 방 댓글을 막지 않음)는 알림을 보내지 않는다(자기 자신
+      // 알림은 무의미). 알림함 "메시지" 칩 대응.
+      if (room.userId !== auth.userId) {
+        await createNotification(tx, {
+          userId: room.userId,
+          category: "community",
+          title: "새 메시지가 도착했어요",
+          body: text.length > 40 ? `${text.slice(0, 40)}…` : text,
+          deepLink: wrNotificationDeepLink(room.id, "COMMENT"),
+        });
+      }
 
       return toCommentDto(comment);
     });

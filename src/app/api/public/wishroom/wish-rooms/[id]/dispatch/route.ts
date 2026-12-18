@@ -15,9 +15,12 @@ import {
   computeUnlockView,
   computeEntrustView,
   filterText,
+  findCharacter,
+  josaIGa,
   WishRoomError,
 } from "@/lib/wishroom-engine";
-import { requireUser, unauthorizedResponse, wishroomOptionsResponse, CORS_HEADERS, toErrorResponse, parseWishRoomDbId, buildMeView } from "../../../_shared";
+import { createNotification } from "@/lib/notification-engine";
+import { requireUser, unauthorizedResponse, wishroomOptionsResponse, CORS_HEADERS, toErrorResponse, parseWishRoomDbId, buildMeView, wrNotificationDeepLink } from "../../../_shared";
 
 export const dynamic = "force-dynamic";
 
@@ -106,6 +109,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           word: body.word ?? null,
           isReply,
         },
+      });
+
+      // [QA 14건 — #12 신규] 대상 방 주인에게 GUARDIAN 알림 — "수호자 보내기"는 지금까지
+      // 받는 쪽에 아무 알림도 없었다(전수 grep 확인). 알림함 "수호자" 칩 대응. ask=true(동의
+      // 대기)와 false(바로 기도 시작)는 문구를 구분한다 — josaIGa()는 korean_josa.dart와
+      // 동일한 유니코드 판정이라 어떤 수호자 이름이 와도 "하린이/월하가"처럼 정확하다.
+      const guardianName = findCharacter(guardian)?.name ?? guardian;
+      await createNotification(tx, {
+        userId: targetRoom.userId,
+        category: "community",
+        title: ask ? "수호자가 기도를 청했어요" : "수호자가 찾아왔어요",
+        body: ask
+          ? `${guardianName}${josaIGa(guardianName)} 당신의 소원방에 함께 기도하길 청했어요.`
+          : `${guardianName}${josaIGa(guardianName)} 찾아와 소원방을 함께 지켜주고 있어요.`,
+        deepLink: wrNotificationDeepLink(targetRoom.id, "GUARDIAN"),
       });
 
       const roomView = await buildRoomView(tx, targetRoom, auth.userId, nowMs);

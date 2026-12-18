@@ -14,7 +14,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { buildRoomView, calcPoints, kstDate, levelOf, WishRoomError, WR } from "@/lib/wishroom-engine";
 import { earnLuckPouch } from "@/lib/luck-pouch-engine";
-import { requireUser, unauthorizedResponse, wishroomOptionsResponse, CORS_HEADERS, toErrorResponse, parseWishRoomDbId, enforceRateLimitAndLog, buildMeView } from "../../../_shared";
+import { createNotification } from "@/lib/notification-engine";
+import { requireUser, unauthorizedResponse, wishroomOptionsResponse, CORS_HEADERS, toErrorResponse, parseWishRoomDbId, enforceRateLimitAndLog, buildMeView, wrNotificationDeepLink } from "../../../_shared";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,18 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           }
         }
       }
+
+      // [QA 14건 — #12 신규] 방 주인에게 SUPPORT 알림 — 지금까지 이 라우트는 supportCount만
+      // 올릴 뿐 방 주인에게 "누가 응원했다"는 알림을 실제로 보낸 적이 없었다(전수 grep
+      // 확인) — 알림함 "함께빌기" 칩이 영원히 비어있는 원인. 발신자 본인 알림이 아니라
+      // 방 주인(room.userId) 알림이므로 room.userId를 대상으로 한다.
+      await createNotification(tx, {
+        userId: room.userId,
+        category: "community",
+        title: "함께 빌어준 분이 있어요",
+        body: "누군가 당신의 소원방에 함께 빌었어요. 촛불이 조금 더 밝아졌어요.",
+        deepLink: wrNotificationDeepLink(room.id, "SUPPORT"),
+      });
 
       const roomView = await buildRoomView(tx, updated, auth.userId, nowMs);
       const me = await buildMeView(tx, auth.userId, nowMs);

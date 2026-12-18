@@ -84,7 +84,14 @@ export function parseWishRoomDispatchId(publicId: string): number | null {
   return Number(match[1]);
 }
 
-/** Flutter NotiType enum 8종(SUPPORT/POUCH/COMMENT/STATUS/GROWTH/COMPLETE/UNSEAL/REVIEW). */
+/**
+ * Flutter NotiType enum 10종(SUPPORT/POUCH/COMMENT/STATUS/GROWTH/COMPLETE/UNSEAL/REVIEW
+ * + [QA 14건 — #12 신규] GUARDIAN/UNLOCK). GUARDIAN/UNLOCK은 알림함 필터칩
+ * {함께빌기,메시지,복주머니,수호자,열림,시스템}을 "진짜로" 채우기 위해 추가한 신규 타입 —
+ * 기존 8종 중 SUPPORT/POUCH/COMMENT는 타입만 있고 실제 발송 라우트가 없었고(전수 grep
+ * 확인), 수호자 도착/기능 열림은 아예 타입 자체가 없었다. models.dart NotiType도 동일하게
+ * append(하위호환 — WrNotification.fromJson의 _enum 폴백이 안전하게 처리).
+ */
 export type WrNotiType =
   | "SUPPORT"
   | "POUCH"
@@ -93,7 +100,9 @@ export type WrNotiType =
   | "GROWTH"
   | "COMPLETE"
   | "UNSEAL"
-  | "REVIEW";
+  | "REVIEW"
+  | "GUARDIAN"
+  | "UNLOCK";
 
 /**
  * [NotiType 인코딩, 미해결 이슈 해결] 공용 `Notification` 테이블에는 category/deepLink만

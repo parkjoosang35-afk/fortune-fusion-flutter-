@@ -6,7 +6,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { buildRoomView, calcPoints, daysBetween, kstDate, levelOf, WishRoomError } from "@/lib/wishroom-engine";
 import { spendLuckPouch } from "@/lib/luck-pouch-engine";
-import { requireUser, unauthorizedResponse, wishroomOptionsResponse, CORS_HEADERS, toErrorResponse, parseWishRoomDbId, buildMeView } from "../../../_shared";
+import { createNotification } from "@/lib/notification-engine";
+import { requireUser, unauthorizedResponse, wishroomOptionsResponse, CORS_HEADERS, toErrorResponse, parseWishRoomDbId, buildMeView, wrNotificationDeepLink } from "../../../_shared";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         where: { id: dbId },
         data: { pouchReceived: newPouchReceived, points: newPoints, level: newLevel },
         include: { user: { select: { nickname: true } } },
+      });
+
+      // [QA 14건 — #12 신규] 방 주인에게 POUCH 알림 — 복주머니 선물 수신 알림이 전혀
+      // 없었다(전수 grep 확인). 알림함 "복주머니" 칩 대응.
+      await createNotification(tx, {
+        userId: room.userId,
+        category: "community",
+        title: "복주머니가 도착했어요",
+        body: `복주머니 ${amount}개가 소원방에 전해졌어요.`,
+        deepLink: wrNotificationDeepLink(room.id, "POUCH"),
       });
 
       const roomView = await buildRoomView(tx, updated, auth.userId, nowMs);
