@@ -32,7 +32,9 @@ export async function GET(request: NextRequest) {
 
       const rooms = await tx.wishRoom.findMany({
         where,
-        include: { user: { select: { nickname: true } } },
+        // [QA 14건 — #3] "함께빌기" 익명 라벨(지역·연령대/익명)용 profile.birthDate를
+        // 함께 조회한다 — explore(공개 탐색) 응답에서만 필요하므로 이 라우트에만 추가.
+        include: { user: { select: { nickname: true, profile: { select: { birthDate: true } } } } },
         orderBy: { lastActiveAt: "desc" },
         take: PAGE_SIZE + (blocked.size > 0 ? blocked.size : 0), // 차단 필터링으로 줄어들 수 있는 만큼 여유있게 조회
       });

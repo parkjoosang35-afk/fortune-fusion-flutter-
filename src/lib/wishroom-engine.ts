@@ -154,6 +154,36 @@ export function daysBetween(from: Date, to: Date): number {
   return Math.floor((to.getTime() - from.getTime()) / DAY_MS);
 }
 
+// [QA 14건 — #3] "함께빌기" 목록 익명화용 연령대 계산. UserProfile.birthDate('YYYY-MM-DD',
+// 실제 가입자 데이터 — 신규/발명 금지, 있는 값만 사용)에서 "20대/30대…" 10년 단위 밴드만
+// 뽑아낸다. 생일(월/일)까지는 고려하지 않는 연 단위 근사(이 용도엔 그걸로 충분 —
+// 신당 사주 계산처럼 정밀 만나이가 필요한 기능이 아니다). birthDate가 없거나 형식이
+// 비정상이면 null(호출부가 "익명" 폴백을 결정) — 절대 임의의 연령대를 지어내지 않는다.
+export function ageBand(birthDate: string | null | undefined, nowMs: number = Date.now()): string | null {
+  if (!birthDate) return null;
+  const y = Number(birthDate.slice(0, 4));
+  if (!Number.isFinite(y) || y < 1900) return null;
+  const age = new Date(nowMs).getFullYear() - y;
+  if (age < 10) return null; // 10세 미만은 밴드 표기 대상 아님 — 익명 폴백.
+  const decade = Math.floor(age / 10) * 10;
+  return decade >= 70 ? "70대 이상" : `${decade}대`;
+}
+
+// [QA 14건 — #3] region(WishRoom.region)은 스키마엔 있으나 어떤 생성/수정 라우트도 값을
+// 채우지 않아(전수 grep 확인) 실제 방은 항상 빈 문자열이다 — "발명 금지" 원칙상 없는
+// region을 지어낼 수 없으므로, 있는 신호(ageBand)만으로 최대한 정직하게 구성하고 그마저
+// 없으면 "익명"으로 떨어진다. (src/app/api/public/wishes/[id]/comments/route.ts 26-28행의
+// 동일 전례 — 그때는 region/ageBand 필드 자체가 없어 전면 보류했으나, 지금은 ageBand만은
+// UserProfile.birthDate로 정직하게 계산 가능해졌으므로 그 범위 안에서만 구현한다.)
+export function anonLabel(region: string | null | undefined, birthDate: string | null | undefined, nowMs: number = Date.now()): string {
+  const r = region?.trim() || null;
+  const band = ageBand(birthDate, nowMs);
+  if (r && band) return `${r} · ${band}`;
+  if (band) return band;
+  if (r) return r;
+  return "익명";
+}
+
 // ---------------- 레벨 · 포인트 ----------------
 // [v5 S1 변경] ⚠️ "정성은 돈으로 못 삼"(매핑표 00-A 원칙 ⑤) — 레벨은 이제 순수하게
 // "기도한 날 수"(= devotionCount, app3/flow.js의 n)로만 정해진다. WR.LEVELS[].pts는
@@ -251,14 +281,23 @@ export function computeUnlockView(params: { createdAtMs: number; devotionCount: 
   // (isUnlocked) ∪ 이 사용자가 이전에 연 것(acked)"의 합집합을 최종 unlocked로 쓴다 —
   // 00-A 핵심 우선 원칙에 따라 프로토타입(app3/flow.js open())의 "방 날짜만으로 계산"
   // 방식은 따르지 않는다(그건 프로토타입의 누락이었음).
-  const unlocked = UNLOCK_ORDER.filter((k) => isUnlocked(k, dayN, prayedN) || acked.includes(k));
+  const unlockedCore = UNLOCK_ORDER.filter((k) => isUnlocked(k, dayN, prayedN) || acked.includes(k));
   const today = kstDate(params.nowMs);
   // [매핑표 00-C] "하루 1장만" — 오늘 이미 하나를 ack했으면 다음 카드는 보류.
   const alreadyAckedToday = params.lastUnlockAckDay === today;
   // acked에 이미 들어있는 키는 unlocked에 포함돼 있어도 `!acked.includes(k)`에서 걸러지므로,
   // 새 소원에서 "이미 연 기능"에 대한 열림 카드가 다시 뜨는 일은 없다(대표님 판정 "새
   // 소원에서는 열림 카드를 다시 보여주지 않습니다" 충족).
-  const pendingUnlock = prayedN > 0 && !alreadyAckedToday ? unlocked.find((k) => !acked.includes(k)) ?? null : null;
+  const pendingUnlock = prayedN > 0 && !alreadyAckedToday ? unlockedCore.find((k) => !acked.includes(k)) ?? null : null;
+  // [QA 14건 — #2 버그수정] 'wallpaper'는 UNLOCK_ORDER(ack/pendingUnlock 카드 대상)에
+  // 없어 이 함수가 돌려주는 unlocked[]에 한 번도 포함되지 못했다 — Flutter
+  // room.isFeatureUnlocked('wallpaper')가 항상 false가 되어, 65일째에도 "1일 뒤에
+  // 열려요"(음수 차이를 max(1,·)로 바닥 처리한 값)로 보이는 버그의 원인이었다.
+  // wallpaper는 열림 카드(UnlockCard)가 없는 항목이라 ack가 필요 없고, dayN은
+  // 시간에 따라 감소하지 않으므로 "한 번 열리면 사용자 단위로 유지"는 이 순수
+  // 계산만으로 자동 충족된다 — pendingUnlock 계산(위 줄)에는 영향을 주지 않도록
+  // 최종 unlocked 배열에만 별도로 추가한다.
+  const unlocked = isUnlocked('wallpaper', dayN, prayedN) ? [...unlockedCore, 'wallpaper' as UnlockKey] : unlockedCore;
   return { dayN, prayedN, stage, unlocked, pendingUnlock: pendingUnlock ?? null, lastUnlockAckDay: params.lastUnlockAckDay };
 }
 
@@ -730,7 +769,15 @@ export interface WishRoomRow {
   shareToken: string | null;
   snapshot: string | null;
   createdAt: Date;
-  owner?: { nickname: string } | null;
+  // [QA 14건 — #3 버그수정] 실제 Prisma relation 이름은 schema.prisma의
+  // `user User @relation(...)`과 일치하는 `user`다 — 모든 호출부(34+ 라우트)가
+  // `include: { user: { select: { nickname: true } } }`로 올바르게 조회하고 있었는데,
+  // 이 인터페이스와 아래 roomView()만 틀린 필드명(`owner`)으로 읽고 있어 owner가 항상
+  // ""였다(앱 전역 버그 — 초대장/완료공유 등에서도 닉네임이 비어 보였을 것).
+  // profile.birthDate는 "함께빌기" 익명 라벨(연령대)에만 쓰인다 — 선택적으로만
+  // select하므로(explore 라우트만 포함) 다른 호출부에선 undefined로 들어와도 무해하다
+  // (anonLabel()이 null-safe하게 "익명"으로 폴백).
+  user?: { nickname: string; profile?: { birthDate: string | null } | null } | null;
   bonusPts?: number; // 아이템 기운 보너스 누적(서버 계산용, DB에는 points에 통합 반영됨 — 캐시 전용 필드 아님. 별도 계산식에서만 사용)
   // [S6 신규 — "소원 수정 제한", wish-edit/route.ts 참고] goalDays=기도 목표(21/49/100,
   // null=없음). wishEditsToday/ResetDate=하루 3번 "문구 다듬기" 카운터. rewished=
@@ -815,8 +862,12 @@ export function roomView(r: WishRoomRow, opts: RoomViewOptions) {
   return {
     id: `wr_${r.id}`,
     ownerId: String(r.userId),
-    owner: r.owner?.nickname ?? "",
+    owner: r.user?.nickname ?? "",
     region: r.region,
+    // [QA 14건 — #3] "함께빌기(explore)" 전용 익명 표시 필드 — 기존 owner(실명 닉네임)는
+    // 그대로 두고(초대장 등 다른 화면은 QA 지적 대상이 아니므로 실명 표시 유지), 새
+    // 필드만 추가한다. Flutter explore_screen.dart가 이 필드를 쓰도록 교체.
+    anonOwner: anonLabel(r.region, r.user?.profile?.birthDate ?? null, now),
     text: r.text,
     char: r.charCode,
     status: r.status,
