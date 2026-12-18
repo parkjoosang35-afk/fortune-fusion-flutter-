@@ -3331,41 +3331,49 @@ class _CareSheetState extends State<_CareSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Sheet 헤더 — app2/fx2.jsx › Sheet({sub,title}) 1:1 (✕ 닫기 포함).
-            Stack(
+            //
+            // [QA 14건 — #7] 기존엔 "MY WISH ROOM"/"소원방 돌보기" Column과 ✕
+            // 버튼이 서로 독립적인 Stack 레이어(Positioned(right:0,top:0))였다 —
+            // widget test 실측 결과 textScale 2.5배에서 타이틀 Column이 시트
+            // 전체 폭(350)까지 넓게 줄바꿈되며 우상단 ✕ 버튼과 실제로 겹쳤다.
+            // Column을 Expanded로 감싼 Row 구조로 바꿔, ✕ 버튼이 항상 고정폭을
+            // 차지하고 타이틀은 "남는 폭"에서만 줄바꿈되도록 구조적으로 겹침을
+            // 막는다(#6 상단바 수정과 동일한 원리).
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'MY WISH ROOM',
-                      style: WrF.mono(size: 10, color: WrC.blossom2),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '소원방 돌보기',
-                      style: WrF.display(20, color: Colors.white),
-                    ),
-                  ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'MY WISH ROOM',
+                        style: WrF.mono(size: 10, color: WrC.blossom2),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '소원방 돌보기',
+                        style: WrF.display(20, color: Colors.white),
+                      ),
+                    ],
+                  ),
                 ),
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  child: GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: WrC.glass,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: WrC.line),
-                      ),
-                      child: const Icon(
-                        Icons.close,
-                        size: 13,
-                        color: Colors.white,
-                      ),
+                const SizedBox(width: 10),
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: WrC.glass,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: WrC.line),
+                    ),
+                    child: const Icon(
+                      Icons.close,
+                      size: 13,
+                      color: Colors.white,
                     ),
                   ),
                 ),
