@@ -919,11 +919,24 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                           // TopBar — app2/fx2.jsx › TopBar({nav=true, right}) 1:1: 좌측 NavPill(뒤로가기+
                           // 귀인지도 홈), 우측 PouchPill. [버그수정 — 전수감사] 기존엔 NavPill이 전체
                           // 화면 어디에도 없었고 PouchPill이 좌측에 있었다(원본은 우측).
+                          //
+                          // [QA 14건 — #6] 기존엔 좌측 Row(NavPill+벨)·중앙 타이틀(Center, left:0
+                          // right:0 풀폭)·우측 Row(👁+복주머니+⋯) 세 Positioned가 서로 독립적으로
+                          // 배치돼 있어, 타이틀이 "항상 화면 중앙"에 고정인 반면 좌/우 Row는 내용에
+                          // 따라(복주머니 자릿수·textScale) 폭이 변했다 — widget test로 겹침을
+                          // 실측한 결과 textScale 1.0(기본 배율)에서도 이미 우측 Row와 겹쳤고
+                          // 1.3배부터는 좌측과도 겹쳤다. 세 Positioned를 하나의 Row(좌 14~우 14)로
+                          // 합치고 타이틀을 Expanded+FittedBox(scaleDown)로 감싸, 좌/우 그룹이
+                          // 차지한 "나머지 공간"에서만 타이틀이 중앙 정렬되도록 구조적으로
+                          // 겹침이 불가능하게 만든다(좌/우 폭이 늘어나면 타이틀 영역이 자동으로
+                          // 줄어들 뿐, 서로 침범하지 않음). 디자인(폰트/색/위치感)은 그대로 유지.
                           Positioned(
-                            key: const ValueKey('navPill'),
+                            key: const ValueKey('topBarRow'),
                             top: 52,
                             left: 14,
+                            right: 14,
                             child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 WrNavPill(
                                   onBack: () => _onBack(),
@@ -937,56 +950,58 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                                 // "홈 상단 벨"을 택해 좌측 NavPill 옆에 44px 원형 벨 버튼을
                                 // 둔다(우측 [👁][🧧][⋯] 3버튼 Row는 B안 그대로 손대지 않음).
                                 _bellBtn(p.unreadCount),
-                              ],
-                            ),
-                          ),
-                          const Positioned(
-                            key: ValueKey('titleText'),
-                            top: 58,
-                            left: 0,
-                            right: 0,
-                            child: Center(
-                              child: Text(
-                                '내 소원방',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 20,
+                                Expanded(
+                                  key: const ValueKey('titleText'),
+                                  child: Center(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        '내 소원방',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 20,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-                          ),
-                          // [v5 S2 — 사용자 확정] 레벨/통계 카드(레벨바) 제거.
-                          // 진행 상황은 소원 카드("N일째·기도N번")와 보관함에서 보여준다.
-                          // 레벨업 연출(WrLevelUp 시네마틱)은 그대로 유지한다.
-                          // [v5 S2 — CHECKLIST.md "상단 오른쪽 [👁 방만 보기] [⋯] · 🧧 잔액은
-                          // 3일째부터" / 사용자 확정 B안 "상단 우측 최종 모습 1~2일째: [👁 방만
-                          // 보기][⋯] 2개, 3일째부터: [👁 방만 보기][🧧 잔액][⋯] 3개"] 기존
-                          // guideBtn(안내서)·shareBtn(공유)·pauseBtn(움직임 정지) 3개 알약은
-                          // 모두 제거하고 ⋯ 메뉴(_CareSheet, 곧 "소원방 돌보기" 10줄 메뉴)
-                          // 「그 밖에」로 흡수한다(안내서→소원방 쓰는 법, 공유→함께 빌어달라고
-                          // 하기 Row와 통합, 움직임 정지→움직임 줄이기 토글). 우상단은
-                          // app3/home.jsx 60~66줄처럼 한 줄(Row)로 재배치한다 — 원본은 44px
-                          // 원형 버튼+복주머니 알약+⋯ 44px 원형 버튼 순서.
-                          if (!_devotion.busy && !_rekindling)
-                            Positioned(
-                              key: const ValueKey('topRightRow'),
-                              top: 52,
-                              right: 14,
-                              child: Row(
-                                children: [
+                                // [v5 S2 — 사용자 확정] 레벨/통계 카드(레벨바) 제거.
+                                // 진행 상황은 소원 카드("N일째·기도N번")와 보관함에서 보여준다.
+                                // 레벨업 연출(WrLevelUp 시네마틱)은 그대로 유지한다.
+                                // [v5 S2 — CHECKLIST.md "상단 오른쪽 [👁 방만 보기] [⋯] · 🧧 잔액은
+                                // 3일째부터" / 사용자 확정 B안 "상단 우측 최종 모습 1~2일째: [👁 방만
+                                // 보기][⋯] 2개, 3일째부터: [👁 방만 보기][🧧 잔액][⋯] 3개"] 기존
+                                // guideBtn(안내서)·shareBtn(공유)·pauseBtn(움직임 정지) 3개 알약은
+                                // 모두 제거하고 ⋯ 메뉴(_CareSheet, 곧 "소원방 돌보기" 10줄 메뉴)
+                                // 「그 밖에」로 흡수한다(안내서→소원방 쓰는 법, 공유→함께 빌어달라고
+                                // 하기 Row와 통합, 움직임 정지→움직임 줄이기 토글). 우상단은
+                                // app3/home.jsx 60~66줄처럼 한 줄(Row)로 재배치한다 — 원본은 44px
+                                // 원형 버튼+복주머니 알약+⋯ 44px 원형 버튼 순서.
+                                if (!_devotion.busy && !_rekindling)
                                   _circleBtn(
                                     Icons.remove_red_eye_outlined,
                                     () => setState(() => _peek = true),
                                   ),
-                                  if (room.isFeatureUnlocked('decor')) ...[
-                                    const SizedBox(width: 6),
-                                    _pouchPill(p.me?.pouch ?? 0),
-                                  ],
+                                if (!_devotion.busy &&
+                                    !_rekindling &&
+                                    room.isFeatureUnlocked('decor')) ...[
+                                  const SizedBox(width: 6),
+                                  // [QA 14건 — #6] 복주머니 알약은 금액 자릿수가 늘거나
+                                  // textScale이 커지면 폭이 커지는데, Row 안에서 고정폭
+                                  // 그대로 두면 Flexible 보호가 없는 좌측 WrNavPill·벨
+                                  // (고정 크기)과 달리 이 알약만 RenderFlex 오버플로를
+                                  // 일으켰다(widget test 실측 — scale 1.5+·5자리
+                                  // 금액에서 8px 오버플로 확인). 알약 자체는 그대로 두고
+                                  // Flexible로만 감싸 넘치는 대신 알약 폭이 줄게 한다.
+                                  Flexible(child: _pouchPill(p.me?.pouch ?? 0)),
+                                ],
+                                if (!_devotion.busy && !_rekindling) ...[
                                   const SizedBox(width: 6),
                                   _careBtn(room),
                                 ],
-                              ),
+                              ],
                             ),
+                          ),
                           // [v5 S2 — 대표 지시 "상단 「처음 오셨나요 · 소원방 한 바퀴
                           // 둘러보기」 칩이 모든 날짜에 남아 있음, v5에서는 이 칩을 없애고
                           // 아침 인사 카드와 21일 미리보기로 대신한다"] 매핑표 00-A
