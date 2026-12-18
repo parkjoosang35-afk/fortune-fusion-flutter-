@@ -623,8 +623,12 @@ class _TopCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // [QA 14건 — #3] 실명(room.owner) 대신 서버가 계산한 익명 라벨
+                  // ("지역 · 연령대"/연령대만/"익명") 표시 — region은 어느 방에도
+                  // 채워진 적이 없어 발명 금지 원칙상 지어낼 수 없고, 실제 있는
+                  // 신호(가입 시 입력된 생년월일 기반 연령대)만 정직하게 사용한다.
                   Text(
-                    room.owner,
+                    room.anonOwner,
                     style: WrF.body(11.5, w: FontWeight.w700, color: WrC.fg),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -755,9 +759,15 @@ class _FeedCardState extends State<_FeedCard> {
                                 ),
                               ),
                               const SizedBox(width: 8),
+                              // [QA 14건 — #3] "{owner}님의 소원방" 실명 표시가 항상
+                              // owner=""였던 버그(wishroom-engine.ts roomView()가
+                              // 존재하지 않는 r.owner 필드를 읽던 것) 수정과 별개로,
+                              // 함께빌기는 공개 탐색 피드이므로 실명 대신 서버의 익명
+                              // 라벨(anonOwner)을 쓴다 — "지역 · 연령대" 형식, 값이
+                              // 없으면 "익명"(사용자 지시 폴백 규칙).
                               Expanded(
                                 child: Text(
-                                  '${room.owner}님의 소원방',
+                                  '${room.anonOwner}님의 소원방',
                                   style: WrF.body(
                                     13,
                                     w: FontWeight.w700,

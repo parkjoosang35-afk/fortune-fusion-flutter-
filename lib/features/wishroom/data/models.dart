@@ -116,6 +116,12 @@ class VisitorIn {
 
 class WishRoom {
   final String id, ownerId, owner, region, text, char;
+  // [QA 14건 — #3] "함께빌기(explore)" 전용 익명 라벨("지역 · 연령대" 또는 "연령대"만,
+  // 둘 다 없으면 "익명") — 서버 wishroom-engine.ts anonLabel() 1:1. region이 어느
+  // 방에도 채워진 적이 없어(발명 금지) 실질적으로 거의 항상 연령대만 또는 "익명"이
+  // 나온다. explore 라우트가 내려줄 때만 값이 있고, 다른 라우트는 안 내려주므로
+  // 기본값 "익명"으로 폴백(널 안전).
+  final String anonOwner;
   final RoomStatus status;
   final Visibility visibility;
   final WrTheme theme;           // 방 테마
@@ -183,6 +189,7 @@ class WishRoom {
 
   WishRoom.fromJson(Map<String, dynamic> j)
       : id = j['id'], ownerId = j['ownerId'], owner = j['owner'] ?? '', region = j['region'] ?? '',
+        anonOwner = j['anonOwner'] ?? '익명',
         text = j['text'], char = j['char'],
         status = _enum(RoomStatus.values, j['status'], RoomStatus.ACTIVE), visibility = _enum(Visibility.values, j['visibility'], Visibility.PUBLIC),
         theme = _enum(WrTheme.values, j['theme'], WrTheme.free),
