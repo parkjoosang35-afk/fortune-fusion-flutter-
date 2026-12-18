@@ -287,24 +287,31 @@ class _ShopScreenState extends State<ShopScreen> {
         // 이벤트 수호자는 가격 배지("❤ 응원") 대신 "이벤트로만" 라벨만 보여주고
         // (outfit 탭의 lockedLabel 패턴 재사용), onClick에서도 구매 플로우를 막는다.
         final isEvent = !owned && c.grade == 'event';
-        return _Tile(
-          imgProvider: AssetImage(cat.charImage(c.id, WrTheme.free)),
-          glyph: c.emblem,
-          name: c.name,
-          sub: c.title,
-          price: isEvent ? null : c.price,
-          own: owned,
-          // app3/shopscreen.jsx Tile ownLabel 1:1 — `v.guardian===c.id?'✓ 함께하는 중':'모셨어요'`.
-          ownLabel: p.me?.repChar == c.id ? '✓ 함께하는 중' : '모셨어요',
-          lockedLabel: isEvent ? '이벤트로만' : null,
-          dim: isEvent,
-          onClick: () {
-            if (isEvent) {
-              WrToast.show(context, '이벤트 미션으로만 만날 수 있어요');
-              return;
-            }
-            _buyCharacter(context, p, room, open, c, owned);
-          },
+        // [QA 테스트 보조 — 대표 지시, 기본 규칙화] shop_outfit_$id와 동일한
+        // 패턴 — 좌표 클릭 대신 이름표로 구매 플로우(PayScreen)를 트리거할
+        // 수 있도록 identifier 부여. 시각적 변화 없음.
+        return Semantics(
+          identifier: 'shop_char_${c.id}',
+          button: true,
+          child: _Tile(
+            imgProvider: AssetImage(cat.charImage(c.id, WrTheme.free)),
+            glyph: c.emblem,
+            name: c.name,
+            sub: c.title,
+            price: isEvent ? null : c.price,
+            own: owned,
+            // app3/shopscreen.jsx Tile ownLabel 1:1 — `v.guardian===c.id?'✓ 함께하는 중':'모셨어요'`.
+            ownLabel: p.me?.repChar == c.id ? '✓ 함께하는 중' : '모셨어요',
+            lockedLabel: isEvent ? '이벤트로만' : null,
+            dim: isEvent,
+            onClick: () {
+              if (isEvent) {
+                WrToast.show(context, '이벤트 미션으로만 만날 수 있어요');
+                return;
+              }
+              _buyCharacter(context, p, room, open, c, owned);
+            },
+          ),
         );
       },
     );

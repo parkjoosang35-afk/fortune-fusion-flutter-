@@ -1745,19 +1745,26 @@ class _MainRoomScreenState extends State<MainRoomScreen>
 
   // [v5 S2] app3/home.jsx `v.pending && <span className="dot"/>` 1:1 — 아직
   // 확인(ack)하지 않은 열림이 있으면 ⋯ 버튼 우상단에 분홍 점 배지.
-  Widget _careBtn(WishRoom room) => _circleBtn(
-    Icons.more_horiz,
-    () => _openCareSheet(room),
-    badge: room.pendingUnlock != null
-        ? Container(
-            width: 9,
-            height: 9,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: WrC.blossom,
-            ),
-          )
-        : null,
+  // [QA 테스트 보조 — 대표 지시, 기본 규칙화] _circleBtn은 아이콘 글리프라
+  // 텍스트 기반 좌표 클릭으로는 찾을 수 없다 — shop_outfit_$id/menu_tour와
+  // 동일한 패턴으로 identifier 부여. 시각적 변화 없음.
+  Widget _careBtn(WishRoom room) => Semantics(
+    identifier: 'care_menu_btn',
+    button: true,
+    child: _circleBtn(
+      Icons.more_horiz,
+      () => _openCareSheet(room),
+      badge: room.pendingUnlock != null
+          ? Container(
+              width: 9,
+              height: 9,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: WrC.blossom,
+              ),
+            )
+          : null,
+    ),
   );
 
   // A-4 말풍선 문구 규칙(우선순위 순) 1:1 — ①4일+부재(dim) ②다시밝힌 직후 ③머금는 중
@@ -4812,7 +4819,13 @@ class _PouchPillTapState extends State<_PouchPillTap>
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    // [QA 테스트 보조 — 대표 지시, 기본 규칙화] shop_screen.dart의
+    // `shop_outfit_$id`/`menu_tour`와 동일한 패턴 — 좌표 클릭 대신 이름표로
+    // 지갑 시트를 열 수 있도록 identifier 부여. 시각적 변화 없음.
+    return Semantics(
+      identifier: 'pouch_pill',
+      button: true,
+      child: GestureDetector(
       onTap: () => openWalletSheet(context),
       child: AnimatedBuilder(
         animation: _c,
@@ -4851,6 +4864,7 @@ class _PouchPillTapState extends State<_PouchPillTap>
             ],
           ),
         ),
+      ),
       ),
     );
   }
