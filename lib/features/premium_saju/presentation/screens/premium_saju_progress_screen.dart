@@ -13,6 +13,7 @@ import '../widgets/premium_saju_screen_scaffold.dart';
 import '../widgets/premium_saju_widgets.dart';
 import '../widgets/sigil_painter.dart';
 import 'premium_saju_issued_screen.dart';
+import 'premium_saju_library_screen.dart';
 import 'premium_saju_progress_error_screen.dart';
 
 /// README §5 "07 생성 진행" — 뒤로가기·하단바 없음, 기술 단계를 숨기고
@@ -222,6 +223,42 @@ class _PremiumSajuProgressScreenState
                     textAlign: TextAlign.center,
                     fontSize: 12,
                     color: colors.ivory2,
+                  ),
+                  const SizedBox(height: 28),
+                  // [QA 수정 — "나가는 길이 없음" 버그] 화면 문구가 약속한
+                  // "다른 일을 하셔도 괜찮아요"를 실제로 지키는 유일한 실행
+                  // 버튼. 이 화면을 벗어나도 서버 작업(Job)은 그대로 계속
+                  // 진행되며(이미 verify 단계에서 시작됨), jobId는
+                  // PremiumSajuState에 영속 저장돼 있으므로 "나의 사주
+                  // 보관함"의 기존 "이어서 확인하기" 카드가 동일 작업을
+                  // 다시 폴링해 보여준다 — 새 메커니즘을 만들지 않고 기존
+                  // 보관함 재진입 흐름을 그대로 재사용한다.
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () {
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(
+                          builder: (_) => const PremiumSajuLibraryScreen(),
+                        ),
+                        (route) => route.isFirst,
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Text(
+                        '나중에 확인할게요 · 나가기',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: colors.gold,
+                          decoration: TextDecoration.underline,
+                          decorationColor: colors.gold,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
