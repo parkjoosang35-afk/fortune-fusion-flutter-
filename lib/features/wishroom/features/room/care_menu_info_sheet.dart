@@ -29,7 +29,13 @@ Future<void> showCareMenuInfoSheet(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    builder: (_) => _CareMenuInfoSheet(info: info, lock: lock, need: need, dayN: dayN, onGo: onGo, comingSoon: comingSoon),
+    // [버그수정 — 실기기 재현, other_room_screen.dart와 동일 원인] SafeArea로
+    // 감싸지 않아 맨 아래 CTA가 안드로이드 하단 제스처 네비게이션 바에
+    // 가려 잘렸다. guardian_detail_sheet.dart(line 326) 패턴대로 감싼다.
+    builder: (_) => SafeArea(
+      top: false,
+      child: _CareMenuInfoSheet(info: info, lock: lock, need: need, dayN: dayN, onGo: onGo, comingSoon: comingSoon),
+    ),
   );
 }
 

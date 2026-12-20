@@ -29,7 +29,13 @@ class _GuideBookState extends State<GuideBook> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // [버그수정 — 실기기 재현, other_room_screen.dart와 동일 원인] 이 시트는
+    // decor_screen.dart/main_room_screen.dart/vault_screen.dart 3곳에서
+    // showModalBottomSheet(builder: GuideBook(...))로 열리는데, 어디서도
+    // SafeArea로 감싸지 않아 맨 아래 "둘러보기" 버튼이 안드로이드 하단
+    // 제스처 네비게이션 바에 가려 잘렸다. 호출부 3곳을 각각 고치는 대신
+    // 공용 위젯인 이 build() 루트에서 SafeArea(top:false)로 한 번에 고친다.
+    return SafeArea(top: false, child: Container(
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .86),
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       decoration: WrDeco.sheet,
@@ -87,7 +93,7 @@ class _GuideBookState extends State<GuideBook> {
         ]),
         ]),
       ),
-    );
+    ));
   }
 
   Widget _guideCard(String id) {

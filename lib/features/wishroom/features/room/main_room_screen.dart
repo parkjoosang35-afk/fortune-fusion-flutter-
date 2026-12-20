@@ -623,7 +623,11 @@ class _MainRoomScreenState extends State<MainRoomScreen>
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (_) => _CareSheet(
+      // [버그수정 — 실기기 재현, other_room_screen.dart와 동일 원인] SafeArea로
+      // 감싸지 않아 맨 아래 메뉴/버튼이 안드로이드 하단 제스처 네비게이션
+      // 바에 가려 잘렸다. guardian_detail_sheet.dart(line 326) 패턴대로
+      // builder 결과를 SafeArea(top:false)로 감싼다.
+      builder: (ctx) => SafeArea(top: false, child: _CareSheet(
         room: room,
         openGuide: _openGuide,
         // [버그수정 — 사용자 지시 "소원방 초대하기 기능 삭제해"] openShare
@@ -644,7 +648,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
         // 이미 움직임이 줄어든 상태이므로 토글 기본값도 그에 맞춘다.
         webPaused: _webPaused,
         onToggleWebPaused: (v) => setState(() => _webPaused = v),
-      ),
+      )),
     );
   }
 

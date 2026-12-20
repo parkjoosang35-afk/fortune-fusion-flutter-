@@ -181,6 +181,16 @@ class _WishRoomShellState extends State<WishRoomShell> {
                         onEnd: (remind) {
                           final provider = context.read<WishRoomProvider>();
                           provider.endTour21();
+                          // [버그수정 — 실기기 재현 "진짜 첫 기도 올리러 가기" 클릭 시
+                          // 상점 화면이 나옴] 14일째 스텝(doAction: '@shop')이
+                          // requestTab(3)으로 셸의 _index를 상점 탭(3)으로 바꿔
+                          // 놓고, 투어는 그 위에 오버레이로만 떠 있다가 21일째/완료
+                          // 연출까지 그대로 진행된다. 끝까지 아무도 _index를 되돌리지
+                          // 않으므로, 오버레이가 꺼지는 순간(endTour21 → tour21Active
+                          // false) IndexedStack이 그대로 드러내는 건 투어 중 마지막으로
+                          // 이동했던 탭(상점)이었다 — 투어 종료 시 반드시 0번(내 소원방
+                          // 홈) 탭으로 되돌린다.
+                          if (_index != 0) setState(() => _index = 0);
                           final r = provider.room;
                           if (r != null && r.goal == null) {
                             unawaited(

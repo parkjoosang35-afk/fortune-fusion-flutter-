@@ -174,11 +174,19 @@ class _OtherRoomScreenState extends State<OtherRoomScreen> {
   }
 
   void _openSheet(Widget Function(BuildContext) builder) {
+    // [버그수정 — 실기기 재현 "방문 여쭤보기/복주머니 보내기 버튼이 안드로이드
+    // 하단 제스처 바에 가려 잘림"] 이 화면의 4개 시트(응원 한마디·복주머니
+    // 보내기·방문 여쭤보기·⋯ 더보기)는 각자 Container(decoration: WrDeco.sheet)를
+    // 바로 반환할 뿐 SafeArea로 감싸지 않았다 — 같은 모듈의 guardian_detail_sheet.dart
+    // (line 326, `return SafeArea(child: ...)`)와 달리 하단 안전영역(제스처 네비게이션
+    // 바 높이)을 계산에 넣지 않아, 시트 맨 아래 CTA 버튼이 그 영역 뒤로 깔렸다.
+    // 4곳을 각각 고치는 대신 공용 오프너(_openSheet) 한 곳에서 모든 호출자의
+    // builder 결과를 SafeArea(top:false)로 감싸 한 번에, 빠짐없이 고친다.
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: builder,
+      builder: (ctx) => SafeArea(top: false, child: builder(ctx)),
     );
   }
 

@@ -54,7 +54,10 @@ void _showExitAskSheet(BuildContext context, {String? message}) {
   showModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
-    builder: (sheetCtx) => Container(
+    // [버그수정 — 실기기 재현, other_room_screen.dart와 동일 원인] 아래
+    // builder가 반환하는 Container를 SafeArea(top:false)로 감싸 맨 아래 CTA가
+    // 안드로이드 하단 제스처 네비게이션 바에 가리지 않게 한다.
+    builder: (sheetCtx) => SafeArea(top: false, child: Container(
       decoration: WrDeco.sheet,
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
       // [반응형 화면 규격 통일 지시서] 이 시트는 소원방 탭 루트 화면들
@@ -115,6 +118,6 @@ void _showExitAskSheet(BuildContext context, {String? message}) {
           ],
         ),
       ),
-    ),
+    )),
   );
 }

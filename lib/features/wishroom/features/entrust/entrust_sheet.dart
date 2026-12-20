@@ -23,7 +23,11 @@ void openEntrustSheet(BuildContext context) {
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    builder: (_) => const EntrustSheet(),
+    // [버그수정 — 실기기 재현, other_room_screen.dart와 동일 원인] 이 시트는
+    // SafeArea로 감싸지 않아 맨 아래 CTA가 안드로이드 하단 제스처 네비게이션
+    // 바에 가려 잘렸다. guardian_detail_sheet.dart(line 326)의 올바른 패턴대로
+    // SafeArea(top:false)로 감싼다.
+    builder: (_) => const SafeArea(top: false, child: EntrustSheet()),
   );
 }
 
