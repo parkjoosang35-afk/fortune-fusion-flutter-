@@ -11,7 +11,6 @@ import '../../core/fx/wr_fx.dart';
 import '../../core/wr_canvas.dart';
 import '../room/room_scene.dart';
 import '../explore/other_room_screen.dart';
-import '../../../../theme/app_background.dart';
 
 Color _hex(String h) => Color(int.parse('FF${h.replaceFirst('#', '')}', radix: 16));
 
@@ -53,7 +52,16 @@ class _LinkInviteScreenState extends State<LinkInviteScreen> {
     // 가려지거나 탭하기 어려워졌다. WrCanvasScaler로 감싸 다른 화면들과
     // 동일하게 화면에 맞춰 축소 배치되도록 한다(디자인·좌표·애니메이션은
     // 그대로, "화면에 맞추는 비율 계산"만 공통 규칙에 맞춘다).
-    return Theme(data: wrThemeData(), child: Scaffold(backgroundColor: AppBackground.base, body: WrCanvasScaler(child: Stack(children: [
+    // [버그수정 — 사용자 지시 "화면이 꽉 안 차고 빈 공간이 보임"] 라이브
+    // 재현(Playwright 픽셀 샘플링, 412x915/390x920 실기기 비율)으로 확정:
+    // 2026-12-06 "전체 배경색 통일" 커밋(86afb17f)이 이 화면 배경을 소원방
+    // 테마색(WrC.bg2, 마룬)에서 전역 네이비색(AppBackground.base)으로 바꿔,
+    // WrCanvasScaler(fit 모드)가 만드는 레터박스 여백이 네이비색 띠로
+    // 도드라져 보였다(실측 하단 RGB(17,28,51)=AppBackground.base 정확히
+    // 일치). 이 화면은 전역 테마가 아닌 소원방 전용 Theme(wrThemeData())를
+    // 쓰므로 원래 색(WrC.bg2)으로 되돌린다 — wish_room_intro_screen.dart
+    // _WelcomeScreen과 동일한 근본 원인·동일한 수정.
+    return Theme(data: wrThemeData(), child: Scaffold(backgroundColor: WrC.bg2, body: WrCanvasScaler(child: Stack(children: [
       Container(decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.2), radius: 1.1, colors: [Color(0xFF4A2040), Color(0xFF0C0408)], stops: [0, .78]))),
       const WrPetalRain(n: 10, dur: (8, 12), spread: 8),
       if (_err != null) Positioned(left: 24, right: 24, top: 300, child: Column(children: [
