@@ -22,7 +22,6 @@ import '../../../share/application/share_service.dart';
 import '../../../share/domain/share_result_model.dart';
 import '../../../../core/util/original_result_capture.dart';
 import '../../../../core/util/save_filename.dart';
-import '../../../../theme/app_background.dart';
 import '../../../../core/widgets/sized_asset_image.dart';
 
 class CompleteScreen extends StatefulWidget {
@@ -223,7 +222,7 @@ class _CompleteScreenState extends State<CompleteScreen> {
       return Theme(
         data: wrThemeData(),
         child: Scaffold(
-          backgroundColor: AppBackground.base,
+          backgroundColor: Colors.black,
           body: Consumer<WishRoomProvider>(
             builder: (context, p, __) {
               final room = p.room;
@@ -255,7 +254,7 @@ class _CompleteScreenState extends State<CompleteScreen> {
     return Theme(
       data: wrThemeData(),
       child: Scaffold(
-        backgroundColor: AppBackground.base,
+        backgroundColor: Colors.black,
         body: Consumer<WishRoomProvider>(
           builder: (context, p, __) {
             final room = p.room;

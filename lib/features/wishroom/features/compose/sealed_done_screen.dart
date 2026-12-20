@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import '../../data/wr_catalog.dart';
 import '../../core/theme/wr_theme.dart';
 import '../../core/fx/wr_fx.dart';
-import '../../../../theme/app_background.dart';
 
 Color _hex(String h) => Color(int.parse('FF${h.replaceFirst('#', '')}', radix: 16));
 
@@ -43,7 +42,7 @@ class _SealedDoneScreenState extends State<SealedDoneScreen> with SingleTickerPr
     final deep = _hex(w['deep'] as String);
     final hanja = w['hanja'] as String;
     return Theme(data: wrThemeData(), child: Scaffold(
-      backgroundColor: AppBackground.base,
+      backgroundColor: const Color(0xFF0C0408),
       body: Container(
         decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.42), radius: 1.1, colors: [Color(0xFF3A1A34), Color(0xFF0C0408)], stops: [0, .75])),
         child: Stack(children: [

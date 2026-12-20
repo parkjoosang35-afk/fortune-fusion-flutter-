@@ -15,7 +15,6 @@ import '../../data/wr_catalog.dart';
 import '../../core/theme/wr_theme.dart';
 import '../../core/motion/wr_motion.dart';
 import '../../core/fx/wr_fx.dart';
-import '../../../../theme/app_background.dart';
 import '../../../../core/widgets/sized_asset_image.dart';
 
 Color _hex(String h) => Color(int.parse('FF${h.replaceFirst('#', '')}', radix: 16));
@@ -94,7 +93,7 @@ class _ReviewWriteScreenState extends State<ReviewWriteScreen> {
     final cat = WrCatalog.I;
     final w = cat.wishColors.firstWhere((c) => c['id'] == widget.room.wishColor, orElse: () => cat.wishColors.first);
     return Theme(data: wrThemeData(), child: Scaffold(
-      backgroundColor: AppBackground.base,
+      backgroundColor: const Color(0xFF12060E),
       body: _result != null ? _RewardBody(res: _result!, onDone: (go) => Navigator.of(context).pop(go))
         : Container(
           decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, -1), radius: 1.3, colors: [Color(0xFF4A2040), Color(0xFF12060E)], stops: [0, .7])),

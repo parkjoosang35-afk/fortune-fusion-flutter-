@@ -23,7 +23,6 @@ import '../review/review_write_screen.dart';
 import '../explore/explore_screen.dart';
 import '../complete/complete_screen.dart';
 import '../../core/wr_toast.dart';
-import '../../../../theme/app_background.dart';
 
 Color _hex(String h) =>
     Color(int.parse('FF${h.replaceFirst('#', '')}', radix: 16));
@@ -346,7 +345,7 @@ class _CapsuleOpenScreenState extends State<CapsuleOpenScreen> {
       return Theme(
         data: wrThemeData(),
         child: Scaffold(
-          backgroundColor: AppBackground.base,
+          backgroundColor: const Color(0xFF0C0408),
           body: Stack(
             children: [
               Container(
@@ -427,7 +426,7 @@ class _CapsuleOpenScreenState extends State<CapsuleOpenScreen> {
     return Theme(
       data: wrThemeData(),
       child: Scaffold(
-        backgroundColor: AppBackground.base,
+        backgroundColor: const Color(0xFF0C0408),
         body: Stack(
           children: [
             Container(
@@ -892,7 +891,7 @@ class _AchieveCinematicScreenState extends State<AchieveCinematicScreen>
       child: Theme(
         data: wrThemeData(),
         child: Scaffold(
-          backgroundColor: AppBackground.base,
+          backgroundColor: const Color(0xFF080306),
           body: Stack(
             children: [
               AnimatedContainer(

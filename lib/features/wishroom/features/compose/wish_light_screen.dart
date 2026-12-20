@@ -19,7 +19,6 @@ import '../../core/theme/wr_theme.dart';
 import '../../core/fx/wr_fx.dart';
 import '../../core/wr_canvas.dart';
 import '../../data/wr_catalog.dart';
-import '../../../../theme/app_background.dart';
 import '../../../../core/widgets/sized_asset_image.dart';
 
 class WishLightScreen extends StatefulWidget {
@@ -82,7 +81,7 @@ class _WishLightScreenState extends State<WishLightScreen> {
     return Theme(
       data: wrThemeData(),
       child: Scaffold(
-        backgroundColor: AppBackground.base,
+        backgroundColor: WrC.bg2,
         body: Stack(
           fit: StackFit.expand,
           children: [

@@ -13,7 +13,6 @@ import '../../application/wishroom_provider.dart';
 import '../../data/models.dart';
 import '../../core/theme/wr_theme.dart';
 import '../../core/wr_nav_pill.dart';
-import '../../../../theme/app_background.dart';
 import '../../../../core/widgets/sized_asset_image.dart';
 
 enum _NotiFilter { together, message, pouch, guardian, unlock, system }
@@ -80,7 +79,7 @@ class _WrNotificationsScreenState extends State<WrNotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Theme(data: wrThemeData(), child: Scaffold(
-      backgroundColor: AppBackground.base,
+      backgroundColor: WrC.bg2,
       body: Consumer<WishRoomProvider>(builder: (context, p, __) {
         final list = p.notifications.where((n) => _matches(n.type, _filter)).toList()
           ..sort((a, b) => b.at.compareTo(a.at));

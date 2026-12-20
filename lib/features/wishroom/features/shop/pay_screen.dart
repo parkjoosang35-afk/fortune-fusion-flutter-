@@ -23,7 +23,6 @@ import '../wallet/wallet_sheet.dart';
 import '../guide/guide3_sheet.dart';
 // [S5 복주머니 결제] "충전하기" 버튼이 실제로 곳간(Store)을 열도록 연결한다.
 import '../../../pouch_pay/presentation/shortage_quick_sheet.dart';
-import '../../../../theme/app_background.dart';
 import '../../../../core/widgets/sized_asset_image.dart';
 
 /// 결제창에 전달하는 "주문" 정보 — app3/pay.jsx `order` prop 1:1.
@@ -143,7 +142,7 @@ class _PayScreenState extends State<PayScreen> {
     return Theme(
       data: wrThemeData(),
       child: Scaffold(
-        backgroundColor: AppBackground.base,
+        backgroundColor: WrC.bg2,
         body: SafeArea(
           child: Consumer<WishRoomProvider>(
             builder: (context, p, __) {

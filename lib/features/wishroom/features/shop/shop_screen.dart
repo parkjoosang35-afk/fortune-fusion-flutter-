@@ -22,7 +22,6 @@ import '../decor/decor_screen.dart';
 import 'pay_screen.dart';
 import '../guide/guide3_sheet.dart';
 import '../guide/guide3_data.dart';
-import '../../../../theme/app_background.dart';
 
 const List<(Slot, String, String)> _kItemTabs = [
   (Slot.DECORATION, 'DECORATION', '장식'),
@@ -118,7 +117,7 @@ class _ShopScreenState extends State<ShopScreen> {
     return Theme(
       data: wrThemeData(),
       child: Scaffold(
-        backgroundColor: AppBackground.base,
+        backgroundColor: WrC.bg2,
         bottomNavigationBar: widget.embedded
             ? null
             : wrBottomNavBar(

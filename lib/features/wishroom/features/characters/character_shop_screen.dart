@@ -21,7 +21,6 @@ import 'guardian_detail_sheet.dart';
 import '../wardrobe/wardrobe_screen.dart';
 import '../../core/wr_toast.dart';
 import '../guide/guide3_sheet.dart';
-import '../../../../theme/app_background.dart';
 
 class CharacterShopScreen extends StatefulWidget {
   const CharacterShopScreen({super.key, this.embedded = false});
@@ -117,7 +116,7 @@ class _CharacterShopScreenState extends State<CharacterShopScreen> {
     return Theme(
       data: wrThemeData(),
       child: Scaffold(
-        backgroundColor: AppBackground.base,
+        backgroundColor: WrC.bg2,
         bottomNavigationBar: widget.embedded
             ? null
             : wrBottomNavBar(

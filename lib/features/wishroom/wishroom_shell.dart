@@ -36,7 +36,6 @@ import 'features/guide/guide_prefs.dart';
 import 'features/guide/guide3_data.dart';
 import 'features/guide/guide3_sheet.dart';
 import 'features/room/tour21_screen.dart';
-import '../../theme/app_background.dart';
 
 class WishRoomShell extends StatefulWidget {
   const WishRoomShell({super.key, this.initialIndex = 0});
@@ -141,7 +140,7 @@ class _WishRoomShellState extends State<WishRoomShell> {
       child: Theme(
         data: wrThemeData(),
         child: Scaffold(
-          backgroundColor: AppBackground.base,
+          backgroundColor: WrC.bg2,
           body: SafeArea(
             top: false,
             // [버그수정 — "21일 걸어보기 중 수호자 탭으로 가면 다음 버튼이 사라짐"]
