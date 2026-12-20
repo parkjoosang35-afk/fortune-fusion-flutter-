@@ -18,12 +18,14 @@
 // 안내 시트(C12, "🔒 N일째에 열려요 · N일 뒤" + 진행 막대 + [기다릴게요])의 정식
 // GuideSheet3 포팅과 열림 카드(UnlockCard3)는 Todo #4에서 이어서 구현한다 —
 // 여기서는 그 완성 전까지 화면 이동을 안전하게 막기 위한 최소 안내 시트만 둔다.
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/theme/wr_theme.dart';
 import 'application/wishroom_provider.dart';
 import 'data/wr_catalog.dart';
+import 'core/wr_canvas.dart';
 import 'core/wr_nav_pill.dart';
 import 'features/room/main_room_screen.dart';
 import 'features/explore/explore_screen.dart';
@@ -33,6 +35,7 @@ import 'features/vault/vault_screen.dart';
 import 'features/guide/guide_prefs.dart';
 import 'features/guide/guide3_data.dart';
 import 'features/guide/guide3_sheet.dart';
+import 'features/room/tour21_screen.dart';
 import '../../theme/app_background.dart';
 
 class WishRoomShell extends StatefulWidget {
@@ -141,6 +144,17 @@ class _WishRoomShellState extends State<WishRoomShell> {
           backgroundColor: AppBackground.base,
           body: SafeArea(
             top: false,
+            // [버그수정 — "21일 걸어보기 중 수호자 탭으로 가면 다음 버튼이 사라짐"]
+            // Tour21Screen 오버레이를 Shell의 SafeArea 안쪽에서 Stack으로 감싸
+            // IndexedStack(탭 내용)보다 위에 그린다. 이렇게 하면 투어 스텝이
+            // requestTab()으로 실제 탭을 바꿔도(= IndexedStack이 다른 탭으로
+            // 전환돼도) 이 오버레이 자체는 Shell 레벨에 머물러 있으므로 계속
+            // 보인다 — 더 이상 MainRoomScreen(탭 0번) 안에 갇혀 있지 않다.
+            // onEnd 콜백은 원래 main_room_screen.dart에 있던 로직(목표 자동
+            // 설정 + 완료 토스트)을 그대로 옮겨왔다(상세 사유는 git diff 주석/
+            // wishroom_provider.dart startTour21 주석 참고).
+            child: Stack(
+              children: [
             // [v2.1 §14.3 "탭 숨김·재개"/"소원방이 화면 밖으로 나가면"] IndexedStack은
             // 비활성 탭도 트리에 계속 살려두므로, 브라우저 탭 전환(RoomScene의
             // didChangeAppLifecycleState)만으로는 "내 소원방"이 아닌 다른 탭(탐색·
@@ -151,11 +165,36 @@ class _WishRoomShellState extends State<WishRoomShell> {
             // 돌아왔을 때 순간이동 없이 그 자리에서 이어서 재생된다(§14.3 "긴 비활성
             // 시간 뒤 파티클 순간이동 방지"). 앱(Android/iOS) 빌드에도 동일하게
             // 적용되며 부작용 없이 배경 탭의 불필요한 렌더 비용만 줄어든다.
-            child: IndexedStack(
-              index: _index,
-              children: [
-                for (var i = 0; i < _tabs.length; i++)
-                  TickerMode(enabled: i == _index, child: _tabs[i]),
+                IndexedStack(
+                  index: _index,
+                  children: [
+                    for (var i = 0; i < _tabs.length; i++)
+                      TickerMode(enabled: i == _index, child: _tabs[i]),
+                  ],
+                ),
+                if (context.watch<WishRoomProvider>().tour21Active)
+                  Positioned.fill(
+                    key: const ValueKey('tour21'),
+                    child: WrCanvasScaler(
+                      contentHeight: 820,
+                      child: Tour21Screen(
+                        replay: context.read<WishRoomProvider>().tour21Replay,
+                        onEnd: (remind) {
+                          final provider = context.read<WishRoomProvider>();
+                          provider.endTour21();
+                          final r = provider.room;
+                          if (r != null && r.goal == null) {
+                            unawaited(
+                              provider
+                                  .editWish(r.id, mode: 'goal', goalDays: 21)
+                                  .catchError((_) => false),
+                            );
+                          }
+                          showTour21EndToast(context);
+                        },
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

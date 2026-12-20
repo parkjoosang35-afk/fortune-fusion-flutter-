@@ -90,6 +90,31 @@ class WishRoomProvider extends ChangeNotifier {
     requestedVaultSubTab = null;
   }
 
+  // ── [버그수정 — "21일 걸어보기 중 수호자 탭으로 가면 다음 버튼이 사라짐"]
+  // Tour21Screen은 원래 MainRoomScreen(IndexedStack 0번 탭) 안의 오버레이였다.
+  // 투어 스텝의 액션(doAction, 예: '@guardians')이 requestTab()으로 실제 다른
+  // 탭으로 전환시키면 IndexedStack이 0번 탭(=Tour21 오버레이 포함)을 통째로
+  // 숨겨버려, 사용자가 도착한 탭에는 투어의 "다음" 버튼이 더 이상 보이지 않는
+  // 막다른 흐름이 됐다. Tour21의 활성 여부를 이 Provider(= WishRoomShell과
+  // 수명을 같이함, 탭 전환에 영향받지 않음)로 끌어올려 WishRoomShell이 직접
+  // Scaffold 최상위(IndexedStack과 바텀탭 둘 다 위)에 오버레이로 그리게 한다 —
+  // 그러면 requestTab()으로 실제 탭이 바뀌어도 투어 카드 자체는 항상 화면
+  // 맨 위에 그대로 남아 "다음" 버튼을 계속 쓸 수 있다.
+  bool tour21Active = false;
+  bool tour21Replay = false;
+
+  void startTour21({bool replay = false}) {
+    tour21Active = true;
+    tour21Replay = replay;
+    notifyListeners();
+  }
+
+  void endTour21() {
+    tour21Active = false;
+    tour21Replay = false;
+    notifyListeners();
+  }
+
   int get unreadCount => me?.unread ?? 0;
 
   /// docs/WALLPAPER.md §4.3 "동기화" — room(소원/장비/테마/레벨/상태)이 서버 응답으로

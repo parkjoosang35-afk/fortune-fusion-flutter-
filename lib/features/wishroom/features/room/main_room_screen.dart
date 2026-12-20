@@ -50,7 +50,6 @@ import 'tomorrow_card.dart';
 import 'morning_card.dart';
 import '../guide/guide3_sheet.dart';
 import '../guide/tab_guide_sheet.dart';
-import 'tour21_screen.dart';
 import 'care_menu_info.dart';
 import 'care_menu_info_sheet.dart';
 import '../entrust/entrust_sheet.dart';
@@ -149,11 +148,12 @@ class _MainRoomScreenState extends State<MainRoomScreen>
   // 계산해 두고, 보상시트(_reward)가 닫힐 때(= 원본 DoneCard.onClose 훅 포인트)
   // Tour21을 띄운다. GuidePrefs.I.tour21Done으로 "한 번이라도 봤으면 다시 안 뜸"을 보장.
   bool _firstTimeAfterPray = false;
-  bool _tour21 = false;
-  // [QA 14건 — #1] E2(⋯ 메뉴)·E3(홈 칩)로 다시 연 경우 시작 카드 제목을
-  // "다시 걸어볼까요"로 보여주기 위한 플래그(TOUR21_SPEC.md §4). E1(생애 첫
-  // 기도 자동 진입)은 이 값을 건드리지 않아 기본 false(= "첫 기도가 닿았어요").
-  bool _tour21Replay = false;
+  // [버그수정 — "21일 걸어보기 다음 버튼 실종"] Tour21 활성 상태는 더 이상 이
+  // 화면의 로컬 state가 아니다 — WishRoomProvider.tour21Active/tour21Replay로
+  // 끌어올려 WishRoomShell이 탭 전환과 무관하게 항상 최상위에 그린다(상세 사유는
+  // wishroom_provider.dart의 startTour21/endTour21 주석 참고). 이 화면에서는
+  // `context.watch<WishRoomProvider>().tour21Active`를 그대로 읽어 다른 C그룹
+  // 안내(pray/morning 등)와 겹치지 않게 막는 조건식에만 계속 사용한다.
   // [A12 신규] app3/tour.jsx TomorrowCard — 생애 첫 기도가 아닌 매일 기도 직후
   // "내일(또는 며칠 뒤)은 무엇이 열려요"를 1번 더 보여준다. app3/shell.jsx
   // `afterPray(first)` 1:1 — first면 Tour21(_tour21), 아니면 이 카드(_tmr).
@@ -633,12 +633,11 @@ class _MainRoomScreenState extends State<MainRoomScreen>
         openShare: () => _openShareSheet(room),
         // [QA 14건 — #1] E2 진입점(⋯ 메뉴 맨 위 「✦ 21일 미리보기」, TOUR21_SPEC.md
         // §2). 시트를 닫고 "다시 걸어볼까요" 변형으로 Tour21을 띄운다.
+        // [버그수정] _tour21(로컬 state) 대신 Provider.startTour21()로 셸 레벨
+        // 오버레이를 켠다 — 이유는 위 _firstTimeAfterPray 주석 참고.
         openTour21: () {
           Navigator.of(context).pop();
-          setState(() {
-            _tour21Replay = true;
-            _tour21 = true;
-          });
+          context.read<WishRoomProvider>().startTour21(replay: true);
         },
         // [v2.1 §14.4] 웹 전용 "움직임 줄이기" — 기존 pauseBtn과 동일한
         // _webPaused 플래그를 그대로 토글한다(서버 저장 없음, 이 화면
@@ -760,11 +759,12 @@ class _MainRoomScreenState extends State<MainRoomScreen>
             // 1:1(치환: v.log[day].morning → GuidePrefs.I.morningCardShown, dayN
             // 키). 2일째부터, 아직 오늘 기도 전이고, 투어/다른 오버레이 중이
             // 아닐 때 이 화면을 열면 하루 1번 아침 인사 카드를 띄운다.
+            final tour21Active = context.watch<WishRoomProvider>().tour21Active;
             if (!_morning &&
                 room.devotionsToday < 1 &&
                 room.dayN >= 2 &&
                 !_tour &&
-                !_tour21 &&
+                !tour21Active &&
                 !GuidePrefs.I.morningCardShown(room.id, room.dayN)) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (!mounted) return;
@@ -781,7 +781,7 @@ class _MainRoomScreenState extends State<MainRoomScreen>
             if (room.devotionsToday < 1 &&
                 room.prayedN == 0 &&
                 !_tour &&
-                !_tour21 &&
+                !tour21Active &&
                 !GuidePrefs.I.seen('pray')) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted) maybeShowGuide3(context, 'pray');
@@ -1163,7 +1163,8 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                                   // [J6 Tour21] app3/home.jsx DoneCard.onClose 1:1 훅 포인트.
                                   if (_firstTimeAfterPray) {
                                     _firstTimeAfterPray = false;
-                                    _tour21 = true;
+                                    // [버그수정] 로컬 _tour21 대신 Provider로 셸 레벨 오버레이를 켠다.
+                                    context.read<WishRoomProvider>().startTour21();
                                   } else {
                                     // [A12 신규] app3/shell.jsx `afterPray(first)`의 !first 분기
                                     // `if (c.prayedToday && !(c.log[c.day]||{}).tmrShown)` 1:1
@@ -1242,42 +1243,13 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                       ),
                     ),
                   ),
-                // [J6 Tour21] app3/shell.jsx `{tour && <Tour21 .../>}` 1:1 — 생애 첫
-                // 기도 직후 보상시트를 닫으면 뜬다. WrTour(_tour, 6단계 둘러보기)와는
-                // 별개 오버레이이며 동시에 뜨지 않는다(_tour21은 _reward.onClose에서만 켜짐).
-                if (_tour21)
-                  Positioned.fill(
-                    key: const ValueKey('tour21'),
-                    child: WrCanvasScaler(
-                      contentHeight: 820,
-                      child: Tour21Screen(
-                        replay: _tour21Replay,
-                        onEnd: (remind) {
-                          setState(() {
-                            _tour21 = false;
-                            _tour21Replay = false;
-                          });
-                          // [S6 — 대표님 판정 반영] shell.jsx onEnd 콜백 `if (!v.goal)
-                          // window.WRF.setGoal(21)` 1:1 — 미리보기를 끝낼 때 아직 기도
-                          // 목표를 정하지 않았다면(새로 만든 방이라 항상 이 경우) 21일로
-                          // 자동 설정한다. 실패해도(네트워크 등) 미리보기 종료 자체를
-                          // 막을 이유는 없으므로 에러는 조용히 무시한다(토스트도 원본에
-                          // 없음 — editWish(mode:'goal')은 성공 시에도 별도 안내가
-                          // 없는 조용한 호출).
-                          final r = context.read<WishRoomProvider>().room;
-                          if (r != null && r.goal == null) {
-                            unawaited(
-                              context
-                                  .read<WishRoomProvider>()
-                                  .editWish(r.id, mode: 'goal', goalDays: 21)
-                                  .catchError((_) => false),
-                            );
-                          }
-                          showTour21EndToast(context);
-                        },
-                      ),
-                    ),
-                  ),
+                // [버그수정 — "21일 걸어보기 중 수호자 탭으로 가면 다음 버튼이 사라짐"]
+                // Tour21Screen 오버레이는 더 이상 여기(MainRoomScreen = IndexedStack
+                // 0번 탭)에 그리지 않는다 — wishroom_shell.dart가 Provider의
+                // tour21Active를 보고 셸 Scaffold 최상위(IndexedStack과 바텀탭보다
+                // 위)에 그린다. 이렇게 해야 투어 스텝이 requestTab()으로 다른 탭(예:
+                // 수호자)으로 실제 전환시켜도 투어 카드와 "다음" 버튼이 화면에 계속
+                // 남는다(자세한 이유는 wishroom_provider.dart startTour21 주석 참고).
                 // fx2.jsx › LevelUp() z85 — 전체화면 레벨업 시네마틱. 최상위(가장 나중에 그려짐)에
                 // 둬야 quote(위 WrCanvasScaler 내부 z95) 아래라도 그 외 모든 UI 위에 보인다.
                 if (_levelUp != null)
