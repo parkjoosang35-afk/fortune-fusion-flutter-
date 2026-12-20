@@ -77,6 +77,14 @@ class GuinjiPrimaryButton extends StatelessWidget {
   }
 }
 
+/// [버그 수정 -- 2026-12] `GuinjiType.button`은 글자색이
+/// `GuinjiColors.ctaInk`(거의 검정, #191919)로 고정되어 있다 --
+/// 노란 배경인 GuinjiPrimaryButton에서는 맞는 색이지만, 투명/남색
+/// 배경인 이 Ghost 버튼("갤러리에서 불러오기" / "총결과로 돌아가기" /
+/// "보관함에서 보기" 등)에서는 글씨가 배경과 거의 같은 색이 되어 보이지
+/// 않는 버그가 있었다(아이콘만 fg로 흰색이라 보이고 라벨 텍스트만 안
+/// 보이던 현상 -- 사용자 리포트 스크린샷으로 재현 확인). 아래 build()에서
+/// 색만 GuinjiColors.fg(설백)로 override한다.
 class GuinjiGhostButton extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -111,7 +119,7 @@ class GuinjiGhostButton extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              style: GuinjiType.button,
+              style: GuinjiType.button.copyWith(color: GuinjiColors.fg),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
