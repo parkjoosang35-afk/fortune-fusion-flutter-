@@ -52,7 +52,6 @@ import 'care_menu_info_sheet.dart';
 import '../entrust/entrust_sheet.dart';
 import '../entrust/received_sheet.dart';
 import 'wish_edit_sheet.dart';
-import '../../../../theme/app_background.dart';
 
 // [v5 S2 — CHECKLIST.md "기도 버튼 2상태 (Ø96 분홍 → Ø76 보라 「✓ 기도 완료」)"]
 // app3/home.jsx 7줄 BTN3 1:1 — 둥근 기도 버튼에만 쓰는 (라벨, 아이콘) 쌍.
@@ -687,7 +686,19 @@ class _MainRoomScreenState extends State<MainRoomScreen>
     return Theme(
       data: wrThemeData(),
       child: Scaffold(
-        backgroundColor: AppBackground.base,
+        // [버그수정 — 사용자 지시 "화면이 꽉 안 차고 빈 공간이 보임"] 라이브
+        // 재현(Playwright, 412x915/390x920 실기기 비율, 정상 로그인 계정
+        // 238/wr_40)으로 확정: 2026-12-06 "전체 배경색 통일" 커밋(86afb17f)이
+        // 이 화면(소원방 홈, WishRoomShell의 첫 탭) 배경을 소원방 테마색
+        // (WrC.bg2, 마룬)에서 전역 네이비색(AppBackground.base)으로 바꿨다.
+        // 바로 아래 RoomBackdrop/WrCanvasScaler 쌍이 레터박스 띠를 자체
+        // 칠하므로 평상시엔 가려지지만(§13-4 주석 참고), 그 가려짐은
+        // RoomBackdrop의 ClipPath 경계·오버레이 알파에 의존하는 "우연한"
+        // 결과일 뿐 Scaffold 배경색 자체가 틀렸다는 사실은 바뀌지 않는다 —
+        // 이 화면도 전역 테마가 아닌 소원방 전용 Theme(wrThemeData())를
+        // 쓰므로 원래 색(WrC.bg2)으로 되돌린다 — wish_room_intro_screen.dart
+        // _WelcomeScreen과 동일한 근본 원인·동일한 수정.
+        backgroundColor: WrC.bg2,
         body: Consumer<WishRoomProvider>(
           builder: (context, p, __) {
             final room = p.room;

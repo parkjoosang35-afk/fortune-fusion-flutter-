@@ -15,7 +15,6 @@ import '../room/room_scene.dart';
 import '../room/room_visual.dart';
 import '../../core/wr_nav_pill.dart';
 import '../../core/wr_toast.dart';
-import '../../../../theme/app_background.dart';
 import '../../../../core/widgets/sized_asset_image.dart';
 
 class OtherRoomScreen extends StatefulWidget {
@@ -193,7 +192,12 @@ class _OtherRoomScreenState extends State<OtherRoomScreen> {
         // 채워진다. 순수 검정(#000000)은 방 아트 가장자리(실측 평균 #220d0f,
         // 짙은 적갈/보랏빛)와 눈에 띄게 달라 이음새가 보인다. 다른 모든
         // wishroom 화면이 쓰는 WrC.bg2(#12060e, 방 아트와 근접)로 통일한다.
-        backgroundColor: AppBackground.base,
+        // [버그수정 — 사용자 지시 "화면이 꽉 안 차고 빈 공간이 보임"] 위 주석이
+        // 이미 WrC.bg2를 쓰라고 명시하는데도 2026-12-06 "전체 배경색 통일"
+        // 커밋(86afb17f)이 실제 코드만 AppBackground.base(전역 네이비)로
+        // 바꿔놓아 주석-코드 불일치가 생겼었다 — main_room_screen.dart
+        // _WelcomeScreen과 동일한 근본 원인·동일한 수정으로 원복한다.
+        backgroundColor: WrC.bg2,
         body: Consumer<WishRoomProvider>(
           builder: (context, p, __) {
             final room = p.viewedRoom;
