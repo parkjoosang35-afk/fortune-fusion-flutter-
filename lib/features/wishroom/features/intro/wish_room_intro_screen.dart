@@ -22,7 +22,6 @@ import '../../core/wr_canvas.dart';
 import '../../wishroom_shell.dart';
 import '../compose/compose_screen.dart';
 import '../../../../core/sound/sound_route_trigger.dart';
-import '../../../../theme/app_background.dart';
 import '../../../../core/widgets/sized_asset_image.dart';
 
 class WishRoomIntroScreen extends StatefulWidget {
@@ -773,7 +772,18 @@ class _WelcomeScreen extends StatelessWidget {
     return Theme(
       data: wrThemeData(),
       child: Scaffold(
-        backgroundColor: AppBackground.base,
+        // [버그수정 — 사용자 지시 "화면이 꽉 안 차고 빈 공간이 보임"]
+        // 라이브 재현(Playwright 픽셀 샘플링)으로 확정: WrCanvasScaler는
+        // fit 모드라 디자인 비율(390:844)과 다른 기기 화면에서 좌우/상하에
+        // 레터박스 여백이 필연적으로 생긴다. 2026-12-06 "전체 배경색 통일"
+        // 커밋(86afb17f)이 이 화면 배경을 소원방 테마색(WrC.bg2, 마룬)에서
+        // 전역 네이비색(AppBackground.base)으로 바꾸면서, 그 여백이 소원방
+        // 장식(금빛 연꽃·붉은 톤)과 확연히 다른 네이비색으로 도드라져
+        // "화면이 안 꽉 찬다"로 보이게 됐다 — 실측: 900×1200에서 좌우
+        // ~170px 네이비 띠, RGB(17,28,51)=AppBackground.base와 정확히 일치.
+        // 이 화면은 소원방 전용 테마(Theme(data: wrThemeData()))라 전역
+        // 배경색 통일 대상이 아니므로 원래 색(WrC.bg2)으로 되돌린다.
+        backgroundColor: WrC.bg2,
         body: WrCanvasScaler(
           // [필러박싱 버그 근본 수정] 이 화면의 실제 콘텐츠(NavPill·타이틀·
           // 버튼 2개)는 캔버스 y=724(버튼 블록 하단, bottom:120)까지만
