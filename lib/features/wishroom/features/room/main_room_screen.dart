@@ -630,7 +630,9 @@ class _MainRoomScreenState extends State<MainRoomScreen>
       builder: (_) => _CareSheet(
         room: room,
         openGuide: _openGuide,
-        openShare: () => _openShareSheet(room),
+        // [버그수정 — 사용자 지시 "소원방 초대하기 기능 삭제해"] openShare
+        // 콜백과 그 대상 _ShareSheet를 모두 제거했다 — 자세한 사유는
+        // _ShareSheet 삭제 지점(옛 4159번째 줄 부근) 주석 참고.
         // [QA 14건 — #1] E2 진입점(⋯ 메뉴 맨 위 「✦ 21일 미리보기」, TOUR21_SPEC.md
         // §2). 시트를 닫고 "다시 걸어볼까요" 변형으로 Tour21을 띄운다.
         // [버그수정] _tour21(로컬 state) 대신 Provider.startTour21()로 셸 레벨
@@ -647,15 +649,6 @@ class _MainRoomScreenState extends State<MainRoomScreen>
         webPaused: _webPaused,
         onToggleWebPaused: (v) => setState(() => _webPaused = v),
       ),
-    );
-  }
-
-  void _openShareSheet(WishRoom room) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => _ShareSheet(room: room),
     );
   }
 
@@ -1575,27 +1568,11 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 40,
-                        child: OutlinedButton(
-                          onPressed: () {
-                            setState(() => _wishOpen = false);
-                            _openShareSheet(room);
-                          },
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: WrC.line),
-                          ),
-                          child: Text(
-                            '⤴ 공유',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: WrF.body(13, color: inkColor),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
+                    // [버그수정 — 사용자 지시 "소원방 초대하기 기능 삭제해"]
+                    // 기존 "⤴ 공유"(_openShareSheet) 버튼을 제거했다. 공유
+                    // 대상이던 _ShareSheet 클래스 자체와 그 유일한 두 호출부
+                    // (여기, _CareSheet의 "함께 빌어달라고 하기" 행)를 모두
+                    // 걷어냈으므로 "소원방 돌보기" 버튼이 가로 전체를 쓴다.
                     Expanded(
                       child: SizedBox(
                         height: 40,
@@ -3244,14 +3221,12 @@ class _CareSheet extends StatefulWidget {
   const _CareSheet({
     required this.room,
     required this.openGuide,
-    required this.openShare,
     required this.webPaused,
     required this.onToggleWebPaused,
     required this.openTour21,
   });
   final WishRoom room;
   final void Function([String? focus]) openGuide;
-  final VoidCallback openShare;
   final bool webPaused;
   final ValueChanged<bool> onToggleWebPaused;
   // [QA 14건 — #1] E2 진입점 콜백 — ⋯ 메뉴 맨 위 「✦ 21일 미리보기」 행을 누르면 호출.
@@ -3983,11 +3958,6 @@ class _CareSheetState extends State<_CareSheet> {
         return () {
           Navigator.of(context).pop();
           context.read<WishRoomProvider>().requestTab(3);
-        };
-      case '함께 빌어달라고 하기':
-        return () {
-          Navigator.of(context).pop();
-          widget.openShare();
         };
       case '수호자에게 맡기기':
         return () {

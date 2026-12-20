@@ -43,16 +43,42 @@ class CharacterShopScreen extends StatefulWidget {
 class _CharacterShopScreenState extends State<CharacterShopScreen> {
   // app3/guardians.jsx `g` 1:1 — all | mine | F | M.
   String _filter = 'all';
+  // [버그수정 — "회원가입 직후 들어올 때 팝업 뜨는 것들이 말이 안 된다"]
+  // 이 화면은 wishroom_shell.dart의 IndexedStack 탭(인덱스1)으로 내장되어
+  // 있어, 사용자가 '내 소원방' 탭(인덱스0)에 처음 들어온 순간 이 화면도
+  // (화면엔 안 보이지만) 함께 initState()가 즉시 실행된다 — IndexedStack은
+  // 비활성 자식도 트리에서 즉시 빌드하기 때문이다. 그 결과 initState()에서
+  // 바로 maybeShowGuide3를 부르면 "수호자" 탭을 실제로 연 적이 없는데도
+  // 안내 시트가 큐에 쌓이고, 다른 탭들(상점·함께빌기·보관함)의 initState도
+  // 동시에 같은 일을 해서 "알겠어요"를 누를 때마다 전혀 다른 탭의 안내
+  // 시트가 연달아 튀어나오는 버그가 있었다(실측: Playwright로 "알겠어요"를
+  // 6번 연속 클릭하자 매번 다른 안내—보관함→상점→함께빌기→수호자—가 나옴).
+  // 수정: wishroom_shell.dart가 이미 각 탭을 TickerMode(enabled: i==_index)로
+  // 감싸고 있으므로, 이 InheritedWidget을 "지금 내가 실제로 보이는 탭인가"
+  // 신호로 재사용한다 — didChangeDependencies()에서 TickerMode.of(context)가
+  // true일 때(=이 탭이 눌려서 활성화된 순간)만 안내를 큐에 올리고, 한 위젯
+  // 인스턴스당 한 번만 시도하도록 플래그로 막는다.
+  bool _guideChecked = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _init();
-      // [C2 신규] app3/shell.jsx `want` — scr==='guardians' 탭 첫 진입 시
-      // "수호자는 내 소원 친구" 처음 동작 안내(평생 1번).
-      if (mounted) maybeShowGuide3(context, 'guardians');
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_guideChecked && TickerMode.of(context)) {
+      _guideChecked = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // [C2 신규] app3/shell.jsx `want` — scr==='guardians' 탭 첫 진입 시
+        // "수호자는 내 소원 친구" 처음 동작 안내(평생 1번).
+        if (mounted) maybeShowGuide3(context, 'guardians');
+      });
+    }
   }
 
   Future<void> _init() async {

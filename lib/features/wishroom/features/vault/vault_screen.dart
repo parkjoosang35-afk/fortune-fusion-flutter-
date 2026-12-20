@@ -33,6 +33,13 @@ class VaultScreen extends StatefulWidget {
 
 class _VaultScreenState extends State<VaultScreen> with SingleTickerProviderStateMixin {
   late TabController _tabs;
+  // [버그수정 — "회원가입 직후 들어올 때 팝업 뜨는 것들이 말이 안 된다"]
+  // character_shop_screen.dart의 동일 수정 참고 — wishroom_shell.dart의
+  // IndexedStack이 비활성 탭도 즉시 initState()하는 바람에, '보관함' 탭을
+  // 실제로 연 적이 없어도 안내 시트가 큐에 쌓여 다른 탭 안내와 뒤섞여
+  // 튀어나오던 버그. TickerMode.of(context)(이 탭이 실제 활성화됐는지)를
+  // didChangeDependencies()에서 확인한 뒤에만 1회 시도한다.
+  bool _guideChecked = false;
 
   @override
   void initState() {
@@ -54,10 +61,20 @@ class _VaultScreenState extends State<VaultScreen> with SingleTickerProviderStat
       if (!mounted) return;
       p.loadArchive();
       p.loadLedger();
-      // [C11 신규] app3/shell.jsx `want` — scr==='vault' 탭 첫 진입 시
-      // "이루어진 소원 보관함" 처음 동작 안내(평생 1번).
-      maybeShowGuide3(context, 'vault');
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_guideChecked && TickerMode.of(context)) {
+      _guideChecked = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // [C11 신규] app3/shell.jsx `want` — scr==='vault' 탭 첫 진입 시
+        // "이루어진 소원 보관함" 처음 동작 안내(평생 1번).
+        if (mounted) maybeShowGuide3(context, 'vault');
+      });
+    }
   }
 
   @override

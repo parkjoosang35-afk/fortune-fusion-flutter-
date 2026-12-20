@@ -178,19 +178,9 @@ const List<CareMenuInfo> kCareMenuInfos = [
     note: '모자라면 활동으로 모으거나 귀인지도에서 충전할 수 있어요.',
     lockKey: 'shop',
   ),
-  CareMenuInfo(
-    key: '함께 빌어달라고 하기',
-    title: '함께 빌어달라고 하기',
-    img: 'items/lotus.png',
-    tag: '내 소원을 다른 분들과 나눠요',
-    steps: [
-      CareMenuStep('🔒', '처음엔 나만 봐요', '공개는 내가 정해요'),
-      CareMenuStep('☾', '공개하면 다른 분이 함께 빌어 줘요', '응원 메시지 · 복주머니도 받아요'),
-      CareMenuStep('🛡', '이름은 보이지 않아요', '나쁜 말 · 연락처는 걸러져요'),
-    ],
-    note: '언제든 다시 비공개로 돌릴 수 있어요. 수호자 방문을 받을지도 여기서 정해요.',
-    lockKey: null,
-  ),
+  // [버그수정 — 사용자 지시 "소원방 초대하기 기능 삭제해"] "함께 빌어달라고
+  // 하기"(링크 공유 · 공개범위 전환) 메뉴 줄을 제거했다. _ShareSheet 클래스와
+  // _onGoFor()의 대응 case도 함께 삭제했다(main_room_screen.dart 참고).
   CareMenuInfo(
     key: '소원 · 목표 고쳐 쓰기',
     title: '소원 · 목표 고쳐 쓰기',
