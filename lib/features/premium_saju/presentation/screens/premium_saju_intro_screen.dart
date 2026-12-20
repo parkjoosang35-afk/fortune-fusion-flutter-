@@ -9,6 +9,8 @@ import '../widgets/premium_saju_screen_scaffold.dart';
 import '../widgets/premium_saju_widgets.dart';
 import '../widgets/story_card.dart';
 import 'premium_saju_basic_screen.dart';
+import 'premium_saju_library_screen.dart';
+import 'premium_saju_reality_screen.dart';
 
 /// README §5 "01 정통종합사주 소개" — `app3-screens.jsx`의 `A3Intro` 1:1 포팅.
 ///
@@ -22,6 +24,18 @@ import 'premium_saju_basic_screen.dart';
 /// 1) 안내 카드 3개(`_InfoCardsRow`)를 탭하면 각 카드의 상세 설명을
 ///    바텀시트로 보여준다(README §5 "02/04/13" 등 실제 해당 단계의
 ///    설명을 요약해 미리 안내).
+///
+/// [2026-12 2차 UX 보완 — 사용자 리포트]
+/// "기존정보 클릭시 기존정보로 넘어가야하고 내정보 추가하기하면 내정보
+/// 추가하기로 넘어가야하고 pdf저장하먄 pdf저장하기로 가야하는것 아니야?"
+/// — 카드 3개가 설명 바텀시트만 띄우고 실제로는 아무 단계로도 이동하지
+/// 않던 문제를 수정한다. 이제 카드를 탭하면 해당 단계로 직접 이동하고,
+/// 우측 상단 "ⓘ" 아이콘을 탭하면 기존 설명 바텀시트를 볼 수 있다.
+/// - "기존 정보 · 자동 연결" → `PremiumSajuBasicScreen`(02 기본정보 확인)
+/// - "내 정보 · 추가하기" → `PremiumSajuRealityScreen`(04 현실정보 입력,
+///   순수 안내만 하는 03 미리보기는 건너뛴다)
+/// - "PDF · 평생 소장" → `PremiumSajuLibraryScreen`(13 보관함 — 과거에
+///   생성한 풀이를 전체 결제 흐름을 다시 거치지 않고 열람/저장)
 /// 2) 기존에는 `showBack: false`로 X(닫기) 아이콘만 있었는데, 시스템
 ///    뒤로가기/제스처는 이미 `PremiumSajuScreenScaffold`가 막지 않아
 ///    동작은 했지만 화면 안에 명시적인 "←" 버튼이 없어 사용자가 찾지
@@ -238,46 +252,91 @@ class _InfoCardsRow extends StatelessWidget {
     );
   }
 
+  /// 카드 탭 시 실제로 이동할 단계. 인덱스는 [_rows]와 1:1 대응.
+  void _navigate(BuildContext context, int index) {
+    switch (index) {
+      case 0: // 기존 정보 · 자동 연결 → 02 기본정보 확인
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const PremiumSajuBasicScreen()),
+        );
+        break;
+      case 1: // 내 정보 · 추가하기 → 04 현실정보 입력(03 미리보기 건너뜀)
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const PremiumSajuRealityScreen()),
+        );
+        break;
+      case 2: // PDF · 평생 소장 → 13 보관함
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const PremiumSajuLibraryScreen()),
+        );
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = PremiumSajuTheme.of(context);
-    Widget cell((String, String, String) r) => InkWell(
-      borderRadius: BorderRadius.circular(PremiumSajuTokens.radiusCard),
-      onTap: () => _showDetail(context, r),
-      child: SajuCard(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              r.$1,
-              style: TextStyle(
-                fontFamily: PremiumSajuTokens.fontUi,
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-                color: colors.ivory,
+    Widget cell(int index) {
+      final r = _rows[index];
+      return InkWell(
+        borderRadius: BorderRadius.circular(PremiumSajuTokens.radiusCard),
+        onTap: () => _navigate(context, index),
+        child: SajuCard(
+          padding: const EdgeInsets.fromLTRB(8, 12, 4, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(width: 18),
+                  Expanded(
+                    child: Text(
+                      r.$1,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: PremiumSajuTokens.fontUi,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: colors.ivory,
+                      ),
+                    ),
+                  ),
+                  // [설명 보기] 카드 전체는 이제 실제 이동용 — 기존
+                  // 설명 바텀시트는 이 작은 "ⓘ" 아이콘으로 분리 보존.
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _showDetail(context, r),
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: Icon(
+                        Icons.info_outline,
+                        size: 14,
+                        color: colors.ivory2,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              r.$2,
-              style: TextStyle(fontSize: 12, color: colors.ivory2),
-            ),
-          ],
+              const SizedBox(height: 3),
+              Text(r.$2, style: TextStyle(fontSize: 12, color: colors.ivory2)),
+            ],
+          ),
         ),
-      ),
-    );
+      );
+    }
+
     return Column(
       children: [
         Row(
           children: [
-            Expanded(child: cell(_rows[0])),
+            Expanded(child: cell(0)),
             const SizedBox(width: 8),
-            Expanded(child: cell(_rows[1])),
+            Expanded(child: cell(1)),
           ],
         ),
         const SizedBox(height: 8),
-        cell(_rows[2]),
+        cell(2),
       ],
     );
   }

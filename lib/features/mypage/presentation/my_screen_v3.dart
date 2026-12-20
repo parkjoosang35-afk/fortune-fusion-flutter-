@@ -11,6 +11,7 @@ import '../../auth/application/login_required_navigator.dart';
 import '../../notification/notification_provider.dart';
 import '../../pass/application/pass_provider.dart';
 import '../../pass/domain/pass_model.dart';
+import '../../premium_saju/presentation/screens/premium_saju_library_screen.dart';
 import '../../saju_renewal/screens/birth_input_screen.dart';
 import '../../wallet/application/wallet_provider.dart';
 import '../../wishroom/features/intro/wish_room_intro_screen.dart';
@@ -20,7 +21,8 @@ import 'my_fortune_records_screen_v3.dart';
 import 'theme/mypage_v3_icons.dart';
 import 'theme/mypage_v3_theme.dart';
 import 'theme/mypage_v3_widgets.dart';
-import 'theme/mypage_minimal_theme.dart' show MyPageColors; // _OpenPassTestPanel 레거시 색만 재사용
+import 'theme/mypage_minimal_theme.dart'
+    show MyPageColors; // _OpenPassTestPanel 레거시 색만 재사용
 
 /// 아바타 글자(닉네임 첫 글자) — surrogate pair(이모지 등)로 인한 크래시를
 /// 막기 위해 `characters` 패키지 없이 runes 기반으로 안전하게 추출한다.
@@ -87,8 +89,7 @@ class _MyScreenV3State extends State<MyScreenV3> {
     // README §2 "스크롤 반응: 메인은 36px 넘게 내리면 .stuck 상태".
     final stuck = _scrollController.offset > 36;
     final maxScroll = _scrollController.position.maxScrollExtent;
-    final showTop =
-        _scrollController.offset > (maxScroll * 0.6).clamp(0, 240);
+    final showTop = _scrollController.offset > (maxScroll * 0.6).clamp(0, 240);
     if (stuck != _stuck || showTop != _showScrollTop) {
       setState(() {
         _stuck = stuck;
@@ -185,7 +186,8 @@ class _MyScreenV3State extends State<MyScreenV3> {
                 ),
                 trailing: MpV3HeaderMainTrailing(
                   hasUnread: notification.unreadCount > 0,
-                  onBell: () => Navigator.of(context).pushNamed('/my/notifications'),
+                  onBell: () =>
+                      Navigator.of(context).pushNamed('/my/notifications'),
                   onGear: () => Navigator.of(context).pushNamed('/my/settings'),
                 ),
               ),
@@ -230,14 +232,29 @@ class _MembershipCard extends StatelessWidget {
   (String, Color, Color, Color) _gradeVisual(String? code) {
     switch (code) {
       case 'silver':
-        return ('SILVER', const Color(0xFFCBD2DC), const Color(0x24CBD2DC), const Color(0x4DCBD2DC));
+        return (
+          'SILVER',
+          const Color(0xFFCBD2DC),
+          const Color(0x24CBD2DC),
+          const Color(0x4DCBD2DC),
+        );
       case 'gold':
-        return ('GOLD', MpV3Colors.gold2, const Color(0x24D9B45A), const Color(0x4DD9B45A));
+        return (
+          'GOLD',
+          MpV3Colors.gold2,
+          const Color(0x24D9B45A),
+          const Color(0x4DD9B45A),
+        );
       case 'vip':
         return ('VIP', MpV3Colors.vip, MpV3Colors.vipBg, MpV3Colors.vipBd);
       case 'bronze':
       default:
-        return ('BRONZE', MpV3Colors.bronze, MpV3Colors.bronzeBg, MpV3Colors.bronzeBd);
+        return (
+          'BRONZE',
+          MpV3Colors.bronze,
+          MpV3Colors.bronzeBg,
+          MpV3Colors.bronzeBd,
+        );
     }
   }
 
@@ -273,8 +290,9 @@ class _MembershipCard extends StatelessWidget {
           ].join(' · ')
         : '';
 
-    final (gradeLabel, gradeColor, gradeBg, gradeBd) =
-        _gradeVisual(grade?.code);
+    final (gradeLabel, gradeColor, gradeBg, gradeBd) = _gradeVisual(
+      grade?.code,
+    );
 
     final liveState = OpenPassState.fromModel(pass.status);
     final adPolicy = pass.policies
@@ -336,7 +354,11 @@ class _MembershipCard extends StatelessWidget {
                             color: MpV3Colors.gold2,
                           ),
                         )
-                      : const MpV3Icon('user', size: 24, color: MpV3Colors.ink3),
+                      : const MpV3Icon(
+                          'user',
+                          size: 24,
+                          color: MpV3Colors.ink3,
+                        ),
                 ),
               ),
               const SizedBox(width: 14),
@@ -379,7 +401,10 @@ class _MembershipCard extends StatelessWidget {
                             style: MpV3TextStyles.name,
                           ),
                           if (isLoggedIn)
-                            const TextSpan(text: '님', style: MpV3TextStyles.nameSuffix),
+                            const TextSpan(
+                              text: '님',
+                              style: MpV3TextStyles.nameSuffix,
+                            ),
                         ],
                       ),
                     ),
@@ -401,7 +426,8 @@ class _MembershipCard extends StatelessWidget {
                       customBorder: const CircleBorder(),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => const BirthInputScreen(isEditMode: true),
+                          builder: (_) =>
+                              const BirthInputScreen(isEditMode: true),
                         ),
                       ),
                       child: Container(
@@ -412,14 +438,21 @@ class _MembershipCard extends StatelessWidget {
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
-                        child: const MpV3Icon('edit', size: 17, color: MpV3Colors.gold2),
+                        child: const MpV3Icon(
+                          'edit',
+                          size: 17,
+                          color: MpV3Colors.gold2,
+                        ),
                       ),
                     )
                   : InkWell(
                       borderRadius: BorderRadius.circular(MpV3Radius.pill),
                       onTap: () => requireLogin(context),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 9,
+                        ),
                         decoration: BoxDecoration(
                           gradient: MpV3Colors.goldGrad,
                           borderRadius: BorderRadius.circular(MpV3Radius.pill),
@@ -459,7 +492,10 @@ class _MembershipCard extends StatelessWidget {
                     },
                   ),
                 ),
-                const SizedBox(width: 1, child: ColoredBox(color: MpV3Colors.hair)),
+                const SizedBox(
+                  width: 1,
+                  child: ColoredBox(color: MpV3Colors.hair),
+                ),
                 Expanded(
                   child: _BalanceCell(
                     icon: 'sparkle',
@@ -679,7 +715,10 @@ class _AttendanceCardState extends State<_AttendanceCard> {
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 9,
+                      ),
                       decoration: BoxDecoration(
                         color: widget.checkedToday
                             ? const Color(0x14FFECBE)
@@ -703,7 +742,8 @@ class _AttendanceCardState extends State<_AttendanceCard> {
                 const SizedBox(height: 16),
                 Row(
                   children: List.generate(7, (i) {
-                    final isPast = i < todayIndex ||
+                    final isPast =
+                        i < todayIndex ||
                         (widget.checkedToday && i == todayIndex);
                     final isToday = i == todayIndex && !widget.checkedToday;
                     return Expanded(
@@ -715,16 +755,22 @@ class _AttendanceCardState extends State<_AttendanceCard> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               gradient: isPast ? MpV3Colors.goldGrad : null,
-                              color: isPast
-                                  ? null
-                                  : const Color(0x0DFFECBE),
+                              color: isPast ? null : const Color(0x0DFFECBE),
                               border: isToday
-                                  ? Border.all(color: MpV3Colors.gold, width: 1.5)
+                                  ? Border.all(
+                                      color: MpV3Colors.gold,
+                                      width: 1.5,
+                                    )
                                   : null,
                             ),
                             alignment: Alignment.center,
                             child: isPast
-                                ? const MpV3Icon('check', size: 15, color: MpV3Colors.onGold, strokeWidth: 2.6)
+                                ? const MpV3Icon(
+                                    'check',
+                                    size: 15,
+                                    color: MpV3Colors.onGold,
+                                    strokeWidth: 2.6,
+                                  )
                                 : Text(
                                     '${i + 1}',
                                     style: TextStyle(
@@ -742,9 +788,13 @@ class _AttendanceCardState extends State<_AttendanceCard> {
                             isToday ? '오늘' : '${i + 1}일',
                             style: TextStyle(
                               fontFamily: MpV3Fonts.ui,
-                              fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+                              fontWeight: isToday
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
                               fontSize: 10.5,
-                              color: isToday ? MpV3Colors.gold2 : MpV3Colors.ink3,
+                              color: isToday
+                                  ? MpV3Colors.gold2
+                                  : MpV3Colors.ink3,
                             ),
                           ),
                         ],
@@ -800,8 +850,19 @@ class _ArchivePanel extends StatelessWidget {
           context,
           () => Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => const MyFortuneRecordsScreenV3(categoryFilter: '사주'),
+              builder: (_) =>
+                  const MyFortuneRecordsScreenV3(categoryFilter: '사주'),
             ),
+          ),
+        ),
+      ),
+      _ArchiveTileData(
+        'doc',
+        '정통종합사주',
+        () => _goOrLogin(
+          context,
+          () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const PremiumSajuLibraryScreen()),
           ),
         ),
       ),
@@ -856,9 +917,9 @@ class _ArchivePanel extends StatelessWidget {
       _ArchiveTileData(
         'candle',
         '소원방',
-        () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const WishRoomIntroScreen()),
-        ),
+        () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const WishRoomIntroScreen())),
       ),
     ];
 
@@ -872,7 +933,9 @@ class _ArchivePanel extends StatelessWidget {
         crossAxisSpacing: 4,
         childAspectRatio: 0.74,
         children: items
-            .map((d) => _ArchiveTile(icon: d.icon, label: d.label, onTap: d.onTap))
+            .map(
+              (d) => _ArchiveTile(icon: d.icon, label: d.label, onTap: d.onTap),
+            )
             .toList(),
       ),
     );
@@ -887,7 +950,11 @@ class _ArchiveTileData {
 }
 
 class _ArchiveTile extends StatefulWidget {
-  const _ArchiveTile({required this.icon, required this.label, required this.onTap});
+  const _ArchiveTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   final String icon;
   final String label;
@@ -993,7 +1060,12 @@ class _SettingsPanelState extends State<_SettingsPanel> {
               ),
             ),
           ),
-          const Divider(height: 1, color: MpV3Colors.hair2, indent: 18, endIndent: 18),
+          const Divider(
+            height: 1,
+            color: MpV3Colors.hair2,
+            indent: 18,
+            endIndent: 18,
+          ),
           _SettingsRow(
             icon: 'idcard',
             title: '계정 · 출생정보',
@@ -1005,7 +1077,12 @@ class _SettingsPanelState extends State<_SettingsPanel> {
               Navigator.of(context).pushNamed('/my/settings');
             },
           ),
-          const Divider(height: 1, color: MpV3Colors.hair2, indent: 18, endIndent: 18),
+          const Divider(
+            height: 1,
+            color: MpV3Colors.hair2,
+            indent: 18,
+            endIndent: 18,
+          ),
           _SettingsRow(
             icon: 'info',
             title: '앱 정보',
@@ -1039,7 +1116,10 @@ class _SettingsRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         child: Row(
           children: [
-            SizedBox(width: 24, child: MpV3Icon(icon, size: 20, color: MpV3Colors.gold)),
+            SizedBox(
+              width: 24,
+              child: MpV3Icon(icon, size: 20, color: MpV3Colors.gold),
+            ),
             const SizedBox(width: 14),
             Expanded(child: Text(title, style: MpV3TextStyles.row)),
             if (trailing != null && trailing!.isNotEmpty)
