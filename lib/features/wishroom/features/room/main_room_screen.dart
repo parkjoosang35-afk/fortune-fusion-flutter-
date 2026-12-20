@@ -1098,6 +1098,87 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                                 ),
                               ),
                             ),
+                          // [버그수정 — 사용자 지시 "21일 걸어보기를 ⋯ 메뉴에 숨기지 말고
+                          // 메인 화면에 둬서 신규 유저가 바로 찾게"] TOUR21_SPEC.md §2 E3
+                          // "1~3일째 홈, 소원 카드 위 칩 「✦ 21일 미리 걸어보기」 · dayN≤3일 때만"
+                          // 1:1 — app3/home.jsx에는 이 칩의 실제 JSX가 없어(매핑 문서만 존재)
+                          // 여기서 §2 표의 위치(소원 도크 바로 위)·조건(dayN≤3)·문구·
+                          // Semantics(§12 이름표 'home_tour_chip')를 그대로 새로 구현한다.
+                          // 다른 오버레이와 겹치지 않도록 투어21 진행 중이거나 다른 1회성
+                          // 안내 오버레이가 떠 있을 때는 숨긴다.
+                          if (room.dayN <= 3 &&
+                              !tour21Active &&
+                              !_tour &&
+                              !_wishOpen &&
+                              !_peek &&
+                              _levelUp == null &&
+                              !_devotion.busy &&
+                              !_rekindling &&
+                              _reward == null &&
+                              _quoteText == null &&
+                              !_capOpen &&
+                              !(room.capsuleDue && !_capLater))
+                            Positioned(
+                              key: const ValueKey('homeTourChip'),
+                              left: 12,
+                              right: 12,
+                              top: 656,
+                              child: Semantics(
+                                identifier: 'home_tour_chip',
+                                button: true,
+                                child: GestureDetector(
+                                  onTap: () => context
+                                      .read<WishRoomProvider>()
+                                      .startTour21(replay: true),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(999),
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          Color(0xFFFFE7A0),
+                                          WrC.glow,
+                                        ],
+                                      ),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: WrC.glowShadow,
+                                          blurRadius: 14,
+                                          offset: Offset(0, 3),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Text(
+                                          '✦',
+                                          style: TextStyle(fontSize: 13),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            '21일 미리 걸어보기 · 1분이면 돼요',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: WrF.body(
+                                              12.5,
+                                              w: FontWeight.w800,
+                                              color: const Color(0xFF4A2A10),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           // ── 하단 슬림 도크(58px) + 둥근 정성 버튼(66px) ──
                           Positioned(
                             key: const ValueKey('bottomDock'),
