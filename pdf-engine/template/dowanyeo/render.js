@@ -151,14 +151,27 @@
   // 비정상적으로 길어지는 경우(예: bd 자체가 비정상 상태) 대비해 안전
   // 상한(10000회)에서 명확한 에러를 던져 "조용히 멈춘 서버"가 아니라
   // 즉시 식별 가능한 실패로 만든다.
+  // [2025-xx 실측 버그 수정 #2 — fit=0을 fit=1로 오보하는 문제] 최초 구현은
+  // fit의 초기값을 1로 두었다 — 현재 페이지에 이미 다른 내용이 가득 차
+  // 있어서 문자 1개도 더 안 들어가는 경우(이진탐색의 모든 mid에서
+  // over(bd)===true)에도 이 초기값 1이 그대로 반환돼, flow()가 꽉 찬
+  // 페이지에 억지로 글자 1개를 끼워 넣고 그 한 글자가 만든 줄 높이만큼
+  // 해당 페이지가 overflow하는 새 버그를 만들었다(실측: 폰트 로딩 지연
+  // 수정(아래 run() 참고) 적용 후 p8/p11/p12/p18 네 페이지 모두 끝에
+  // 1글자짜리 <p>가 남아 있었고, 그 페이지들이 정확히 overflow 목록에
+  // 있었다 — p24는 별개로 완전히 해결됨). fit 초기값을 0으로 바꾸고,
+  // "0자도 안 들어가면" 그 사실을 flow()에 정직하게 알리도록(p.innerHTML
+  // 비움 + 0 반환) 수정한다 — flow() 쪽은 fit===0일 때 새 빈 페이지로
+  // 넘어간 뒤 재시도하도록 처리한다(아래 flow() 수정 참고).
   function splitToFit(bd, head) {
-    let lo = 1, hi = head.length, fit = 1;
+    let lo = 1, hi = head.length, fit = 0;
     const p = bd.lastElementChild;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
       p.innerHTML = DECO(head.slice(0, mid));
       if (over(bd)) { hi = mid - 1; } else { fit = mid; lo = mid + 1; }
     }
+    if (fit === 0) { p.innerHTML = ''; return 0; }
     // 서로게이트 페어(이모지 등) 중간 절단 방지 — 필요한 경우만 한 글자 축소.
     if (fit > 1 && fit < head.length) {
       const code = head.charCodeAt(fit - 1);
@@ -181,7 +194,7 @@
         let guard = 0;
         while (sents.length) {
           if (++guard > 10000) { throw new Error('flow(): 문단 배치 반복 한도 초과(무한 루프 방지 안전망) — raw_len=' + raw.length); }
-          const p = document.createElement('p'); p.className = 'tx'; bd.appendChild(p);
+          let p = document.createElement('p'); p.className = 'tx'; bd.appendChild(p);
           let put = 0, acc = '';
           for (let k = 0; k < sents.length; k++) {
             p.innerHTML = DECO(acc + sents[k]);
@@ -189,9 +202,20 @@
             acc += sents[k]; put++;
           }
           if (put === 0) {
-            // 선두 "문장" 조각이 빈 페이지에도 안 들어가는 경우(위 주석
-            // 참고) — 문자 단위로 강제 분할해 반드시 진행시킨다.
-            const fit = splitToFit(bd, sents[0]);
+            // 선두 "문장" 조각이 현재 페이지에 안 들어가는 경우 — 문자
+            // 단위로 강제 분할해 반드시 진행시킨다. splitToFit()이 0을
+            // 반환하면(위 주석 참고) "현재 페이지에 이미 다른 내용이 있어서
+            // 1글자도 안 들어간다"는 뜻이므로, 방금 만든 빈 <p>를 지우고
+            // 완전히 새 빈 페이지로 넘어간 뒤에야 문자 단위 분할을
+            // 시도한다(실측 버그 수정 — 위 splitToFit() 주석 참고).
+            let fit = splitToFit(bd, sents[0]);
+            if (fit === 0) {
+              bd.removeChild(p);
+              bd = mk(true);
+              p = document.createElement('p'); p.className = 'tx'; bd.appendChild(p);
+              fit = splitToFit(bd, sents[0]);
+              if (fit === 0) { throw new Error('flow(): 완전히 빈 새 페이지에도 한 글자가 안 들어감(비정상) — raw_len=' + raw.length); }
+            }
             const rest = sents[0].slice(fit);
             sents = rest ? [rest, ...sents.slice(1)] : sents.slice(1);
             if (sents.length) { p.style.marginBottom = '0'; bd = mk(true); }
@@ -410,7 +434,26 @@
     document.body.insertAdjacentHTML('beforeend', '<pre style="color:#fff;background:#900;padding:16px">window.__REPORT__ 가 없습니다 (render-pdf.ts가 주입해야 함)</pre>');
   }
 
-  function run(R) {
+  // [2025-xx 실측 버그 수정 #3 — 측정 시점 폰트 ≠ 최종 폰트로 인한 지연
+  // overflow] fonts.css는 font-display:block이라 render(R)이 동기 실행되는
+  // 시점에는 커스텀 웹폰트(Pretendard 등)가 아직 로드되지 않은 상태
+  // (document.fonts.status==='loading')다 — 이 상태에서 flow()/over()가
+  // 폴백 폰트 메트릭으로 페이지 분량을 측정·확정하고, 그 뒤 이벤트 루프가
+  // 폰트 로딩 완료 콜백을 처리하며 실제 폰트로 교체(font-swap)되면
+  // 재레이아웃이 일어나 이미 확정된 페이지의 줄바꿈이 바뀌어 overflow가
+  // 발생함을 실측으로 확인했다(9장 "인생의 계절" p24: render() 동기 실행
+  // 종료 시점 fontsStatus='loading'·scrollHeight=969(안 넘침) →
+  // document.fonts.ready 콜백 시점 fontsStatus='loaded'·scrollHeight=1014
+  // (45px 넘침), 동일 DOM에 대해 폰트 교체 하나만으로 재현). 측정
+  // 시점의 폰트와 최종 렌더 시점의 폰트가 항상 같아야 하므로, render(R)을
+  // 호출하기 전에 등록된 모든 FontFace를 명시적으로 로드하고 전부
+  // 완료될 때까지 기다린다(document.fonts.ready 한 번만으로는 부족함을
+  // 실측 확인 — load()를 먼저 명시적으로 트리거해야 ready가 그 요청들을
+  // 포함해 resolve된다. 문자열 디스크립터 기반 document.fonts.load(...)는
+  // 유니코드 레인지 등 매칭이 모호할 수 있어, 이미 등록된 FontFace 객체를
+  // 직접 순회해 f.load()를 호출해 모호성을 없앴다).
+  async function run(R) {
+    await Promise.all([...document.fonts].map(f => f.load().catch(() => undefined)));
     render(R);
     // README §6 step4: headless Chromium이 폰트/이미지 로딩 완료를 기다린
     // 뒤 이 플래그를 폴링한다. document.fonts.ready + 모든 이미지 load는
