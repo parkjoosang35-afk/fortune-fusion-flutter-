@@ -1,0 +1,91 @@
+/* ============================================================
+   귀인지도 · 도완녀 해석 리포트 PDF — 로컬 폰트 (CDN 금지)
+   [수정지시서 §2-1] "Pretendard woff2 400·500·600·700·800·900을
+   template/fonts/에 넣고 @font-face로 로컬 지정 (CDN 금지 — 서버에서
+   못 받으면 굴림으로 빠짐)" — 이 파일이 그 요구사항을 구현한다.
+   원본 design_files/saju/colors_and_type.css는 Google Fonts CDN +
+   jsdelivr CDN(@import url(...))을 썼다 — 헤드리스 크로미움이 PDF를
+   렌더하는 서버 환경은 외부망이 느리거나 막힐 수 있어, CDN 요청이
+   타임아웃되면 즉시 시스템 기본 글꼴(굴림 등)로 깨지는 게 수정지시서가
+   지적한 결함(2)의 원인이었다. 이 파일은 font-display:block으로
+   폰트가 로드되기 전에는 텍스트를 아예 그리지 않도록 강제하고(깨진
+   폰트로 측정된 pagination이 나중에 밀리는 사고를 막음),
+   render-pdf.ts가 document.fonts.ready를 기다린 뒤에만 PDF를 찍는다.
+   ============================================================ */
+
+@font-face {
+  font-family: 'Pretendard';
+  src: url('./dowanyeo/fonts/Pretendard-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Pretendard';
+  src: url('./dowanyeo/fonts/Pretendard-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Pretendard';
+  src: url('./dowanyeo/fonts/Pretendard-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Pretendard';
+  src: url('./dowanyeo/fonts/Pretendard-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Pretendard';
+  src: url('./dowanyeo/fonts/Pretendard-800.woff2') format('woff2');
+  font-weight: 800;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Pretendard';
+  src: url('./dowanyeo/fonts/Pretendard-900.woff2') format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: block;
+}
+
+/* 챕터 띠 한자 숫자(壹貳參…)와 표지 장식용 — Noto Serif KR. 700만
+   확보되어 900은 700으로 폴백(브라우저가 굵기 매칭을 알아서 처리). */
+@font-face {
+  font-family: 'Noto Serif KR';
+  src: url('./dowanyeo/fonts/NotoSerifKR-700.woff2') format('woff2');
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: block;
+}
+
+/* 메타 정보 라벨(머리말/꼬리말 mono 텍스트)용. */
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./dowanyeo/fonts/IBMPlexMono-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./dowanyeo/fonts/IBMPlexMono-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  --font-display: 'Pretendard', 'Noto Serif KR', sans-serif;
+  --font-hanja:   'Noto Serif KR', serif;
+  --font-body:    'Pretendard', sans-serif;
+  --font-ui:      'Pretendard', sans-serif;
+  --font-mono:    'IBM Plex Mono', monospace;
+}
