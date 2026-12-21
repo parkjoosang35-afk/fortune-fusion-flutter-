@@ -795,132 +795,121 @@ class _MainRoomScreenState extends State<MainRoomScreen>
 
             return Stack(
               children: [
-                // [레터박스 띠 전용 배경 — 사용자 지시 v2] 화면비가 디자인
-                // 비율(390:844)과 다르면 아래 WrCanvasScaler 캔버스 밖에
-                // Scaffold 배경색(WrC.bg2)이 그대로 드러나는 여백(레터박스)이
-                // 생긴다(세로로 긴 화면은 하단, 가로로 넓은 폴드 등은 좌우).
-                // [v1 폐기] 처음엔 배경을 캔버스 "뒤"에 통째로 깔았으나, 390×844
-                // (레터박스가 전혀 없어야 하는 기준 비율)에서도 golden diff
-                // 93.6%가 재현돼(room_visual.dart 상단 주석 참고) 폐기했다.
-                // RoomBackdrop이 내부적으로 ClipPath(evenOdd)로 캔버스 rect를
-                // 통째로 도려내고 그 바깥(띠)에만 그리므로, 아래 SafeArea +
-                // WrCanvasScaler(contentHeight:800)와 **반드시 같은 제약·같은
-                // contentHeight**를 공유해야 캔버스 경계가 일치한다 — 그래서
-                // SafeArea 안쪽, WrCanvasScaler 바로 앞으로 옮겼다(이전엔
-                // SafeArea 밖에 있어 서로 다른 제약을 받았다).
+                // [고정폭 스케일 + 스크롤 — Bug B 근본 수정, 사용자 지시 "고정크기
+                // 스크롤 방식으로 하면 돼잔아 참나"] 기존 WrCanvasScaler(mode:
+                // fit, 폭/높이 중 더 작은 배율)는 캔버스 전체가 항상 화면 안에
+                // 들어오도록 보장했지만, 디자인 비율(390:844)보다 세로로 더
+                // 길쭉한 실기기(731:1568 등)에서는 그 결과 배율이 폭 기준보다
+                // 작아져 좌우에 불필요한 필러박싱 여백이 생겼다(실기기 스크린샷
+                // 실측: 좌우 각 9.8~15.5px, 2.5~3.95%). 반대로 폭 기준 고정
+                // 배율(scale=maxWidth/390, 과거 WrCanvasFit.cover)로 바꾸면 좌우
+                // 여백은 0이 되지만, 세로가 짧은 화면(900×1200 폴더블 펼침 등)
+                // 에서는 캔버스 하단(정성 버튼 포함)이 화면 밖으로 밀려난다
+                // (과거 커밋 4367d739→bf9526a1에서 이미 재현·롤백됨 — "그냥
+                // cover로 되돌리기"는 발명 금지 원칙상 재시도하지 않는다).
+                //
+                // [해결] 배율은 폭 기준으로 고정(wrCanvasScaleFor — 세로 때문에
+                // 절대 줄이지 않음, 단 세로가 극단적으로 짧을 때(<540)만 기존과
+                // 동일하게 min 보정)하고, 그 결과 세로 초과분은 SingleChildScrollView로
+                // 스크롤 처리한다. 사용자가 실제로 조작하는 핵심 UI(정성 버튼·
+                // 소원 도크 = bottomDock, 보상/말씀 카드 오버레이)는 이 스크롤
+                // 영역 "밖"(이 Stack의 형제, 화면 좌표계 SafeArea 안)에 고정
+                // 배치해 스크롤 위치·캔버스 배율과 무관하게 항상 화면 안에
+                // 보이도록 한다. 4가지 극단적으로 다른 화면비(731:1568, 390:844,
+                // 900:1200, 320:568) 전부에서 "좌우 여백 0 + bottomDock 항상
+                // 화면 안"을 위젯 테스트 프로토타입으로 검증한 뒤 이식했다.
+                //
+                // RoomBackdrop(블러+암전 레터박스 띠 배경)은 더 이상 쓰지
+                // 않는다 — 좌우 여백이 구조적으로 0이 되므로 띠 자체가 생기지
+                // 않고, 세로 여유분은 스크롤 가능한 여백이라 블러 처리가
+                // 필요한 "어긋난 크롭" 상황이 아니다(other_room_screen.dart는
+                // 별도 화면이라 RoomBackdrop을 그대로 유지한다).
                 Positioned.fill(
                   key: const ValueKey('roomScene'),
                   child: SafeArea(
-                    child: Stack(
-                      children: [
-                        RoomBackdrop(
-                          imageAsset: RoomVisual.imageFor(room),
-                          contentHeight: 820,
-                        ),
-                        WrCanvasScaler(
-                          // [필러박싱 버그 수정 — 사용자 리포트 "내 소원방 화면 좌우 비대칭"]
-                          // 웰컴 화면과 동일 원인: 844 전체 기준으로 배율을 잡으면 실기기
-                          // 뷰포트(제스처바 제외 실측)가 844보다 짧아 좌우에 불필요한
-                          // 여백이 생긴다. 이 화면의 실제 콘텐츠 최하단은 정성 버튼
-                          // (top:690, 최대 지름 96 → 786)까지이고, 다른 오버레이(투어21
-                          // 완료 카드 등)의 하단 여유까지 고려해 버퍼를 더한
-                          // contentHeight로 배율을 끌어올린다 —
-                          // 8곳의 WrCanvasScaler(룸·FX·오버레이·투어·레벨업 등)가 전부 같은
-                          // 좌표계를 공유하므로 반드시 동일한 값을 함께 적용해야 한다.
-                          //
-                          // [버그수정 — 폴드8급 와이드·짧은 화면(900×1200) bottomDock 여유
-                          // 부족, docs/phase2_step5_baseline_result.md §8-2/§14 "별도
-                          // 티켓"으로 명시 보류했던 항목] contentHeight:800이던 기존 값은
-                          // bottomDock(top:690~786, 정성 버튼 지름 최대 96px)의 하단이
-                          // 캔버스 바닥(800)에서 겨우 14px 위라, 폭이 넓고 세로가 짧아
-                          // "세로폭이 병목"이 되는 화면(900×1200 폴드8 와이드 펼침 기준
-                          // 실측)에서는 전체 배율이 작아지며 그 14px 여유까지 함께
-                          // 줄어들어 실화면 하단 여백이 21px까지 떨어졌다(간신히 걸침,
-                          // 제스처 내비게이션 바가 덮으면 완전히 잠식될 수 있는 수준).
-                          // bottomDock 자체는 top:690 그대로 두고(390×844 기준 좌표는
-                          // 1px도 바꾸지 않음 — 다른 7곳의 WrCanvasScaler와 좌표계를
-                          // 공유하므로 좌표 자체를 바꾸면 다른 연출이 깨진다), 캔버스
-                          // "바닥" 기준점만 800→820으로 20px 늘려 bottomDock 아래쪽
-                          // 여유를 34px(14→34)로 키웠다. 390×844(폭이 병목인 기준
-                          // 비율)에서는 이 값이 배율 계산에 전혀 영향을 주지 않아(폭 기준
-                          // 배율이 그대로 적용됨) 골든/rect 기준선이 그대로 유지되고,
-                          // 900×1200에서는 bottomDock 하단 여유가 21px→79px로 넉넉해진다
-                          // (test/main_room_screen_overflow_test.dart 900×1200 케이스로
-                          // 검증). 실기기(실제 Fold8) 최종 확인은 위젯 테스트로 증명할 수
-                          // 없는 영역이라 별도로 필요하다.
-                          contentHeight: 820,
-                          child: GestureDetector(
-                            onTap: _peek
-                                ? () => setState(() => _peek = false)
-                                : null,
-                            child: RoomScene(
-                              room: _withBrightness(room, effBrightness),
-                              items: p.items,
-                              pray: _devotion.busy || holding,
-                              boost: boost,
-                              shake: _devotion.shaking,
-                              // [v5 S2 — 대표 지시 "1일째 방에 수호자(하린)와 말풍선이 보임,
-                              // 기획에서는 1일째엔 수호자가 없고 2일째 열릴 때 처음 나타나야
-                              // 함"] app3/home.jsx `showG = v.open('guardian')` /
-                              // `hideChar={!showG || ...}` 1:1 — guardian 탭이 아직 안 열렸으면
-                              // (dayN<2 또는 기도 0번) 캐릭터 자체를 방에 그리지 않는다.
-                              hideChar: !room.isFeatureUnlocked('guardian'),
-                              // §14.4 "움직임 재생·정지" — 웹에서만 사용자가 로컬로 정지할 수
-                              // 있다. 앱 빌드에서는 _webPaused가 항상 false로 고정되어 기존
-                              // 동작(정성·흔들림 등 실시간 연출)에 영향이 없다.
-                              frozen: kIsWeb && _webPaused,
-                              // [Stage 3-B — 대표 판정 "3. 방에서 수호자를 누르면 옷장 대신
-                              // 자세히 시트가 열리도록 바꿉니다"] 3-A까지는 자세히 화면이
-                              // 없어 임시로 옷장을 열었으나, 이제 guardian_detail_sheet.dart의
-                              // 정식 「수호자 자세히」 시트로 연결한다.
-                              // '◉ 방만 보기'(_peek) 중이거나 수호자가 아직 숨겨진 상태
-                              // (hideChar)에서는 탭할 대상이 없으므로 콜백을 주지 않는다.
-                              onTapGuardian:
-                                  (_peek || !room.isFeatureUnlocked('guardian'))
-                                  ? null
-                                  : () => showGuardianDetailSheet(
-                                      context,
-                                      room.char,
+                    bottom: false,
+                    child: LayoutBuilder(
+                      builder: (context, c) {
+                        final scale = wrCanvasScaleFor(
+                          Size(c.maxWidth, c.maxHeight),
+                        );
+                        final scaledW = wrCanvasW * scale;
+                        final scaledH = wrCanvasH * scale;
+                        final canvas = SizedBox(
+                          width: scaledW,
+                          height: scaledH,
+                          child: OverflowBox(
+                            alignment: Alignment.topCenter,
+                            minWidth: wrCanvasW,
+                            maxWidth: wrCanvasW,
+                            minHeight: wrCanvasH,
+                            maxHeight: wrCanvasH,
+                            child: Transform.scale(
+                              scale: scale,
+                              alignment: Alignment.topCenter,
+                              child: Stack(
+                                children: [
+                                  GestureDetector(
+                                    onTap: _peek
+                                        ? () => setState(() => _peek = false)
+                                        : null,
+                                    child: RoomScene(
+                                      room: _withBrightness(room, effBrightness),
+                                      items: p.items,
+                                      pray: _devotion.busy || holding,
+                                      boost: boost,
+                                      shake: _devotion.shaking,
+                                      // [v5 S2 — 대표 지시 "1일째 방에 수호자(하린)와 말풍선이 보임,
+                                      // 기획에서는 1일째엔 수호자가 없고 2일째 열릴 때 처음 나타나야
+                                      // 함"] app3/home.jsx `showG = v.open('guardian')` /
+                                      // `hideChar={!showG || ...}` 1:1 — guardian 탭이 아직 안 열렸으면
+                                      // (dayN<2 또는 기도 0번) 캐릭터 자체를 방에 그리지 않는다.
+                                      hideChar: !room.isFeatureUnlocked('guardian'),
+                                      // §14.4 "움직임 재생·정지" — 웹에서만 사용자가 로컬로 정지할 수
+                                      // 있다. 앱 빌드에서는 _webPaused가 항상 false로 고정되어 기존
+                                      // 동작(정성·흔들림 등 실시간 연출)에 영향이 없다.
+                                      frozen: kIsWeb && _webPaused,
+                                      // [Stage 3-B — 대표 판정 "3. 방에서 수호자를 누르면 옷장 대신
+                                      // 자세히 시트가 열리도록 바꿉니다"] 3-A까지는 자세히 화면이
+                                      // 없어 임시로 옷장을 열었으나, 이제 guardian_detail_sheet.dart의
+                                      // 정식 「수호자 자세히」 시트로 연결한다.
+                                      // '◉ 방만 보기'(_peek) 중이거나 수호자가 아직 숨겨진 상태
+                                      // (hideChar)에서는 탭할 대상이 없으므로 콜백을 주지 않는다.
+                                      onTapGuardian:
+                                          (_peek || !room.isFeatureUnlocked('guardian'))
+                                          ? null
+                                          : () => showGuardianDetailSheet(
+                                              context,
+                                              room.char,
+                                            ),
                                     ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                // devote()/rekindle() 1회성 FX 오버레이(버스트·꽃잎비·나비 등) — WrCanvasScaler로
-                // 390×844 좌표계를 맞춰야 WrBurst(x:204,y:330) 등 절대좌표가 room과 일치한다.
-                // [버그수정 — 3초 hold 취소 버그, 바깥쪽 Stack 방어적 Key 추가] 이 바깥쪽
-                // Stack도 안쪽과 동일하게 조건부(if) 자식들로 구성돼 있어, hold 도중 _fx가
-                // 바뀌거나 다른 오버레이가 토글되면 같은 Element 재사용 문제가 재발할 수
-                // 있다 — 모든 직계 자식에 고유 Key를 줘서 원천 차단한다.
-                if (_fx.isNotEmpty)
-                  Positioned.fill(
-                    key: const ValueKey('fxOverlay'),
-                    child: IgnorePointer(
-                      child: WrCanvasScaler(
-                        contentHeight: 820,
-                        child: SizedBox(
-                          width: 390,
-                          height: 844,
-                          child: Stack(
-                            children: [
-                              for (final e in _fx)
-                                KeyedSubtree(key: e.key, child: e.widget),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (!_peek)
-                  SafeArea(
-                    key: const ValueKey('mainOverlay'),
-                    child: WrCanvasScaler(
-                      contentHeight: 820,
-                      child: Stack(
-                        children: [
+                                  ),
+                                  // devote()/rekindle() 1회성 FX 오버레이(버스트·꽃잎비·나비 등) —
+                                  // 390×844 좌표계를 맞춰야 WrBurst(x:204,y:330) 등 절대좌표가
+                                  // room과 일치한다.
+                                  // [버그수정 — 3초 hold 취소 버그, 방어적 Key 추가] hold 도중
+                                  // _fx가 바뀌거나 다른 오버레이가 토글되면 같은 Element 재사용
+                                  // 문제가 재발할 수 있다 — 고유 Key를 줘서 원천 차단한다.
+                                  if (_fx.isNotEmpty)
+                                    Positioned.fill(
+                                      key: const ValueKey('fxOverlay'),
+                                      child: IgnorePointer(
+                                        child: SizedBox(
+                                          width: 390,
+                                          height: 844,
+                                          child: Stack(
+                                            children: [
+                                              for (final e in _fx)
+                                                KeyedSubtree(
+                                                  key: e.key,
+                                                  child: e.widget,
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  if (!_peek) ...[
                           // TopBar — app2/fx2.jsx › TopBar({nav=true, right}) 1:1: 좌측 NavPill(뒤로가기+
                           // 귀인지도 홈), 우측 PouchPill. [버그수정 — 전수감사] 기존엔 NavPill이 전체
                           // 화면 어디에도 없었고 PouchPill이 좌측에 있었다(원본은 우측).
