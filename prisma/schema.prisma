@@ -5918,10 +5918,38 @@ model DowanyeoReportJob {
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
+  // [TodoWrite #5 — PDF 파일경로+만료일(3개월)+다운로드 토큰, 2026-12]
+  // qa-check.ts(TodoWrite #8)를 통과한 PDF가 생성된 뒤에만 채워진다(실패한
+  // PDF는 고객에게 발급하지 않는다는 README §6 step5 원칙 — pdfStatus가
+  // "ready"가 아니면 다운로드 API가 거부한다). resultJson(9섹션 LLM 원문)과는
+  // 별개 필드로 둔다 — PDF 생성은 resultJson이 이미 success인 Job에 대해
+  // 나중에(TodoWrite #9 API가) 추가로 수행하는 후속 단계이기 때문이다.
+  //
+  // pdfPath: PDF 바이너리의 로컬 저장 경로(public 서빙 경로가 아니라 서버
+  // 내부 파일시스템 경로 — 다운로드는 반드시 토큰 검증을 거친 GET API를
+  // 통해서만 스트리밍한다, 정적 파일로 직접 노출하지 않음).
+  // pdfExpiresAt: 생성 완료 시각 + 3개월(README/기획 확정값). 이 시각이
+  // 지나면 다운로드 API가 거부하고, 매일 배치(TodoWrite #9 cron)가 만료된
+  // 행의 실제 파일을 삭제하면서 pdfPath를 null로 되돌린다(행 자체는 이력으로
+  // 보존 — 기존 point_expiry_batches와 동일하게 "삭제는 파일만, 행은 유지"
+  // 원칙).
+  // pdfDownloadToken: bokju-coupon-service.ts의 redeemToken 생성 관례
+  // (randomBytes(16).toString("hex"))과 동일한 패턴 — 추측 불가능한 1회성
+  // 다운로드 식별자. unique 제약으로 충돌 시 DB 레벨에서 즉시 실패한다.
+  pdfPath          String?   @map("pdf_path")
+  pdfExpiresAt     DateTime? @map("pdf_expires_at")
+  pdfDownloadToken String?   @unique @map("pdf_download_token")
+  // pending(PDF 미생성) → ready(다운로드 가능) → expired(만료, cron이 파일
+  // 삭제 후 전환) / failed(PDF 생성 자체가 실패 — resultJson은 있어도 PDF
+  // 생성 단계에서 실패한 경우, status="success"와 별개 축이다: status는
+  // "9섹션 LLM 생성" 상태, pdfStatus는 "그 결과로부터의 PDF 렌더링" 상태).
+  pdfStatus        String    @default("pending") @map("pdf_status")
+
   user User @relation(fields: [userId], references: [id])
 
   @@index([userId, createdAt])
   @@index([status])
+  @@index([pdfStatus, pdfExpiresAt])
   @@map("dowanyeo_report_jobs")
 }
 
