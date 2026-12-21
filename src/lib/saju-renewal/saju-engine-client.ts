@@ -388,12 +388,52 @@ export async function getSajuFacts(
 // 함 — bokju-coupon-ai-background-client.ts의 120초 사례와 동일한 교훈).
 export const DOWANYEO_REPORT_TIMEOUT_MS = 10 * 60 * 1000; // 10분
 
+/**
+ * dowanyeo_front_service.generate_dowanyeo_front_section()의 반환 모양과
+ * 1:1 대응 (ai_layer/dowanyeo_v2/dowanyeo_front_service.py 실제 return문들에서
+ * 확인, 발명 없음). source="llm"일 때만 qa_warnings/cross_customer_sim/
+ * repaired가 존재할 수 있고, source="rule_fallback"일 때만 fallback_reason이
+ * 존재한다 — 둘 다 optional로 둔다.
+ */
+export interface DowanyeoFrontSection {
+  section_key: string; // "front_intro" | "front_story"
+  pdf_title: string;
+  source: string; // "llm" | "rule_fallback"
+  text: string;
+  evidence_used: string[];
+  qa_passed: boolean | null;
+  qa_warnings?: string[];
+  cross_customer_sim?: number;
+  repaired?: boolean;
+  fallback_reason?: string;
+}
+
+/**
+ * saju_api.py의 /saju/v3/dowanyeo-report 라우트가 generate_dowanyeo_report_
+ * parallel() 성공 후 같은 응답 객체에 resp["front"] = generate_dowanyeo_front(...)
+ * 를 덧붙인 결과 모양(api/saju_api.py 약 1060~1115행에서 확인). front 생성
+ * 자체가 예외를 던지면(9섹션 결과에는 영향 없이) {"error": "..."} 모양으로
+ * 대체된다 — 소비자는 반드시 "error" 키 유무로 두 모양을 구분해야 한다.
+ */
+export interface DowanyeoFrontResult {
+  front_intro?: DowanyeoFrontSection;
+  front_story?: DowanyeoFrontSection;
+  error?: string;
+}
+
 export interface DowanyeoReportResult {
   source: string; // "llm" | "rule_fallback" | 섹션별 혼합(문서 레벨에서는 참고용)
   sections: Array<Record<string, unknown>> | null;
   document_qa_passed: boolean | null;
   document_qa_fails?: string[];
   payment_id?: string;
+  /**
+   * front_intro/front_story(도완녀 선생님 소개 + 인생이야기) — 9섹션과 같은
+   * HTTP 응답에 이미 포함되어 있다(별도 엔진 호출 불필요, api/saju_api.py
+   * 1060~1115행에서 확인). front 생성이 통째로 실패한 경우 {error: string}
+   * 모양일 수 있으므로 사용 전 "error" in front 체크 필요.
+   */
+  front?: DowanyeoFrontResult;
   [key: string]: unknown;
 }
 

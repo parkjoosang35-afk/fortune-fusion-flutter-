@@ -37,7 +37,7 @@ import type {
   DayunScoreEntry,
   DayunThemeRow,
 } from "../saju-renewal/categories69-types";
-import type { DowanyeoReportResult } from "../saju-renewal/saju-engine-client";
+import type { DowanyeoReportResult, DowanyeoFrontResult } from "../saju-renewal/saju-engine-client";
 import {
   buildDaeunTimeline,
   type DaeunTimeline,
@@ -159,8 +159,11 @@ export interface BuildReportJsonInput {
   facts: SajuV3Facts;
   categories69: Categories69Result;
   dowanyeoReport: DowanyeoReportResult;
-  /** generate_dowanyeo_front()의 반환값 — {front_intro:{text,...}, front_story:{text,...}} */
-  front: { front_intro?: { text?: string }; front_story?: { text?: string } } | null;
+  /** generate_dowanyeo_front()의 반환값 — {front_intro:{text,...}, front_story:{text,...}}
+   * 이거나, front 생성 자체가 실패한 경우 {error: string} 모양일 수 있다
+   * (saju_api.py의 try/except — 9섹션 결과에는 영향 없음). 아래 buildFrontCustom()은
+   * "error" in front 체크로 두 모양을 안전하게 구분한다. */
+  front: DowanyeoFrontResult | null;
   profile: {
     name: string;
     /** "YYYY년 M월 D일(양력/음력) 오전/오후 H시 M분" 형태로 호출부가 조립해 전달한다
