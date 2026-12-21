@@ -58,6 +58,33 @@ export interface CategoryF08Data {
   verdict: string;
 }
 
+/** A01: 평생 총운(get_life_total) — daymaster.keywords 재료(strengths 상위 3개) */
+export interface CategoryLifeTotalData {
+  category: string;
+  headline: string;
+  core_nature: string;
+  personality: string;
+  strengths: string[];
+  weaknesses: string[];
+  five_elements: Record<string, number>;
+  life_theme: string;
+  summary: string;
+}
+
+/** B03: 대운별 직업 포커스 — daeun[].theme의 실제 엔진 소스(예: "승진·명예기").
+ * report.schema.json의 daeun.theme 설명("예: 승진 · 명예기")과 정확히 일치함을
+ * c_B03 verdict 값 전수조사로 확인(2026-12). */
+export interface DayunThemeRow {
+  age: string; // "38~47세" 형식, 대운 진입 전이면 "{나이}세 이전"
+  note?: string; // 대운 진입 전 행에만 존재
+  gan_zhi_kr?: string;
+  group?: string;
+  verdict?: string; // 예: "승진·명예기", "자격·학문기", "실무·사업기" 등
+}
+export interface CategoryB03Data {
+  per_dayun: DayunThemeRow[];
+}
+
 /** A03/F01: 평생 재물운(get_life_wealth) — wealth.structure */
 export interface CategoryLifeWealthData {
   category: string;
@@ -157,7 +184,18 @@ export interface CategorySeunFocusData {
   relations_with_natal: Record<string, string[]>;
 }
 
+/** G06: 체질(계절) — birth.season의 원천. 8단계(늦봄/늦여름/늦가을/늦겨울 포함)를
+ * 반환하므로 schema의 4단계 enum(봄/여름/가을/겨울)으로 정규화 필요
+ * (normalizeBirthSeason() 참고). */
+export interface CategoryG06Data {
+  birth_season: string; // "봄"|"여름"|"가을"|"겨울"|"늦봄"|"늦여름"|"늦가을"|"늦겨울"
+  day_element: string;
+  constitution: string;
+}
+
 export interface Categories69Result {
+  A01?: { name: string; data?: CategoryLifeTotalData; basis?: string[]; error?: string };
+  B03?: { name: string; data?: CategoryB03Data; basis?: string[]; error?: string };
   A03?: { name: string; data?: CategoryLifeWealthData; basis?: string[]; error?: string };
   A04?: { name: string; data?: CategoryLifeCareerData; basis?: string[]; error?: string };
   A05?: { name: string; data?: CategoryLifeHealthData; basis?: string[]; error?: string };
@@ -178,12 +216,18 @@ export interface Categories69Result {
   F08?: { name: string; data?: CategoryF08Data; basis?: string[]; error?: string };
   G01?: { name: string; data?: CategoryLifeHealthData; basis?: string[]; error?: string };
   G04?: { name: string; data?: CategoryLuckyItemsData; basis?: string[]; error?: string };
+  G06?: { name: string; data?: CategoryG06Data; basis?: string[]; error?: string };
   H01?: { name: string; data?: CategoryLuckyItemsData; basis?: string[]; error?: string };
   H02?: { name: string; data?: CategoryLuckyItemsData; basis?: string[]; error?: string };
   H03?: { name: string; data?: CategoryLuckyItemsData; basis?: string[]; error?: string };
   H10?: { name: string; data?: CategoryLuckyItemsData; basis?: string[]; error?: string };
   // 나머지 코드는 이 파이프라인이 아직 쓰지 않으므로 제네릭으로 받는다.
-  [code: string]: CategoryItemGeneric | undefined;
+  // [TS2411 회피] 위 명시 속성들의 data 타입(CategoryF07Data 등)이 전부
+  // CategoryItemGeneric.data(Record<string,unknown>)의 부분집합이 아니라
+  // "구조가 다른 별도 타입"이라 인덱스 시그니처와 충돌한다. 인덱스 시그니처를
+  // unknown 기반으로 넓혀 모든 명시 속성과 구조적으로 호환되게 한다(값 자체의
+  // 안전성은 명시 속성 쪽 타입이 이미 보장하므로 기능 저하 없음).
+  [code: string]: { name?: string; data?: unknown; basis?: string[]; error?: string } | undefined;
 }
 
 /** POST /saju/v3/categories69 전체 응답(facts + categories69). */
