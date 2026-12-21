@@ -1,0 +1,351 @@
+// ============================================================
+//  귀인지도 · 도완녀 해석 리포트 — 페이지네이션 엔진 (데이터 바인딩판)
+//  [출처] 도완녀 해석 리포트 템플릿.html(원본)의 <script> 블록(라인
+//  130~200)을 README.md §4 "자동 배치 규칙"·§6 "렌더 파이프라인" 지시
+//  대로 분리·데이터 바인딩했다. 페이지네이션 알고리즘(el/flow/over/
+//  groupChips) 자체는 원본과 동일 — "그리는 방법"은 바꾸지 않는다.
+//
+//  [수정지시서 defect #4] fetch('dowannyeo/report.json') 제거 →
+//  window.__REPORT__를 읽는다. 로컬 디버깅 편의를 위해 __REPORT__가
+//  없고 ?report=<url> 쿼리가 있으면 그 URL을 fetch하는 폴백만 남긴다
+//  (운영 렌더 경로는 항상 __REPORT__ — render-pdf.ts가 주입).
+//
+//  [★ 한자 확정 결정 — report.schema.json 근거] schema의 pillars 필드
+//  설명에 "한글 간지만. 한자 금지"라고 명시되어 있다(§pillars.description).
+//  README §2 규칙2 "한자 0자(본문·제목·인포그래픽 어디에도)"와 함께
+//  읽으면, 이전까지 미해결이었던 "네 기둥 표시에 한자(庚戌 등)를 쓸지"
+//  질문이 schema 자체로 확정된다 — 정답은 "한글만(경술)", 한자는 전혀
+//  쓰지 않는다. 원본 HTML은 이 규칙을 두 곳에서 위반하고 있었다:
+//    1) P4 배열에 한자 간지(庚戌/戊子/戊寅/壬子)를 별도 컬럼으로 갖고
+//       있었고 INFO 카드에 그대로 노출했다 → 이 판은 ganji_ko만 쓴다
+//       (한자 컬럼 자체를 만들지 않음 — stripHanja() 안전망에 기대지
+//       않고 애초에 생성하지 않는다).
+//    2) 목차(TOC)의 챕터 번호를 한자 숫자(壹貳參肆伍陸柒捌玖)로
+//       표시했다 → README 규칙2 위반이므로 이 판에서는 일반 아라비아
+//       숫자(01~09)로 교체한다(원본 디자인의 "틀"은 유지하되 한자
+//       문자만 제거 — 디자인 변경이 아니라 수정지시서 준수).
+//
+//  [front_fixed/front_custom 순서 결정 — 원본 재현 버그 수정]
+//  원본 스크립트는 `R.front.findIndex(s=>/사주를 펼쳐 보다/.test(s))`로
+//  찾은 인덱스부터만 `R.front.slice(fi)`로 잘라 썼다 — 즉 그 앞의
+//  "도완녀 선생님 소개 · 인생 이야기"(README 페이지 구조표 2번째 행,
+//  "고정 문구" 전체)가 통째로 버려지는 결함이 있었다(원본 report.json의
+//  front[] 0~52번 항목이 전혀 렌더되지 않았을 것 — 문자열 마커 탐색에
+//  전적으로 의존한 취약한 설계). report.schema.json은 이 둘을
+//  front_fixed(고정, 모든 고객 동일)/front_custom(가변, 「…사주를
+//  펼쳐 보다」+「리포트를 시작하며」)로 이미 분리해 정의해 두었으므로,
+//  이 판은 문자열 마커 탐색 없이 front_fixed → front_custom 순서로
+//  그대로 이어 붙인다(README 페이지 구조표 순서와 정확히 일치, 버그
+//  재현 없음).
+//
+//  [사주팔자 기본 정보 카드 — 데이터 바인딩]
+//  원본은 INFO 카드를 report.json 안의 특정 문자열 두 개
+//  ("사주팔자 기본 정보" / "※ 용신") 사이에 끼워 넣는 취약한 방식이었다.
+//  이 판은 그 문자열 탐색을 전혀 쓰지 않고, report.schema.json이 이미
+//  정의한 필드(pillars/daymaster/strength/yongsin/heesin/daeun_current)
+//  만으로 buildInfoCard(R)이 직접 HTML을 조립한다 — LLM이 생성하는
+//  front_custom 텍스트의 정확한 문구에 전혀 의존하지 않으므로 더
+//  견고하다. 스키마에 없는 기신(gi)·신살(sinsal) 행은 README §2 규칙1
+//  "엔진이 계산하지 않은 값은 넣지 않는다"에 따라 R.gisin / R.sinsal_kr
+//  (schema 밖 선택 확장 필드)이 실제로 존재할 때만 추가하고, 없으면
+//  행 자체를 숨긴다(빈 칸·추측값 금지).
+// ============================================================
+
+(function () {
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+  // README §4 규칙5: 연도·나이·점수·개수 등 숫자를 자동 강조(.nb) —
+  // 고객마다 달라지는 숫자를 시각적으로 두드러지게 하는 범용 서식 규칙
+  // (특정 고객 값이 아니라 "숫자이면 강조한다"는 포맷 규칙이므로 유지).
+  const DECO = s => esc(s).replace(/(\d{4}년|\d{4}[~–-]\d{2,4}|\d{4}|\d+(?:\.\d+)?(?:세|살|점|개|분|번|시간|몫|%)?)/g, m => `<span class="nb">${m}</span>`);
+
+  // ---------- README §4 자동 배치 규칙: el/flow/over/groupChips ----------
+  // (원본 로직 그대로 — 문자열 블록의 타입을 정규식으로 추정한다. 구조화된
+  // {type,text,items} 블록은 blockToElement()가 우선 처리하고, 하위호환을
+  // 위해 평문 문자열 블록도 계속 지원한다.)
+  function elFromString(s0) {
+    const s = s0.trim();
+    let e;
+    if (/^["“].*["”]( ?—.*)?$/.test(s) && s.length < 160) { e = document.createElement('div'); e.className = 'q'; e.textContent = s; }
+    else if (/^— ?도완녀$/.test(s)) { e = document.createElement('div'); e.className = 'sig'; e.textContent = s; }
+    else if (/^※/.test(s)) { e = document.createElement('p'); e.className = 'note'; e.textContent = s; }
+    else if (s.length <= 24 && !/[.?!다요]$/.test(s)) { e = document.createElement('h3'); e.className = 'h3'; e.textContent = s; }
+    else { e = document.createElement('p'); e.className = 'tx'; e.dataset.raw = s; e.innerHTML = DECO(s); }
+    return e;
+  }
+
+  // 구조화 블록(report.schema.json chapters[].blocks[].type) → DOM.
+  // build-report-json.ts가 type을 명시하면 정규식 추정 없이 정확하게
+  // 렌더된다(평문 문자열은 elFromString()의 추정 로직으로 폴백).
+  function blockToElement(b) {
+    if (typeof b === 'string') return elFromString(b);
+    if (b.html != null) { const d = document.createElement('div'); d.innerHTML = b.html; return d.firstElementChild || d; }
+    if (b.chips) { const d = document.createElement('div'); d.className = 'chips'; d.innerHTML = b.chips.map(c => `<span>${esc(c)}</span>`).join(''); return d; }
+    switch (b.type) {
+      case 'quote': { const e = document.createElement('div'); e.className = 'q'; e.textContent = b.text || ''; return e; }
+      case 'sign': { const e = document.createElement('div'); e.className = 'sig'; e.textContent = b.text || ''; return e; }
+      case 'note': { const e = document.createElement('p'); e.className = 'note'; e.textContent = b.text || ''; return e; }
+      case 'heading': { const e = document.createElement('h3'); e.className = 'h3'; e.textContent = b.text || ''; return e; }
+      case 'chips': { const e = document.createElement('div'); e.className = 'chips'; e.innerHTML = (b.items || []).map(c => `<span>${esc(c)}</span>`).join(''); return e; }
+      case 'p':
+      default: { const e = document.createElement('p'); e.className = 'tx'; e.dataset.raw = b.text || ''; e.innerHTML = DECO(b.text || ''); return e; }
+    }
+  }
+
+  // README §4 규칙4: "- 12 -" 류 원문 쪽번호 조각 제거. 규칙3: 24자 이하
+  // 짧은 낱말 4개 이상 연속 → 칩 묶음. (원본 groupChips 그대로, 문자열
+  // 블록에만 적용 — 구조화 블록(object)은 변형 없이 통과).
+  function groupChips(blocks) {
+    blocks = blocks.filter(b => typeof b !== 'string' || !/^-\s*\d+\s*-$/.test(b.trim()))
+      .map(b => typeof b === 'string' ? b.replace(/\s-\s\d+\s-\s/g, ' ') : b);
+    const out = []; let run = [];
+    const flush = () => { if (run.length >= 4) out.push({ chips: run }); else run.forEach(r => out.push(r)); run = []; };
+    for (const b of blocks) {
+      if (typeof b === 'object') { flush(); out.push(b); continue; }
+      if (b.length <= 14 && !/[.?!]$/.test(b)) run.push(b); else { flush(); out.push(b); }
+    }
+    flush();
+    return out;
+  }
+
+  function over(bd) { return bd.scrollHeight > bd.clientHeight + 1; }
+
+  // blocks 배열을 현재 bd(본문 영역)에 순서대로 채우고 넘치면 mk()로
+  // 새 페이지를 만들어 이어 쓴다. 문단(p.tx)이 넘치면 문장 단위로 쪼갠다
+  // (README §4 규칙2) — 원본 flow() 로직 그대로.
+  function flow(blocks, mk) {
+    let bd = mk();
+    for (const b of groupChips(blocks)) {
+      const e = blockToElement(b);
+      bd.appendChild(e);
+      if (!over(bd)) continue;
+      if (e.className === 'tx') {
+        bd.removeChild(e);
+        const raw = e.dataset.raw;
+        let sents = raw.match(/[^.?!]+[.?!]+["”’)]*\s*|[^.?!]+$/g) || [raw];
+        while (sents.length) {
+          const p = document.createElement('p'); p.className = 'tx'; bd.appendChild(p);
+          let put = 0, acc = '';
+          for (let k = 0; k < sents.length; k++) {
+            p.innerHTML = DECO(acc + sents[k]);
+            if (over(bd)) { p.innerHTML = DECO(acc); break; }
+            acc += sents[k]; put++;
+          }
+          if (put === 0) { bd.removeChild(p); bd = mk(true); continue; }
+          sents = sents.slice(put);
+          if (sents.length) { p.style.marginBottom = '0'; bd = mk(true); }
+        }
+      } else { bd.removeChild(e); bd = mk(true); bd.appendChild(e); }
+    }
+  }
+
+  // insert_infographic 필드(schema 정의, README §5 "본문 보완 6종")를
+  // 블록 뒤에 실제 인포그래픽 HTML로 확장한다. [설계 결정 — infographics.js
+  // 주석과 동일] 원본의 문장 정규식(KW) 대신, build-report-json.ts가
+  // 해석 생성 단계에서 블록에 직접 붙인 id로 정확히 삽입한다.
+  function expandInfographicInserts(blocks, kw) {
+    const out = [];
+    for (const b of blocks) {
+      out.push(b);
+      const id = typeof b === 'object' && !Array.isArray(b) ? b.insert_infographic : null;
+      if (id && kw && kw[id]) out.push({ html: kw[id] });
+    }
+    return out;
+  }
+
+  // README §4 규칙6: 한자·한자 섞인 괄호 렌더 직전 일괄 제거(안전망).
+  // "최종적으로는 해석 생성 단계에서 한자 없는 문장을 받는 것이 원칙"
+  // (report.schema.json의 pillars.description "한글 간지만. 한자 금지"도
+  // 동일 원칙) — 이 함수는 그 원칙이 어딘가에서 깨졌을 때를 대비한
+  // 마지막 방어선일 뿐, 이 템플릿이 스스로 한자를 만들어 넣지 않는다.
+  function stripHanja() {
+    const w = document.createTreeWalker(document.getElementById('book'), NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      const t = n.nodeValue;
+      const c = t.replace(/\s*[(（][^()（）]*[\u4E00-\u9FFF][^()（）]*[)）]/g, '')
+        .replace(/[\u4E00-\u9FFF]+[、,]?/g, '')
+        .replace(/\s*—\s*$/, '').replace(/ {2,}/g, ' ');
+      if (c !== t) n.nodeValue = c;
+    }
+  }
+
+  // ---------- 페이지 뼈대 ----------
+  const book = document.getElementById('book');
+  let pno = 0; const secStart = {};
+
+  function page(cls, secTitle, name, birthFooter) {
+    pno++;
+    const d = document.createElement('div'); d.className = 'pg ' + (cls || ''); d.id = 'p' + pno;
+    if (!/cover/.test(cls || '')) {
+      d.innerHTML = `<div class="hd"><span>귀인지도 · 도완녀 해석 리포트</span><span>${esc(secTitle || (name + ' 님'))}</span></div><div class="ft"><span>${esc(birthFooter || '')}</span><b>${String(pno).padStart(2, '0')}</b><span>${esc(secTitle || '')}</span></div>`;
+    }
+    const bd = document.createElement('div'); bd.className = 'bd'; d.appendChild(bd);
+    book.appendChild(d);
+    return bd;
+  }
+
+  // ---------- 챕터 띠(band) 이미지/제목 — README §3 "9개 챕터" 표.
+  // 어느 챕터에 어느 일러스트·영문 부제를 쓰는지는 고정된 디자인
+  // 결정(고객 데이터 아님) — 원본 ART/EN 배열을 그대로 가져온다. ----------
+  const CHAPTER_ILLUST = ['hero', 'part2', 'part7', 'part3', 'part6', 'part4', 'part1', 'part5', 'part8'];
+  const CHAPTER_EN = ['OPENING', 'WHO YOU ARE', 'FIVE ENERGIES', 'ABOUT MONEY', 'ABOUT WORK', 'PEOPLE & LOVE', 'ABOUT BODY', 'SEASONS OF LIFE', 'LAST WORDS'];
+  const CHAPTER_ORD_KO = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째', '일곱째', '여덟째', '마지막'];
+  const ART_DIR = '../saju/art/v3/';
+  // 확정 시안(디자인 결정, README §3 괄호 설명) — 0=가, 1=나, 두 자리=첫머리+중간.
+  const VAR = ['1', '1', '0', '0', '1', '10', '01', '10', '1'];
+
+  function artUrl(key) { return `${ART_DIR}${key}.webp`; }
+
+  // ---------- 사주팔자 기본 정보 카드 (주석 상단 설계 결정 참고) ----------
+  function buildInfoCard(R) {
+    const p = R.pillars || {};
+    const P4 = [
+      { k: '年', nm: '연주', g: p.year, note: '뿌리 · 어린 시절' },
+      { k: '月', nm: '월주', g: p.month, note: '부모 · 사회' },
+      { k: '日', nm: '일주', g: p.day, note: '나 · 배우자', me: true },
+      { k: '時', nm: '시주', g: p.hour, note: '자녀 · 말년' },
+    ];
+    const pillarCards = P4.map(x => `<div style="text-align:center;padding:12px 6px;border-radius:8px;background:#fff9;border:1px solid var(--line2)${x.me ? ';border:2px solid var(--gold)' : ''}${!x.g ? ';border-style:dashed' : ''}"><div style="font-family:var(--font-mono);font-size:10px;letter-spacing:.16em;color:var(--muted)">${esc(x.nm)}</div><div style="font-weight:900;font-size:30px;line-height:1.2;margin:4px 0">${x.g ? esc(x.g.ganji_ko) : '시간 미상'}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">${x.g && x.g.elements ? esc(x.g.elements) : ''}</div><div style="font-size:11.5px;color:var(--goldt);font-weight:700;margin-top:4px">${esc(x.note)}</div></div>`).join('');
+
+    const dict = window.ELEMENT_DICT || {};
+    const rows = [];
+    const dm = R.daymaster;
+    if (dm && dm.stem_ko && dm.element) {
+      const kw = Array.isArray(dm.keywords) && dm.keywords.length ? dm.keywords.join(' · ') : '';
+      rows.push(['일간 · 나를 뜻하는 글자', `${esc(dm.stem_ko)} · ${esc(dm.element)}${dm.image ? ' · ' + esc(dm.image) : ''}`, kw]);
+    }
+    const st = R.strength;
+    if (st && st.label) {
+      rows.push(['신강 · 신약', st.score != null ? `${esc(st.label)} (${st.score} / 100점)` : esc(st.label), '']);
+    }
+    const yEl = R.yongsin && R.yongsin.element;
+    if (yEl && dict[yEl]) {
+      rows.push(['용신 · 가장 필요한 기운', `${esc(yEl)} · ${esc(dict[yEl].color.split(' · ')[0])}`, esc(dict[yEl].food)]);
+    }
+    const hEl = R.heesin && R.heesin.element;
+    if (hEl && dict[hEl]) {
+      rows.push(['희신 · 돕는 기운', `${esc(hEl)} · 돕는 기운`, `${esc(hEl)}의 기운이 강해지는 시기가 선생님께 유리해요`]);
+    }
+    // 기신(R.gisin)·신살(R.sinsal_kr)은 schema 정의 필드가 아니다 —
+    // build-report-json.ts가 실제로 채워 보내는 경우에만(엔진이 계산한
+    // 값일 때만) 표시하고, 없으면 행 자체를 만들지 않는다(README §2
+    // 규칙1 — 임의값으로 채우지 않는다).
+    if (R.gisin && dict[R.gisin]) {
+      rows.push(['기신 · 조심할 기운', `${esc(R.gisin)} · 조심할 기운`, '']);
+    }
+    const cur = R.daeun_current;
+    if (cur && cur.ganji_ko) {
+      rows.push(['지금의 큰 흐름 (대운)', `${esc(cur.ganji_ko)} · ${cur.start_year}년${cur.end_year ? '~' + cur.end_year + '년' : '~'}`, '']);
+    }
+    if (Array.isArray(R.sinsal_kr) && R.sinsal_kr.length) {
+      rows.push(['타고난 별 (신살)', R.sinsal_kr.map(esc).join(' · '), '']);
+    }
+
+    const rowsHtml = rows.map(r => `<div style="display:grid;grid-template-columns:150px 150px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2);align-items:baseline"><span style="font-size:12.5px;color:var(--muted);font-weight:600">${esc(r[0])}</span><b style="font-size:14px">${r[1]}</b><span style="font-size:13px">${esc(r[2])}</span></div>`).join('');
+
+    return `<div style="margin:4px 0 14px"><div style="font-weight:900;font-size:20px;margin-bottom:10px">사주팔자 기본 정보</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${pillarCards}</div>
+      ${rows.length ? `<div style="margin-top:12px;border-top:1px solid var(--line2)">${rowsHtml}</div>` : ''}</div>`;
+  }
+
+  // ---------- 메인 렌더 ----------
+  function render(R) {
+    const profile = R.profile || {};
+    const name = profile.name || '고객';
+    const birthText = profile.birth_text || '';
+    const sex = profile.sex || '';
+    const footerBirth = `${name} 님${birthText ? ' · ' + birthText : ''}`;
+
+    // 표지 — README §3 1행: "이름·생일만 가변"
+    page('cover dark');
+    const c = book.lastChild;
+    c.insertAdjacentHTML('afterbegin', `<div class="frame"></div><div class="art"><img src="${artUrl('cover')}"></div><div class="ct"><div style="font-family:var(--font-mono);font-size:11px;letter-spacing:.5em;color:var(--gold)">GUIIN JIDO · DO WAN NYEO</div><div style="font-size:20px;font-weight:700;margin-top:16px;color:#B9B9B0">귀인지도 · 도완녀 해석 리포트</div><div style="font-weight:900;font-size:64px;letter-spacing:-.04em;margin-top:10px">${esc(name)} 님</div><div style="margin-top:16px;font-size:15px;color:#D9D4C6">${esc(birthText)}${sex ? ' · ' + esc(sex) : ''}</div><div style="margin-top:8px;font-family:var(--font-mono);font-size:10px;letter-spacing:.22em;color:#B9B9B0">도완녀 전속 해석 · 정통사주 엔진 실계산 기반</div></div>`);
+
+    // 도완녀 소개 · 인생 이야기(고정) → 사주를 펼쳐 보다 · 리포트를 시작하며(가변)
+    // → 사주팔자 기본 정보 카드. 순서는 README 페이지 구조표와 정확히 일치
+    // (주석 상단 "front_fixed/front_custom 순서 결정" 참고 — 문자열 마커
+    // 탐색에 의존하지 않는다).
+    const frontFixed = Array.isArray(R.front_fixed) ? R.front_fixed : [];
+    const frontCustom = Array.isArray(R.front_custom) ? R.front_custom : [];
+    const infoHtml = buildInfoCard(R);
+    const frontAll = [...frontFixed, ...frontCustom, { html: infoHtml }];
+    if (frontAll.length > 1 || frontFixed.length || frontCustom.length) {
+      flow(frontAll, () => page('', '도완녀 선생님', name, footerBirth));
+    }
+
+    // 목차
+    const tb = page('', '목차', name, footerBirth);
+    tb.innerHTML = `<div style="font-weight:900;font-size:34px;letter-spacing:-.03em">목차</div><div class="note" style="margin-bottom:18px">아홉 갈래로 선생님의 사주를 풀어 드립니다</div><div class="toc" id="toc"></div>`;
+
+    // 9개 챕터
+    const IG = (window.buildAllIG && window.buildAllIG(R)) || [];
+    const KW = (window.buildKwInfographics && window.buildKwInfographics(R)) || {};
+    const chapters = Array.isArray(R.chapters) ? R.chapters : [];
+    chapters.forEach((s, i) => {
+      let first = true;
+      const rawBlocks = Array.isArray(s.blocks) ? s.blocks : [];
+      const body = expandInfographicInserts(rawBlocks, KW);
+      const mid = Math.max(1, Math.floor(body.length / 2));
+      const sel = VAR[i] == null ? '10' : String(VAR[i]);
+      const variants = IG[i] || [];
+      const A = variants[+sel[0]] || variants[0] || null;
+      const Bv = sel.length > 1 ? variants[+sel[1]] : null;
+      const blocks = [
+        ...(A ? [{ html: A }] : []),
+        ...body.slice(0, mid),
+        ...(Bv ? [{ html: Bv }] : []),
+        ...body.slice(mid),
+      ];
+      secStart[i] = pno + 1;
+      const illust = artUrl(CHAPTER_ILLUST[i] || CHAPTER_ILLUST[0]);
+      flow(blocks, () => {
+        if (first) {
+          first = false;
+          const b = page('op', s.title, name, footerBirth);
+          b.parentNode.insertAdjacentHTML('afterbegin', `<div class="band"><img src="${illust}"><div class="t"><div class="k">${CHAPTER_ORD_KO[i] || ''} 이야기</div><div class="n">${esc(s.title || '')}</div></div></div>`);
+          const hd = b.parentNode.querySelector('.hd');
+          if (hd) hd.style.display = 'none';
+          return b;
+        }
+        return page('', s.title, name, footerBirth);
+      });
+    });
+
+    // README §4 규칙6 안전망 실행 + 목차 번호 조립(한자 숫자 대신
+    // 아라비아 숫자 — 상단 "★ 한자 확정 결정" 주석 참고)
+    stripHanja();
+    const toc = document.getElementById('toc');
+    if (toc) {
+      toc.innerHTML = chapters.map((s, i) => `<a href="#p${secStart[i]}"><span class="hz" style="font-family:var(--font-ui)">${String(i + 1).padStart(2, '0')}</span><span class="nm">${esc(s.title || '')}</span><span class="pp">P.${String(secStart[i]).padStart(2, '0')}</span></a>`).join('');
+    }
+  }
+
+  // ---------- 진입점 ----------
+  // README §6 step3: fetch 제거, window.__REPORT__를 읽는다. 디버깅
+  // 편의로만 ?report=<url> 쿼리 폴백을 남긴다(운영 렌더는 항상 __REPORT__).
+  function boot() {
+    if (window.__REPORT__) { run(window.__REPORT__); return; }
+    const qs = new URLSearchParams(location.search);
+    const reportUrl = qs.get('report');
+    if (reportUrl) {
+      fetch(reportUrl).then(r => r.json()).then(run).catch(err => {
+        document.body.insertAdjacentHTML('beforeend', `<pre style="color:#fff;background:#900;padding:16px">report.json 로드 실패: ${esc(String(err))}</pre>`);
+      });
+      return;
+    }
+    document.body.insertAdjacentHTML('beforeend', '<pre style="color:#fff;background:#900;padding:16px">window.__REPORT__ 가 없습니다 (render-pdf.ts가 주입해야 함)</pre>');
+  }
+
+  function run(R) {
+    render(R);
+    // README §6 step4: headless Chromium이 폰트/이미지 로딩 완료를 기다린
+    // 뒤 이 플래그를 폴링한다. document.fonts.ready + 모든 이미지 load는
+    // render-pdf.ts(Playwright)가 page.evaluate로 별도 대기하므로, 여기서는
+    // "DOM 조립(페이지네이션) 완료" 신호만 세운다.
+    window.__READY__ = true;
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
