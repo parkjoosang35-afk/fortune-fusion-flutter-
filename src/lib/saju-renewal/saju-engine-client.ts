@@ -21,6 +21,7 @@
 import crypto from "crypto";
 import { prisma } from "@/lib/db";
 import type { SajuV3Facts } from "./saju-facts-types";
+import type { Categories69Response } from "./categories69-types";
 
 /** saju_engine `api/saju_api.py BirthInputV3`와 1:1 대응하는 요청 입력.
  * [새 명칭 임의 생성 금지] 필드명은 엔진 Pydantic 모델(year/month/day/hour/minute/
@@ -476,6 +477,66 @@ export async function callDowanyeoReport(
     }
     throw new SajuEngineClientError(
       `saju_engine 도완녀 리포트 호출 중 알 수 없는 오류: ${e instanceof Error ? e.message : String(e)}`
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * [TodoWrite #6 선행 작업] saju_engine POST /saju/v3/categories69를 호출한다.
+ * build-report-json.ts가 report.schema.json의 wealth/career/love/family/health/
+ * daeun 등 "엔진이 실제로 계산한 구조화 데이터"를 가져오는 유일한 통로다.
+ * callSajuEngineFacts()와 동일한 패턴(X-Free-Pass 헤더, AbortController 타임아웃,
+ * SajuEngineClientError 변환)을 따른다. 엔진 내부(category69.py)는 수정하지 않고
+ * 순수 소비자 코드로만 동작한다(§4 원칙).
+ */
+export async function callCategories69(
+  input: SajuBirthInput,
+  options: SajuEngineClientOptions = {}
+): Promise<Categories69Response> {
+  const normalized = normalizeInput(input);
+  const baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetch(`${baseUrl}/saju/v3/categories69`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Free-Pass": freePassToken(),
+      },
+      body: JSON.stringify({
+        year: normalized.year,
+        month: normalized.month,
+        day: normalized.day,
+        hour: normalized.hour,
+        minute: normalized.minute,
+        gender: normalized.gender,
+        is_lunar: normalized.isLunar,
+        is_leap_month: normalized.isLeapMonth,
+        zihour_policy: normalized.zihourPolicy,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      throw new SajuEngineClientError(
+        `saju_engine /saju/v3/categories69 호출 실패(status=${res.status}): ${body.slice(0, 300)}`,
+        res.status
+      );
+    }
+    return (await res.json()) as Categories69Response;
+  } catch (e) {
+    if (e instanceof SajuEngineClientError) throw e;
+    if (e instanceof Error && e.name === "AbortError") {
+      throw new SajuEngineClientError(`saju_engine /saju/v3/categories69 응답 타임아웃(${timeoutMs}ms 초과)`);
+    }
+    throw new SajuEngineClientError(
+      `saju_engine /saju/v3/categories69 호출 중 알 수 없는 오류: ${e instanceof Error ? e.message : String(e)}`
     );
   } finally {
     clearTimeout(timer);
