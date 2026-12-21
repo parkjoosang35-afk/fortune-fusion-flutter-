@@ -59,6 +59,28 @@
   // (특정 고객 값이 아니라 "숫자이면 강조한다"는 포맷 규칙이므로 유지).
   const DECO = s => esc(s).replace(/(\d{4}년|\d{4}[~–-]\d{2,4}|\d{4}|\d+(?:\.\d+)?(?:세|살|점|개|분|번|시간|몫|%)?)/g, m => `<span class="nb">${m}</span>`);
 
+  // [2025-xx 실측 버그 수정 — overflow 역설] 아래 함수는 원래 stripHanja()
+  // (파일 하단, README §4 규칙6)가 "문서 조립이 모두 끝난 뒤 한 번에"
+  // 수행하던 한자 제거 로직을 그대로 가져온 것이다. 실측 결과, rule_fallback
+  // 텍스트(예: "gan_zhi: '丁丑'", "'身强(신강)'", "신대운 子 vs 원국 午 충")에
+  // 섞인 한자를 flow()/splitToFit()이 "제거되기 전" 글자 수 기준으로
+  // 페이지에 맞춰 넣은 뒤, stripHanja()가 사후에 그 한자를 제거하면 —
+  // 글자 수는 줄어들지만 줄바꿈 가능 지점이 바뀌어(한자는 어디서든
+  // 줄바꿈 가능한 반면 남는 영숫자·기호 토큰은 그렇지 않다) 오히려 그
+  // 페이지가 넘치는(overflow) 역설이 실측으로 확인됐다(9장 "인생의 계절"
+  // 섹션, 2670자→2598자로 72자 감소했는데도 969px→1014px로 넘침 발생).
+  // "측정한 텍스트"와 "최종 렌더되는 텍스트"가 달랐던 것이 근본 원인이므로,
+  // 본문 문단(p.tx)의 원문은 페이지네이션 측정에 들어가기 "이전"에 한자를
+  // 제거해 측정값과 최종 결과가 항상 일치하도록 한다(하단 stripHanja()는
+  // 이 경로를 타지 않는 블록(quote/chips/html 등)을 위한 전역 안전망으로
+  // 그대로 유지 — 동일 로직이므로 이 경로에 대해서는 이제 항상 멱등).
+  function stripHanjaStr(s) {
+    return String(s == null ? '' : s)
+      .replace(/\s*[(（][^()（）]*[\u4E00-\u9FFF][^()（）]*[)）]/g, '')
+      .replace(/[\u4E00-\u9FFF]+[、,]?/g, '')
+      .replace(/\s*—\s*$/, '').replace(/ {2,}/g, ' ');
+  }
+
   // ---------- README §4 자동 배치 규칙: el/flow/over/groupChips ----------
   // (원본 로직 그대로 — 문자열 블록의 타입을 정규식으로 추정한다. 구조화된
   // {type,text,items} 블록은 blockToElement()가 우선 처리하고, 하위호환을
@@ -70,7 +92,7 @@
     else if (/^— ?도완녀$/.test(s)) { e = document.createElement('div'); e.className = 'sig'; e.textContent = s; }
     else if (/^※/.test(s)) { e = document.createElement('p'); e.className = 'note'; e.textContent = s; }
     else if (s.length <= 24 && !/[.?!다요]$/.test(s)) { e = document.createElement('h3'); e.className = 'h3'; e.textContent = s; }
-    else { e = document.createElement('p'); e.className = 'tx'; e.dataset.raw = s; e.innerHTML = DECO(s); }
+    else { const sc = stripHanjaStr(s); e = document.createElement('p'); e.className = 'tx'; e.dataset.raw = sc; e.innerHTML = DECO(sc); }
     return e;
   }
 
@@ -88,7 +110,7 @@
       case 'heading': { const e = document.createElement('h3'); e.className = 'h3'; e.textContent = b.text || ''; return e; }
       case 'chips': { const e = document.createElement('div'); e.className = 'chips'; e.innerHTML = (b.items || []).map(c => `<span>${esc(c)}</span>`).join(''); return e; }
       case 'p':
-      default: { const e = document.createElement('p'); e.className = 'tx'; e.dataset.raw = b.text || ''; e.innerHTML = DECO(b.text || ''); return e; }
+      default: { const tc = stripHanjaStr(b.text || ''); const e = document.createElement('p'); e.className = 'tx'; e.dataset.raw = tc; e.innerHTML = DECO(tc); return e; }
     }
   }
 
@@ -113,6 +135,39 @@
   // blocks 배열을 현재 bd(본문 영역)에 순서대로 채우고 넘치면 mk()로
   // 새 페이지를 만들어 이어 쓴다. 문단(p.tx)이 넘치면 문장 단위로 쪼갠다
   // (README §4 규칙2) — 원본 flow() 로직 그대로.
+  //
+  // [2025-xx 실측 버그 수정 — 무한 루프] rule_fallback(엔진 계산 결과를
+  // 텍스트로만 안내하는 비-LLM 경로)이 생성하는 문장은 마침표/물음표/
+  // 느낌표가 거의 없어(콜론·중괄호 위주의 dict-repr 형태) 문장 분리
+  // 정규식이 하나의 조각을 수천 자 길이로 만들 수 있다(실측: 9장 "인생의
+  // 계절" 섹션에서 3074자짜리 조각 발생). 이 조각이 "완전히 빈 새 페이지"
+  // 에도 들어가지 않으면 원본 로직은 put===0 → 새 페이지 생성 → continue를
+  // 반복할 뿐 sents 배열을 전혀 줄이지 않아 영원히 빈 페이지만 찍어내는
+  // 무한 루프에 빠진다(실측: 500회 반복까지 sents.length=10, 선두 조각
+  // 길이 3074자로 전혀 진행 없음 확인). 문장 단위로 더 쪼갤 수 없는
+  // 경우에만 문자 단위 이진 탐색으로 "현재 빈 페이지에 들어가는 최대
+  // 길이"를 찾아 그만큼 배치하고 나머지는 다음 반복에 넘긴다 — 매 반복
+  // 최소 1자 이상 진행을 보장해 무한 루프를 원천 차단한다. 그래도 반복이
+  // 비정상적으로 길어지는 경우(예: bd 자체가 비정상 상태) 대비해 안전
+  // 상한(10000회)에서 명확한 에러를 던져 "조용히 멈춘 서버"가 아니라
+  // 즉시 식별 가능한 실패로 만든다.
+  function splitToFit(bd, head) {
+    let lo = 1, hi = head.length, fit = 1;
+    const p = bd.lastElementChild;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      p.innerHTML = DECO(head.slice(0, mid));
+      if (over(bd)) { hi = mid - 1; } else { fit = mid; lo = mid + 1; }
+    }
+    // 서로게이트 페어(이모지 등) 중간 절단 방지 — 필요한 경우만 한 글자 축소.
+    if (fit > 1 && fit < head.length) {
+      const code = head.charCodeAt(fit - 1);
+      if (code >= 0xd800 && code <= 0xdbff) fit -= 1;
+    }
+    p.innerHTML = DECO(head.slice(0, fit));
+    return fit;
+  }
+
   function flow(blocks, mk) {
     let bd = mk();
     for (const b of groupChips(blocks)) {
@@ -123,7 +178,9 @@
         bd.removeChild(e);
         const raw = e.dataset.raw;
         let sents = raw.match(/[^.?!]+[.?!]+["”’)]*\s*|[^.?!]+$/g) || [raw];
+        let guard = 0;
         while (sents.length) {
+          if (++guard > 10000) { throw new Error('flow(): 문단 배치 반복 한도 초과(무한 루프 방지 안전망) — raw_len=' + raw.length); }
           const p = document.createElement('p'); p.className = 'tx'; bd.appendChild(p);
           let put = 0, acc = '';
           for (let k = 0; k < sents.length; k++) {
@@ -131,7 +188,15 @@
             if (over(bd)) { p.innerHTML = DECO(acc); break; }
             acc += sents[k]; put++;
           }
-          if (put === 0) { bd.removeChild(p); bd = mk(true); continue; }
+          if (put === 0) {
+            // 선두 "문장" 조각이 빈 페이지에도 안 들어가는 경우(위 주석
+            // 참고) — 문자 단위로 강제 분할해 반드시 진행시킨다.
+            const fit = splitToFit(bd, sents[0]);
+            const rest = sents[0].slice(fit);
+            sents = rest ? [rest, ...sents.slice(1)] : sents.slice(1);
+            if (sents.length) { p.style.marginBottom = '0'; bd = mk(true); }
+            continue;
+          }
           sents = sents.slice(put);
           if (sents.length) { p.style.marginBottom = '0'; bd = mk(true); }
         }
