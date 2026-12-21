@@ -195,7 +195,15 @@
   // 확정 시안(디자인 결정, README §3 괄호 설명) — 0=가, 1=나, 두 자리=첫머리+중간.
   const VAR = ['1', '1', '0', '0', '1', '10', '01', '10', '1'];
 
-  function artUrl(key) { return `${ART_DIR}${key}.webp`; }
+  // 2025-xx 수정: PDF 파이프라인 실측 결과 WebP→PDF 임베딩 시 Chromium이
+  // PDF 네이티브 DCTDecode(JPEG) 필터를 쓰지 못해 무손실 비트맵으로
+  // 재인코딩함을 확인 (hero.webp 333KB 소스가 PDF 내부에서 4.5MB로 팽창,
+  // 동일 이미지의 무손실 PNG 재인코딩 결과(4.02MB)와 PDF 임베딩 크기가
+  // 거의 동일함을 실측 확인 → WebP 압축이 완전히 버려짐이 확정적 근거).
+  // JPEG는 PDF의 DCTDecode 필터에 직접 매핑되어 원본 압축 크기가 그대로
+  // 유지됨을 동일 조건 실측으로 확인(631KB 소스 → PDF 633KB) — 따라서
+  // PDF 파이프라인이 사용하는 모든 챕터 일러스트는 JPEG로 변환해 배치함.
+  function artUrl(key) { return `${ART_DIR}${key}.jpg`; }
 
   // ---------- 사주팔자 기본 정보 카드 (주석 상단 설계 결정 참고) ----------
   function buildInfoCard(R) {
