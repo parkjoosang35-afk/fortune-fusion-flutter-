@@ -22,7 +22,6 @@ import '../../../fortune/shared/presentation/attached_readings_panel.dart';
 import '../../core/fx/wr_fx.dart';
 import '../../core/fx/wr_level_up.dart';
 import 'room_scene.dart';
-import 'room_visual.dart';
 import 'room_layout.dart';
 import 'devotion_controller.dart';
 import '../complete/complete_screen.dart';
@@ -1183,90 +1182,122 @@ class _MainRoomScreenState extends State<MainRoomScreen>
                                 ),
                               ),
                             ),
-                          // ── 하단 슬림 도크(58px) + 둥근 정성 버튼(66px) ──
-                          Positioned(
-                            key: const ValueKey('bottomDock'),
-                            left: 12,
-                            right: 12,
-                            top: 690,
-                            child: _bottomDock(
-                              room: room,
-                              cat: cat,
-                              isDim: isDim,
-                              busy: holding,
-                              done: done,
-                              deg: deg,
-                              ritual: ritual,
+                                ],
+                                ],
+                              ),
                             ),
                           ),
-
-                          // rekindle() 3.4s 전용 보상시트 — [명세] quote보다 먼저(=아래) 배치해
-                          // quote(z95)가 이 위에 겹쳐 보이는 원본 레이어링(dim z88/sheet z89 < quote z95)을 재현.
-                          // [v5 S2 — 대표 판정] devote()(일반 기도 완료)는 더 이상 이 오버레이를
-                          // 쓰지 않는다 — _reward는 rekindle()에서만 설정된다.
-                          if (_reward != null)
-                            Positioned.fill(
-                              key: const ValueKey('rewardOverlay'),
-                              child: _RewardOverlay(
-                                data: _reward!,
-                                onClose: () => setState(() => _reward = null),
-                              ),
-                            ),
-                          // [v5 S2 — 대표 판정 "기도 완료 카드 하나로 합치기"] devote() 2.3s
-                          // 말씀 카드(RITUAL.quotes 랜덤 1개, 테마별 디자인) + 2.9s 통계/보상
-                          // (_devoteDone이 채워지면 카드 안에 함께 나타남) — 탭하면 카드 전체가
-                          // 닫힌다. app3/home.jsx DoneCard() 1:1(말씀+🕯dayN+🙏prayedN+🧧bonus+
-                          // "마음에 담기" 버튼이 카드 1장).
-                          if (_quoteText != null)
-                            Positioned.fill(
-                              key: const ValueKey('quoteCard'),
-                              child: _QuoteCard(
-                                text: _quoteText!.$1,
-                                src: _quoteText!.$2,
-                                theme: room.theme,
-                                icon: ritual['icon'] as String? ?? '✿',
-                                verb: wrVerb(room.theme.name, ritual),
-                                done: _devoteDone,
-                                onClose: () => setState(() {
-                                  if (kDebugMode) {
-                                    debugPrint(
-                                      '[WR_STATE] _QuoteCard.onClose (user tapped 마음에 담기/닫기) → before: _quoteText=$_quoteText _devoteDone=$_devoteDone',
-                                    );
-                                  }
-                                  _quoteText = null;
-                                  _devoteDone = null;
-                                  // [J6 Tour21] app3/home.jsx DoneCard.onClose 1:1 훅 포인트.
-                                  if (_firstTimeAfterPray) {
-                                    _firstTimeAfterPray = false;
-                                    // [버그수정] 로컬 _tour21 대신 Provider로 셸 레벨 오버레이를 켠다.
-                                    context.read<WishRoomProvider>().startTour21();
-                                  } else {
-                                    // [A12 신규] app3/shell.jsx `afterPray(first)`의 !first 분기
-                                    // `if (c.prayedToday && !(c.log[c.day]||{}).tmrShown)` 1:1
-                                    // (치환: c.log[c.day].tmrShown → GuidePrefs.I.tomorrowCardShown,
-                                    // dayN 키) — 생애 첫 기도가 아닌 매일 기도 직후, 오늘 아직
-                                    // 이 카드를 안 봤으면 1번 보여준다.
-                                    final r = context
-                                        .read<WishRoomProvider>()
-                                        .room;
-                                    if (r != null &&
-                                        r.devotionsToday >= 1 &&
-                                        !GuidePrefs.I.tomorrowCardShown(
-                                          r.id,
-                                          r.dayN,
-                                        )) {
-                                      GuidePrefs.I.markTomorrowCardShown(
-                                        r.id,
-                                        r.dayN,
-                                      );
-                                      _tmr = true;
-                                    }
-                                  }
-                                }),
-                              ),
-                            ),
-                        ],
+                        );
+                        // [세로 초과분 스크롤 — 사용자 지시 "고정크기 스크롤 방식"]
+                        // scaledH(= 844*scale, 폭 기준 고정 배율로 계산된 캔버스
+                        // 실제 세로 길이)가 가용 높이(c.maxHeight)보다 크면(=
+                        // 디자인(390:844)보다 세로가 짧은 화면) 그 초과분을
+                        // SingleChildScrollView로 스크롤 가능하게 한다. 작거나
+                        // 같으면(=세로가 더 긴 화면, 대부분의 실기기) 스크롤이
+                        // 필요 없으므로 그대로 보여준다 — 스크롤 물리 엔진이
+                        // 불필요하게 끼어들어 제스처를 가로채는 것을 막는다.
+                        if (scaledH <= c.maxHeight) {
+                          return canvas;
+                        }
+                        return SingleChildScrollView(
+                          physics: const ClampingScrollPhysics(),
+                          child: canvas,
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                // ── 하단 슬림 도크(58px) + 둥근 정성 버튼(66px) — 사용자가 항상
+                // 조작할 수 있어야 하는 핵심 CTA라, 위 스크롤 가능한 캔버스
+                // "밖"(화면 좌표계)에 고정 배치한다. 캔버스 배율·스크롤 위치와
+                // 무관하게 항상 화면 맨 아래(SafeArea 안쪽)에 보인다 — 사용자
+                // 지시 "고정크기 스크롤 방식"의 두 번째 축(핵심 UI는 항상
+                // 화면에 고정)을 구현한 부분. 390×844 기준 좌표(top:690)는
+                // 더 이상 쓰지 않지만(화면 좌표계로 전환했으므로), 도크·버튼
+                // 자체의 크기·디자인·색상·로직(_bottomDock)은 1px도 바꾸지
+                // 않았다.
+                if (!_peek)
+                  Positioned(
+                    key: const ValueKey('bottomDock'),
+                    left: 12,
+                    right: 12,
+                    bottom: 0,
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8, bottom: 8),
+                        child: _bottomDock(
+                          room: room,
+                          cat: cat,
+                          isDim: isDim,
+                          busy: holding,
+                          done: done,
+                          deg: deg,
+                          ritual: ritual,
+                        ),
                       ),
+                    ),
+                  ),
+                // rekindle() 3.4s 전용 보상시트 — [명세] quote보다 먼저(=아래) 배치해
+                // quote(z95)가 이 위에 겹쳐 보이는 원본 레이어링(dim z88/sheet z89 < quote z95)을 재현.
+                // [v5 S2 — 대표 판정] devote()(일반 기도 완료)는 더 이상 이 오버레이를
+                // 쓰지 않는다 — _reward는 rekindle()에서만 설정된다.
+                // [고정폭 스케일+스크롤 전환] rewardOverlay·quoteCard는 이미
+                // Positioned.fill(화면 전체를 덮는 모달형 오버레이)이라 캔버스
+                // 좌표계와 무관하다 — 스크롤 영역 밖(이 Stack의 직계 자식)으로
+                // 옮겨도 내부 Positioned(left/right/top 고정값)는 그대로
+                // 화면 좌표 기준으로 똑같이 그려진다(디자인·좌표 변경 없음).
+                if (_reward != null)
+                  Positioned.fill(
+                    key: const ValueKey('rewardOverlay'),
+                    child: _RewardOverlay(
+                      data: _reward!,
+                      onClose: () => setState(() => _reward = null),
+                    ),
+                  ),
+                // [v5 S2 — 대표 판정 "기도 완료 카드 하나로 합치기"] devote() 2.3s
+                // 말씀 카드(RITUAL.quotes 랜덤 1개, 테마별 디자인) + 2.9s 통계/보상
+                // (_devoteDone이 채워지면 카드 안에 함께 나타남) — 탭하면 카드 전체가
+                // 닫힌다. app3/home.jsx DoneCard() 1:1(말씀+🕯dayN+🙏prayedN+🧧bonus+
+                // "마음에 담기" 버튼이 카드 1장).
+                if (_quoteText != null)
+                  Positioned.fill(
+                    key: const ValueKey('quoteCard'),
+                    child: _QuoteCard(
+                      text: _quoteText!.$1,
+                      src: _quoteText!.$2,
+                      theme: room.theme,
+                      icon: ritual['icon'] as String? ?? '✿',
+                      verb: wrVerb(room.theme.name, ritual),
+                      done: _devoteDone,
+                      onClose: () => setState(() {
+                        if (kDebugMode) {
+                          debugPrint(
+                            '[WR_STATE] _QuoteCard.onClose (user tapped 마음에 담기/닫기) → before: _quoteText=$_quoteText _devoteDone=$_devoteDone',
+                          );
+                        }
+                        _quoteText = null;
+                        _devoteDone = null;
+                        // [J6 Tour21] app3/home.jsx DoneCard.onClose 1:1 훅 포인트.
+                        if (_firstTimeAfterPray) {
+                          _firstTimeAfterPray = false;
+                          // [버그수정] 로컬 _tour21 대신 Provider로 셸 레벨 오버레이를 켠다.
+                          context.read<WishRoomProvider>().startTour21();
+                        } else {
+                          // [A12 신규] app3/shell.jsx `afterPray(first)`의 !first 분기
+                          // `if (c.prayedToday && !(c.log[c.day]||{}).tmrShown)` 1:1
+                          // (치환: c.log[c.day].tmrShown → GuidePrefs.I.tomorrowCardShown,
+                          // dayN 키) — 생애 첫 기도가 아닌 매일 기도 직후, 오늘 아직
+                          // 이 카드를 안 봤으면 1번 보여준다.
+                          final r = context.read<WishRoomProvider>().room;
+                          if (r != null &&
+                              r.devotionsToday >= 1 &&
+                              !GuidePrefs.I.tomorrowCardShown(r.id, r.dayN)) {
+                            GuidePrefs.I.markTomorrowCardShown(r.id, r.dayN);
+                            _tmr = true;
+                          }
+                        }
+                      }),
                     ),
                   ),
                 if (_wishOpen)
