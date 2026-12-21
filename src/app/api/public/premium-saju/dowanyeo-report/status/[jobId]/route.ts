@@ -67,6 +67,23 @@ export async function GET(
       }
     }
 
+    // [TodoWrite #9e — pdfStatus 노출] 9섹션 LLM 생성 상태(status)와 별개
+    // 축인 PDF 렌더링 상태(pdfStatus: pending/generating/ready/failed/
+    // expired — pdf/[jobId]/route.ts POST 핸들러와 schema.prisma 주석
+    // 참고)를 그대로 내려준다. Flutter가 이 값으로 "PDF 받기" 버튼의
+    // 상태(아직 생성 전 vs 생성 중 vs 바로 다운로드 가능)를 구분한다.
+    //
+    // [pdfStatus="ready"일 때만 토큰/만료일도 함께 내려줌 — 왕복 절약]
+    // 이미 PDF가 준비된 Job을 다시 열람(예: 신청내역 목록에서 재방문)할
+    // 때, Flutter가 매번 POST pdf/[jobId]를 추가로 호출하지 않고도 이
+    // status 응답 하나로 바로 GET .../pdf/[jobId]/download?token=...
+    // URL을 구성할 수 있게 한다(POST 핸들러가 이미 ready일 때 내려주는
+    // 응답 모양과 동일한 3개 필드 — 설계 일관성). pending/generating/
+    // failed/expired일 때는 토큰이 더 이상(또는 아직) 유효한 접근권이
+    // 아니므로 null로 내려 혼동을 막는다(expired는 DB에 토큰 값 자체는
+    // 남아있지만 pdf-expiry.ts가 pdfPath를 null로 되돌려 이미 무의미함).
+    const pdfReady = job.pdfStatus === "ready" && job.pdfDownloadToken && job.pdfExpiresAt;
+
     return NextResponse.json(
       {
         success: true,
@@ -76,6 +93,9 @@ export async function GET(
           result,
           errorMessage: job.status === "failed" ? job.errorMessage : null,
           refunded: job.refundedAt != null,
+          pdfStatus: job.pdfStatus,
+          pdfDownloadToken: pdfReady ? job.pdfDownloadToken : null,
+          pdfExpiresAt: pdfReady ? job.pdfExpiresAt!.toISOString() : null,
         },
       },
       { headers: CORS_HEADERS }
