@@ -50,7 +50,12 @@
   function ringSvg(items) {
     const c = 120, R = 72;
     const n = items.length;
-    const pts = items.map((it, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return { ...it, x: c + R * Math.cos(a), y: c + R * Math.sin(a), lx: c + (R + 26) * Math.cos(a), ly: c + (R + 26) * Math.sin(a) }; });
+    // 주의: it.y(연도)와 SVG 픽셀좌표 y가 이름이 같아 스프레드 후 y가 덮어써진다.
+    // 원본 디자인 핸드오프(design_files/dowannyeo/infographics.js:27)도 동일한 충돌을
+    // 피하기 위해 yr: it.y로 먼저 보존해두고 텍스트 렌더링에는 p.yr을 썼다. 데이터
+    // 바인딩 재작성 과정에서 이 보존 라인이 누락되어 라벨이 연도 대신 SVG y 픽셀
+    // 좌표(예: 48, 84, 156)로 표시되는 회귀가 있었다 — 원본 그대로 복원한다.
+    const pts = items.map((it, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return { ...it, yr: it.y, x: c + R * Math.cos(a), y: c + R * Math.sin(a), lx: c + (R + 26) * Math.cos(a), ly: c + (R + 26) * Math.sin(a) }; });
     // 금색 호(현재까지의 진행률) — '지금' 위치를 고리 기준 n분의 (지금 인덱스+1)로 표시
     const nowIdx = items.findIndex(it => it.c === 'now');
     const frac = nowIdx >= 0 ? (nowIdx + 1) / n : 0;
@@ -58,7 +63,7 @@
       <circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="rgba(32,38,52,.15)" stroke-width="3"/>
       ${frac > 0 ? `<circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="${GOLD}" stroke-width="3" stroke-dasharray="${2 * Math.PI * R * frac} 999" transform="rotate(${-90 + 360 * frac} ${c} ${c})"/>` : ''}
       ${pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="${p.c === 'now' ? 11 : 7}" fill="${p.c === 'now' ? '#FFD23F' : p.c === 'fut' ? GOLD : '#fff'}" stroke="${p.c === 'now' ? NAVY : p.c === 'fut' ? GOLD : 'rgba(32,38,52,.35)'}" stroke-width="${p.c === 'now' ? 3 : 2}"/>
-        <text x="${p.lx}" y="${p.ly + 4}" text-anchor="middle" font-family="Pretendard" font-weight="900" font-size="13" fill="${p.c === 'past' ? 'rgba(32,38,52,.5)' : INK}">${esc(p.y)}</text>`).join('')}
+        <text x="${p.lx}" y="${p.ly + 4}" text-anchor="middle" font-family="Pretendard" font-weight="900" font-size="13" fill="${p.c === 'past' ? 'rgba(32,38,52,.5)' : INK}">${esc(p.yr)}</text>`).join('')}
       <text x="${c}" y="${c - 4}" text-anchor="middle" font-family="Pretendard" font-weight="900" font-size="15" fill="${INK}">10년마다</text>
       <text x="${c}" y="${c + 16}" text-anchor="middle" font-family="Pretendard" font-weight="700" font-size="12" fill="#9A7A1E">한 번씩 오는 문턱</text>
     </svg>`;

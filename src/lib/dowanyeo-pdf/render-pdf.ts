@@ -127,6 +127,27 @@ export interface RenderPdfResult {
   failedResponses: Array<{ url: string; status: number }>;
   /** document.querySelectorAll('.pg').length — 실제로 생성된 페이지 수. */
   numPages: number;
+  /** [...document.querySelectorAll('.bd')].filter(bd => bd.scrollHeight >
+   * bd.clientHeight + 1).length — README §4 규칙8 "넘치는 페이지 0"을
+   * qa-check.ts가 그대로 판정할 수 있도록 test_render_final.py와 동일한
+   * 계산식을 포팅했다. */
+  overflowPages: number;
+  /** cover를 제외한 .pg 중 .bd 자식이 0개인 페이지 수(README §4 규칙8
+   * "빈 페이지 0"). cover는 .bd 밖(.art/.ct)에 내용이 들어가는 전용
+   * 레이아웃이라 제외한다(test_render_final.py와 동일 판정 기준). */
+  emptyPages: number;
+  /** #book의 전체 렌더 텍스트(innerText) — qa-check.ts가 한자 0자(README
+   * §2 규칙2)/'AI' 0회(README §2 규칙5) 검사를 직접 수행할 수 있도록
+   * 원문 그대로 반환한다. */
+  bodyText: string;
+  /** #toc의 렌더된 innerHTML — 목차 쪽번호가 실제 섹션 시작 페이지와
+   * 일치하는지(README §7 "챕터 9개 모두 새 페이지 시작, 목차 쪽 번호와
+   * 일치") qa-check.ts가 대조할 수 있도록 반환한다. */
+  tocHtml: string;
+  /** [...document.fonts].map(f=>({family,weight,status})) — @font-face로
+   * 선언된 폰트가 실제로 "loaded" 상태인지(CDN 의존 없이 로컬 woff2가
+   * 정상 로드됐는지) qa-check.ts가 검사할 수 있도록 반환한다. */
+  fontsLoaded: Array<{ family: string; weight: string; status: string }>;
 }
 
 /**
@@ -172,7 +193,28 @@ export async function renderReportToPdf(reportJson: ReportJson): Promise<RenderP
     await page.waitForFunction("window.__READY__ === true", { timeout: 15_000 });
     await page.evaluate(() => document.fonts.ready);
 
+    // 아래 5개 evaluate()는 test_render_final.py가 PDF 추출 "이전"에
+    // 수행하던 진단 수집과 동일 순서·동일 계산식이다(발명 없는 포팅).
     const numPages = await page.evaluate(() => document.querySelectorAll(".pg").length);
+    const overflowPages = await page.evaluate(
+      () =>
+        [...document.querySelectorAll(".bd")].filter(
+          (bd) => bd.scrollHeight > bd.clientHeight + 1
+        ).length
+    );
+    const emptyPages = await page.evaluate(
+      () =>
+        [...document.querySelectorAll(".pg")].filter((pg) => {
+          if (pg.className.includes("cover")) return false;
+          const bd = pg.querySelector(".bd");
+          return bd !== null && bd.children.length === 0;
+        }).length
+    );
+    const bodyText = await page.evaluate(() => document.getElementById("book")?.innerText ?? "");
+    const tocHtml = await page.evaluate(() => document.getElementById("toc")?.innerHTML ?? "");
+    const fontsLoaded = await page.evaluate(() =>
+      [...document.fonts].map((f) => ({ family: f.family, weight: f.weight, status: f.status }))
+    );
 
     const pdfBuffer = await page.pdf({
       format: "A4",
@@ -180,7 +222,17 @@ export async function renderReportToPdf(reportJson: ReportJson): Promise<RenderP
       margin: { top: "0", bottom: "0", left: "0", right: "0" },
     });
 
-    return { pdfBuffer, consoleErrors, failedResponses, numPages };
+    return {
+      pdfBuffer,
+      consoleErrors,
+      failedResponses,
+      numPages,
+      overflowPages,
+      emptyPages,
+      bodyText,
+      tocHtml,
+      fontsLoaded,
+    };
   } catch (e) {
     throw new RenderPdfError(
       `render-pdf.ts PDF 렌더 실패: ${e instanceof Error ? e.message : String(e)}`,
