@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +10,7 @@ import '../../../auth/application/auth_provider.dart';
 import '../../../home/domain/manseryeok/manseryeok_policy.dart';
 import '../../application/premium_saju_state.dart';
 import '../../data/dowanyeo_pdf_builder.dart';
+import '../../data/dowanyeo_report_api.dart';
 import '../../domain/premium_saju_report_data.dart';
 import '../premium_saju_flow.dart';
 import '../premium_saju_theme.dart';
@@ -19,10 +20,32 @@ import '../widgets/premium_saju_widgets.dart';
 
 /// README §5 "12 다운로드 · 공유".
 ///
-/// [Task D2 — PDF 생성/다운로드/공유 연동] "⇩ 기기에 PDF 저장" / "↗ 다른
-/// 앱으로 공유" 두 버튼이 더 이상 스낵바 스텁이 아니라, saju_engine이
-/// 이미 생성해 둔 `PremiumSajuState.reportResult`(9섹션)를
-/// [DowanyeoPdfBuilder]로 실제 PDF 바이트로 렌더링한 뒤:
+/// [Task D2 — PDF 생성/다운로드/공유 연동, 최초 구현] "⇩ 기기에 PDF 저장" /
+/// "↗ 다른 앱으로 공유" 두 버튼이 더 이상 스낵바 스텁이 아니다.
+///
+/// [TodoWrite #11 — 서버 PDF 엔드포인트로 교체, 2026-12] 최초 구현은
+/// `PremiumSajuState.reportResult`(9섹션 텍스트)를 [DowanyeoPdfBuilder]로
+/// 기기에서 직접 렌더링했다. 이제 admin_web이 saju_engine facts/
+/// categories69 + Playwright로 "진짜 A4 전문 레이아웃" PDF를 서버에서
+/// 생성해 qa-check까지 통과시킨 뒤 토큰 기반으로 내려주는 파이프라인
+/// (TodoWrite #9b/#9c/#9e)을 갖췄으므로, 이 화면은 **그 서버 PDF를
+/// 우선 사용**한다:
+///   1) [PremiumSajuState.jobId]로 `DowanyeoReportApi.status()` 호출 →
+///      이미 `pdfStatus=="ready"`면 토큰을 바로 재사용(불필요한 재생성
+///      방지 — 서버 route.ts의 idempotent 설계와 합을 맞춘 것).
+///   2) 아직 아니면 `DowanyeoReportApi.requestPdf()`로 생성을 트리거한다
+///      (서버가 Playwright 렌더 + qa-check까지 전부 수행 — 여기서는
+///      그 결과만 기다린다).
+///   3) 발급된 토큰으로 `DowanyeoReportApi.downloadPdfBytes()`를 호출해
+///      실제 PDF 바이트를 받는다.
+/// 서버 경로가 실패하면(jobId 없음 — 보관함 옛 이력, 네트워크 오류,
+/// qa-check 불합격 등) [DowanyeoPdfBuilder] 클라이언트 렌더링으로
+/// **조용히 폴백**한다 — "서버가 잠깐 불안정하다고 저장 버튼 자체가
+/// 멈추면 안 된다"는 신뢰성 우선 원칙(사용자 표준 지시: 완전히 flawless할
+/// 것) 때문에 기존 클라이언트 빌더를 삭제하지 않고 안전망으로 유지한다.
+/// 저장/공유 UI(Printing.sharePdf/Share.shareXFiles 호출부)는 바이트
+/// 출처가 서버든 클라이언트든 동일하게 동작하므로 변경하지 않는다.
+///
 /// - 저장: 모바일은 OS 저장 위치 선택 다이얼로그(`Printing.sharePdf`가
 ///   아니라 `Printing.layoutPdf`는 인쇄용이라, 저장은 공유 시트의
 ///   "파일에 저장"을 이용), 웹은 브라우저 다운로드(printing 웹 구현이
@@ -33,7 +56,7 @@ import '../widgets/premium_saju_widgets.dart';
 ///   `share_service.dart`와 동일 패턴).
 ///
 /// 두 계산 엔진·dowanyeo_v2 생성 로직은 전혀 건드리지 않는다 — 이미 만들어진
-/// 텍스트를 PDF로 포장해 전달하는 것만 담당한다.
+/// 결과를 PDF로 받아 전달하는 것만 담당한다.
 class PremiumSajuShareScreen extends StatefulWidget {
   const PremiumSajuShareScreen({super.key});
 
@@ -44,6 +67,13 @@ class PremiumSajuShareScreen extends StatefulWidget {
 
 class _PremiumSajuShareScreenState extends State<PremiumSajuShareScreen> {
   bool _busy = false;
+
+  /// [TodoWrite #11] 진행 중 안내 문구(서버 PDF 생성은 Playwright 렌더가
+  /// 포함돼 수 초~수십 초 걸릴 수 있어, 버튼 스피너만으로는 "멈춘 것
+  /// 같다"는 오해를 줄 수 있다 — 단계별 문구로 진행 상황을 알린다).
+  String? _busyMessage;
+
+  final _reportApi = DowanyeoReportApi();
 
   String _resolveName(BuildContext context) {
     final user = context.read<AuthProvider>().currentUser;
@@ -111,10 +141,100 @@ class _PremiumSajuShareScreenState extends State<PremiumSajuShareScreen> {
     }
   }
 
-  /// PDF 바이트를 1회 생성해 반환한다(저장/공유가 매번 다시 만들지 않도록
-  /// 호출부에서 캐시하지 않고 단순히 공유 직전에 1회 생성 — 9섹션 텍스트
-  /// 조립은 밀리초 단위라 재생성 비용이 낮다).
+  /// [TodoWrite #11] 서버가 이미 발급해 둔(또는 지금 새로 발급하는)
+  /// "진짜" A4 전문 PDF 바이트를 받아온다. 아래 세 경우 모두 null을
+  /// 반환해 호출부가 클라이언트 폴백으로 넘어가게 한다:
+  /// - `PremiumSajuState.jobId`가 없음(보관함의 과거 세션 복원 등으로
+  ///   현재 jobId를 모르는 매우 드문 경우)
+  /// - status/requestPdf/downloadPdfBytes 중 하나라도 실패(네트워크
+  ///   오류, qa-check 불합격 등)
+  /// - 성공했지만 바이트가 비정상적으로 작음(0바이트 등 방어적 점검)
+  ///
+  /// [진행 안내] 서버 Playwright 렌더가 새로 필요한 경우 수십 초가 걸릴
+  /// 수 있어, 각 단계마다 [_busyMessage]를 갱신해 화면에 노출한다(버튼
+  /// 스피너만으로는 "멈춘 것 같다"는 오인 방지).
+  Future<Uint8List?> _fetchServerPdfBytes(BuildContext context) async {
+    final premiumState = context.read<PremiumSajuState>();
+    final jobId = premiumState.jobId ?? premiumState.reportId;
+    if (jobId == null) {
+      debugPrint('[PremiumSajuShareScreen] jobId 없음 — 서버 PDF 스킵');
+      return null;
+    }
+
+    // 1) 이미 ready인지 먼저 확인(불필요한 재생성 방지 — route.ts의
+    // idempotent 설계와 합을 맞춤). reportResult는 이미 메모리에 있으므로
+    // status 호출 자체가 비싸지 않다(짧은 타임아웃 10초).
+    if (mounted) setState(() => _busyMessage = '파일 준비 상태를 확인하고 있어요…');
+    final statusResult = await _reportApi.status(jobId);
+    if (!context.mounted) return null;
+
+    String? token;
+    if (statusResult.success && statusResult.data!.isPdfReady) {
+      token = statusResult.data!.pdfDownloadToken;
+    } else {
+      // 2) 아직 준비 안 됨 — 생성을 트리거한다(서버가 Playwright 렌더 +
+      // qa-check까지 전부 수행, 최대 수십 초).
+      if (mounted) {
+        setState(() => _busyMessage = '전문 PDF를 만들고 있어요 · 잠시만 기다려주세요…');
+      }
+      final pdfResult = await _reportApi.requestPdf(jobId);
+      if (!context.mounted) return null;
+      if (!pdfResult.success) {
+        debugPrint(
+          '[PremiumSajuShareScreen] requestPdf 실패 -> '
+          '${pdfResult.errorMessage} — 클라이언트 폴백으로 전환',
+        );
+        return null;
+      }
+      token = pdfResult.data!.pdfDownloadToken;
+    }
+    if (token == null) {
+      // 방어적 분기 — isPdfReady가 이미 pdfDownloadToken != null을
+      // 보장하고 requestPdf 성공 응답도 항상 토큰을 포함하므로 정상
+      // 경로에서는 도달할 수 없다(§발명 금지 — null 단정 대신 안전
+      // 분기만 둔다).
+      debugPrint('[PremiumSajuShareScreen] 토큰 없음(비정상) — 클라이언트 폴백으로 전환');
+      return null;
+    }
+
+    // 3) 토큰으로 실제 바이트 다운로드.
+    if (mounted) setState(() => _busyMessage = '파일을 내려받고 있어요…');
+    final downloadResult = await _reportApi.downloadPdfBytes(
+      jobId: jobId,
+      token: token,
+    );
+    if (!context.mounted) return null;
+    if (!downloadResult.success) {
+      debugPrint(
+        '[PremiumSajuShareScreen] downloadPdfBytes 실패 -> '
+        '${downloadResult.errorMessage} — 클라이언트 폴백으로 전환',
+      );
+      return null;
+    }
+    final bytes = downloadResult.data!;
+    if (bytes.isEmpty) {
+      debugPrint('[PremiumSajuShareScreen] 서버 PDF가 0바이트 — 클라이언트 폴백으로 전환');
+      return null;
+    }
+    return bytes;
+  }
+
+  /// PDF 바이트를 1회 생성해 반환한다. [TodoWrite #11]부터는 서버가 만든
+  /// "진짜" 전문 PDF([_fetchServerPdfBytes])를 우선 시도하고, 서버 경로가
+  /// 어떤 이유로든 실패하면 기기에서 즉시 만들 수 있는
+  /// [DowanyeoPdfBuilder] 클라이언트 렌더링으로 조용히 폴백한다 — 저장/
+  /// 공유 버튼이 서버 상태에 따라 완전히 막히는 일이 없도록 하기 위함
+  /// (사용자 표준 지시: 완전히 flawless할 것 — 폴백 없이 서버 장애 시
+  /// 버튼이 그냥 죽는 것은 이 원칙 위반).
   Future<Uint8List?> _generatePdf(BuildContext context) async {
+    final serverBytes = await _fetchServerPdfBytes(context);
+    if (serverBytes != null) {
+      if (mounted) setState(() => _busyMessage = null);
+      return serverBytes;
+    }
+    if (!context.mounted) return null;
+
+    if (mounted) setState(() => _busyMessage = '기기에서 PDF를 만들고 있어요…');
     final premiumState = context.read<PremiumSajuState>();
     final sections = premiumState.sections;
     if (sections.isEmpty) {
@@ -127,7 +247,7 @@ class _PremiumSajuShareScreenState extends State<PremiumSajuShareScreen> {
     final name = _resolveName(context);
     final birthSummary = _resolveBirthSummary(context);
     final reportData = _buildReportData(context);
-    return DowanyeoPdfBuilder.build(
+    final bytes = await DowanyeoPdfBuilder.build(
       sections: sections,
       name: name,
       birthSummary: birthSummary,
@@ -135,6 +255,8 @@ class _PremiumSajuShareScreenState extends State<PremiumSajuShareScreen> {
       reportData: reportData,
       timeKnown: premiumState.timeKnown,
     );
+    if (mounted) setState(() => _busyMessage = null);
+    return bytes;
   }
 
   Future<void> _handleSave(BuildContext context) async {
@@ -165,7 +287,12 @@ class _PremiumSajuShareScreenState extends State<PremiumSajuShareScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _busyMessage = null;
+        });
+      }
     }
   }
 
@@ -208,7 +335,12 @@ class _PremiumSajuShareScreenState extends State<PremiumSajuShareScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _busyMessage = null;
+        });
+      }
     }
   }
 
@@ -279,6 +411,19 @@ class _PremiumSajuShareScreenState extends State<PremiumSajuShareScreen> {
                         label: kIsWeb ? '⇩ PDF 다운로드' : '↗ 다른 앱으로 공유',
                         onPressed: _busy ? null : () => _handleShare(context),
                       ),
+                      // [TodoWrite #11] 서버 PDF 생성/다운로드 단계별 진행
+                      // 안내 — 수십 초가 걸릴 수 있는 서버 Playwright 렌더
+                      // 중에 버튼 스피너만으로는 "멈춘 것 같다"는 오해를
+                      // 줄 수 있어 단계 문구를 보여준다.
+                      if (_busy && _busyMessage != null) ...[
+                        const SizedBox(height: 10),
+                        SajuBodyText(
+                          _busyMessage!,
+                          textAlign: TextAlign.center,
+                          fontSize: 12,
+                          color: colors.gold,
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       SajuBodyText(
                         '파일에는 구매자 정보가 은은하게 새겨져 있어요. '
