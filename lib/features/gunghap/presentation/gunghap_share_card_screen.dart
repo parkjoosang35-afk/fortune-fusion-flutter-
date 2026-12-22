@@ -216,8 +216,21 @@ class _GunghapShareCardScreenState extends State<GunghapShareCardScreen> {
             onPressed: _kakaoSharing ? null : _shareKakao,
           ),
           const SizedBox(height: 10),
+          // [버그 수정 — "결과 공유" 화면 완전 빈 화면] 이 Row가 footer
+          // Column의 non-flex 자식이라 세로 방향 제약이 0~Infinity(루즈)로
+          // 내려오는데, `crossAxisAlignment: stretch`가 그 무한 높이를
+          // Expanded(GHButton)에게 그대로 강제(tight)하려다
+          // "BoxConstraints forces an infinite height" 레이아웃 예외를
+          // 던져 전체 화면 렌더가 실패했다(릴리즈 모드에서는 에러 오버레이
+          // 없이 AppBar만 보이는 빈 화면으로 나타남 — 사용자 리포트
+          // 스크린샷과 일치, 위젯 테스트로 동일 예외 재현 확인). 다른
+          // 화면(gunghap_invite_screen.dart 등)의 동일 2버튼 Row 패턴은
+          // crossAxisAlignment를 지정하지 않는다(기본값 center) — 그
+          // 검증된 패턴을 그대로 따라 stretch를 제거한다. GHButton은
+          // 이미 `expand: true`(기본값)로 Expanded 안에서 가로 폭을
+          // 꽉 채우고, 두 버튼이 동일한 minHeight 제약을 쓰므로 세로
+          // 높이도 자연히 맞는다 — stretch 없이도 시각적으로 동일하다.
           Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
                 child: GHButton(
@@ -345,7 +358,14 @@ class _ShareCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = square ? 300.0 : 250.0;
     final height = square ? 300.0 : 444.0;
-    final ringSize = square ? 96.0 : 128.0;
+    // [버그 수정 — 정사각(1:1) 포맷 전환 시 RenderFlex 오버플로우]
+    // 기존 96px 링 + 기본 간격은 정사각 300×300 카드(세로형 250×444보다
+    // 훨씬 낮음)에 담긴 헤더/링/하단 박스 3블록 합이 가용 높이를
+    // 11~50px(인용구 길이에 따라) 초과해 노란/검정 줄무늬 오버플로우를
+    // 일으켰다(위젯 테스트로 재현·측정 완료). 정사각 모드에서만 링을
+    // 더 줄이고(96→78) 아래 각 SizedBox 간격도 비례 축소해 여유를
+    // 만든다 — 세로형(!square) 수치는 1바이트도 바꾸지 않는다.
+    final ringSize = square ? 78.0 : 128.0;
     final showSub = !square && subDisplay != major.name;
     final band = score != null ? GHBand.of(score!) : null;
 
@@ -436,14 +456,16 @@ class _ShareCard extends StatelessWidget {
           const Positioned(bottom: 10, right: 12, child: _CornerStar()),
           // ── 본문 ──
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+            // [버그 수정 — 위와 동일] 정사각 모드는 세로 패딩도 줄여 가용
+            // 높이를 더 확보한다(좌우 20은 동일 유지).
+            padding: EdgeInsets.fromLTRB(20, square ? 12 : 18, 20, square ? 10 : 16),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Column(
                   children: [
                     GHMono('귀인지도', color: GHColors.violetText),
-                    const SizedBox(height: 10),
+                    SizedBox(height: square ? 4 : 10),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -452,7 +474,7 @@ class _ShareCard extends StatelessWidget {
                         Text('궁합지도', style: GHText.cardTitle(size: 13, color: GHColors.accent)),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    SizedBox(height: square ? 6 : 10),
                     Text(
                       '$ownerName ✦ $guestName',
                       textAlign: TextAlign.center,
@@ -477,6 +499,7 @@ class _ShareCard extends StatelessWidget {
                 else
                   const SizedBox.shrink(),
                 Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     if (quote != null)
                       Padding(
@@ -484,21 +507,22 @@ class _ShareCard extends StatelessWidget {
                         child: Text(
                           '"$quote"',
                           textAlign: TextAlign.center,
-                          maxLines: square ? 2 : 3,
+                          maxLines: square ? 1 : 3,
                           overflow: TextOverflow.ellipsis,
-                          style: GHText.ui(size: 12.5, height: 1.55, color: GHColors.fg),
+                          style: GHText.ui(size: square ? 11.5 : 12.5, height: 1.4, color: GHColors.fg),
                         ),
                       ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: square ? 8 : 12),
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      padding: EdgeInsets.symmetric(vertical: square ? 7 : 10),
                       decoration: BoxDecoration(
                         color: GHColors.card.withValues(alpha: .75),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: GHColors.lineSoft),
                       ),
                       child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Text('우리 궁합도 확인해 보세요', style: GHText.ui(size: 11.5, weight: FontWeight.w700, color: GHColors.fg)),
                           const SizedBox(height: 2),
