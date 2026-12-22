@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -310,11 +311,35 @@ class _IncenseRiteDialogState extends State<_IncenseRiteDialog> {
   }
 }
 
-/// 향로 + 연기(간소화된 CSS 연출을 Flutter AnimatedContainer로 근사) —
-/// phase>=3부터 은은한 상승 연기, phase>=1부터 불씨 점등.
-class _Burner extends StatelessWidget {
+/// 향로 + 연기 — phase>=3부터 실제로 위로 피어오르며 좌우로 흔들리고
+/// 옅어지는 연기 가닥 애니메이션(phase>=1부터 불씨 점등).
+///
+/// [버그 수정 — 사용자 리포트: "향을 피우는 애니메이션 효과가 좀
+/// 있어야할듯"] 기존에는 반투명 그라데이션 `Container` 하나를
+/// `AnimatedOpacity`로 켜고 끄기만 할 뿐, 연기 자체는 움직이지 않는
+/// 정지 이미지였다. 실제 향 연기처럼 여러 가닥이 각자 다른 위상으로
+/// 위로 올라가며 옆으로 흔들리고 퍼지면서 옅어지는 루프 애니메이션을
+/// `CustomPainter`로 새로 그린다(벡터 전용 — 영상/래스터 삽화 불사용
+/// 원칙 유지).
+class _Burner extends StatefulWidget {
   const _Burner({required this.phase});
   final int phase;
+
+  @override
+  State<_Burner> createState() => _BurnerState();
+}
+
+class _BurnerState extends State<_Burner> with SingleTickerProviderStateMixin {
+  late final AnimationController _smoke = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _smoke.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -324,23 +349,17 @@ class _Burner extends StatelessWidget {
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
-          if (phase >= 3)
+          if (widget.phase >= 3)
             AnimatedOpacity(
-              opacity: phase >= 3 ? 0.7 : 0,
+              opacity: widget.phase >= 3 ? 1 : 0,
               duration: const Duration(milliseconds: 600),
-              child: Container(
-                width: 36,
-                height: 100,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [
-                      ShrineV3Colors.ink.withValues(alpha: 0.5),
-                      ShrineV3Colors.ink.withValues(alpha: 0.0),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(18),
+              child: SizedBox(
+                width: 110,
+                height: 130,
+                child: AnimatedBuilder(
+                  animation: _smoke,
+                  builder: (context, _) =>
+                      CustomPaint(painter: _IncenseSmokePainter(_smoke.value)),
                 ),
               ),
             ),
@@ -369,14 +388,14 @@ class _Burner extends StatelessWidget {
               width: 4,
               height: 54,
               decoration: BoxDecoration(
-                color: phase >= 1
+                color: widget.phase >= 1
                     ? ShrineV3Colors.goldDeep
                     : ShrineV3Colors.ink3,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
-          if (phase >= 1)
+          if (widget.phase >= 1)
             Positioned(
               bottom: 96,
               child: Container(
@@ -399,6 +418,71 @@ class _Burner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 향 연기 가닥 애니메이션 — 향(불씨) 바로 위에서 시작해 위로 올라가며
+/// 점점 넓게 좌우로 흔들리고(사인파) 위로 갈수록 옅어지는(alpha
+/// 감소 + 두께 증가) 가닥 3개를 서로 다른 위상으로 반복 재생한다.
+/// t는 0..1 루프 진행도(연속 재생이므로 가닥마다 시작 위상을 다르게
+/// 줘서 한 가닥이 사라지는 순간 다른 가닥이 올라오는 것처럼 보이게
+/// 한다 — 실제 향 연기의 "끊임없이 피어오르는" 느낌을 재현).
+class _IncenseSmokePainter extends CustomPainter {
+  _IncenseSmokePainter(this.t);
+  final double t; // 0..1
+
+  static const int _strands = 3;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final baseX = size.width / 2;
+    final baseY = size.height; // 향로 입구(불씨) 위치 = 박스 맨 아래.
+
+    for (var s = 0; s < _strands; s++) {
+      // 가닥마다 시작 위상을 어긋나게 해 끊임없이 피어오르는 느낌을 준다.
+      final phase = (t + s / _strands) % 1.0;
+      if (phase > 0.92) continue; // 막 리셋된 찰나는 그리지 않아 끊김 숨김.
+
+      final rise = phase; // 0(향로 입구)=시작 → 1(맨 위)=소멸.
+      final topY = baseY - rise * size.height;
+      final sway = math.sin(rise * math.pi * 2.2 + s * 1.7) * (8 + rise * 22);
+      final wobble = math.sin(rise * math.pi * 5 + s * 2.3) * (2 + rise * 5);
+      final x = baseX + sway + wobble;
+      final strandWidth = 2.0 + rise * 9.0;
+      final opacity = (1 - rise) * 0.55 * (1 - (s * 0.08));
+
+      final paint = Paint()
+        ..color = ShrineV3Colors.ink.withValues(alpha: opacity.clamp(0, 1))
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2 + rise * 6);
+      canvas.drawCircle(Offset(x, topY), strandWidth, paint);
+
+      // 가닥을 따라 잔상 점 몇 개를 더 찍어 "줄기"처럼 보이게 한다.
+      for (var i = 1; i <= 3; i++) {
+        final subRise = (rise - i * 0.06).clamp(0.0, 1.0);
+        if (subRise <= 0) continue;
+        final subY = baseY - subRise * size.height;
+        final subSway =
+            math.sin(subRise * math.pi * 2.2 + s * 1.7) * (8 + subRise * 22);
+        final subWobble =
+            math.sin(subRise * math.pi * 5 + s * 2.3) * (2 + subRise * 5);
+        final subX = baseX + subSway + subWobble;
+        final subWidth = 1.5 + subRise * 7.0;
+        final subOpacity = (1 - subRise) * 0.35 * (1 - (s * 0.08));
+        canvas.drawCircle(
+          Offset(subX, subY),
+          subWidth,
+          Paint()
+            ..color = ShrineV3Colors.ink.withValues(
+              alpha: subOpacity.clamp(0, 1),
+            )
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2 + subRise * 5),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _IncenseSmokePainter oldDelegate) =>
+      oldDelegate.t != t;
 }
 
 /// ir-talis: 부적이 실에 매달려 내려오고(hang-in), 연기가 닿기 시작하는

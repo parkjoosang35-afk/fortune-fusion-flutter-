@@ -55,6 +55,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/router/main_bottom_nav_bar.dart';
 import '../../../core/util/original_result_capture.dart';
+import '../../share/application/share_service.dart';
 import '../../auth/application/login_required_navigator.dart';
 import '../../../core/util/save_filename.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -74,7 +75,6 @@ import '../widgets/gh_screen.dart';
 import '../widgets/person_pair.dart';
 import '../widgets/star_map.dart';
 import 'gunghap_home_screen.dart';
-import 'gunghap_share_card_screen.dart';
 
 class GunghapResultScreen extends StatefulWidget {
   const GunghapResultScreen({super.key, required this.resultId});
@@ -99,6 +99,7 @@ class _GunghapResultScreenState extends State<GunghapResultScreen> {
   // 동일한 키를 재사용한다(별도 캡처 레이어를 새로 만들지 않음).
   final _originalResultKey = GlobalKey();
   bool _savingImage = false;
+  bool _sharingImage = false;
   // [S17 신규 — "✦ 상세 보고서 다시 보기"] 해금 후 Footer 버튼이 눌리면
   // 이미 화면에 그려진 DETAIL REPORT 섹션으로 스크롤만 이동한다(이
   // 프로젝트는 상세 보고서를 별도 화면으로 분리하지 않고 같은 화면에
@@ -243,36 +244,40 @@ class _GunghapResultScreenState extends State<GunghapResultScreen> {
     }
   }
 
-  // [S24 완성 — Footer "공유" 버튼] 00_DEV_MAPPING.md §5 S17 항목 12
-  // "Footer: Secondary 92 「공유」" → S17 임시 구현(공용 ShareService.
-  // shareImageDirectly 직접 호출)은 S24(공유 카드 전용 화면)가 구현된
-  // 지금 더 이상 쓰이지 않는다. 결과 데이터는 이미 이 화면이 provider
-  // 에서 들고 있으므로, 전용 카드 데이터만 뽑아 S24로 push한다 — 결과
-  // 조회/과금 로직은 전혀 건드리지 않는다.
-  void _shareResult() {
+  // [버그 수정 — 사용자 리포트: "궁합지도 결과보기에서 공유하기을 그냥
+  // 결과보기울 통째로 그대로 사진저장해서 사진 공유하기을 말하는거야
+  // 공유하기는 다 그렇게 하고 있잔아"] 기존에는 "공유" 버튼을 누르면
+  // 결과 화면과는 별도로 디자인된 "공유 카드"(GunghapShareCardScreen —
+  // 세로형/정사각 카드, 다른 레이아웃)로 이동해 그 카드만 캡처/공유
+  // 했다. 하지만 다른 결과 화면(타로/귀인지도 등)은 전부 "지금 보고
+  // 있는 결과 화면 전체를 그대로 이미지로 캡처해 OS 공유 시트로
+  // 보내는" 동일한 패턴([ShareService.shareImageDirectly] +
+  // [captureOriginalResult])을 쓰고 있어, 사용자가 기대한 것도 그
+  // 통일된 동작이다. 이 화면이 이미 쓰고 있는 동일한 RepaintBoundary
+  // 캡처 키(_originalResultKey, "결과 이미지로 저장하기"와 공유)를
+  // 그대로 재사용해 통째로 캡처한 뒤 바로 공유한다 — 과금/조회 로직은
+  // 전혀 건드리지 않는다. (레거시 "공유 카드" 화면은 더 이상 이
+  // 버튼에서 호출하지 않지만 파일 자체는 삭제하지 않는다.)
+  Future<void> _shareResult() async {
+    if (_sharingImage) return;
     final result = context.read<GunghapProvider>().result;
     if (result == null) return;
-    final ownerName = result['ownerName'] as String? ?? '나';
-    final guestName = result['guestName'] as String? ?? '상대방';
-    final majorId = result['majorId'] as String?;
-    final major = ghMajorById(majorId);
-    final subName = result['subName'] as String?;
-    final chemistryScore = result['chemistryScore'];
-    final score = chemistryScore is num ? chemistryScore.toInt() : null;
-    final relationTypeDesc = result['relationTypeDesc'] as String?;
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => GunghapShareCardScreen(
-          resultId: widget.resultId,
-          ownerName: ownerName,
-          guestName: guestName,
-          major: major,
-          subDisplay: subName ?? major.name,
-          score: score,
-          relationTypeDesc: relationTypeDesc,
-        ),
-      ),
-    );
+    setState(() => _sharingImage = true);
+    try {
+      final bytes = await captureOriginalResult(_originalResultKey);
+      if (!mounted) return;
+      final majorId = result['majorId'] as String?;
+      final major = ghMajorById(majorId);
+      final subName = result['subName'] as String?;
+      final title = '${subName ?? major.name} 결과 · 궁합지도';
+      await ShareService.shareImageDirectly(context, title, bytes);
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(context, '결과 이미지를 공유하지 못했어요. 다시 시도해주세요.', isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _sharingImage = false);
+    }
   }
 
   void _openMapHighlight() {
@@ -337,9 +342,9 @@ class _GunghapResultScreenState extends State<GunghapResultScreen> {
                   SizedBox(
                     width: 92,
                     child: GHButton(
-                      label: '공유',
+                      label: _sharingImage ? '…' : '공유',
                       variant: GHButtonVariant.secondary,
-                      onPressed: _shareResult,
+                      onPressed: _sharingImage ? null : _shareResult,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -695,10 +700,7 @@ class _ResultBody extends StatelessWidget {
             previewText: relationTypeDesc,
           ),
         ] else ...[
-          GHSectionHead(
-            key: detailSectionKey,
-            title: '상세 궁합 보고서',
-          ),
+          GHSectionHead(key: detailSectionKey, title: '상세 궁합 보고서'),
           if (refunded) ...[
             const _RefundNoticeBanner(),
             const SizedBox(height: 14),
@@ -1683,7 +1685,10 @@ class _DetailReportV4 extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(ghSanitizeHanja(axisBodies[i]), style: GHText.reportBody()),
+                  Text(
+                    ghSanitizeHanja(axisBodies[i]),
+                    style: GHText.reportBody(),
+                  ),
                   const SizedBox(height: 12),
                   const _FactTag(),
                 ],
@@ -1754,7 +1759,10 @@ class _DetailReportV4 extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Text(ghSanitizeHanja(improvement), style: GHText.reportBody()),
+                        Text(
+                          ghSanitizeHanja(improvement),
+                          style: GHText.reportBody(),
+                        ),
                       ],
                     ),
                   ),
