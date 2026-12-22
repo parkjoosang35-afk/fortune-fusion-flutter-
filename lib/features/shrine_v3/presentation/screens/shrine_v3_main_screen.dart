@@ -244,30 +244,12 @@ class _HeroSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                height: 28,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                alignment: Alignment.center,
-                // [버그 수정 2026-12-08] QA 1차 §2: 알약 배경은 v5.css
-                // `.pill{background:rgba(217,181,106,.15)}`인 금색
-                // 틴트여야 하는데, 기존에는 흰색 틴트인 card2를 쓰고
-                // 있었다. 전용 상수 pillGoldBg로 교체. 높이도 스펙의
-                // 28px을 명시적으로 고정한다.
-                decoration: BoxDecoration(
-                  color: ShrineV3Colors.pillGoldBg,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: ShrineV3Colors.line),
-                ),
-                child: Text(
-                  '도완녀의 부적',
-                  style: ShrineV3TextStyles.ui.copyWith(
-                    fontSize: 12,
-                    color: ShrineV3Colors.gold2,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
+              // [버그 수정 — 사용자 리포트: "신당 이미지에 있는 도완녀의부적
+              // 박스및 글씨 삭제"] 사진 아래 끝(70~100% 페이드 구간)과 겹쳐
+              // 떠 있던 「도완녀의 부적」 알약 배지를 완전히 제거한다. 같은
+              // 문구는 바로 아래 S1-2 분류 칩 바("전체"/"재물"/… 칩들)와
+              // 하단 탭의 "도완녀의 부적" 탭에 이미 표시되고 있어 중복이기도
+              // 했다.
               Text(
                 '$heroName님의 소망을\n정성껏 써 올립니다',
                 textAlign: TextAlign.center,
@@ -508,9 +490,7 @@ class _SuneungFeatureCard extends StatelessWidget {
                         IntrinsicWidth(
                           child: Container(
                             height: 32,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: ShrineV3Colors.seal,
@@ -574,7 +554,16 @@ class _SuneungFeatureCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           SizedBox(
-            height: 196,
+            // [버그 수정 — 사용자 리포트: "메인에 부적들 크기가 다잘림"]
+            // v5.css `.rail`은 높이를 고정하지 않고 카드 내용(이미지+이름+
+            // 설명)만큼 자연스럽게 늘어나는데, 이 SizedBox는 196px로
+            // 고정돼 있었다. 카드 폭 132(패딩 16 제외 이미지 폭 116)에
+            // 1:2.4 비율을 적용하면 이미지만으로도 278px(116×2.4)가
+            // 필요해, 196px 안에서는 Column이 강제로 짜부라지며 이미지
+            // 아래쪽(한지 배경의 강 그림·팔괘 도장 부분)이 통째로 잘려
+            // 보이는 레이아웃 버그였다. _talismanCardHeight로 카드 폭·
+            // 비율에 맞는 실제 필요 높이를 계산해 정확히 맞춘다.
+            height: _talismanCardHeight(132, 1 / 2.4),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.only(right: 18),
@@ -674,7 +663,10 @@ class _CategoryRail extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         SizedBox(
-          height: 196,
+          // [버그 수정 — 사용자 리포트: "메인에 부적들 크기가 다잘림"]
+          // 아래 _talismanCardHeight 참고 — 고정 196px이 카드가 실제로
+          // 필요로 하는 높이보다 작아 이미지 아래쪽이 잘려 보였다.
+          height: _talismanCardHeight(132, 1 / 2.2),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: items.length,
@@ -689,6 +681,28 @@ class _CategoryRail extends StatelessWidget {
       ],
     );
   }
+}
+
+/// [버그 수정 — 사용자 리포트: "메인에 부적들 크기가 다잘림"] 가로 넘김
+/// 레일/수능 대표 카드의 부적 썸네일이 고정 높이(196px) 안에 들어가지
+/// 못해, 그림 아래쪽(강 그림·팔괘 도장 부분 등)이 ListView 뷰포트
+/// 경계에 의해 그대로 잘려 보이던 버그를 고친다. [_TalismanCard]가 실제로
+/// 그리는 요소(이미지 + 8px 간격 + 이름 1줄 + 설명 최대 2줄 + 상하 패딩
+/// 8/10)를 그대로 합산해 "잘리지 않는" 정확한 카드 높이를 계산한다.
+double _talismanCardHeight(double cardWidth, double aspectRatio) {
+  final imageWidth = cardWidth - 16; // Container 좌우 패딩 8+8
+  final imageHeight = imageWidth / aspectRatio;
+  const nameLineHeight = 19.0; // 13.5px, w700 — 한 줄
+  const descTwoLinesHeight = 32.0; // 11px, 최대 2줄
+  const topPadding = 8.0;
+  const imageToTextGap = 8.0;
+  const bottomPadding = 10.0;
+  return topPadding +
+      imageHeight +
+      imageToTextGap +
+      nameLineHeight +
+      descTwoLinesHeight +
+      bottomPadding;
 }
 
 /// README/HTML `Card` 컴포넌트 — 부적 이미지(기본 1:2.2, 수능 대표

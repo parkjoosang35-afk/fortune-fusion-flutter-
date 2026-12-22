@@ -6,32 +6,32 @@ import 'package:flutter/material.dart';
 import '../../domain/shrine_order.dart';
 import '../theme/shrine_v3_theme.dart';
 import '../widgets/shrine_asset_path.dart';
-import '../widgets/unique_talisman_overlay.dart';
 import 'shrine_v3_result_screen.dart';
 import '../../../../theme/app_background.dart';
 import '../../../../core/widgets/sized_asset_image.dart';
 
 /// 신당(THE SHRINE) v3 — 07 부탁 연출.
 ///
-/// [배경 인물 사진 완전 제거 — 2026-12-11 버그 수정] 사용자 리포트:
-/// "야 아ㅏ직도 그대로잔아 바귄게 없네" — 직전 수정에서도 화면 하단
-/// 65~70%를 선생님 실사 사진이 뒤덮고 있었다(스크린샷 확인). 원인은
-/// v5.css에 `.rt .dw{...}` 셀렉터가 "정의"는 되어 있지만, 실제
-/// prototype/app.jsx `Ask()` 컴포넌트의 JSX(`<div className="rt">
-/// <div className="shade"/>{...tw...}{...recv...}{...cap...}</div>`)
-/// 안에는 `className="dw"`를 가진 엘리먼트가 **단 하나도 렌더링되지
-/// 않는다** — 즉 그 CSS 룰은 구버전에서 쓰다 만 죽은 코드이고, 실제
-/// 화면에는 배경 인물 사진이 전혀 없다. 01_부탁하기_이후_화면_개발지시서
-/// §2 "사람 사진을 부적 뒤에 깔지 않음"이 가리키는 게 바로 이것이다.
-/// 배경은 오직 방사형 남색 그라데이션 2겹만 남긴다
-/// (`radial-gradient(60% 45% at 50% 40%, rgba(217,181,106,.18),
-/// transparent 70%), radial-gradient(120% 80% at 50% 0%, #1c2c5e,
-/// #070c20 70%)`) — 선생님 사진은 하단 대사 칸(`.cap .spk .av`,
-/// 64×64 원형)에만 작게 등장한다.
-///   - 부적 종이는 "먹물이 위→아래로 번지며 글씨가 채워지는" 마스크
-///     애니메이션(쓰기 단계) → 아래에서부터 타 들어가는 경계선(태우기
-///     단계) + 잉걸불 파티클로 표현한다(모두 벡터/CustomPainter,
-///     영상·래스터 삽화 불사용).
+/// [2026-12-13 전면 재구성 — `02_부탁연출_디자인.html` 규격표 그대로 구현]
+/// 사용자가 전달한 핸드오프 문서 `02_부탁연출_디자인.html`의 4장짜리 "정답
+/// 화면"과 그 아래 비교표·규격표를 그대로 따른다. 이전 구현이 가진 4가지
+/// 결함과 그 교정:
+///   1) 부적 양옆 금색 띠 — 빈 한지(blank)가 부적 그림보다 넓은 상자에
+///      그려져 생긴 문제. `.tal{aspect-ratio:407/1360}` 상자 **하나**에
+///      blank 배경과 부적 이미지를 **정확히 같은 크기**로 Stack.expand
+///      하여 겹친다(이제 두 레이어가 항상 동일한 박스를 공유).
+///   2) 이름이 부적 위에 겹침 — 부적 이미지 위에 올라가던 세로쓰기 이름
+///      라벨을 완전히 제거하고, **부적 아래** "신청 {이름}" 알약
+///      배지(`.name`)로 분리했다. 부적 박스 안에는 이미지와 백지만 있다.
+///   3) 화면 아래 절반이 빔 — 대사 칸(`.cap`)을 `Positioned(bottom:0,
+///      height:214)`로 화면 맨 아래 고정하고, 부적 영역(`.stage`)은
+///      `top:52 ~ bottom:214` 사이 **남은 공간 전체**를 차지하며 부적은
+///      그 안에서 최대 높이 400까지 크게 표시된다.
+///   4) 건너뛰기가 오른쪽 끝에 뜸 — 진행 막대 바로 아래, 가운데 정렬된
+///      작은 밑줄 글씨로 옮겼다. 마지막 단계(완료)에서는 "[부적 받기 ›]"
+///      버튼으로 바뀐다(`.ft`/`.btn`).
+/// 신청자 이름과 대사의 "○○님"은 전부 `widget.order.ownerName`(로그인한
+/// 실제 회원 이름)으로 보간하며, 하드코딩된 이름은 전혀 쓰지 않는다.
 class ShrineV3AskScreen extends StatefulWidget {
   const ShrineV3AskScreen({super.key, required this.order});
   final ShrineOrder order;
@@ -53,7 +53,9 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
     vsync: this,
     duration: const Duration(milliseconds: 4200),
   );
-  // v5.css `.nm{animation:fdIn .8s ease 4.4s forwards}` — 이름표 페이드인.
+  // "신청 {이름}" 알약 배지 — 쓰기 완료 후 페이드인, 태우기 단계에서는
+  // 다시 숨겨짐(02_부탁연출_디자인.html ③ 화면: `<span class="name"
+  // style="opacity:0">`).
   bool _nameVisible = false;
   // 태우기 단계의 잉걸불/재 파티클 루프.
   late final AnimationController _emberController = AnimationController(
@@ -61,20 +63,25 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
     duration: const Duration(milliseconds: 1600),
   )..repeat();
 
-  // 01_부탁하기 지시서(2026-12-11 최신) §1: 화면의 모든 「○○님」은
-  // 로그인한 회원 이름이어야 한다(고정값 「서연님」 금지). 이 목록을
-  // build()에서 widget.order.ownerName으로 보간한다(List<String>
-  // Function(String) 형태로 바꿔 고정 문자열을 없앤다).
+  // 01_부탁하기 지시서 §1: 화면의 모든 「○○님」은 로그인한 회원 이름이어야
+  // 한다(고정값 금지). widget.order.ownerName으로 보간한다.
   static List<String> _say(String name) => [
     '$name님의 소망, 잘 들었습니다.',
     '한 획 한 획, 소망을 옮겨 적습니다.',
     '다 썼습니다. 부적을 눌러 하늘에 올려 보내십시오.',
     '불길이 소망을 하늘로 데려갑니다.',
-    // app.jsx 원문: '... ' + ME.name + '님 몫으로 한 장 더 써 두었습니다.'
     '태운 것은 끝이 아닙니다. $name님 몫으로 한 장 더 써 두었습니다.',
-    '받으십시오. 세상에 한 장뿐인 부적입니다.',
+    // 02_부탁연출_디자인.html ④ 규격: "받으십시오. {이름}님께 드리는
+    // 세상에 한 장뿐인 부적입니다."
+    '받으십시오. $name님께 드리는 세상에 한 장뿐인 부적입니다.',
   ];
   static const _lab = ['듣기', '쓰기', '태우기', '받기'];
+
+  // 부적 원본 비율(407:1360) — 핸드오프 규격 `aspect-ratio:407/1360` 그대로.
+  static const double _talAspect = 407 / 1360;
+  static const double _talMaxHeight = 400;
+  static const double _capHeight = 214;
+  static const double _stageTop = 52;
 
   @override
   void initState() {
@@ -131,7 +138,9 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
       t.cancel();
     }
     _burnTimer?.cancel();
-    _inkController.stop();
+    _inkController
+      ..stop()
+      ..value = 1;
     setState(() {
       _burn = 1;
       _nameVisible = true;
@@ -161,6 +170,12 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
   @override
   Widget build(BuildContext context) {
     final t = widget.order.talisman;
+    final ownerName = widget.order.ownerName;
+    // ③ 태우기 단계에서는 이름 배지가 자리만 차지한 채 보이지 않는다.
+    final nameOpacity = (_nameVisible && _p != 3) ? 1.0 : 0.0;
+    final showHint = _p == 2;
+    final showTapGlow = _p == 2;
+    final showReceiveGlow = _p >= 4;
 
     return Scaffold(
       backgroundColor: AppBackground.base,
@@ -192,11 +207,6 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
                 ),
               ),
             ),
-            // [배경 인물 사진 제거] 여기 있던 도완녀 선생님 실사 사진(화면
-            // 하단 65~70% 차지)은 app.jsx `Ask()`의 실제 JSX에 대응하는
-            // 엘리먼트가 없는 — v5.css에만 죽어 있던 `.rt .dw` 셀렉터를
-            // 잘못 구현한 것이었다. 완전히 삭제했다. 선생님 사진은 아래
-            // `.cap .spk .av`(64×64 원형)에만 등장한다.
             // v5.css `.rt .shade` — 아래쪽을 짙게 덮는 그라데이션.
             const DecoratedBox(
               decoration: BoxDecoration(
@@ -208,116 +218,108 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
                 ),
               ),
             ),
-            // 쓰기/다씀/태우기(p 1~3) 구간 — 부적 종이(먹물 번짐 + 타들어감).
-            if (_p >= 1 && _p <= 3)
-              Positioned(
-                // v5.css 최종 override: `.rt .tw{top:56px;width:124px;
-                // height:auto}` — 이전 top:12%(비율)는 디자인 스펙과
-                // 다른 고정 px 값(56)으로 교체한다.
-                top: 56,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: _TalismanPaper(
-                    talisman: t,
-                    inkController: _inkController,
-                    // [버그수정] 이전 코드가 `_p >= 2 ? 1 : 0`로 되어 있어
-                    // p==2(탭 대기) 단계에서 burn=1(완전 소각)이 적용되어
-                    // 부적이 화면에서 통째로 사라지는 결함이 있었다. burn은
-                    // 오직 p==3(태우기) 진행 중에만 올라가야 하고, 그 외
-                    // 단계(쓰기 완료 직후·탭 대기)에서는 0(안 탐)이어야
-                    // 완성된 부적이 그대로 보인다.
-                    burn: _p == 3 ? _burn : 0,
-                    isBurning: _p == 3,
-                    emberController: _emberController,
-                    nameVisible: _nameVisible,
-                    ownerName: widget.order.ownerName,
-                  ),
-                ),
-              ),
-            if (_p == 2)
-              Positioned(
-                top: 56 + 180,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Text(
-                    '부적을 눌러 태우기',
-                    style: ShrineV3TextStyles.ui.copyWith(
-                      color: ShrineV3Colors.ink,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ),
-            // README §9-5 — 화면에 한자 단독 표기(이전 `.seal3` 배지)는
-            // 두지 않는다. 받은 부적(p>=4)은 화면 상단 12%에 고정 노출.
-            if (_p >= 4)
-              Positioned(
-                // v5.css 최종 override: `.rt .recv{top:56px;width:124px}`
-                // (S4 전용 — S5 결과 화면의 150px과는 다른 스펙이다).
-                top: 56,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: UniqueTalismanOverlay(
-                    order: widget.order,
-                    width: 124,
-                    useThumb: true,
-                  ),
-                ),
-              ),
-            // [버그 수정 — 2026-12-11, 사용자 확인: "영상으로 보내준 게
-            // 버그"] 캡션(아바타+대사+단계바) 블록을 `Align(bottomCenter)`로
-            // 화면의 실제 바닥에 고정하면, 프로토타입 목업(390×844) 밖의
-            // 실제 기기/브라우저 화면(세로로 더 긴 경우)에서는 부적과
-            // 캡션 사이에 불필요하게 큰 암흑 공백이 생긴다(사용자가 영상
-            // 녹화로 보여준 바로 그 증상). v5.css `.rt .tw{top:56px}` 바로
-            // 다음에 `.rt .cap`이 오는 문서 순서를 그대로 따라 — 화면
-            // 바닥이 아니라 부적/받은 부적 바로 아래 고정 위치에 캡션을
-            // 배치한다. 부적 높이는 `_TalismanPaper`와 동일한 124×2.3.
+            // ── 부적 영역(.stage) — 상태바 아래 52px ~ 대사 칸(214) 위 ──
             Positioned(
-              top: 56 + 124 * 2.3 + 24,
+              top: _stageTop,
               left: 0,
               right: 0,
+              bottom: _capHeight,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final stageW = constraints.maxWidth;
+                  final stageH = constraints.maxHeight;
+                  // 이름 배지(28) + 간격(12)은 항상 자리 차지(opacity만
+                  // 변함). 탭 안내 힌트는 ②단계에서만 추가로 차지.
+                  final reserved =
+                      12.0 + 28.0 + (showHint ? (8.0 + 16.0) : 0.0);
+                  var talH = (stageH - reserved).clamp(0.0, _talMaxHeight);
+                  if (talH <= 0) {
+                    talH = math.min(stageH, _talMaxHeight);
+                  }
+                  var talW = talH * _talAspect;
+                  final maxW = stageW - 24;
+                  if (talW > maxW) {
+                    talW = maxW;
+                    talH = talW / _talAspect;
+                  }
+
+                  return Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _TalismanBox(
+                        width: talW,
+                        height: talH,
+                        talisman: t,
+                        inkController: _inkController,
+                        burn: _p == 3 ? _burn : 0,
+                        isBurning: _p == 3,
+                        emberController: _emberController,
+                        showTapGlow: showTapGlow,
+                        showReceiveGlow: showReceiveGlow,
+                      ),
+                      const SizedBox(height: 12),
+                      // `.name` — "신청" + 회원 이름 알약 배지. 부적
+                      // 이미지 위에는 절대 얹지 않고, 항상 부적 아래
+                      // 별도 자리에 둔다(이전 겹침 버그 수정).
+                      AnimatedOpacity(
+                        opacity: nameOpacity,
+                        duration: const Duration(milliseconds: 800),
+                        child: _NamePill(name: ownerName),
+                      ),
+                      if (showHint) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          '부적을 눌러 태워 올려 주세요',
+                          style: ShrineV3TextStyles.ui.copyWith(
+                            color: ShrineV3Colors.gold2,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            ),
+            // ── 대사 칸(.cap) — 화면 맨 아래 고정, 높이 214 ──
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: _capHeight,
               child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-                decoration: BoxDecoration(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
+                decoration: const BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.75),
-                    ],
+                    colors: [Color(0x00070C20), Color(0xE6070C20)],
+                    stops: [0.0, 0.22],
                   ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // README S4: "선생님 사진 64×64(radius 16, 금색
-                    // 테두리) + 「도완녀 선생님」 이름표" — 사진은 이
-                    // 대사 칸에만 두고, 부적 뒤(위 Stack)에는 큰 배경
-                    // 삽화로 깔지 않는다.
+                    // `.spk .av{48×48, radius 14}` + 「도완녀 선생님」.
                     Row(
                       children: [
                         Container(
-                          width: 64,
-                          height: 64,
+                          width: 48,
+                          height: 48,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: ShrineV3Colors.gold,
-                              width: 1.5,
+                              width: 1,
                             ),
                           ),
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(14.5),
+                            borderRadius: BorderRadius.circular(13),
                             child: SizedAssetImage(
                               path: shrineSceneImage('dowannyeo'),
                               fit: BoxFit.cover,
-                              alignment: Alignment.topCenter,
+                              alignment: const Alignment(0, -0.88),
                               errorBuilder: (_, __, ___) =>
                                   Container(color: ShrineV3Colors.paperDark),
                             ),
@@ -327,73 +329,130 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
                         Text(
                           '도완녀 선생님',
                           style: ShrineV3TextStyles.ui.copyWith(
-                            color: ShrineV3Colors.gold,
-                            fontSize: 12,
+                            color: ShrineV3Colors.gold2,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _say(widget.order.ownerName)[_p],
-                      style: ShrineV3TextStyles.body.copyWith(
-                        color: ShrineV3Colors.ink,
-                        fontSize: 14,
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 50),
+                        child: Text(
+                          _say(ownerName)[_p],
+                          style: ShrineV3TextStyles.body.copyWith(
+                            color: ShrineV3Colors.ink,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            height: 1.55,
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const Spacer(),
+                    // `.steps` — 진행 4칸.
                     Row(
                       children: List.generate(_lab.length, (i) {
                         final on = _step >= i;
                         return Expanded(
-                          child: Column(
-                            children: [
-                              Container(
-                                height: 3,
-                                color: on
-                                    ? ShrineV3Colors.gold
-                                    : Colors.white24,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                _lab[i],
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: on
-                                      ? ShrineV3Colors.gold
-                                      : Colors.white54,
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              left: i == 0 ? 0 : 2.5,
+                              right: i == _lab.length - 1 ? 0 : 2.5,
+                            ),
+                            child: Column(
+                              children: [
+                                Container(
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(2),
+                                    color: on
+                                        ? ShrineV3Colors.gold
+                                        : ShrineV3Colors.ink.withValues(
+                                            alpha: 0.15,
+                                          ),
+                                  ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 6),
+                                Text(
+                                  _lab[i],
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: on
+                                        ? ShrineV3Colors.gold2
+                                        : ShrineV3Colors.ink.withValues(
+                                            alpha: 0.48,
+                                          ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         );
                       }),
                     ),
-                    if (_p == 5) ...[
-                      const SizedBox(height: 14),
+                    const SizedBox(height: 12),
+                    // `.ft` — 완료 전: 가운데 작은 밑줄 "건너뛰기".
+                    // 완료(⑤): 전체 너비 "[부적 받기 ›]" 버튼.
+                    if (_p == 5)
                       SizedBox(
                         width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: _goResult,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: ShrineV3Colors.seal,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                        height: 48,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            gradient: const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Color(0xFFF0D595), Color(0xFFB8903F)],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: ShrineV3Colors.gold.withValues(
+                                  alpha: 0.28,
+                                ),
+                                blurRadius: 24,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: _goResult,
+                              child: Center(
+                                child: Text(
+                                  '부적 받기 ›',
+                                  style: ShrineV3TextStyles.body.copyWith(
+                                    color: const Color(0xFF1A1408),
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                          child: const Text('부적 받기 ›'),
                         ),
-                      ),
-                    ] else
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: _skip,
-                          child: const Text(
+                      )
+                    else
+                      Center(
+                        child: GestureDetector(
+                          onTap: _skip,
+                          child: Text(
                             '건너뛰기',
-                            style: TextStyle(color: Colors.white70),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: ShrineV3Colors.ink.withValues(alpha: 0.48),
+                              decoration: TextDecoration.underline,
+                              decorationColor: ShrineV3Colors.ink.withValues(
+                                alpha: 0.48,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -408,175 +467,194 @@ class _ShrineV3AskScreenState extends State<ShrineV3AskScreen>
   }
 }
 
-/// 부적 종이 한 장 — 백지(gold) 위에 먹물(부적 그림)이 위→아래로
-/// 번지며 드러나고(쓰기), 그 다음 아래에서부터 타 들어가며(태우기)
-/// 사라지는 애니메이션. v5.css `.rt .tw/.paper/.ink/.blank/.fx` 재현.
-class _TalismanPaper extends StatelessWidget {
-  const _TalismanPaper({
+/// `.name` — "신청"(흐림) + 회원 이름(금색) 알약 배지. 부적 이미지와는
+/// 완전히 분리된 위젯이며, 부적 박스 밖(아래)에만 배치한다.
+class _NamePill extends StatelessWidget {
+  const _NamePill({required this.name});
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 28,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: ShrineV3Colors.gold.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: ShrineV3Colors.gold.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '신청',
+            style: ShrineV3TextStyles.body.copyWith(
+              color: ShrineV3Colors.ink.withValues(alpha: 0.48),
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            name,
+            style: ShrineV3TextStyles.body.copyWith(
+              color: ShrineV3Colors.gold2,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 부적 상자(`.tal`) — 빈 한지(blank)와 부적 그림을 **정확히 같은
+/// width×height** 안에 Stack.expand로 겹친다(이전의 "금색 띠" 버그는
+/// 한지 배경이 부적보다 넓은 별도 박스였기 때문이었다). 이미지 위에는
+/// 이름/글자 등 어떤 오버레이도 얹지 않는다 — `.tal img{object-fit:
+/// contain}` 그대로 재현.
+class _TalismanBox extends StatelessWidget {
+  const _TalismanBox({
+    required this.width,
+    required this.height,
     required this.talisman,
     required this.inkController,
     required this.burn,
     required this.isBurning,
     required this.emberController,
-    required this.nameVisible,
-    required this.ownerName,
+    required this.showTapGlow,
+    required this.showReceiveGlow,
   });
 
+  final double width;
+  final double height;
   final dynamic talisman;
   final AnimationController inkController;
   final double burn;
   final bool isBurning;
   final AnimationController emberController;
-  final bool nameVisible;
-  final String ownerName;
+  final bool showTapGlow;
+  final bool showReceiveGlow;
 
   @override
   Widget build(BuildContext context) {
-    // v5.css 최종 override: `.rt .tw{top:56px;width:124px;height:auto}` +
-    // `.rt .paper img{width:100%;height:auto;object-fit:contain}` — 부적
-    // 그림 전체가 잘리지 않고 보여야 한다(이전 150×340/cover는 위아래가
-    // 잘리는 결함이었다). 원본 비율 2.3(가로:세로)을 그대로 적용해 높이를
-    // 계산한다.
-    const w = 124.0, h = 124.0 * 2.3;
     final imgPath = shrineAssetPath(
-      (talisman.thumbPath != null &&
-              (talisman.thumbPath as String).isNotEmpty)
+      (talisman.thumbPath != null && (talisman.thumbPath as String).isNotEmpty)
           ? talisman.thumbPath as String
           : talisman.imagePath as String,
     );
 
-    return SizedBox(
-      width: w,
-      height: h,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // 백지(먹물이 아직 닿지 않은 부분) + 그 위에 먹물로 드러나는
-          // 부적 그림을 위→아래 마스크로 겹쳐 그린다. 태우기 단계에서는
-          // 아래쪽부터(burn 진행도만큼) 잘려 사라진다.
-          ClipRect(
-            clipper: _BottomBurnClipper(burn),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                // 백지(gold) 배경.
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFFF3D98A), Color(0xFFE6BF5A)],
-                    ),
-                  ),
-                ),
-                // 먹물로 드러나는 부적 그림(위→아래 reveal).
-                AnimatedBuilder(
-                  animation: inkController,
-                  builder: (context, child) {
-                    return ClipRect(
-                      clipper: _TopRevealClipper(inkController.value),
-                      child: child,
-                    );
-                  },
-                  child: SizedAssetImage(
-                    path: imgPath,
-                    width: w,
-                    height: h,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: ShrineV3Colors.ink,
-                      alignment: Alignment.center,
-                      child: Text(
-                        talisman.hanja as String,
-                        style: ShrineV3TextStyles.title.copyWith(
-                          fontSize: 40,
-                          color: ShrineV3Colors.seal,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // v5.css `.rt .nm` — 이름 세로쓰기 라벨, 쓰기 단계 중반 이후 페이드인.
-          Positioned(
-            right: 10,
-            top: h * 0.4,
-            child: AnimatedOpacity(
-              opacity: nameVisible ? 1 : 0,
-              duration: const Duration(milliseconds: 800),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 2,
-                  vertical: 6,
-                ),
-                color: const Color(0x99F3D98A),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final ch in ownerName.characters)
-                      Text(
-                        ch,
-                        style: const TextStyle(
-                          color: Color(0xFF8F120B),
-                          fontFamily: 'Pretendard',
-                          fontWeight: FontWeight.w900,
-                          fontSize: 14,
-                          height: 1.3,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                  ],
+    // `.tal{box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 36px
+    // rgba(217,181,106,.22)}` + ②탭대기(`.tal.tap`) 금색 테두리/글로우 +
+    // ④받기(`.tal` 인라인 style) 더 강한 금빛 글로우.
+    final shadows = <BoxShadow>[
+      BoxShadow(
+        color: Colors.black.withValues(alpha: 0.55),
+        blurRadius: 40,
+        offset: const Offset(0, 18),
+      ),
+      BoxShadow(
+        color: ShrineV3Colors.gold.withValues(alpha: 0.22),
+        blurRadius: 36,
+      ),
+      if (showTapGlow)
+        BoxShadow(
+          color: ShrineV3Colors.gold2.withValues(alpha: 0.55),
+          blurRadius: 40,
+        ),
+      if (showReceiveGlow)
+        BoxShadow(
+          color: const Color(0xFFFFE296).withValues(alpha: 0.6),
+          blurRadius: 50,
+        ),
+    ];
+
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(3),
+        boxShadow: shadows,
+        border: showTapGlow
+            ? Border.all(
+                color: ShrineV3Colors.gold2.withValues(alpha: 0.7),
+                width: 2,
+              )
+            : null,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(3),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // `.tal .blank` — 빈 한지(부적과 완전히 동일한 박스).
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFF3D98A), Color(0xFFE6BF5A)],
                 ),
               ),
             ),
-          ),
-          // 테두리 그림자(종이 입체감).
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.5),
-                      blurRadius: 20,
-                      offset: const Offset(0, 12),
+            // 먹물로 위→아래 드러나는 부적 그림. `.tal img{object-fit:
+            // contain}` — 박스 비율이 이미지 원본 비율(407:1360)과
+            // 동일하므로 레터박스 없이 꽉 찬다.
+            AnimatedBuilder(
+              animation: inkController,
+              builder: (context, child) {
+                return ClipRect(
+                  clipper: _TopRevealClipper(inkController.value),
+                  child: child,
+                );
+              },
+              child: SizedAssetImage(
+                path: imgPath,
+                width: width,
+                height: height,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Container(
+                  color: ShrineV3Colors.ink,
+                  alignment: Alignment.center,
+                  child: Text(
+                    talisman.hanja as String,
+                    style: ShrineV3TextStyles.title.copyWith(
+                      fontSize: 40,
+                      color: ShrineV3Colors.seal,
                     ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          // 태우기 단계 — 타는 경계선의 불빛 + 잉걸불/재 파티클.
-          //
-          // [버그수정] `_BottomBurnClipper`는 종이의 위쪽(top-좌표 기준
-          // 0~h*(1-burn))을 남기고 아래쪽을 잘라내므로, 타들어가는
-          // 경계선(잘려나가는 선)은 top-좌표 `h*(1-burn)` 위치다. 이 이펙트
-          // 박스는 높이 120에 경계선 그림(`_BurnEdgePainter`의 edgeY=10)이
-          // 박스 맨 위에서 10px 아래 있으므로, 그 그림이 실제 경계선과
-          // 겹치려면 `Positioned(bottom:)` 값이
-          // `h - h*(1-burn) - (120 - 10) = h*burn - 110`이어야 한다.
-          // 이전 코드(`h*(1-burn)`, 이후 `h*burn`)는 모두 이 보정을 빠뜨려
-          // 경계선이 종이 바깥(맨 위 또는 엉뚱한 위치)에 그려지던 결함이
-          // 있었다.
-          if (isBurning)
-            Positioned(
-              left: -10,
-              right: -10,
-              bottom: h * burn - (120 - 10),
-              child: IgnorePointer(
-                child: AnimatedBuilder(
-                  animation: emberController,
-                  builder: (context, _) => CustomPaint(
-                    size: const Size(w + 20, 120),
-                    painter: _BurnEdgePainter(emberController.value),
                   ),
                 ),
               ),
             ),
-        ],
+            // 태우기 단계 — 아래에서부터 타 들어가며 사라짐(마스크).
+            if (burn > 0)
+              Positioned.fill(
+                child: ClipRect(
+                  clipper: _BurnMaskClipper(burn),
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(color: Color(0xFF070C20)),
+                  ),
+                ),
+              ),
+            // 타는 경계선의 불빛 + 잉걸불/재 파티클.
+            if (isBurning)
+              Positioned(
+                left: -10,
+                right: -10,
+                bottom: (height * (1 - burn) - 60).clamp(-60.0, height),
+                child: IgnorePointer(
+                  child: AnimatedBuilder(
+                    animation: emberController,
+                    builder: (context, _) => CustomPaint(
+                      size: Size(width + 20, 120),
+                      painter: _BurnEdgePainter(emberController.value),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -596,19 +674,20 @@ class _TopRevealClipper extends CustomClipper<Rect> {
       oldClipper.progress != progress;
 }
 
-/// 아래에서부터 burn 비율만큼 잘라낸다(타서 사라짐).
-class _BottomBurnClipper extends CustomClipper<Rect> {
-  _BottomBurnClipper(this.burn);
+/// 태우기 마스크 — burn 진행도만큼 아래쪽부터 불투명 레이어로 덮는다
+/// (덮인 부분은 아래 어두운 배경이 비쳐 "타서 사라짐"처럼 보인다).
+class _BurnMaskClipper extends CustomClipper<Rect> {
+  _BurnMaskClipper(this.burn);
   final double burn;
 
   @override
   Rect getClip(Size size) {
-    final visibleH = size.height * (1 - burn.clamp(0.0, 1.0));
-    return Rect.fromLTWH(0, 0, size.width, visibleH);
+    final hiddenH = size.height * burn.clamp(0.0, 1.0);
+    return Rect.fromLTWH(0, size.height - hiddenH, size.width, hiddenH);
   }
 
   @override
-  bool shouldReclip(covariant _BottomBurnClipper oldClipper) =>
+  bool shouldReclip(covariant _BurnMaskClipper oldClipper) =>
       oldClipper.burn != burn;
 }
 
@@ -660,11 +739,7 @@ class _BurnEdgePainter extends CustomPainter {
     canvas.scale(1, flameScale);
     canvas.translate(-midX, -edgeY);
     canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(midX, edgeY + 10),
-        width: 130,
-        height: 90,
-      ),
+      Rect.fromCenter(center: Offset(midX, edgeY + 10), width: 130, height: 90),
       flamePaint,
     );
     canvas.restore();

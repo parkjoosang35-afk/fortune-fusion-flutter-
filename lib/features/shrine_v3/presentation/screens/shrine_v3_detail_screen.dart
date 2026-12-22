@@ -195,9 +195,29 @@ class _ShrineV3DetailScreenState extends State<ShrineV3DetailScreen> {
         ),
       );
       if (goSettings == true && mounted) {
-        Navigator.of(
+        // [버그 수정 — 사용자 리포트: "설정에 회원정보로 넘어가는데
+        // 정보넣고 귀환하는게 없고"] 이전에는 fire-and-forget으로
+        // SettingsScreen을 push만 하고 끝(return)이라, 사용자가 실명·
+        // 생년월일을 입력하고 뒤로가기로 돌아와도 05 상세 화면은 그
+        // 사실을 전혀 모른 채 그대로 멈춰 있었다 — "부탁하기" 버튼을
+        // 다시 눌러야만 다음 단계로 진행되는 것처럼 보이는 죽은
+        // 네비게이션이었다. push()가 반환하는 Future를 await해 설정
+        // 화면이 닫히는 시점을 그대로 잡고, 돌아왔을 때 회원 정보가
+        // 실제로 채워졌으면(realName+birthDate 모두 존재) 방금 멈췄던
+        // "부탁하기" 흐름을 이어서 자동으로 재시도한다 — 사용자가 같은
+        // 버튼을 또 누를 필요 없이 결제 게이트로 바로 이어진다.
+        await Navigator.of(
           context,
         ).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+        if (!mounted) return;
+        final updatedUser = context.read<AuthProvider>().currentUser;
+        final infoNowComplete =
+            updatedUser != null &&
+            (updatedUser.realName?.isNotEmpty ?? false) &&
+            updatedUser.birthDate != null;
+        if (infoNowComplete) {
+          await _submit(k);
+        }
       }
       return;
     }
@@ -413,10 +433,7 @@ class _ShrineV3DetailScreenState extends State<ShrineV3DetailScreen> {
               // 테마(흰색 배경용 어두운 bodyLarge 색상)를 그대로
               // 상속받아 남색 배경(card)과 거의 같은 색으로 보였다.
               // 입력 글자색을 밝은 ink로 명시한다.
-              style: const TextStyle(
-                color: ShrineV3Colors.ink,
-                fontSize: 14,
-              ),
+              style: const TextStyle(color: ShrineV3Colors.ink, fontSize: 14),
               cursorColor: ShrineV3Colors.gold,
               decoration: InputDecoration(
                 hintText: '예) 올해 안에 좋은 사람을 만나기를',

@@ -88,245 +88,260 @@ class _DowannyeoIntroSheetState extends State<_DowannyeoIntroSheet> {
             ),
           ),
         ),
-        DraggableScrollableSheet(
-          initialChildSize: 0.88,
-          maxChildSize: 0.94,
-          minChildSize: 0.5,
-          expand: false,
-          builder: (context, scrollController) {
+        Builder(
+          // [버그 수정 — 사용자 리포트: "선생님 소개 밑에잘림 고정크기
+          // 스크롤로 수정해줘"] 이전에는 DraggableScrollableSheet(
+          // initialChildSize 0.88~maxChildSize 0.94)로 시트 자체의 키가
+          // 드래그에 따라 유동적으로 바뀌었는데, 내부 ListView 맨 끝
+          // 문구("공개된 언론 보도를 바탕으로...")가 시스템 네비게이션
+          // 바로 가려지는 하단 safe area를 전혀 고려하지 않아, 화면
+          // 기기(특히 제스처 내비게이션 없이 버튼형 내비게이션 바가 있는
+          // 기종)에서 마지막 줄이 실제로 가려 보이는 버그였다. 시트
+          // 높이를 화면의 고정 비율(0.88, "고정크기")로 못박고, 내부를
+          // Expanded + ListView(스크롤 가능)로 유지하되 ListView 맨 아래에
+          // MediaQuery bottom safe area를 더해 마지막 문구가 반드시 화면
+          // 안쪽(네비게이션 바 위)에서 끝까지 스크롤되어 보이게 한다.
+          builder: (context) {
+            final bottomInset = MediaQuery.of(context).padding.bottom;
+            final sheetHeight = MediaQuery.of(context).size.height * 0.88;
             return Padding(
               padding: EdgeInsets.only(
                 top: 64 - topInset < 0 ? 0 : 64 - topInset,
               ),
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  color: ShrineV3Colors.paper,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                ),
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(24),
+              child: SizedBox(
+                height: sheetHeight,
+                width: double.infinity,
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    color: ShrineV3Colors.paper,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(24),
+                    ),
                   ),
-                  child: Stack(
-                    children: [
-                      Column(
-                        children: [
-                          // dm-hero: 사진 위쪽 정렬(폭 250)로 얼굴이 잘리지 않게.
-                          SizedBox(
-                            height: 240,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                Container(color: ShrineV3Colors.paperDark),
-                                Align(
-                                  alignment: Alignment.topCenter,
-                                  child: SizedBox(
-                                    width: 250,
-                                    // [이미지 로딩 버그 수정] 원본 해상도
-                                    // 대신 표시 폭(250) 기준으로 디코딩.
-                                    child: SizedAssetImage(
-                                      path: shrineSceneImage('dowannyeo'),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(24),
+                    ),
+                    child: Stack(
+                      children: [
+                        Column(
+                          children: [
+                            // dm-hero: 사진 위쪽 정렬(폭 250)로 얼굴이 잘리지 않게.
+                            SizedBox(
+                              height: 240,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  Container(color: ShrineV3Colors.paperDark),
+                                  Align(
+                                    alignment: Alignment.topCenter,
+                                    child: SizedBox(
                                       width: 250,
-                                      fit: BoxFit.fitWidth,
-                                      alignment: Alignment.topCenter,
-                                      errorBuilder: (_, __, ___) => Container(
-                                        height: 240,
-                                        color: ShrineV3Colors.paperDark,
+                                      // [이미지 로딩 버그 수정] 원본 해상도
+                                      // 대신 표시 폭(250) 기준으로 디코딩.
+                                      child: SizedAssetImage(
+                                        path: shrineSceneImage('dowannyeo'),
+                                        width: 250,
+                                        fit: BoxFit.fitWidth,
+                                        alignment: Alignment.topCenter,
+                                        errorBuilder: (_, __, ___) => Container(
+                                          height: 240,
+                                          color: ShrineV3Colors.paperDark,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                Positioned.fill(
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [
-                                          ShrineV3Colors.paper.withValues(
-                                            alpha: 0,
-                                          ),
-                                          ShrineV3Colors.paper,
-                                        ],
-                                        stops: const [0.55, 1.0],
+                                  Positioned.fill(
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            ShrineV3Colors.paper.withValues(
+                                              alpha: 0,
+                                            ),
+                                            ShrineV3Colors.paper,
+                                          ],
+                                          stops: const [0.55, 1.0],
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                Positioned(
-                                  left: 20,
-                                  bottom: 14,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: ShrineV3Colors.gold.withValues(
-                                            alpha: 0.18,
+                                  Positioned(
+                                    left: 20,
+                                    bottom: 14,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 4,
                                           ),
-                                          borderRadius: BorderRadius.circular(
-                                            999,
+                                          decoration: BoxDecoration(
+                                            color: ShrineV3Colors.gold
+                                                .withValues(alpha: 0.18),
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                            border: Border.all(
+                                              color: ShrineV3Colors.gold,
+                                            ),
                                           ),
-                                          border: Border.all(
-                                            color: ShrineV3Colors.gold,
+                                          child: Text(
+                                            '도완녀의 부적',
+                                            // QA 1차 §5: 글자 간격 0(띄엄띄엄
+                                            // 금지) — 공유 mono 스타일의
+                                            // 기본 letterSpacing(0.5)을 이
+                                            // 알약에서만 0으로 덮어쓴다.
+                                            style: ShrineV3TextStyles.mono
+                                                .copyWith(
+                                                  fontSize: 10,
+                                                  letterSpacing: 0,
+                                                ),
                                           ),
                                         ),
-                                        child: Text(
-                                          '도완녀의 부적',
-                                          // QA 1차 §5: 글자 간격 0(띄엄띄엄
-                                          // 금지) — 공유 mono 스타일의
-                                          // 기본 letterSpacing(0.5)을 이
-                                          // 알약에서만 0으로 덮어쓴다.
-                                          style: ShrineV3TextStyles.mono
-                                              .copyWith(
-                                                fontSize: 10,
-                                                letterSpacing: 0,
-                                              ),
+                                        const SizedBox(height: 6),
+                                        const Text(
+                                          '도완녀 선생님',
+                                          style: TextStyle(
+                                            fontFamily: 'NotoSerifKR',
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 22,
+                                            color: ShrineV3Colors.ink,
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      const Text(
-                                        '도완녀 선생님',
-                                        style: TextStyle(
-                                          fontFamily: 'NotoSerifKR',
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 22,
-                                          color: ShrineV3Colors.ink,
+                                        Text(
+                                          '첼리스트 · 무속인 · 문학박사',
+                                          style: ShrineV3TextStyles.ui.copyWith(
+                                            fontSize: 11.5,
+                                          ),
                                         ),
-                                      ),
-                                      Text(
-                                        '첼리스트 · 무속인 · 문학박사',
-                                        style: ShrineV3TextStyles.ui.copyWith(
-                                          fontSize: 11.5,
-                                        ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Expanded(
-                            child: ListView(
-                              controller: scrollController,
-                              padding: const EdgeInsets.fromLTRB(
-                                20,
-                                14,
-                                20,
-                                24,
+                                ],
                               ),
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.only(left: 12),
-                                  decoration: const BoxDecoration(
-                                    border: Border(
-                                      left: BorderSide(
-                                        color: ShrineV3Colors.gold,
-                                        width: 2,
+                            ),
+                            Expanded(
+                              child: ListView(
+                                padding: EdgeInsets.fromLTRB(
+                                  20,
+                                  14,
+                                  20,
+                                  24 + bottomInset,
+                                ),
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.only(left: 12),
+                                    decoration: const BoxDecoration(
+                                      border: Border(
+                                        left: BorderSide(
+                                          color: ShrineV3Colors.gold,
+                                          width: 2,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      '"굿은 우리의 전통문화예요. 당신의 소망도 정성으로 써 올리겠습니다."',
+                                      style: ShrineV3TextStyles.body.copyWith(
+                                        fontSize: 14,
                                       ),
                                     ),
                                   ),
-                                  child: Text(
-                                    '"굿은 우리의 전통문화예요. 당신의 소망도 정성으로 써 올리겠습니다."',
-                                    style: ShrineV3TextStyles.body.copyWith(
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                // [버그 수정 2026-12-08] QA 1차 §5: "탭(선택 안
-                                // 됨) 배경 rgba(255,255,255,.045) · 테두리 금색
-                                // 22% · 글자 rgba(243,234,215,.72) — 흰 배경
-                                // 금지 / 탭(선택됨) 배경 #d9b56a · 글자 #1a1408
-                                // · 체크 아이콘 없음 / 탭 크기 3등분, 높이 36,
-                                // 모서리 999, 12.5px 800". Material 기본
-                                // ChoiceChip은 선택 시 자동으로 체크 아이콘을
-                                // 그리고, 비선택 배경이 테마에 따라 거의
-                                // 흰색(240,235,239 실측)으로 렌더링되는 치명적
-                                // 버그였다 — 앱 기본 컴포넌트를 쓰지 않고
-                                // 시제품 모양 그대로 직접 만든 Container+
-                                // GestureDetector로 교체한다(README 원칙 3
-                                // "앱 기본 컴포넌트로 바꾸지 않습니다").
-                                Row(
-                                  children: List.generate(3, (i) {
-                                    const labels = [
-                                      '걸어온 길',
-                                      '이런 분이에요',
-                                      '신당 이야기',
-                                    ];
-                                    final on = _tab == i;
-                                    return Expanded(
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 3,
-                                        ),
-                                        child: GestureDetector(
-                                          onTap: () => setState(() => _tab = i),
-                                          child: Container(
-                                            height: 36,
-                                            alignment: Alignment.center,
-                                            decoration: BoxDecoration(
-                                              color: on
-                                                  ? ShrineV3Colors.gold
-                                                  : ShrineV3Colors.card,
-                                              borderRadius:
-                                                  BorderRadius.circular(999),
-                                              border: Border.all(
-                                                color: ShrineV3Colors.line,
-                                              ),
-                                            ),
-                                            child: Text(
-                                              labels[i],
-                                              style: TextStyle(
-                                                fontFamily: 'Pretendard',
-                                                fontSize: 12.5,
-                                                fontWeight: FontWeight.w800,
+                                  const SizedBox(height: 16),
+                                  // [버그 수정 2026-12-08] QA 1차 §5: "탭(선택 안
+                                  // 됨) 배경 rgba(255,255,255,.045) · 테두리 금색
+                                  // 22% · 글자 rgba(243,234,215,.72) — 흰 배경
+                                  // 금지 / 탭(선택됨) 배경 #d9b56a · 글자 #1a1408
+                                  // · 체크 아이콘 없음 / 탭 크기 3등분, 높이 36,
+                                  // 모서리 999, 12.5px 800". Material 기본
+                                  // ChoiceChip은 선택 시 자동으로 체크 아이콘을
+                                  // 그리고, 비선택 배경이 테마에 따라 거의
+                                  // 흰색(240,235,239 실측)으로 렌더링되는 치명적
+                                  // 버그였다 — 앱 기본 컴포넌트를 쓰지 않고
+                                  // 시제품 모양 그대로 직접 만든 Container+
+                                  // GestureDetector로 교체한다(README 원칙 3
+                                  // "앱 기본 컴포넌트로 바꾸지 않습니다").
+                                  Row(
+                                    children: List.generate(3, (i) {
+                                      const labels = [
+                                        '걸어온 길',
+                                        '이런 분이에요',
+                                        '신당 이야기',
+                                      ];
+                                      final on = _tab == i;
+                                      return Expanded(
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 3,
+                                          ),
+                                          child: GestureDetector(
+                                            onTap: () =>
+                                                setState(() => _tab = i),
+                                            child: Container(
+                                              height: 36,
+                                              alignment: Alignment.center,
+                                              decoration: BoxDecoration(
                                                 color: on
-                                                    ? const Color(0xFF1A1408)
-                                                    : ShrineV3Colors.ink2,
+                                                    ? ShrineV3Colors.gold
+                                                    : ShrineV3Colors.card,
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                                border: Border.all(
+                                                  color: ShrineV3Colors.line,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                labels[i],
+                                                style: TextStyle(
+                                                  fontFamily: 'Pretendard',
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: on
+                                                      ? const Color(0xFF1A1408)
+                                                      : ShrineV3Colors.ink2,
+                                                ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                    );
-                                  }),
-                                ),
-                                const SizedBox(height: 14),
-                                if (_tab == 0) ..._buildTimelineTab(),
-                                if (_tab == 1) ..._buildPersonalityTab(),
-                                if (_tab == 2) ..._buildShrineStoryTab(),
-                                const SizedBox(height: 16),
-                                Text(
-                                  '공개된 언론 보도를 바탕으로 정리했어요 · 연합뉴스(2023) · MBN 특종세상(2024)',
-                                  textAlign: TextAlign.center,
-                                  style: ShrineV3TextStyles.ui.copyWith(
-                                    fontSize: 11,
-                                    color: ShrineV3Colors.ink3,
+                                      );
+                                    }),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: 14),
+                                  if (_tab == 0) ..._buildTimelineTab(),
+                                  if (_tab == 1) ..._buildPersonalityTab(),
+                                  if (_tab == 2) ..._buildShrineStoryTab(),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    '공개된 언론 보도를 바탕으로 정리했어요 · 연합뉴스(2023) · MBN 특종세상(2024)',
+                                    textAlign: TextAlign.center,
+                                    style: ShrineV3TextStyles.ui.copyWith(
+                                      fontSize: 11,
+                                      color: ShrineV3Colors.ink3,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      Positioned(
-                        right: 8,
-                        top: 8,
-                        child: IconButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: const Icon(
-                            Icons.close,
-                            color: ShrineV3Colors.ink,
+                          ],
+                        ),
+                        Positioned(
+                          right: 8,
+                          top: 8,
+                          child: IconButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: const Icon(
+                              Icons.close,
+                              color: ShrineV3Colors.ink,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
