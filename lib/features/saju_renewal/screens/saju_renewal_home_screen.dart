@@ -389,7 +389,7 @@ class _SajuRenewalHomeScreenState extends State<SajuRenewalHomeScreen> {
                           // 않았다 — 그 실수를 바로잡음).
                           const SizedBox(height: 12),
                           SajuButton(
-                            label: '궁금한 거 직접 골라보기',
+                            label: '지금 가장 궁금한 이야기를 골라보세요',
                             onTap: () => _openQuestionPicker(context),
                           ),
                         ],
