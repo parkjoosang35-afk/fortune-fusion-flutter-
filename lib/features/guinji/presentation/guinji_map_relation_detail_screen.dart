@@ -319,6 +319,13 @@ class _GuinjiMapRelationDetailScreenState
         context.read<AuthProvider>().currentUser?.nickname ??
         context.read<GuinjiProvider>().mapName ??
         '나';
+    // [2026-12 버그수정 — "메인/초대장/풀이 성별 불일치"] 지도 중앙 "나"
+    // 캡슐(M화면)과 동일한 소스(GuinjiProvider)에서 소유자 얼굴/성별을
+    // 가져와 풀이 화면(Intro/Result)에 그대로 전달한다 — 이전에는 이
+    // 값을 아예 넘기지 않아 풀이 화면이 항상 여성(f30) 얼굴로 고정됐다.
+    final ownerProvider = context.read<GuinjiProvider>();
+    final ownerFacePath = ownerProvider.ownerFacePath;
+    final ownerGender = ownerProvider.ownerGender;
     // [2026-12 LLM 상세 해석 연동] unlock() 직후 provider._relationships에
     // llmDetail이 즉시 반영되므로, 캐시된 widget.person(화면 진입 시점
     // 스냅샷) 대신 provider.people에서 같은 id의 최신 상태를 다시 찾아
@@ -334,11 +341,15 @@ class _GuinjiMapRelationDetailScreenState
             ? GuinjiDeepIntroScreen(
                 person: latestPerson,
                 ownerName: ownerName,
+                ownerFacePath: ownerFacePath,
+                ownerGender: ownerGender,
                 onShare: _handleShare,
               )
             : GuinjiDeepResultScreen(
                 person: latestPerson,
                 ownerName: ownerName,
+                ownerFacePath: ownerFacePath,
+                ownerGender: ownerGender,
               ),
       ),
     );

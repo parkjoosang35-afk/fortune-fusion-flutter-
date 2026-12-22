@@ -27,11 +27,21 @@ class GuinjiDeepIntroScreen extends StatefulWidget {
     super.key,
     required this.person,
     this.ownerName = '나',
+    this.ownerFacePath,
+    this.ownerGender,
     this.onShare,
   });
 
   final GuinjiPerson person;
   final String ownerName;
+
+  /// [2026-12 버그수정 — "메인/초대장/풀이 성별 불일치"] 지도 소유자
+  /// ("나")의 실제 얼굴/성별(`GuinjiProvider.ownerFacePath`/`ownerGender`).
+  /// 둘 다 null이면(과거 동작과 동일하게) 여성 기본값으로 폴백한다 —
+  /// [GuinjiCharacter.resolveOwnerFace] 참고.
+  final String? ownerFacePath;
+  final String? ownerGender;
+
   final VoidCallback? onShare;
 
   @override
@@ -96,6 +106,8 @@ class _GuinjiDeepIntroScreenState extends State<GuinjiDeepIntroScreen>
         GuinjiDeepResultScreen(
           person: widget.person,
           ownerName: widget.ownerName,
+          ownerFacePath: widget.ownerFacePath,
+          ownerGender: widget.ownerGender,
         ),
       ),
     );
@@ -115,11 +127,16 @@ class _GuinjiDeepIntroScreenState extends State<GuinjiDeepIntroScreen>
             stableKey: person.id,
           );
     // [핸드오프 `GJ.charFor(me)`] "나"(소유자) 얼굴 — 이 화면 컨텍스트에는
-    // 실제 소유자 생년월일이 전달되지 않으므로(엔진/모델 변경 금지 원칙),
-    // 지도 그래프 중앙 노드와 동일한 데모 자산을 재사용한다
-    // (`guinji_animated_graph.dart`의 `_loadFaceImage('...f30_face.jpg')`
-    // 와 같은 폴백).
-    const myFacePath = 'assets/images/guinji/chars/f30_face.jpg';
+    // 실제 소유자 생년월일이 전달되지 않으므로(엔진/모델 변경 금지 원칙)
+    // 연령대는 지도 그래프 중앙 노드와 동일하게 30대 자산을 쓰지만,
+    // [2026-12 버그수정 — "메인/초대장/풀이 성별 불일치"] 성별만큼은
+    // 하드코딩하지 않고 실제 소유자 성별(widget.ownerGender)을 반영한다
+    // — [GuinjiCharacter.resolveOwnerFace]가 지도 중앙 "나" 캡슐과 동일한
+    // 우선순위로 결정한다.
+    final myFacePath = GuinjiCharacter.resolveOwnerFace(
+      facePath: widget.ownerFacePath,
+      gender: widget.ownerGender,
+    );
 
     return Scaffold(
       backgroundColor: AppBackground.base,

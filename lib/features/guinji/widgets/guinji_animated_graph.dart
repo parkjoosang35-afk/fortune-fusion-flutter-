@@ -326,18 +326,14 @@ class _GuinjiAnimatedRelationGraphState
     if (mounted) setState(() {});
   }
 
-  /// [Design B 버그수정 — 2026-12] ownerFacePath가 있으면 그대로 쓰고,
-  /// 없으면 ownerGender('male'|'female')에 맞는 기본 얼굴로 폴백한다.
-  /// ownerGender도 없으면(레거시/미상) 기존과 동일하게 여성(f30) 폴백을
-  /// 유지한다(완전한 무작위보다, 적어도 이전 동작과 호환되는 결정적
-  /// 기본값이 낫다 — 신규 가입 경로는 이제 ownerGender를 항상 채운다).
-  String _ownerFaceAsset() {
-    if (widget.ownerFacePath != null) return widget.ownerFacePath!;
-    if (widget.ownerGender == 'male') {
-      return 'assets/images/guinji/chars/m30_face.jpg';
-    }
-    return 'assets/images/guinji/chars/f30_face.jpg';
-  }
+  /// [Design B 버그수정 — 2026-12 / 2026-12 추가수정 — "메인/초대장/풀이
+  /// 성별 불일치"] [GuinjiCharacter.resolveOwnerFace]로 위임해 지인 도착
+  /// 애니메이션·풀이 화면과 동일한 우선순위(ownerFacePath →
+  /// ownerGender → 여성 폴백)를 공유한다.
+  String _ownerFaceAsset() => GuinjiCharacter.resolveOwnerFace(
+    facePath: widget.ownerFacePath,
+    gender: widget.ownerGender,
+  );
 
   // [2026-귀인지도 "느리다/무겁다/확대가 부자연스럽다" 근본 수정] 얼굴
   // 사진은 지도 위에서 지름 21~64px(= tpOwnerRadius 32 또는

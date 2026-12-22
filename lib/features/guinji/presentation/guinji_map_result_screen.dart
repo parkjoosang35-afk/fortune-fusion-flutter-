@@ -442,6 +442,13 @@ class _GuinjiMapResultScreenState extends State<GuinjiMapResultScreen> {
                 onOpenRelation: _openArrivalRelation,
                 onClose: _dismissArrivalOverlay,
                 onAutoOpenNode: _autoOpenNodeSheetFromArrival,
+                // [2026-12 버그수정 — "지인 도착 애니메이션의 '나'가 지도
+                // 중앙 '나' 캡슐과 다른 성별로 보인다"] 중앙 그래프
+                // (GuinjiAnimatedRelationGraph, 바로 아래)와 동일한
+                // ownerFacePath/ownerGender를 전달해 같은 우선순위 로직
+                // (ownerFacePath → ownerGender → 여성 폴백)으로 일치시킨다.
+                ownerFacePath: widget.ownerFacePath,
+                ownerGender: widget.ownerGender,
               ),
             ),
         ],

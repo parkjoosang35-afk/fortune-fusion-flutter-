@@ -146,7 +146,8 @@ class GuinjiArrivalOverlay extends StatefulWidget {
     required this.onOpenRelation,
     required this.onClose,
     required this.onAutoOpenNode,
-    this.ownerFacePath = 'assets/images/guinji/chars/f30_face.jpg',
+    this.ownerFacePath,
+    this.ownerGender,
   });
 
   /// 이번에 새로 도착한 사람들(최대 3명은 순차 비행 애니메이션,
@@ -170,10 +171,30 @@ class GuinjiArrivalOverlay extends StatefulWidget {
   /// 여부를 결정한다.
   final ValueChanged<GuinjiPerson> onAutoOpenNode;
 
-  /// [핸드오프 `GJ.charFor(me)`] "나"(소유자) 얼굴 — 이 위젯 호출 지점에는
-  /// 실제 소유자 생년월일이 전달되지 않으므로(엔진/모델 변경 금지 원칙),
-  /// `guinji_deep_intro_screen.dart`와 동일한 데모 자산을 재사용한다.
-  final String ownerFacePath;
+  /// [핸드오프 `GJ.charFor(me)`] "나"(소유자) 얼굴 — 호출부
+  /// (`guinji_map_result_screen.dart`)가 [GuinjiProvider.ownerFacePath]를
+  /// 그대로 전달한다. null이면(캐릭터를 직접 고르지 않은 경우)
+  /// [ownerGender] 기반 기본 얼굴로 폴백한다.
+  ///
+  /// [2026-12 버그수정 — "지인 도착 애니메이션의 '나'가 지도 중앙 '나'
+  /// 캡슐과 다른 성별로 보인다"] 과거에는 이 값이 항상 여성(f30) 자산
+  /// 으로 하드코딩되어 있어, 소유자가 남성이어도 도착 애니메이션에서만
+  /// 여성 얼굴이 떴다 — [guinji_animated_graph.dart]의
+  /// `_ownerFaceAsset()`과 동일한 우선순위(ownerFacePath → ownerGender →
+  /// 여성 폴백)로 맞춘다.
+  final String? ownerFacePath;
+
+  /// 'male' | 'female' | null — [ownerFacePath]가 없을 때의 폴백 기준.
+  final String? ownerGender;
+
+  /// [ownerFacePath]/[ownerGender]로부터 실제 표시할 자산 경로를
+  /// 결정한다 — [GuinjiCharacter.resolveOwnerFace]로 위임해 지도 중앙
+  /// "나" 캡슐(`guinji_animated_graph.dart`)·풀이 화면과 동일한 우선순위를
+  /// 공유한다.
+  String resolvedOwnerFacePath() => GuinjiCharacter.resolveOwnerFace(
+    facePath: ownerFacePath,
+    gender: ownerGender,
+  );
 
   @override
   State<GuinjiArrivalOverlay> createState() => _GuinjiArrivalOverlayState();
@@ -417,7 +438,7 @@ class _GuinjiArrivalOverlayState extends State<GuinjiArrivalOverlay>
                     left: cx - 36,
                     top: cy - 36,
                     child: _OwnerAvatar(
-                      facePath: widget.ownerFacePath,
+                      facePath: widget.resolvedOwnerFacePath(),
                       arrived: arrived,
                     ),
                   ),

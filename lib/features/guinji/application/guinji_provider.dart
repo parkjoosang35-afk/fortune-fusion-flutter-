@@ -885,6 +885,21 @@ class GuinjiProvider extends ChangeNotifier {
       return false;
     }
 
+    // [2026-12 버그수정 — "초대장 성별이랑 풀이 성별이 다르게 나온다"]
+    // 지도 생성 시(createMapWithInput) 고른 성별로 결정된 구체적 캐릭터
+    // 이미지 파일(ownerFacePath, 예: `f30_face.jpg`)이 SharedPreferences
+    // (`guinji.ownerFace.{mapId}`)에 영구 캐시된다. 이 메서드는 지금까지
+    // `_ownerGender`(서버 성별 값)만 갱신하고 그 캐시된 이미지 경로는 전혀
+    // 무효화하지 않았다 — 그 결과 "나의 정보 수정"으로 성별을 바꿔도
+    // 지도 중앙 "나" 캡슐(`_ownerFaceAsset()`이 ownerFacePath를 최우선
+    // 사용)은 가입 당시 성별 이미지에 영원히 고정되는 반면, 초대장/풀이
+    // 등 서버 ownerGender를 직접 쓰는 다른 화면들은 새 성별을 즉시
+    // 반영해서 — 같은 사람인데 화면마다 다른 성별 캐릭터가 보이는 불일치가
+    // 생겼다. 성별이 실제로 바뀌는 경우에만 캐시를 지워 다음 로드부터
+    // `_ownerFaceAsset()`이 새 ownerGender 기반 기본 얼굴로 폴백하게 한다.
+    final genderChanged =
+        gender != null && gender != _ownerGender && _ownerGender != null;
+
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -908,6 +923,16 @@ class GuinjiProvider extends ChangeNotifier {
       _error = result.errorMessage ?? '수정에 실패했습니다.';
       notifyListeners();
       return false;
+    }
+
+    if (genderChanged) {
+      _ownerFacePath = null;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('guinji.ownerFace.$currentMapId');
+      } catch (e) {
+        debugPrint('[GuinjiProvider] 성별 변경 시 얼굴 캐시 삭제 실패: $e');
+      }
     }
 
     // [성별 캐릭터 즉시 반영] loadMyMap()이 돌아오기 전에도 people

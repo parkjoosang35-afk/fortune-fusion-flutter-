@@ -96,6 +96,26 @@ class GuinjiCharacter {
     return GuinjiCharacter(id, _bandLabel[band]!);
   }
 
+  /// [2026-12 버그수정 — "메인/초대장/풀이에서 '나' 캐릭터 성별이 서로
+  /// 다르게 보인다"] 지도 소유자("나") 얼굴 자산 경로를 결정하는 단일
+  /// 기준. 과거에는 이 우선순위 로직(구체적으로 고른 [facePath]가
+  /// 있으면 그걸 쓰고, 없으면 [gender]('male'|'female') 기반 기본
+  /// 얼굴로, 그마저 없으면 여성 폴백으로)이 `guinji_animated_graph.dart`
+  /// (지도 중앙 "나" 캡슐), `guinji_arrival_overlay.dart`(지인 도착
+  /// 애니메이션의 "나"), `guinji_deep_intro_screen.dart`/
+  /// `guinji_deep_result_screen.dart`(풀이 화면의 "나" 얼굴·편지 카드)에
+  /// 각각 따로 구현되어 있었다 — 그중 뒤의 두 화면은 애초에 [gender]를
+  /// 받지도 않고 여성(f30) 자산을 상수로 하드코딩해, 소유자가 남성이어도
+  /// 풀이 화면에서만 여성 얼굴이 뜨는 불일치가 있었다. 이제 모든 호출부가
+  /// 이 함수 하나로 수렴해, 소유자 성별이 바뀌면(`GuinjiProvider.
+  /// updateOwnerInfo`가 캐시를 무효화한 뒤) 네 화면 모두 동시에 새
+  /// 성별로 갱신된다.
+  static String resolveOwnerFace({String? facePath, String? gender}) {
+    if (facePath != null) return facePath;
+    if (gender == 'male') return 'assets/images/guinji/chars/m30_face.jpg';
+    return 'assets/images/guinji/chars/f30_face.jpg';
+  }
+
   /// 앱 시작 시 미리 읽기 (지도 첫 렌더 깜빡임 방지).
   static List<String> allFaces() => [
     for (final g in ['f', 'm'])

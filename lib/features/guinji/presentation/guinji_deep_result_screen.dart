@@ -37,10 +37,20 @@ class GuinjiDeepResultScreen extends StatelessWidget {
     super.key,
     required this.person,
     this.ownerName = '나',
+    this.ownerFacePath,
+    this.ownerGender,
   });
 
   final GuinjiPerson person;
   final String ownerName;
+
+  /// [2026-12 버그수정 — "메인/초대장/풀이 성별 불일치"] 지도 소유자
+  /// ("나")의 실제 얼굴/성별(`GuinjiProvider.ownerFacePath`/`ownerGender`).
+  /// 둘 다 null이면(과거 동작과 동일하게) 여성 기본값으로 폴백한다 —
+  /// [GuinjiCharacter.resolveOwnerFace] 참고. 이 편지 카드("귀인의
+  /// 한마디")가 "나" 얼굴을 보여주는 유일한 지점이다.
+  final String? ownerFacePath;
+  final String? ownerGender;
 
   /// [P4-hotfix / 2026-10-13] 카드 스크린샷 캡처 대상을 가리키는 키.
   /// StatelessWidget이라도 이 위젯 인스턴스는 route마다 새로 생성되므로
@@ -606,8 +616,10 @@ class GuinjiDeepResultScreen extends StatelessWidget {
                                       ),
                                     ),
                                     theirCharacter: character,
-                                    myFacePath:
-                                        'assets/images/guinji/chars/f30_face.jpg',
+                                    myFacePath: GuinjiCharacter.resolveOwnerFace(
+                                      facePath: ownerFacePath,
+                                      gender: ownerGender,
+                                    ),
                                     typeColor: color,
                                     typeIcon: meta.icon,
                                     typeLabel: meta.label,
