@@ -115,22 +115,45 @@ export async function POST(request: NextRequest) {
       });
       if (existing) {
         const dateKey = todayKstDateKey();
-        const todayCount = await tx.guinjiUnlockRecord.count({
-          where: { userId: auth.userId, dateKey },
+        // [일 5회 한도 버그수정 — 아래 신규 해금 분기와 동일하게 "광고"
+        // 건수만 집계한다. 한도 자체가 method와 무관하게 전체를 세던
+        // 시절의 잔재를 여기도 맞춰 고치지 않으면, 프리패스/복주머니로
+        // 여러 번 해금한 사용자가 재조회(멱등 분기) 시 remainingToday가
+        // 실제보다 낮게(심지어 0으로) 잘못 표시된다.
+        const todayAdCount = await tx.guinjiUnlockRecord.count({
+          where: { userId: auth.userId, dateKey, method: "ad" },
         });
         return {
           alreadyUnlocked: true,
-          remainingToday: Math.max(0, dailyLimit - todayCount),
+          remainingToday: Math.max(0, dailyLimit - todayAdCount),
           member,
         };
       }
 
-      // [일 5회 한도] 오늘(KST) 신규 해금 건수가 이미 한도에 도달했으면 거부.
+      // [일 5회 한도 — 2026-12 버그수정 "프리패스/복주머니도 막힌다"]
+      // 기존에는 이 한도를 method(ad/point/freepass) 구분 없이 전부에
+      // 적용했는데, Flutter 클라이언트(결정 B, guinji_map_relation_
+      // detail_screen.dart `_SpecialLockedCard`)는 "오늘 광고로 열어볼
+      // 수 있는 횟수를 모두 사용했어요. 프리패스나 복주머니로는 계속
+      // 열어볼 수 있어요."라는 안내를 보여주고 프리패스/복주머니 버튼을
+      // 계속 활성화해 둔다 — 그런데 서버가 여전히 모든 method를 한도에
+      // 포함시켜 거부(429 LIMIT_REACHED)하고 있어서, 사용자가 안내를
+      // 믿고 눌러도 "오늘의 해금 횟수를 모두 사용했어요" 에러만 반복
+      // 수신하는 근본 원인이었다(실제 사용자 리포트로 재현 확인).
+      // 이 일 5회 한도는 애초에 "광고 무료 해금 어뷰징 방지" 목적이므로
+      // (prisma/seed_guinji_point_policies.ts 주석 참고), 사용자가 실제
+      // 재화(복주머니 포인트)나 전역 자산(프리패스)을 쓰는 유료 해금은
+      // 한도 적용 대상에서 제외한다 — method="ad"일 때만 거부한다.
+      // [카운트도 "광고" 건수만] 집계 자체도 method="ad"로 좁혀야 한다 —
+      // 그렇지 않으면 프리패스/복주머니로 이미 5번 이상 해금한 사용자가
+      // 그 다음 "광고 보고 무료로 보기"를 시도할 때, 실제로는 광고를
+      // 한 번도 안 썼는데도 LIMIT_REACHED로 거부되는 반대 방향 버그가
+      // 생긴다.
       const dateKey = todayKstDateKey();
-      const todayCount = await tx.guinjiUnlockRecord.count({
-        where: { userId: auth.userId, dateKey },
+      const todayAdCount = await tx.guinjiUnlockRecord.count({
+        where: { userId: auth.userId, dateKey, method: "ad" },
       });
-      if (todayCount >= dailyLimit) {
+      if (method === "ad" && todayAdCount >= dailyLimit) {
         throw new Error("LIMIT_REACHED");
       }
 
@@ -172,7 +195,10 @@ export async function POST(request: NextRequest) {
 
       return {
         alreadyUnlocked: false,
-        remainingToday: Math.max(0, dailyLimit - (todayCount + 1)),
+        remainingToday: Math.max(
+          0,
+          dailyLimit - (method === "ad" ? todayAdCount + 1 : todayAdCount),
+        ),
         freePassRemaining,
         member,
         chargedAmount: method === "point" ? unlockAmount : 0,

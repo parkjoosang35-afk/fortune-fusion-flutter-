@@ -116,20 +116,26 @@ export async function GET(request: NextRequest) {
     // [Design D — 2026-12 "광고 보고도 한도 초과로 막히면 광고 시청이
     // 낭비된다" 사용자 지시] 06 결제 시트가 광고/프리패스/복주머니 버튼을
     // 누르기 "전에" 오늘 남은 해금 횟수를 미리 알 수 있도록, unlocks
-    // POST와 동일한 계산(오늘 KST unlock_record 건수 vs
-    // PointPolicy('guinji_unlock_special').dailyLimit)을 이 조회
-    // 응답에도 포함한다. 기존에는 이 숫자를 POST 시도 후 429 에러로만
-    // 알 수 있었다 — 특히 method="ad"는 광고를 다 본 "뒤" 서버가
-    // LIMIT_REACHED로 거부해, 사용자가 시간과 주의를 들여 시청한 광고가
-    // 완전히 헛수고가 되는 문제가 있었다.
+    // POST와 동일한 계산을 이 조회 응답에도 포함한다. 기존에는 이 숫자를
+    // POST 시도 후 429 에러로만 알 수 있었다 — 특히 method="ad"는 광고를
+    // 다 본 "뒤" 서버가 LIMIT_REACHED로 거부해, 사용자가 시간과 주의를
+    // 들여 시청한 광고가 완전히 헛수고가 되는 문제가 있었다.
+    // [2026-12 버그수정 — "프리패스/복주머니도 막힌다"] 기존에는 이
+    // 집계(unlockTodayCount)가 method 구분 없이 전체 해금 건수를 셌다.
+    // 클라이언트(`_SpecialLockedCard`)는 이 값(`unlockRemainingToday`)이
+    // 0이면 "오늘 광고 횟수는 다 썼어요" 안내와 함께 광고 옵션만 숨기고
+    // 프리패스/복주머니는 계속 노출하는데, 전체 건수로 집계하면 유료
+    // 결제(프리패스/복주머니)만으로도 광고 한도가 소진된 것처럼 잘못
+    // 표시됐다 — 아래 unlocks/route.ts의 수정과 동일하게 "ad" 건수만
+    // 집계한다(이 한도는 애초에 "광고 무료 해금 어뷰징 방지" 목적).
     const unlockPolicy = await prisma.pointPolicy.findUnique({
       where: { sourceType: "guinji_unlock_special" },
     });
     const unlockDailyLimit = unlockPolicy?.dailyLimit ?? GUINJI_UNLOCK_DAILY_LIMIT_DEFAULT;
-    const unlockTodayCount = await prisma.guinjiUnlockRecord.count({
-      where: { userId: auth.userId, dateKey: todayKstDateKey() },
+    const unlockTodayAdCount = await prisma.guinjiUnlockRecord.count({
+      where: { userId: auth.userId, dateKey: todayKstDateKey(), method: "ad" },
     });
-    const unlockRemainingToday = Math.max(0, unlockDailyLimit - unlockTodayCount);
+    const unlockRemainingToday = Math.max(0, unlockDailyLimit - unlockTodayAdCount);
 
     return NextResponse.json(
       {
