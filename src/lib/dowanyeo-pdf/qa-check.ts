@@ -47,6 +47,21 @@ export interface QaCheckResult {
 const HANJA_RE = /[\u4E00-\u9FFF]/g;
 const AI_WORD_RE = /\bAI\b/g;
 
+// [2026-12 사용자 실측 신고 — rule_fallback 원문 유출] job2 PDF 21~23페이지
+// 실측에서 "[인생의 계절] 계산 결과를 안내드립니다(해석 준비 중)." 및
+// "luck: {'start_age': 34, ...} gan_god: 편인 근거: ..." 같은 Python
+// dict-repr 원문이 고객용 PDF 본문에 그대로 노출된 것을 확인했다(원인:
+// dowanyeo_service.py::_fallback_section_text() — LLM 생성이 끝내
+// 실패했을 때 계산값을 사람이 읽는 문장이 아니라 그대로 나열한 "안내용
+// 임시 텍스트"를 반환하는데, buildChapters()가 source 필드를 전혀 보지
+// 않고 이 텍스트를 일반 LLM 산문과 동일하게 그대로 렌더링했기 때문).
+// 두 겹으로 막는다: (1) source==='rule_fallback' 필드 직접 확인(1차
+// 방어선 — build-report-json.ts가 가공 없이 그대로 전달), (2) 혹시
+// source가 비어 있는 경우를 대비해 _fallback_section_text()가 실제로
+// 만드는 두 가지 고정 문구 패턴을 본문에서 직접 탐지(2차 방어선 —
+// dowanyeo_service.py 원문 그대로 가져온 패턴, 추정 아님).
+const RULE_FALLBACK_TEXT_RE = /계산 결과를 안내드립니다\(해석 준비 중\)|안내 문구를 준비 중입니다|\{'[a-z_]+':\s*[^}]*'[a-z_]+':/;
+
 /** 챕터2(README §5-02 "10년 문턱 고리")가 실제로 화면에 올리는
  * daeun[] 부분집합을 계산한다 — infographics.js의 buildCh2()와
  * render.js VAR 선택 로직을 그대로 포팅한 것(발명 금지: 직접 읽고
@@ -179,6 +194,32 @@ export function runQaCheck(report: ReportJson, render: RenderPdfResult): QaCheck
   const aiMatches = render.bodyText.match(AI_WORD_RE) ?? [];
   if (aiMatches.length > 0) {
     fails.push(`[§2 규칙5/§7] 렌더된 PDF 본문에 'AI' 단어 ${aiMatches.length}회 발견`);
+  }
+
+  // [2026-12 사용자 실측 신고 — rule_fallback 원문 유출 차단] 어떤 챕터든
+  // source==='rule_fallback'이면 해당 섹션 전체가 LLM 생성이 끝내
+  // 실패해 "계산값을 그대로 나열한 임시 텍스트"로 채워진 상태다 —
+  // 고객에게 발급할 완성품이 아니므로 QA 불합격 처리한다(README §6
+  // step5 "실패 시 발급하지 않습니다"와 동일한 원칙을 rule_fallback
+  // 케이스에도 적용). 1차 방어선(source 필드) + 2차 방어선(본문 패턴,
+  // source가 비어 있던 과거 데이터 대비)을 모두 확인한다.
+  const fallbackChapters = report.chapters.filter((c) => c.source === "rule_fallback");
+  if (fallbackChapters.length > 0) {
+    fails.push(
+      `[미완성본문] LLM 생성 실패로 계산값이 그대로 노출되는 섹션 ${fallbackChapters.length}개 ` +
+        `발견(rule_fallback): ${fallbackChapters.map((c) => c.title).join(", ")}`
+    );
+  }
+  const rawFallbackHits = report.chapters.filter(
+    (c) =>
+      c.source !== "rule_fallback" &&
+      c.blocks.some((b) => typeof b.text === "string" && RULE_FALLBACK_TEXT_RE.test(b.text))
+  );
+  if (rawFallbackHits.length > 0) {
+    fails.push(
+      `[미완성본문] source 표시 없이 계산값 원문 패턴이 발견된 섹션 ${rawFallbackHits.length}개: ` +
+        `${rawFallbackHits.map((c) => c.title).join(", ")}`
+    );
   }
 
   // README §4 규칙8 "넘치는 페이지 0" / §7

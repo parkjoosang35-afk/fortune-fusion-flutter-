@@ -91,6 +91,16 @@ export interface ReportChapter {
   no: number;
   title: string;
   blocks: ReportBlock[];
+  /** [2026-12 사용자 실측 신고 — rule_fallback 원문 유출] dowanyeo_service.py가
+   * 섹션별로 매긴 "llm" | "rule_fallback" 표시를 그대로 옮긴다(가공 없음).
+   * LLM 생성이 끝내 실패해 _fallback_section_text()의 원시 계산값 나열
+   * (예: "luck: {'start_age': 34, ...}")이 text에 들어간 섹션은 이
+   * 필드로 구분 가능 — qa-check.ts가 이 값을 보고 PDF 발급을 막는다
+   * (buildChapters()는 이 값을 판단/가공하지 않고 그대로 통과시키기만
+   * 한다 — 판정은 qa-check.ts 책임, 발명 금지 원칙상 이 어댑터가
+   * "rule_fallback이니까 숨기자" 같은 임의 처리를 하지 않는다).
+   */
+  source?: string;
 }
 
 export interface ReportJson {
@@ -344,17 +354,29 @@ function buildDaeunArray(
 //   text 필드에 채워 돌려주므로, 이 파일은 그 text를 그대로 신뢰하고
 //   옮기기만 한다(이중 폴백 금지 — 폴백은 엔진 쪽 책임 한 곳에서만).
 
+// [2026-12 사용자 피드백 반영 — "도완녀 소개가 2장을 차지하고 너무
+// 길다, 간단히 소개하고 본문으로 넘어가야" 한다는 명시적 지시에 따라
+// 분량을 축소한다. 발명 금지 원칙상 새 문장을 짓지 않고, 기존
+// dowanyeo-persona-kr.ts 상수(Python dowanyeo_persona.py "토씨까지
+// 그대로" 포팅본) 중 "핵심 정체성을 압축해 보여주는" 일부만 선별해
+// 그대로 가져다 쓴다 — 요약문을 새로 쓰지 않고 기존 카드 중 가장
+// 핵심적인 것만 추려 분량을 줄이는 방식(원문 변형 없음).
+//   - PERSONA_INTRO_KO(1문단, 전체 소개 요약) — 유지
+//   - PERSONA_FACTS_LIST 9개 전부 → identity/business/doctorate 3개만
+//     (정체성·사업가·문학박사 — 가장 핵심적인 3개 축으로 선별)
+//   - PERSONA_PHILOSOPHY 6개 전부 → 삭제(본문 9섹션에서 도완녀의 철학은
+//     이미 충분히 드러나므로 소개 페이지에서는 생략, 분량 절감)
+//   - PERSONA_ORIGIN_STORY_LIST 6개 전부 → 삭제(상세 연대기는 소개가
+//     아니라 리포트 본문 흐름을 방해하므로 제외 — "간단한 소개 후
+//     본문으로 바로 넘어가야" 한다는 지시와 직접 대응)
+// 22개 블록 → 4개 블록으로 축소(약 2페이지 → 1페이지 이내로 수렴).
 function buildFrontFixed(): string[] {
   const out: string[] = [];
   out.push(persona.PERSONA_INTRO_KO);
-  for (const card of persona.PERSONA_FACTS_LIST) {
-    out.push(`${card.title}\n${card.body}`);
-  }
-  for (const row of persona.PERSONA_PHILOSOPHY) {
-    out.push(`${row.stage}\n"${row.quote}"`);
-  }
-  for (const row of persona.PERSONA_ORIGIN_STORY_LIST) {
-    out.push(row.text);
+  const keyCards = ["identity", "business", "doctorate"];
+  for (const key of keyCards) {
+    const card = persona.PERSONA_FACTS_LIST.find((c) => c.key === key);
+    if (card) out.push(`${card.title}\n${card.body}`);
   }
   return out;
 }
@@ -431,6 +453,7 @@ function buildChapters(dowanyeoReport: DowanyeoReportResult): ReportChapter[] {
     pdf_title?: string;
     part_no?: number;
     text?: string;
+    source?: string;
   }>;
   const sorted = [...sections].sort((a, b) => (a.part_no ?? 0) - (b.part_no ?? 0));
 
@@ -451,7 +474,7 @@ function buildChapters(dowanyeoReport: DowanyeoReportResult): ReportChapter[] {
       return block;
     });
 
-    return { no: idx + 1, title, blocks };
+    return { no: idx + 1, title, blocks, source: sec.source };
   });
 }
 

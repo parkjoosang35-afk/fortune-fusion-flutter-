@@ -217,8 +217,25 @@
               if (fit === 0) { throw new Error('flow(): 완전히 빈 새 페이지에도 한 글자가 안 들어감(비정상) — raw_len=' + raw.length); }
             }
             const rest = sents[0].slice(fit);
-            sents = rest ? [rest, ...sents.slice(1)] : sents.slice(1);
-            if (sents.length) { p.style.marginBottom = '0'; bd = mk(true); }
+            // [2026-12 실측 버그 수정 — "문장 하나만 있는 빈 페이지" 발생]
+            // 사용자 실측 신고(6/13/18/23/24/27/38/42페이지 "페이지 부풀리기")를
+            // 재현한 결과: splitToFit()이 방금 만든 새 페이지(mk(true))에 짧은
+            // 선두 문장을 "통째로"(rest==='') 배치했는데도, 아래서 무조건
+            // bd = mk(true)로 또 새 페이지를 만들어 버려 방금 그 페이지에는
+            // 짧은 문장 하나만 남고 텅 비었다(실측: "둘째는 차 한 잔이에요."
+            // 한 줄만 있는 페이지 — 나머지 문장들은 그 다음 새 페이지로
+            // 밀려남). rest가 있을 때(부분 배치 — 이 페이지의 남은 공간을
+            // 전부 소진한 것이 확실)만 새 페이지로 넘어가고, 문장 전체가
+            // 통째로 들어간 경우(rest==='')는 같은 bd에 남은 여백이 있을 수
+            // 있으므로 새 페이지를 강제하지 않고 같은 bd에서 계속 흐르게
+            // 한다(다음 while 반복이 일반 경로로 자연스럽게 이어서 채운다).
+            if (rest) {
+              sents = [rest, ...sents.slice(1)];
+              p.style.marginBottom = '0';
+              bd = mk(true);
+            } else {
+              sents = sents.slice(1);
+            }
             continue;
           }
           sents = sents.slice(put);
@@ -408,6 +425,36 @@
         return page('', s.title, name, footerBirth);
       });
     });
+
+    // [2026-12 사용자 요청 — "도완녀의 귀인지도 하면서 인장 같은 걸로
+    // 마무리을 해야지"] 9개 챕터가 모두 끝난 뒤, 표지(.pg.dark)와 짝을
+    // 이루는 전용 클로징 페이지를 추가한다 — 신규 디자인 요소이며 계산
+    // 데이터에 의존하지 않는 고정 레이아웃(모든 고객 동일, 이름만
+    // footerBirth로 하단에 노출). report.html의 .pg.seal 클래스(상단
+    // 추가 CSS) 참고. 한자 글자는 쓰지 않는다(README §2 규칙2 "한자
+    // 0자" — font-hanja는 Noto Serif KR 세리프 서체일 뿐, 실제 텍스트는
+    // 전부 한글이므로 규칙 위반 아님).
+    {
+      // [emptyPages 오탐 방지] page()가 반환하는 bd(.bd 요소) 안에 직접
+      // 콘텐츠를 채운다 — render-pdf.ts의 emptyPages 판정은 "cover"가
+      // 아닌 페이지에서 bd.children.length===0이면 빈 페이지로 간주하므로
+      // (위 .pg.dark 표지는 cover 클래스라 예외지만 이 인장 페이지는
+      // 아니다), bd 바깥(outer page div)을 건드리는 대신 bd 자체를
+      // flex 중앙정렬 컨테이너로 쓰고 그 안에 자식 요소들을 넣는다.
+      const sp = page('seal dark', '', name, footerBirth);
+      sp.parentNode.querySelector('.hd')?.remove();
+      sp.parentNode.querySelector('.ft')?.remove();
+      sp.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;overflow:hidden';
+      sp.innerHTML = `
+        <div class="seal-mark">
+          <div class="seal-ko">귀인</div>
+          <div class="seal-sub">GUIIN JIDO</div>
+        </div>
+        <div class="seal-title">도완녀의 귀인지도</div>
+        <div class="seal-line"></div>
+        <div class="seal-note">${esc(name)} 님의 오늘까지 함께한 이 리포트가<br>앞으로의 걸음에 작은 지도 한 장이 되기를 바랍니다.</div>
+        <div class="seal-sign">DO WAN NYEO · 도완녀</div>`;
+    }
 
     // README §4 규칙6 안전망 실행 + 목차 번호 조립(한자 숫자 대신
     // 아라비아 숫자 — 상단 "★ 한자 확정 결정" 주석 참고)

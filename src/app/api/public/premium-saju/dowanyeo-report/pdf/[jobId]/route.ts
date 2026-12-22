@@ -79,6 +79,8 @@ const ERROR_STATUS: Record<string, number> = {
   PDF_ALREADY_GENERATING: 409,
   INVALID_REQUEST_PAYLOAD: 500,
   INVALID_RESULT_JSON: 500,
+  QA_CHECK_FAILED: 422,
+  REPORT_CONTENT_INCOMPLETE: 422,
 };
 
 const ERROR_MESSAGE: Record<string, string> = {
@@ -236,9 +238,20 @@ export async function POST(
           where: { id: jobId },
           data: { pdfStatus: "failed" },
         });
+        // [2026-12 사용자 실측 신고 — 정직한 실패 메시지] rule_fallback
+        // (LLM 생성이 끝내 실패해 계산값이 그대로 노출)이 원인일 때
+        // "다시 시도해주세요"는 거짓 희망이다 — 이 라우트의 재시도는
+        // job.resultJson(이미 확정된 9섹션 텍스트)을 그대로 다시 읽어
+        // PDF만 재렌더링할 뿐, 실패한 섹션의 LLM 재생성은 전혀 수행하지
+        // 않으므로 몇 번을 눌러도 똑같이 실패한다(발명 금지 — 고객에게
+        // 거짓 안내를 하지 않는다). 이 경우는 9섹션 리포트 자체의 재생성이
+        // 필요하다는 사실을 정확히 알린다.
+        const isFallbackIssue = qa.fails.some((f) => f.includes("[미완성본문]"));
         throw new PdfGenerateError(
-          "QA_CHECK_FAILED",
-          "PDF 생성 결과가 검수 기준을 통과하지 못했습니다. 다시 시도해주세요."
+          isFallbackIssue ? "REPORT_CONTENT_INCOMPLETE" : "QA_CHECK_FAILED",
+          isFallbackIssue
+            ? "리포트 일부 내용이 완전히 생성되지 못했습니다. 고객센터로 문의해주시면 리포트를 다시 생성해드리겠습니다."
+            : "PDF 생성 결과가 검수 기준을 통과하지 못했습니다. 다시 시도해주세요."
         );
       }
 
