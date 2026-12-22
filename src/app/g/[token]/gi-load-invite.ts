@@ -33,6 +33,7 @@ export async function loadInviteFromDb(token: string): Promise<GiInvite> {
           select: {
             deletedAt: true,
             status: true,
+            ownerGender: true,
             owner: { select: { nickname: true } },
             relationships: {
               where: { member: { status: "active" } },
@@ -65,11 +66,23 @@ export async function loadInviteFromDb(token: string): Promise<GiInvite> {
     const status: GiInvite["status"] =
       invite.status === "used" ? "used" : invite.status === "revoked" || isExpired ? "expired" : "ok";
 
-    // [비식별 원칙 — gi-api.ts getInvite()와 동일] host.gender/birthYear는
-    // /profile 라우트도 절대 내려주지 않으므로 항상 null로 고정한다.
+    // [2026-12 버그수정 — 중앙 얼굴 항상 여성 고정] 이전에는 host.gender를
+    // 항상 null로 고정해서, 이 함수(서버 컴포넌트 최초 렌더 경로)가 반환한
+    // invite가 InviteFlow 전체 생명주기 동안(초대장→폼→결과 3단계 모두)
+    // 쓰는 단일 `host` 값이 되어, 호스트가 실제로는 남성이어도 중앙/결과
+    // 화면 얼굴이 항상 기본값(f20_face.jpg, 여성)으로만 보였다. `/profile`
+    // API(profile/route.ts)는 이미 "화이트리스트 원칙 4번"으로 ownerGender
+    // 단일 필드만 비식별 예외 공개를 허용하므로, 여기서도 동일한 필드를
+    // 그대로 반영한다(생년월일은 여전히 null로 비공개 유지).
+    // [타입 변환] GiInvite.host.gender는 gi-api.ts/gi-invite-flow.tsx와
+    // 동일하게 "M"|"F"|null 표기를 쓴다(DB 컬럼 owner_gender는 "male"/
+    // "female" 표기이므로 여기서 변환).
+    const hostGender: "M" | "F" | null =
+      map.ownerGender === "male" ? "M" : map.ownerGender === "female" ? "F" : null;
+
     return {
       status,
-      host: { name: map.owner.nickname, gender: null, birthYear: null },
+      host: { name: map.owner.nickname, gender: hostGender, birthYear: null },
       counts,
       total: map.relationships.length,
     };
