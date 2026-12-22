@@ -18,6 +18,7 @@ import '../../mypage/presentation/theme/mypage_minimal_theme.dart';
 import '../../result_access/application/result_access_provider.dart';
 import '../application/guinji_provider.dart';
 import '../application/guinji_rewarded_ad_helper.dart';
+import '../deep/guinji_deep_text.dart' show fill;
 import '../deep/guinji_reasons.dart';
 import '../domain/guinji_person.dart';
 import '../domain/guinji_relation_meta.dart';
@@ -363,6 +364,19 @@ class _GuinjiMapRelationDetailScreenState
     final color = meta.color;
     final initial = person.name.isNotEmpty ? person.name.substring(0, 1) : '?';
     final category = meta.category;
+    // [2026-12 "SPECIAL 해금 카드 개인화" 버그수정] 같은 관계유형(6종)
+    // 내 모든 사람에게 meta.specialInsight(유형 공통 설명)가 글자 하나
+    // 안 틀리고 똑같이 보이는 문제("궁합 점수가 있는데 왜 문구가 똑같냐")
+    // 대응 — _openDeep()과 동일한 소스로 ownerName을 미리 계산해 아래
+    // [_SpecialUnlockedCard]에 내려준다. person.llmDetail은 이미
+    // unlock() 성공 시(GuinjiProvider) 또는 loadMyMap() 응답에 포함돼
+    // 캐시돼 있으므로, 이 카드에서 쓴다고 해서 LLM을 추가로 호출하지
+    // 않는다(§admin_web guinji-detail-generation.ts resolveGuinjiDetail
+    // 캐시-우선 구조).
+    final ownerName =
+        context.read<AuthProvider>().currentUser?.nickname ??
+        context.read<GuinjiProvider>().mapName ??
+        '나';
 
     return Scaffold(
       backgroundColor: AppBackground.base,
@@ -690,6 +704,7 @@ class _GuinjiMapRelationDetailScreenState
                     meta: meta,
                     ohaeng: ohaeng,
                     color: color,
+                    ownerName: ownerName,
                   ),
 
                 // [핸드오프 CDetail 하단 버튼 1:1 이식] JSX는 "공유"(좌측
@@ -1433,12 +1448,14 @@ class _SpecialUnlockedCard extends StatelessWidget {
     required this.meta,
     required this.ohaeng,
     required this.color,
+    required this.ownerName,
   });
 
   final GuinjiPerson person;
   final GuinjiRelationMeta meta;
   final GuinjiOhaengMeta? ohaeng;
   final Color color;
+  final String ownerName;
 
   @override
   Widget build(BuildContext context) {
@@ -1446,10 +1463,23 @@ class _SpecialUnlockedCard extends StatelessWidget {
     final ohaengText = ohaeng != null
         ? '${ohaeng!.name}(${ohaeng!.label})'
         : '오행';
-    // [스페셜 해설 콘텐츠 풍부화 — 2026-09] 관계 유형(V2 6종)별 실제 심층
-    // 해설/팁을 사용한다("내용이 빈약하다" 리포트 대응). guinjiRelationMetaOf()가
-    // 항상 유효한 meta를 반환하므로 null 폴백은 더 이상 필요하지 않다.
-    final insight = meta.specialInsight;
+    // [SPECIAL 해금 카드 개인화 버그수정 — 2026-12] 기존에는 관계유형
+    // (V2 6종) 공통 정적 문구(meta.specialInsight/tips)만 써서, 같은
+    // 유형이면 궁합 점수·이름이 달라도 글자 하나 안 틀리고 똑같은 문구가
+    // 보였다("SPECIAL·해금됨"이라 유료 개인화처럼 보이는데 실제로는
+    // 그렇지 않았던 것이 근본 원인). person.llmDetail(이미 unlock() 또는
+    // loadMyMap() 응답에 캐시되어 있는, 궁합 점수·두 사람의 실제 판정
+    // 근거를 반영해 LLM이 생성한 개인화 해설 — admin_web
+    // guinji-detail-generation.ts resolveGuinjiDetail 참고)이 있으면 그
+    // summary 문장을 우선 쓰고, 아직 없는 구버전 캐시 등 예외 상황에서만
+    // 기존 정적 meta.specialInsight로 안전하게 폴백한다. tips(실전
+    // 행동팁)는 관계 유형 자체에 대한 일반 조언이라 유형별 정적 문구를
+    // 그대로 유지한다 — 사용자가 지적한 "정답/문구가 똑같다"는 불만은
+    // insight(핵심 해설) 쪽이었다.
+    final llmSummaryRaw = person.llmDetail?['summary'];
+    final insight = (llmSummaryRaw is String && llmSummaryRaw.trim().isNotEmpty)
+        ? fill(llmSummaryRaw, n: person.name, me: ownerName)
+        : meta.specialInsight;
     final tips = meta.tips;
     return Container(
       width: double.infinity,
