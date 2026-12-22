@@ -130,8 +130,9 @@ function buildExpressionSystemPrompt(adminTemplateBody: string): string {
   "features": { "눈썹": string, "눈": string, "코": string, "입": string, "귀": string },
   "topicResults": { "재물": string, "애정": string, "직업": string, "건강": string, "종합": string }
 }
-- features/topicResults의 모든 항목을 2~4문장으로 구체적으로 작성하세요.
-- "종합"은 위 모든 분석을 아우르는 3~5문장의 총평으로 작성하세요.`;
+- features/topicResults의 모든 항목을 반드시 4~6문장으로, [판정 근거]에 제시된 관찰값(구체적 수치·형태 표현)을 문장 속에 자연스럽게 인용하며 구체적으로 작성하세요.
+- 매 항목마다 ①실제 관찰된 특징 언급 ②그 특징의 전통 관상학적 의미 ③읽는 사람에게 도움이 되는 구체적인 조언/제안을 모두 포함하세요. 두루뭉술한 문장만 나열하지 말고, 같은 등급(good/neutral/caution)이라도 사람마다 다른 근거가 드러나도록 입력된 판정 근거 문구를 적극 활용하세요.
+- "종합"은 위 모든 분석을 아우르는 5~7문장의 총평으로 작성하세요.`;
 }
 
 function buildDataUrl(image: string): string {
@@ -360,7 +361,7 @@ export async function POST(request: NextRequest) {
         const { text, usage } = await completeTextWithUsage({
           systemPrompt: buildExpressionSystemPrompt(template.templateBody),
           userPrompt: expressionUserPrompt,
-          maxTokens: 1500,
+          maxTokens: 2200,
           temperature: 0.7,
         });
         expressionUsage = usage;

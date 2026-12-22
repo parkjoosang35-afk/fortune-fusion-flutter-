@@ -82,6 +82,15 @@ function widthScore(v: WidthLevel): number {
   return v === "넓음" ? 1 : v === "보통" ? 0 : -1;
 }
 
+// ── hook 문구를 자연스러운 서술형 어미로 바꾸기 위한 변환 헬퍼 ──
+// (선택지 명사형 값 "풍만"/"넓음"을 "풍만하고"/"넓은" 등 자연스러운 접속형으로)
+function fullnessPredicate(v: FullnessLevel): string {
+  return v === "풍만" ? "풍만하고" : v === "빈약" ? "다소 빈약하고" : "무난하고";
+}
+function widthAdj(v: WidthLevel): string {
+  return v === "넓음" ? "넓은" : v === "좁음" ? "좁은" : "무난한";
+}
+
 /** 오관 각 부위의 개별 등급 — "보통"에서 벗어난 특징이 뚜렷할수록 good/caution으로 분기. */
 function judgeWuguan(observed: FaceObserved["wuguan"]): FaceJudgment["wuguan_grade"] {
   const 눈썹: FaceGrade =
@@ -138,39 +147,39 @@ export function buildFaceJudgment(observed: FaceObserved): FaceJudgment {
   const myeonggung = widthScore(sibigung.명궁_인당);
   const wealth: FaceVerdictEntry =
     jaebaek > 0 && myeonggung >= 0
-      ? { grade: "good", primary_evidence: `재백궁(코) ${sibigung.재백궁_코} · 명궁(인당) ${sibigung.명궁_인당}`, hook: "재물을 모으고 지키는 기운이 조화를 이룸" }
+      ? { grade: "good", primary_evidence: `재백궁(코) ${sibigung.재백궁_코} · 명궁(인당) ${sibigung.명궁_인당}`, hook: `코끝(재백궁)이 ${fullnessPredicate(sibigung.재백궁_코)} 미간(명궁)이 ${widthAdj(sibigung.명궁_인당)} 편이라, 재물을 모으고 지키는 기운이 서로 조화를 이루는 상` }
       : jaebaek < 0
-        ? { grade: "caution", primary_evidence: `재백궁(코) ${sibigung.재백궁_코}`, hook: "들고 나는 재물의 흐름을 스스로 관리할 필요가 있음" }
-        : { grade: "neutral", primary_evidence: `재백궁(코) ${sibigung.재백궁_코} · 명궁(인당) ${sibigung.명궁_인당}`, hook: "무리하지 않는 선에서 꾸준히 쌓아가는 편" };
+        ? { grade: "caution", primary_evidence: `재백궁(코) ${sibigung.재백궁_코}`, hook: `코 주변(재백궁)이 ${fullnessPredicate(sibigung.재백궁_코)} 들고 나는 재물의 흐름을 스스로 계획적으로 관리할 필요가 있는 상` }
+        : { grade: "neutral", primary_evidence: `재백궁(코) ${sibigung.재백궁_코} · 명궁(인당) ${sibigung.명궁_인당}`, hook: `재백궁(코)이 ${fullnessPredicate(sibigung.재백궁_코)} 평범한 균형이라, 무리하지 않는 선에서 꾸준히 쌓아가는 편` };
 
   // ── 애정/대인관계: 처첩궁(눈꼬리/간문) + 전택궁(눈꺼풀) ──
   const cheocheop = fullnessScore(sibigung.처첩궁_눈꼬리);
   const jeontaek = fullnessScore(sibigung.전택궁_눈꺼풀);
   const relation: FaceVerdictEntry =
     cheocheop > 0 && jeontaek >= 0
-      ? { grade: "good", primary_evidence: `처첩궁(눈꼬리) ${sibigung.처첩궁_눈꼬리} · 전택궁(눈꺼풀) ${sibigung.전택궁_눈꺼풀}`, hook: "따뜻한 인상으로 좋은 인연을 끌어들이는 기운" }
+      ? { grade: "good", primary_evidence: `처첩궁(눈꼬리) ${sibigung.처첩궁_눈꼬리} · 전택궁(눈꺼풀) ${sibigung.전택궁_눈꺼풀}`, hook: `눈꼬리(처첩궁)가 ${fullnessPredicate(sibigung.처첩궁_눈꼬리)} 눈꺼풀(전택궁)도 ${fullnessPredicate(sibigung.전택궁_눈꺼풀)} 따뜻한 인상으로 좋은 인연을 끌어들이는 상` }
       : cheocheop < 0
-        ? { grade: "caution", primary_evidence: `처첩궁(눈꼬리) ${sibigung.처첩궁_눈꼬리}`, hook: "관계에서 감정을 조금 더 표현해도 좋은 시기" }
-        : { grade: "neutral", primary_evidence: `처첩궁(눈꼬리) ${sibigung.처첩궁_눈꼬리} · 전택궁(눈꺼풀) ${sibigung.전택궁_눈꺼풀}`, hook: "관계의 속도를 스스로 조절하는 편" };
+        ? { grade: "caution", primary_evidence: `처첩궁(눈꼬리) ${sibigung.처첩궁_눈꼬리}`, hook: `눈꼬리(처첩궁)가 ${fullnessPredicate(sibigung.처첩궁_눈꼬리)} 관계에서 감정을 조금 더 표현해도 좋은 시기` }
+        : { grade: "neutral", primary_evidence: `처첩궁(눈꼬리) ${sibigung.처첩궁_눈꼬리} · 전택궁(눈꺼풀) ${sibigung.전택궁_눈꺼풀}`, hook: `처첩궁·전택궁이 무난한 균형을 이뤄, 관계의 속도를 스스로 조절하는 편` };
 
   // ── 직업/성취: 관록궁(이마중앙) + 천이궁(눈썹꼬리위) + 눈썹 등급 ──
   const gwanlok = fullnessScore(sibigung.관록궁_이마중앙);
   const cheonyi = fullnessScore(sibigung.천이궁_눈썹꼬리위);
   const career: FaceVerdictEntry =
     gwanlok > 0 || wuguan_grade.눈썹 === "good"
-      ? { grade: "good", primary_evidence: `관록궁(이마중앙) ${sibigung.관록궁_이마중앙} · 눈썹 ${wuguan_grade.눈썹}`, hook: "주변의 신뢰를 바탕으로 성취를 쌓아가는 흐름" }
+      ? { grade: "good", primary_evidence: `관록궁(이마중앙) ${sibigung.관록궁_이마중앙} · 눈썹 ${wuguan_grade.눈썹}`, hook: `이마 중앙(관록궁)이 ${fullnessPredicate(sibigung.관록궁_이마중앙)} 눈썹도 또렷한 편이라, 주변의 신뢰를 바탕으로 성취를 쌓아가는 흐름` }
       : gwanlok < 0 && cheonyi < 0
-        ? { grade: "caution", primary_evidence: `관록궁(이마중앙) ${sibigung.관록궁_이마중앙} · 천이궁(눈썹꼬리위) ${sibigung.천이궁_눈썹꼬리위}`, hook: "변화의 시기에는 신중한 판단이 필요함" }
-        : { grade: "neutral", primary_evidence: `관록궁(이마중앙) ${sibigung.관록궁_이마중앙}`, hook: "꾸준함으로 입지를 다져가는 편" };
+        ? { grade: "caution", primary_evidence: `관록궁(이마중앙) ${sibigung.관록궁_이마중앙} · 천이궁(눈썹꼬리위) ${sibigung.천이궁_눈썹꼬리위}`, hook: `이마 중앙과 눈썹꼬리 위쪽이 모두 ${fullnessPredicate(sibigung.관록궁_이마중앙)} 변화의 시기에는 신중한 판단이 필요한 상` }
+        : { grade: "neutral", primary_evidence: `관록궁(이마중앙) ${sibigung.관록궁_이마중앙}`, hook: `관록궁이 ${fullnessPredicate(sibigung.관록궁_이마중앙)} 평범한 흐름이라, 꾸준함으로 입지를 다져가는 편` };
 
   // ── 건강: 삼정 균형(편중은 기운의 쏠림으로 해석) + 노복궁(턱, 말년/체력) ──
   const nobok = fullnessScore(sibigung.노복궁_턱);
   const health: FaceVerdictEntry =
     samjeong_verdict.balance === "균형" && nobok >= 0
-      ? { grade: "good", primary_evidence: `삼정 균형(${samjeong_verdict.primary_evidence}) · 노복궁(턱) ${sibigung.노복궁_턱}`, hook: "컨디션 기복이 크지 않은 편" }
+      ? { grade: "good", primary_evidence: `삼정 균형(${samjeong_verdict.primary_evidence}) · 노복궁(턱) ${sibigung.노복궁_턱}`, hook: `삼정(이마·중안부·턱)이 고르게 균형 잡혀 있고 턱선(노복궁)도 ${sibigung.노복궁_턱}한 편이라, 컨디션 기복이 크지 않은 상` }
       : samjeong_verdict.balance !== "균형" && nobok < 0
-        ? { grade: "caution", primary_evidence: `삼정 ${samjeong_verdict.balance} · 노복궁(턱) ${sibigung.노복궁_턱}`, hook: "휴식과 회복의 리듬을 챙길 필요가 있음" }
-        : { grade: "neutral", primary_evidence: `삼정 ${samjeong_verdict.balance}`, hook: "큰 기복 없이 안정적으로 이어지는 흐름" };
+        ? { grade: "caution", primary_evidence: `삼정 ${samjeong_verdict.balance} · 노복궁(턱) ${sibigung.노복궁_턱}`, hook: `삼정 중 ${samjeong_verdict.balance.replace("우세", "")} 쪽으로 기운이 쏠려 있고 턱선도 ${sibigung.노복궁_턱}한 편이라, 휴식과 회복의 리듬을 챙길 필요가 있는 상` }
+        : { grade: "neutral", primary_evidence: `삼정 ${samjeong_verdict.balance}`, hook: `삼정이 ${samjeong_verdict.balance}에 가까운 무난한 흐름으로, 큰 기복 없이 안정적으로 이어지는 편` };
 
   return {
     wuguan_grade,

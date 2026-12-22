@@ -51,9 +51,11 @@ export function checkFacePalmText(allTexts: string[]): string[] {
     }
   }
 
-  // 각 항목이 너무 짧으면(10자 미만) 관찰 근거 없이 성의 없게 생성된 것으로 간주.
+  // 각 항목이 너무 짧으면(30자 미만) 관찰 근거를 충분히 녹이지 못한 성의 없는
+  // 생성으로 간주한다(기존 10자 기준은 한두 단어짜리 성의없는 출력도 통과시켜
+  // "허술하다"는 사용자 피드백의 원인 중 하나였다 — 4~6문장 요구에 맞춰 상향).
   for (const t of allTexts) {
-    if (t.trim().length > 0 && t.trim().length < 10) {
+    if (t.trim().length > 0 && t.trim().length < 30) {
       fail.push(`[분량부족] "${t}"`);
     }
   }

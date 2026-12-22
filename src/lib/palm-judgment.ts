@@ -71,6 +71,18 @@ function presenceScore(v: LinePresence): number {
   return v === "뚜렷함" ? 1 : v === "흐릿함" ? 0 : -1;
 }
 
+// ── hook 문구를 자연스러운 서술형 어미로 바꾸기 위한 변환 헬퍼 ──
+// (명사형 선택지 값 "긺"/"뚜렷함"을 "길고"/"뚜렷하고" 같은 자연스러운 접속형으로)
+function lengthPredicate(v: LineLength): string {
+  return v === "긺" ? "길고" : v === "짧음" ? "짧고" : "보통 길이이고";
+}
+function depthPredicate(v: LineDepth): string {
+  return v === "깊음" ? "깊게 새겨져 있고" : v === "옅음" ? "옅게 새겨져 있고" : "보통 깊이로 새겨져 있고";
+}
+function presencePredicate(v: LinePresence): string {
+  return v === "뚜렷함" ? "뚜렷하고" : v === "흐릿함" ? "흐릿하고" : "거의 보이지 않고";
+}
+
 function judgeMajorLines(m: PalmObserved["majorLines"]): PalmJudgment["major_line_grade"] {
   const lifeScore = lengthScore(m.생명선.length) + depthScore(m.생명선.depth);
   const 생명선: PalmGrade = lifeScore >= 1 ? "good" : lifeScore <= -1 ? "caution" : "neutral";
@@ -113,35 +125,35 @@ export function buildPalmJudgment(observed: PalmObserved): PalmJudgment {
   const sunScore = presenceScore(minorLines.태양선.presence);
   const wealth: PalmVerdictEntry =
     major_line_grade.운명선 === "good" && sunScore >= 0
-      ? { grade: "good", primary_evidence: `운명선 ${observed.majorLines.운명선.presence} · 태양선 ${minorLines.태양선.presence}`, hook: "꾸준한 흐름이 재물로 이어지는 기운" }
+      ? { grade: "good", primary_evidence: `운명선 ${observed.majorLines.운명선.presence} · 태양선 ${minorLines.태양선.presence}`, hook: `운명선이 ${presencePredicate(observed.majorLines.운명선.presence)} 태양선도 ${presencePredicate(minorLines.태양선.presence)} 꾸준한 흐름이 재물로 이어지는 상` }
       : major_line_grade.운명선 === "caution" && sunScore < 0
-        ? { grade: "caution", primary_evidence: `운명선 ${observed.majorLines.운명선.presence} · 태양선 ${minorLines.태양선.presence}`, hook: "재물의 흐름을 계획적으로 관리할 필요가 있음" }
-        : { grade: "neutral", primary_evidence: `운명선 ${observed.majorLines.운명선.presence}`, hook: "무리하지 않는 선에서 꾸준히 쌓아가는 편" };
+        ? { grade: "caution", primary_evidence: `운명선 ${observed.majorLines.운명선.presence} · 태양선 ${minorLines.태양선.presence}`, hook: `운명선이 ${presencePredicate(observed.majorLines.운명선.presence)} 태양선도 ${presencePredicate(minorLines.태양선.presence)} 재물의 흐름을 계획적으로 관리할 필요가 있는 상` }
+        : { grade: "neutral", primary_evidence: `운명선 ${observed.majorLines.운명선.presence}`, hook: `운명선이 ${presencePredicate(observed.majorLines.운명선.presence)} 평범한 흐름이라, 무리하지 않는 선에서 꾸준히 쌓아가는 편` };
 
   // ── 애정: 감정선 + 결혼선 조합 ──
   const relation: PalmVerdictEntry =
     major_line_grade.감정선 === "good" && minorLines.결혼선.presence !== "없음"
-      ? { grade: "good", primary_evidence: `감정선 ${observed.majorLines.감정선.depth} · 결혼선 ${minorLines.결혼선.count}`, hook: "감정 표현이 솔직해 좋은 인연으로 이어지는 편" }
+      ? { grade: "good", primary_evidence: `감정선 ${observed.majorLines.감정선.depth} · 결혼선 ${minorLines.결혼선.count}`, hook: `감정선이 ${depthPredicate(observed.majorLines.감정선.depth)} 결혼선도 ${minorLines.결혼선.count} 보여, 감정 표현이 솔직해 좋은 인연으로 이어지는 상` }
       : major_line_grade.감정선 === "caution"
-        ? { grade: "caution", primary_evidence: `감정선 형태(${observed.majorLines.감정선.shape})`, hook: "관계에서 감정을 조금 더 꺼내 보여도 좋은 시기" }
-        : { grade: "neutral", primary_evidence: `감정선 ${observed.majorLines.감정선.depth}`, hook: "관계의 속도를 스스로 조절하는 편" };
+        ? { grade: "caution", primary_evidence: `감정선 형태(${observed.majorLines.감정선.shape})`, hook: `감정선이 ${observed.majorLines.감정선.shape}으로 나타나는 편이라, 관계에서 감정을 조금 더 꺼내 보여도 좋은 시기` }
+        : { grade: "neutral", primary_evidence: `감정선 ${observed.majorLines.감정선.depth}`, hook: `감정선이 ${depthPredicate(observed.majorLines.감정선.depth)} 평범한 편이라, 관계의 속도를 스스로 조절하는 편` };
 
   // ── 직업: 두뇌선 + 수성선(사업/소통선) 조합 ──
   const mercuryScore = presenceScore(minorLines.수성선.presence);
   const career: PalmVerdictEntry =
     major_line_grade.두뇌선 === "good" || mercuryScore > 0
-      ? { grade: "good", primary_evidence: `두뇌선 ${observed.majorLines.두뇌선.length} · 수성선 ${minorLines.수성선.presence}`, hook: "생각을 실행으로 옮기는 힘이 좋은 편" }
+      ? { grade: "good", primary_evidence: `두뇌선 ${observed.majorLines.두뇌선.length} · 수성선 ${minorLines.수성선.presence}`, hook: `두뇌선이 ${lengthPredicate(observed.majorLines.두뇌선.length)} 수성선도 ${presencePredicate(minorLines.수성선.presence)} 생각을 실행으로 옮기는 힘이 좋은 상` }
       : major_line_grade.두뇌선 === "caution"
-        ? { grade: "caution", primary_evidence: `두뇌선 형태(${observed.majorLines.두뇌선.shape})`, hook: "중요한 결정은 서두르지 않는 편이 유리함" }
-        : { grade: "neutral", primary_evidence: `두뇌선 ${observed.majorLines.두뇌선.length}`, hook: "꾸준함으로 성과를 만들어가는 편" };
+        ? { grade: "caution", primary_evidence: `두뇌선 형태(${observed.majorLines.두뇌선.shape})`, hook: `두뇌선이 ${observed.majorLines.두뇌선.shape}으로 나타나는 편이라, 중요한 결정은 서두르지 않는 편이 유리함` }
+        : { grade: "neutral", primary_evidence: `두뇌선 ${observed.majorLines.두뇌선.length}`, hook: `두뇌선이 ${lengthPredicate(observed.majorLines.두뇌선.length)} 이어지는 평범한 흐름이라, 꾸준함으로 성과를 만들어가는 편` };
 
   // ── 건강: 생명선 중심 ──
   const health: PalmVerdictEntry =
     major_line_grade.생명선 === "good"
-      ? { grade: "good", primary_evidence: `생명선 ${observed.majorLines.생명선.length} · ${observed.majorLines.생명선.depth}`, hook: "전반적인 체력과 회복력이 좋은 편" }
+      ? { grade: "good", primary_evidence: `생명선 ${observed.majorLines.생명선.length} · ${observed.majorLines.생명선.depth}`, hook: `생명선이 ${lengthPredicate(observed.majorLines.생명선.length)} ${depthPredicate(observed.majorLines.생명선.depth)} 전반적인 체력과 회복력이 좋은 상` }
       : major_line_grade.생명선 === "caution"
-        ? { grade: "caution", primary_evidence: `생명선 ${observed.majorLines.생명선.length} · ${observed.majorLines.생명선.depth}`, hook: "휴식과 회복의 리듬을 챙길 필요가 있음" }
-        : { grade: "neutral", primary_evidence: `생명선 ${observed.majorLines.생명선.length}`, hook: "큰 기복 없이 안정적으로 이어지는 흐름" };
+        ? { grade: "caution", primary_evidence: `생명선 ${observed.majorLines.생명선.length} · ${observed.majorLines.생명선.depth}`, hook: `생명선이 ${lengthPredicate(observed.majorLines.생명선.length)} ${depthPredicate(observed.majorLines.생명선.depth)} 휴식과 회복의 리듬을 챙길 필요가 있는 상` }
+        : { grade: "neutral", primary_evidence: `생명선 ${observed.majorLines.생명선.length}`, hook: `생명선이 ${lengthPredicate(observed.majorLines.생명선.length)} 평범한 흐름이라, 큰 기복 없이 안정적으로 이어지는 편` };
 
   return {
     hand,
