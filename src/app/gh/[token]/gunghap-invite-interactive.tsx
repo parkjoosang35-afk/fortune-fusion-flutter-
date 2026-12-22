@@ -838,13 +838,20 @@ function ResultSummaryCard({
           <p className="mb-1 flex items-center gap-1.5 text-[12.5px] font-bold text-[#F3EBDD]">
             <span>🎁</span> 지금 이 링크로 오신 분께 드리는 혜택
           </p>
+          {/* [2026-12, 사용자 지시 — 귀인지도 gi-invite-flow.tsx와 동일한
+              문제가 궁합지도에도 그대로 있어 함께 수정] 아래 버튼은 실제로는
+              앱 설치 없이 Flutter Web(SINTONG_WEB_URLS.gunghap)을 열고,
+              이 claimToken 보상도 그 웹 페이지의 회원가입에서만 소비된다
+              (inviteRewardClaimTokenFromUrl()이 kIsWeb 가드로 네이티브
+              설치 경로에서는 항상 null) — "설치"를 요구하는 기존 문구는
+              실제 동작과 맞지 않는 안내였다. */}
           <p className="text-[11.5px] leading-relaxed text-[#EBD58E]">
             이 초대장을 통해 가입하면 복주머니 1,000개를 무료로 드려요.
             <br />
-            앱을 설치하고 가입만 해도 1,000개가 적립돼요.
+            지금 바로 가입만 해도 1,000개가 적립돼요.
           </p>
           <p className="mt-1.5 text-[11px] font-semibold text-[#FF8A80]">
-            ⏳ 48시간 안에 설치하고 가입해야 받을 수 있어요 — 지금 안 하면 사라져요
+            ⏳ 48시간 안에 가입해야 받을 수 있어요 — 지금 안 하면 사라져요
           </p>
         </div>
       )}

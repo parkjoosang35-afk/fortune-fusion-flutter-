@@ -18,18 +18,32 @@
 // 있도록 status를 함께 내려준다(화면은 이 값을 참고해 "이미 답변한 링크"
 // 안내로 분기할 수 있다 — 필수는 아님, 최종 차단은 항상 /join이 담당).
 //
-// [화이트리스트 원칙 — 절대] 이 라우트가 반환하는 값은 세 가지뿐이다:
+// [화이트리스트 원칙] 이 라우트가 반환하는 값은 아래 네 가지뿐이다:
 //   1. ownerName — 이미 `GET /guinji/g/{token}`(로그인 필요)과
 //      `POST .../join` 응답에도 포함되는 닉네임이라 노출 수준이 더
 //      높아지지 않는다.
 //   2. characterType — `guinji-character-type.ts`(기존에 이미 구현돼
 //      있었으나 어떤 라우트에서도 사용되지 않고 있던 순수 매핑 함수)가
 //      `GuinjiMap.ownerSajuParsed`의 오행 카운트에서 파생한 "캐릭터
-//      유형"(예: "큰 나무형") — 생년월일 원본, 사주 8글자, 성별 등은
-//      이 라우트에서 절대 반환하지 않는다.
+//      유형"(예: "큰 나무형") — 생년월일 원본, 사주 8글자 등은 이
+//      라우트에서 절대 반환하지 않는다.
 //   3. inviteStatus — "active"|"used"|"expired"|"revoked"(Plan B 신규,
 //      화면 분기용 비식별 메타데이터).
-// `relation-summary/route.ts`와 동일한 비식별 경계를 따른다.
+//   4. ownerGender — [2026-12, 사용자 지시 — "중앙 얼굴이 항상 여성으로
+//      고정되는 문제 수정 / 초대한 사람에 성별로 가는게 맞는거지"]
+//      초대장 중앙(지도 가운데)에 뜨는 호스트 캐릭터 얼굴을 실제 호스트
+//      성별로 보여주기 위해 "male"|"female"|null만 추가로 노출한다.
+//      기존에는 생년월일(birthYear)까지 포함해 완전히 비식별 처리했으나,
+//      그 결과 `charFace()`가 항상 gender=null로 폴백해 중앙 얼굴이
+//      실제 성별과 무관하게 고정된 기본 이미지(f20_face.jpg, 여성)로만
+//      보이는 부작용이 있었다. 사용자가 명시적으로 "초대한 사람의
+//      성별로 가는 게 맞다"고 확정했으므로, 생년월일(birthYear)·사주
+//      8글자는 여전히 반환하지 않되 성별 단일 필드만 예외적으로
+//      공개한다 — 성별 하나만으로는 개인 식별이 되지 않는 최소 공개
+//      범위라고 판단(단일 비트 속성, 실명/생년월일 등과 달리 그 자체로
+//      식별 정보가 되지 않음).
+// `relation-summary/route.ts`와 동일한 비식별 경계를 따르되, 위 4번만
+// 예외로 추가되었다.
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import type { GuinjiSajuInput } from "@/lib/guinji-relation-judger";
@@ -54,6 +68,9 @@ export async function GET(
             deletedAt: true,
             status: true,
             ownerSajuParsed: true,
+            // [2026-12, 중앙 얼굴 성별 반영] 아래 주석 "화이트리스트
+            // 원칙 4번" 참고 — ownerGender만 추가로 조회한다.
+            ownerGender: true,
             owner: { select: { nickname: true } },
           },
         },
@@ -105,6 +122,14 @@ export async function GET(
     else if (invite.status === "revoked" || map.status !== "active") inviteStatus = "revoked";
     else if (invite.expiresAt != null && new Date() > invite.expiresAt) inviteStatus = "expired";
 
+    // [2026-12, 중앙 얼굴 성별 반영] ownerGender는 "male"|"female"|null만
+    // 허용되는 DB 값이지만(GuinjiMap.ownerGender 주석 참고), 혹시 모를
+    // 예상 밖 값이 섞여 있어도 화이트리스트를 깨지 않도록 안전하게
+    // 검증한다(정직성 원칙 — 모르는 값을 임의로 남성/여성 중 하나로
+    // 단정하지 않고 null로 폴백).
+    const ownerGender: "male" | "female" | null =
+      map.ownerGender === "male" || map.ownerGender === "female" ? map.ownerGender : null;
+
     return NextResponse.json(
       {
         success: true,
@@ -112,6 +137,7 @@ export async function GET(
           ownerName: map.owner.nickname,
           characterType,
           inviteStatus,
+          ownerGender,
         },
       },
       { headers: CORS_HEADERS }

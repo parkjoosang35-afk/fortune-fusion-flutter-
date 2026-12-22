@@ -57,11 +57,11 @@ export default function InviteFlow({ token, invite }: { token: string; invite: G
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const host = invite.host || { name: "" };
-  // [버그수정] GiInvite.host.gender는 "M"|"F"|null|undefined인데 charFace()의
-  // CharFaceParams.gender는 "male"|"female"|null을 기대한다 — 타입 불일치로
-  // tsc가 실패한다. 실제로는 /profile이 gender를 절대 내려주지 않아(비식별
-  // 원칙, gi-api.ts 주석 참고) 항상 null이 되어 중립 얼굴로 폴백하지만,
-  // 타입 계약 자체는 지켜야 한다.
+  // [타입 변환 — 2026-12 갱신] GiInvite.host.gender는 "M"|"F"|null|undefined,
+  // charFace()의 CharFaceParams.gender는 "male"|"female"|null을 기대해
+  // 타입만 변환한다. /profile이 이제 ownerGender를 실제로 내려주므로
+  // (gi-api.ts getInvite() 참고) 여기서 실제 호스트 성별 값이 전달된다 —
+  // 더 이상 "항상 null" 폴백이 아니다.
   const hostGender: "male" | "female" | null = host.gender === "M" ? "male" : host.gender === "F" ? "female" : null;
   const hostFace = charFace({ id: "host", name: host.name, gender: hostGender, birthYear: host.birthYear ?? null });
 
@@ -140,7 +140,12 @@ function InviteStep({
   return (
     <>
       <header className="gi-top">
-        <span className="gi-brand">SINTONG · GUINJI MAP</span>
+        {/* [2026-12, 사용자 지시 — 영어 라벨 삭제] Flutter 앱판 초대장에서는
+            이미 제거된 영문 브랜드 라벨("SINTONG · GUINJI MAP")이 이
+            Next.js 1:1 포팅판에만 남아 있던 불일치를 바로잡는다. 레이아웃
+            (앱으로 열기 버튼을 오른쪽에 두는 flex 구조)은 그대로 유지하기
+            위해 빈 span으로 자리만 비워둔다. */}
+        <span className="gi-brand" aria-hidden="true" />
         <a className="gi-pill" href={appLink(token)}>앱으로 열기</a>
       </header>
       <section className="gi-body gi-step">
@@ -439,8 +444,21 @@ function ResultStep({
             <p className="gi-body-t" style={{ fontSize: 15, margin: 0 }}>
               지금 <b className="gi-gold">내 지도</b>를 만들면 <b className="gi-gold">복주머니 1000개</b>를 받아요
             </p>
+            {/* [2026-12, 사용자 지시 — "나도 내 귀인지도 만들러가기을 누르면
+                뭐하냐구 웹으로 들어가는데 이걸 왜 그냥 넘어 간거지?"]
+                기존 문구 "48시간 안에 설치하고 가입해야"는 네이티브 앱
+                "설치"가 필수인 것처럼 안내했지만, 바로 아래 버튼
+                (MakeMyMapButton)은 실제로는 설치 없이 Flutter Web
+                (`SINTONG_WEB_URLS.guinji`)을 열고, 이 보상(`?ic=` 클레임
+                토큰)도 오직 그 웹 페이지에서의 회원가입으로만 소비된다
+                (Flutter `inviteRewardClaimTokenFromUrl()`은 `kIsWeb`이
+                아니면 항상 null을 반환 — 네이티브 앱 설치 경로로는 애초에
+                이 보상을 받을 방법이 없다). 즉 "설치"는 실제로 필요하지도,
+                가능하지도 않은 거짓 약속이었다 — 실제 동작(웹에서 바로
+                가입하면 받는다)과 일치하도록 문구만 정정한다(기능은
+                그대로, 거짓 안내만 제거 — 발명 금지 원칙). */}
             <p className="gi-cap" style={{ marginTop: 6, color: "#ffb39b" }}>
-              ⏳ 48시간 안에 설치하고 가입해야 받을 수 있어요 — 지금 안 하면 사라져요
+              ⏳ 48시간 안에 가입해야 받을 수 있어요 — 지금 안 하면 사라져요
             </p>
             <div style={{ marginTop: 12 }}>
               <MakeMyMapButton claimToken={r.claimToken} />

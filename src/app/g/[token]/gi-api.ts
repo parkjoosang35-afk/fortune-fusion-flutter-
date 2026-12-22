@@ -65,18 +65,23 @@ export async function getInvite(token: string): Promise<GiInvite> {
   const summaryJson = await summaryRes.json();
   if (!profileJson.success || !summaryJson.success) return { status: "expired", host: { name: "" }, counts: {}, total: 0 };
 
-  // [비식별 원칙 — 그대로 유지] 실제 /profile 라우트는 ownerName·
-  // characterType만 반환하고 gender/birthYear는 절대 내려주지 않는다
-  // (호스트 신원 비노출 원칙, profile/route.ts 상단 주석 참고). 핸드오프의
-  // charFace()는 gender/birthYear가 없으면 중립 기본 얼굴로 폴백하므로
-  // 호스트는 항상 중립 캐릭터로 보인다 — 사진 아바타로 바꾸지 않는다는
-  // 기존 원칙과도 일치한다.
+  // [2026-12, 중앙 얼굴 성별 반영 — 사용자 지시: "중앙 얼굴이 항상
+  // 여성으로 고정되는 문제까지 함께 수정 / 초대한 사람에 성별로 가는게
+  // 맞는거지"] /profile 라우트가 이제 ownerGender("male"|"female"|null)를
+  // 추가로 내려준다(profile/route.ts "화이트리스트 원칙 4번" 참고).
+  // birthYear는 여전히 절대 내려주지 않는다 — charFace()는 연령대
+  // 밴드(bandOf) 계산에 birthYear가 필요한데, 호스트 쪽은 이 값이 항상
+  // null이라 성별만 반영되고 연령대는 중립(20대) 밴드로 고정된다. 이는
+  // "성별만 공개, 생년월일은 비공개" 원칙과 일치하는 의도된 동작이다.
+  const hostGender: "M" | "F" | null =
+    profileJson.data?.ownerGender === "male" ? "M" : profileJson.data?.ownerGender === "female" ? "F" : null;
+
   const counts: Record<string, number> = summaryJson.data?.counts || {};
   const total: number = summaryJson.data?.total ?? Object.values(counts).reduce((a: number, b) => a + (Number(b) || 0), 0);
 
   return {
     status: "ok",
-    host: { name: profileJson.data?.ownerName || "", gender: null, birthYear: null },
+    host: { name: profileJson.data?.ownerName || "", gender: hostGender, birthYear: null },
     counts,
     total,
   };
