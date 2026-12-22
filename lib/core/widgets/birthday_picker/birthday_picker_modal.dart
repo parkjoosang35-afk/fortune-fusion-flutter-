@@ -705,37 +705,69 @@ class _Step1 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        AnimatedBuilder(
-          animation: shakeCtrl,
-          builder: (context, child) {
-            final t = shakeCtrl.value;
-            final dx = math.sin(t * math.pi * 6) * (1 - t) * 8;
-            return Transform.translate(offset: Offset(dx, 0), child: child);
-          },
-          child: _DateDisplay(digits: digits, p: p, caretCtrl: caretCtrl),
-        ),
-        const SizedBox(height: 12),
-        _ResultBanner(
-          complete: dateComplete && validation.ok,
-          y: y,
-          m: m,
-          d: d,
-          error: !validation.ok ? validation.msg : null,
-          p: p,
-        ),
-        const Spacer(),
-        _Keypad(
-          canSubmit: canGoStep2,
-          ctaLabel: ctaLabel,
-          p: p,
-          onDigit: onDigit,
-          onBackspaceOne: onBackspaceOne,
-          onBackspaceClear: onBackspaceClear,
-          onSubmit: onSubmit,
-        ),
-      ],
+    // [2026-12, 사용자 지시 — "초대장에서 초대장 넣는게 잘렸어 고정크기
+    // 스크롤 방식으로 바꿔줘"] 기존에는 `Spacer()`로 키패드를 화면 맨
+    // 아래로 밀어붙이는 구조였다. 이 위젯은 부모(SafeArea 안 Column의
+    // `Expanded`)로부터 "화면 높이 − 헤더 높이"만큼의 유한한(bounded)
+    // 높이를 받는데, 브라우저 내장 웹뷰(카카오톡 인앱 브라우저 등)처럼
+    // 주소창/하단 내비게이션이 뷰포트를 크게 잠식해 실사용 높이가 좁은
+    // 환경에서는 "DateDisplay + ResultBanner + Keypad(4행 + 저장 버튼,
+    // 고정 60px씩)"의 실제 필요 높이가 주어진 공간보다 커진다. `Spacer()`는
+    // 이런 경우 남는 공간이 없어도 0만큼만 차지하고 Column 전체가
+    // RenderFlex overflow를 일으켜, 넘치는 하단(키패드 7·8·9행과 저장
+    // 버튼)이 화면 밖으로 그대로 잘려 보이지 않게 된다(스크롤 수단이
+    // 전혀 없었음 — 사용자가 신고한 증상과 정확히 일치).
+    //
+    // [해결] `Spacer()`를 가변 여백 대신 고정 간격(SizedBox)으로 바꾸고,
+    // 전체를 `SingleChildScrollView`로 감싼다("고정크기 스크롤 방식").
+    // 화면이 충분히 크면 기존과 시각적으로 거의 동일하게 보이고(위쪽
+    // 요소들 사이 간격만 고정값), 화면이 좁으면 넘치는 부분이 잘리는
+    // 대신 세로로 스크롤해서 끝까지(키패드 전체 + 저장 버튼) 접근할 수
+    // 있다 — 즉, 내용이 "잘리는" 대신 "스크롤되는" 것으로 동작이
+    // 바뀐다.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedBuilder(
+                  animation: shakeCtrl,
+                  builder: (context, child) {
+                    final t = shakeCtrl.value;
+                    final dx = math.sin(t * math.pi * 6) * (1 - t) * 8;
+                    return Transform.translate(offset: Offset(dx, 0), child: child);
+                  },
+                  child: _DateDisplay(digits: digits, p: p, caretCtrl: caretCtrl),
+                ),
+                const SizedBox(height: 12),
+                _ResultBanner(
+                  complete: dateComplete && validation.ok,
+                  y: y,
+                  m: m,
+                  d: d,
+                  error: !validation.ok ? validation.msg : null,
+                  p: p,
+                ),
+                // [고정크기 스크롤 방식] 기존 Spacer() 대신 고정 간격.
+                const SizedBox(height: 24),
+                _Keypad(
+                  canSubmit: canGoStep2,
+                  ctaLabel: ctaLabel,
+                  p: p,
+                  onDigit: onDigit,
+                  onBackspaceOne: onBackspaceOne,
+                  onBackspaceClear: onBackspaceClear,
+                  onSubmit: onSubmit,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
