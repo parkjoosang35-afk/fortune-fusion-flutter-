@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../auth/domain/user_model.dart';
+import '../character/guinji_character.dart';
 import '../../home/domain/jeontong_eighty_report_builder.dart';
 import '../../home/domain/manseryeok/jeontong_python_engine_gateway.dart';
 import '../../home/domain/manseryeok/saju_profile.dart';
@@ -386,9 +387,22 @@ class GuinjiProvider extends ChangeNotifier {
         timeUnknown: jeontongInput.birthTimeUnknown,
       );
 
+      // [2026-12 버그수정 — "초대장 호스트 얼굴이 지도 중앙 '나' 얼굴과
+      // 다른 사람으로 보인다"] createMapWithInput() 경로와 동일하게,
+      // 이 경로(로그인 회원 자동 생성)도 [GuinjiCharacter.of]로 구체적인
+      // 캐릭터 얼굴을 미리 계산해 서버에 저장한다 — 비로그인 초대장
+      // (`/profile`)이 이 값을 받아 지도 중앙 "나" 캡슐과 동일한 얼굴을
+      // 보여줄 수 있게 하기 위함.
+      final ownerFacePath = GuinjiCharacter.of(
+        birth: jeontongInput.birthDateTimeUtc,
+        gender: sajuGender == 'male' ? GuinjiGender.male : GuinjiGender.female,
+        stableKey: user.id,
+      ).face;
+
       final result = await _repository.createMap(
         gender: sajuGender,
         saju: sajuJson,
+        ownerFacePath: ownerFacePath,
       );
       if (!result.success) {
         _isLoading = false;
@@ -406,6 +420,16 @@ class GuinjiProvider extends ChangeNotifier {
       // createMapWithInput()(신규 I 화면 경로)은 이미 _ownerGender를
       // 저장하므로, 두 경로를 동일하게 맞춘다.
       _ownerGender = sajuGender;
+      _ownerFacePath = ownerFacePath;
+      final loadedMapId = mapId;
+      if (loadedMapId != null) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('guinji.ownerFace.$loadedMapId', ownerFacePath);
+        } catch (e) {
+          debugPrint('[GuinjiProvider] [createMapForUser] 얼굴 로컬 캐시 실패: $e');
+        }
+      }
 
       // 생성/조회 성공 후 곧바로 최신 상태(members/relationships 포함)를
       // 다시 불러온다 — createMap 응답에는 mapId/token만 있고 members는
@@ -503,6 +527,11 @@ class GuinjiProvider extends ChangeNotifier {
         name: name,
         gender: gender,
         saju: sajuJson,
+        // [2026-12 버그수정 — "초대장 호스트 얼굴이 지도 중앙 '나' 얼굴과
+        // 다른 사람으로 보인다"] 기존에는 이 값이 SharedPreferences
+        // (아래 참고)에만 캐시되고 서버에는 전혀 전달되지 않아, 비로그인
+        // 초대장(`/profile`)이 구체적인 얼굴을 알 방법이 없었다.
+        ownerFacePath: ownerFacePath,
       );
       if (!result.success) {
         _isLoading = false;

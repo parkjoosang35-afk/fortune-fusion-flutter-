@@ -58,11 +58,19 @@ import 'guinji_policy_webview.dart';
 ///    표시한다.
 ///  - [2026-12 업데이트 — "보낸사람 이미지가 캐릭터이니까 초대장에 보여도
 ///    되지 않냐"는 사용자 요청] 위 도령/선녀 마스코트와는 별개로, 이
-///    화면(제출 전 편지 카드)에도 `ownerGender` 기반의 20종 캐릭터 얼굴
-///    자산(`GuinjiCharacter.resolveOwnerFace`, `assets/images/guinji/
-///    chars/`)으로 호스트 얼굴을 보여준다 — 실제 사진이 아니라 항상
-///    일러스트이므로 개인정보 노출 우려가 없고, admin_web 웹 버전
-///    `/g/[token]`의 기존 동작과도 일치시킨다.
+///    화면(제출 전 편지 카드)에도 호스트의 20종 캐릭터 얼굴 자산
+///    (`assets/images/guinji/chars/`)으로 호스트 얼굴을 보여준다 — 실제
+///    사진이 아니라 항상 일러스트이므로 개인정보 노출 우려가 없고,
+///    admin_web 웹 버전 `/g/[token]`의 기존 동작과도 일치시킨다.
+///  - [2026-12 추가 버그수정 — "왜 다른 이미지가 들어가냐" 재발견] 최초
+///    구현은 `ownerGender`만으로 고정된 기본 얼굴(m30/f30)을 보여줬으나,
+///    지도 생성 시 실제로 고른 구체적 캐릭터(`GuinjiCharacter.of`, 20종
+///    중 1장, 해시 기반)는 서버에 저장되지 않고 호스트 기기에만 있어
+///    지도 중앙 "나" 캡슐과 다른 사람으로 보이는 회귀가 있었다. `/profile`
+///    응답에 `ownerFacePath`를 추가로 저장·반환하도록 서버를 고쳐
+///    (`GuinjiMap.ownerFacePath` 컬럼 신설), 이제 이 화면도 그 구체적
+///    얼굴을 최우선으로 쓴다 — null(레거시 지도)일 때만 `ownerGender`
+///    기반 기본 얼굴로 폴백한다(`GuinjiCharacter.resolveOwnerFace`).
 class GuinjiMapGuestJoinScreen extends StatefulWidget {
   const GuinjiMapGuestJoinScreen({super.key, required this.token});
 
@@ -102,14 +110,14 @@ class _GuinjiMapGuestJoinScreenState extends State<GuinjiMapGuestJoinScreen> {
   // [2026-12 추가 — "보낸사람 이미지가 캐릭터이니까 초대장에 보여도 되지
   // 않냐"는 사용자 요청] `/profile` API는 이미 `ownerGender`를 화이트리스트
   // 필드로 반환하고 있었다(위 [절대 원칙] 주석의 2026-10 업데이트 당시
-  // 추가됨 — 단지 이 화면에서 읽어서 쓰지 않고 있었을 뿐). 이 값을
-  // [GuinjiCharacter.resolveOwnerFace]에 그대로 넘기면, 이미 지도 소유자
-  // "나" 얼굴에 쓰이는 것과 동일한 20종 캐릭터 얼굴 자산
-  // (`assets/images/guinji/chars/`)으로 제출 전 초대장에도 호스트 얼굴을
-  // 보여줄 수 있다 — 실제 사진이 아니라 항상 일러스트 "캐릭터" 이미지이므로
-  // 개인정보 노출 우려가 없다(admin_web 웹 버전 `/g/[token]` 초대장도 동일
-  // 원리로 이미 호스트 캐릭터 얼굴을 보여주고 있다).
+  // 추가됨 — 단지 이 화면에서 읽어서 쓰지 않고 있었을 뿐).
   String? _hostGender;
+  // [2026-12 추가 버그수정 — "왜 다른 이미지가 들어가냐" 재발견] 서버가
+  // 이제 `ownerFacePath`(지도 생성 시 해시로 구체적으로 고른 20종 중 1장)
+  // 를 영속 저장·반환한다. 이 값이 있으면 지도 중앙 "나" 캡슐과 완전히
+  // 동일한 얼굴을 보여줄 수 있다(null이면 레거시 지도 — [_hostGender]
+  // 기반 기본 얼굴로 폴백, [GuinjiCharacter.resolveOwnerFace] 참고).
+  String? _hostFacePath;
 
   // [COPY.md "f.gender / birth / cal" — 양력 / 음력 / 윤달] H2(guinji_input_
   // screen.dart)의 3종 칩과 동일하게 맞춘다(위 [_handleSubmit] 주석 참고).
@@ -146,6 +154,7 @@ class _GuinjiMapGuestJoinScreenState extends State<GuinjiMapGuestJoinScreen> {
           ? null
           : GuinjiHostCharacterType.fromJson(characterJson);
       _hostGender = data['ownerGender'] as String?;
+      _hostFacePath = data['ownerFacePath'] as String?;
     });
   }
 
@@ -456,6 +465,7 @@ class _GuinjiMapGuestJoinScreenState extends State<GuinjiMapGuestJoinScreen> {
                           hostName: _hostName,
                           characterType: _hostCharacterType,
                           hostGender: _hostGender,
+                          hostFacePath: _hostFacePath,
                         ),
                         // [C] SajuForm
                         Padding(

@@ -99,6 +99,7 @@ class GuinjiInvitationLetter extends StatefulWidget {
     this.hostName,
     this.characterType,
     this.hostGender,
+    this.hostFacePath,
   });
 
   /// 서버에서 받은 초대 메시지. null이면 기본값 사용.
@@ -119,10 +120,20 @@ class GuinjiInvitationLetter extends StatefulWidget {
   final GuinjiHostCharacterType? characterType;
 
   /// [2026-12 추가] `GET /guinji/g/{token}/profile`의 `ownerGender`
-  /// ('male'|'female'). null이면 인장 자리에 기존 "緣" 글자를 그대로
-  /// 쓴다(폴백) — 값이 있으면 [GuinjiCharacter.resolveOwnerFace]로
-  /// 결정된 호스트 캐릭터 얼굴 이미지를 보여준다.
+  /// ('male'|'female'). [hostFacePath]가 없을 때의 성별 기반 기본 얼굴
+  /// 폴백 기준으로만 쓰인다 — 둘 다 null이면 인장 자리에 기존 "緣" 글자를
+  /// 그대로 쓴다.
   final String? hostGender;
+
+  /// [2026-12 추가 버그수정 — "지도 중앙 '나' 얼굴과 초대장 얼굴이 다른
+  /// 사람으로 보인다"] `GET /guinji/g/{token}/profile`의
+  /// `ownerFacePath` — 지도 생성 시 [GuinjiCharacter.of]가 해시로 구체적
+  /// 으로 고른 20종 중 1장(예: "assets/images/guinji/chars/
+  /// m40b_face.jpg"). 있으면 이 값을 최우선으로 써서 지도 중앙 "나"
+  /// 캡슐과 완전히 동일한 얼굴을 보여준다([GuinjiCharacter.
+  /// resolveOwnerFace]가 담당). null이면(레거시 지도) [hostGender] 기반
+  /// 기본 얼굴로 폴백한다.
+  final String? hostFacePath;
 
   static const String defaultMessage =
       '밤하늘 어딘가에서 우리 인연이 어떻게 이어져 있는지, 함께 보고 싶었어요';
@@ -273,8 +284,13 @@ class _GuinjiInvitationLetterState extends State<GuinjiInvitationLetter>
                         ),
                         child: FadeTransition(
                           opacity: _sealCtrl,
-                          child: widget.hostGender != null
-                              ? _HostFaceBadge(gender: widget.hostGender!)
+                          child:
+                              (widget.hostFacePath != null ||
+                                  widget.hostGender != null)
+                              ? _HostFaceBadge(
+                                  facePath: widget.hostFacePath,
+                                  gender: widget.hostGender,
+                                )
                               : const _SealBadge(),
                         ),
                       ),
@@ -439,13 +455,17 @@ class _HostCharacterChip extends StatelessWidget {
 /// 얼굴 이미지를 채운다. 실제 사진이 아니라 항상 20종 중 하나의 일러스트
 /// 이미지이므로 "초대장 보낸사람" 노출로 개인정보 문제가 되지 않는다.
 class _HostFaceBadge extends StatelessWidget {
-  const _HostFaceBadge({required this.gender});
+  const _HostFaceBadge({this.facePath, this.gender});
 
-  final String gender;
+  final String? facePath;
+  final String? gender;
 
   @override
   Widget build(BuildContext context) {
-    final facePath = GuinjiCharacter.resolveOwnerFace(gender: gender);
+    final resolvedFacePath = GuinjiCharacter.resolveOwnerFace(
+      facePath: facePath,
+      gender: gender,
+    );
     return Transform.rotate(
       angle: -6 * 3.14159265 / 180,
       child: Container(
@@ -465,7 +485,7 @@ class _HostFaceBadge extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: Image.asset(
-          facePath,
+          resolvedFacePath,
           fit: BoxFit.cover,
           // 자산 로드 실패 시(예: 경로 오타 등 예기치 못한 상황) 기존 "緣"
           // 인장으로 안전하게 폴백해 화면이 깨지지 않게 한다.

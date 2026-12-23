@@ -40,6 +40,12 @@ class GuinjiRepository {
     String? name,
     String? gender, // 'male' | 'female' — 나의정보에서 고른 성별
     required Map<String, dynamic> saju,
+    // [2026-12 버그수정 — "초대장 호스트 얼굴이 지도 중앙 '나' 얼굴과
+    // 다른 사람으로 보인다"] [GuinjiCharacter.of]가 해시로 구체적으로
+    // 고른 캐릭터 얼굴 자산 경로(예: "assets/images/guinji/chars/
+    // m40b_face.jpg"). 서버에 영속 저장해, 비로그인 초대장(`/profile`)도
+    // 지도 중앙 "나" 캡슐과 동일한 얼굴을 보여줄 수 있게 한다.
+    String? ownerFacePath,
   }) async {
     final uri = Uri.parse(
       '${EnvConfig.adminApiBaseUrl}/api/public/guinji/maps',
@@ -55,6 +61,7 @@ class GuinjiRepository {
             body: jsonEncode({
               if (name != null) 'name': name,
               if (gender != null) 'gender': gender,
+              if (ownerFacePath != null) 'ownerFacePath': ownerFacePath,
               'saju': saju,
             }),
           )
