@@ -162,6 +162,14 @@ export async function GET(request: NextRequest) {
             // 수 있다 — 그 경우 클라이언트가 로그인 회원의 일반 프로필
             // (UserModel)로 최초 1회 보완해 채운다.
             ownerGender: map.ownerGender ?? null,
+            // [2026-12 버그수정 백필 — "초대장 호스트 얼굴이 지도 중앙
+            // '나' 얼굴과 다른 사람으로 보인다"] 이 수정 이전에 생성된
+            // 레거시 지도는 owner_face_path가 null이다. 클라이언트가
+            // 자신의 로컬 SharedPreferences 캐시(실제 구체 얼굴)를 갖고
+            // 있으면서 서버 값이 null일 때 자동으로 1회 백필하도록,
+            // 현재 서버 저장값을 그대로 알려준다(클라이언트가 "서버에
+            // 아직 없다"를 판단하는 기준).
+            ownerFacePath: map.ownerFacePath ?? null,
             ownerSolarLunar: map.ownerSolarLunar ?? null,
             ownerBirthDate: map.ownerBirthDate ?? null,
             ownerBirthTime: map.ownerBirthTime ?? null,

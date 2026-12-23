@@ -42,6 +42,15 @@ interface PatchRequestBody {
   birthDate?: string; // 'YYYY-MM-DD'
   birthTime?: string | null; // 'HH:mm' | null(= 시간 모름으로 변경)
   isLeapMonth?: boolean;
+  // [2026-12 버그수정 — 레거시 지도 owner_face_path 백필 전용 필드]
+  // "초대장 호스트 얼굴이 지도 중앙 '나' 얼굉과 다른 사람으로 보인다"
+  // 리포트 이후, 이 수정 이전에 생성된 지도는 owner_face_path가 null로
+  // 남아 있다(생성 당시 서버가 받은 적이 없었으므로). 클라이언트가 자신의
+  // 로컬 SharedPreferences 캐시(지도 생성 시 GuinjiCharacter.of()가
+  // 고른 실제 구체 얼굉)를 들고 있으면, 앱 시작 시 1회 이 필드만 보내
+  // 서버 값을 채운다 — 사주 재계산이 필요 없는 단순 저장이므로
+  // needsRecalc 판단에서 완전히 분리해 처리한다.
+  ownerFacePath?: string;
 }
 
 export async function PATCH(
@@ -162,7 +171,16 @@ export async function PATCH(
     body.solarLunar !== undefined ||
     body.birthTime !== undefined;
 
-  if (!needsRecalc && body.isLeapMonth === undefined) {
+  // [owner_face_path 백필 전용 필드 검증] 형식이 다르면 저장을 생략할
+  // 뿐 요청 자체를 막지 않는다(POST /guinji/maps의 동일 정규식 검증과
+  // 같은 방어적 원칙).
+  const ownerFacePath =
+    typeof body.ownerFacePath === "string" &&
+    /^assets\/images\/guinji\/chars\/[a-z0-9]+_face\.jpg$/.test(body.ownerFacePath.trim())
+      ? body.ownerFacePath.trim()
+      : undefined;
+
+  if (!needsRecalc && body.isLeapMonth === undefined && ownerFacePath === undefined) {
     return NextResponse.json(
       { success: false, error: "수정할 내용이 없어요." },
       { status: 400, headers: CORS_HEADERS }
@@ -302,6 +320,7 @@ export async function PATCH(
             ? { ownerIsLeapMonth: effectiveIsLeapMonth }
             : {}),
           ...(newOwnerSajuJson !== null ? { ownerSajuParsed: newOwnerSajuJson } : {}),
+          ...(ownerFacePath !== undefined ? { ownerFacePath } : {}),
         },
       });
 
@@ -333,6 +352,7 @@ export async function PATCH(
         data: {
           mapId: toGuinjiMapPublicId(outcome.id),
           ownerGender: outcome.ownerGender,
+          ownerFacePath: outcome.ownerFacePath,
           ownerSolarLunar: outcome.ownerSolarLunar,
           ownerBirthDate: outcome.ownerBirthDate,
           ownerBirthTime: outcome.ownerBirthTime,
