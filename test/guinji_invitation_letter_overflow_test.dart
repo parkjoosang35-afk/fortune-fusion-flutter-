@@ -32,7 +32,12 @@ void main() {
       );
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(find.text('INVITATION'), findsOneWidget);
+      // [2026-12 수정] "초대장 맨위 영어 없애고" 요청으로 좌측 "INVITATION"
+      // 라벨 자체가 위젯에서 제거됐다(guinji_invitation_letter.dart
+      // 2026-12 업데이트 주석 참고) — 더 이상 존재하지 않는 텍스트를
+      // 찾던 이 단언은 당시 테스트가 갱신되지 않아 남은 회귀였다. 이
+      // 테스트의 실제 목적(좁은 폭에서 오버플로 없이 렌더되는지)은 위
+      // takeException 체크로 충분히 검증된다.
       // 인장 등장 애니메이션(Future.delayed 400ms + 1400ms 컨트롤러)이
       // 끝날 시간만큼 pump해 "pending timer" 단언 실패를 방지한다.
       await tester.pump(const Duration(milliseconds: 2000));
@@ -65,4 +70,31 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(milliseconds: 2000));
   });
+
+  // [2026-12 추가] hostGender가 주어지면 "緣" 인장 대신 호스트 캐릭터 얼굴
+  // 이미지가 오버플로 없이 렌더되는지 확인한다.
+  for (final gender in ['male', 'female']) {
+    testWidgets('hostGender=$gender일 때 캐릭터 얼굴 뱃지가 오버플로 없이 렌더된다', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 360,
+              child: SingleChildScrollView(
+                child: GuinjiInvitationLetter(
+                  hostName: '수아',
+                  hostGender: gender,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(milliseconds: 2000));
+    });
+  }
 }

@@ -36,8 +36,20 @@
 // 안전하게 폴백한다 — 이 화면의 "제출 전 데이터 없음 → 일반화된 문구"
 // 원칙을 그대로 유지. 지역(region)/연령대(ageGroup)는 여전히 서버에 없는
 // 필드라 옵션 파라미터로만 남겨둔다.
+//
+// [2026-12 업데이트 — "보낸사람 이미지가 캐릭터이니까 초대장에 보여도
+// 되지 않냐"는 사용자 요청] `/guinji/g/{token}/profile`은 `ownerGender`
+// 필드도 이미 화이트리스트로 반환하고 있었다(실제 사진이 아닌 성별 기반
+// 캐릭터 일러스트라 노출해도 문제 없음 — admin_web 웹 버전 `/g/[token]`
+// 초대장도 동일 원리로 이미 호스트 캐릭터 얼굴을 보여주고 있어, 이 변경은
+// 플랫폼 간 불일치를 해소하는 것이다). [hostGender]가 주어지면 기존의
+// 추상적인 "緣" 인장 대신, 지도 소유자("나") 얼굴에 쓰이는 것과 동일한
+// [GuinjiCharacter.resolveOwnerFace] 20종 캐릭터 얼굴 자산으로 교체해
+// 보여준다. null이면(네트워크 실패 등) 기존 "緣" 인장으로 안전하게
+// 폴백한다.
 import 'package:flutter/material.dart';
 
+import '../character/guinji_character.dart';
 import 'guinji_invitation_theme.dart';
 
 /// `GET /guinji/g/{token}/profile`의 `characterType` 필드 — 호스트의
@@ -86,6 +98,7 @@ class GuinjiInvitationLetter extends StatefulWidget {
     this.inviterAgeGroup,
     this.hostName,
     this.characterType,
+    this.hostGender,
   });
 
   /// 서버에서 받은 초대 메시지. null이면 기본값 사용.
@@ -104,6 +117,12 @@ class GuinjiInvitationLetter extends StatefulWidget {
   /// [2026-10 추가] 호스트의 오행 캐릭터 유형. null이면 캐릭터 칩을
   /// 표시하지 않는다.
   final GuinjiHostCharacterType? characterType;
+
+  /// [2026-12 추가] `GET /guinji/g/{token}/profile`의 `ownerGender`
+  /// ('male'|'female'). null이면 인장 자리에 기존 "緣" 글자를 그대로
+  /// 쓴다(폴백) — 값이 있으면 [GuinjiCharacter.resolveOwnerFace]로
+  /// 결정된 호스트 캐릭터 얼굴 이미지를 보여준다.
+  final String? hostGender;
 
   static const String defaultMessage =
       '밤하늘 어딘가에서 우리 인연이 어떻게 이어져 있는지, 함께 보고 싶었어요';
@@ -254,7 +273,9 @@ class _GuinjiInvitationLetterState extends State<GuinjiInvitationLetter>
                         ),
                         child: FadeTransition(
                           opacity: _sealCtrl,
-                          child: const _SealBadge(),
+                          child: widget.hostGender != null
+                              ? _HostFaceBadge(gender: widget.hostGender!)
+                              : const _SealBadge(),
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -408,6 +429,59 @@ class _HostCharacterChip extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// [2026-12 추가] 호스트 성별 캐릭터 얼굴 뱃지 — `_SealBadge`와 동일한
+/// 54×54 원형 틀 안에 [GuinjiCharacter.resolveOwnerFace]로 결정된 캐릭터
+/// 얼굴 이미지를 채운다. 실제 사진이 아니라 항상 20종 중 하나의 일러스트
+/// 이미지이므로 "초대장 보낸사람" 노출로 개인정보 문제가 되지 않는다.
+class _HostFaceBadge extends StatelessWidget {
+  const _HostFaceBadge({required this.gender});
+
+  final String gender;
+
+  @override
+  Widget build(BuildContext context) {
+    final facePath = GuinjiCharacter.resolveOwnerFace(gender: gender);
+    return Transform.rotate(
+      angle: -6 * 3.14159265 / 180,
+      child: Container(
+        width: 54,
+        height: 54,
+        decoration: BoxDecoration(
+          color: GiColors.accent,
+          borderRadius: BorderRadius.circular(GiRadius.seal),
+          border: Border.all(color: const Color(0x59FFE6D2), width: 2),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x668B3A2B),
+              blurRadius: 6,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Image.asset(
+          facePath,
+          fit: BoxFit.cover,
+          // 자산 로드 실패 시(예: 경로 오타 등 예기치 못한 상황) 기존 "緣"
+          // 인장으로 안전하게 폴백해 화면이 깨지지 않게 한다.
+          errorBuilder: (context, error, stackTrace) => const Center(
+            child: Text(
+              '緣',
+              style: TextStyle(
+                fontFamily: GiFonts.display,
+                fontWeight: FontWeight.w900,
+                fontSize: 30,
+                color: Color(0xFFFBE9D8),
+                height: 1,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

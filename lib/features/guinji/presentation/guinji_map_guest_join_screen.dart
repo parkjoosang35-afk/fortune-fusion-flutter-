@@ -55,7 +55,14 @@ import 'guinji_policy_webview.dart';
 ///  - 이 화면(제출 전)의 편지 카드는 특정 이름 없이 일반화된 문구를 쓴다.
 ///  - 초대한 사람의 성별 캐릭터(도령/선녀)는 제출 *이후* 화면인
 ///    Y(Guest Result, [GuinjiGuestResultScreen])에서 `hostGender`로
-///    표시한다 — 이 화면에는 호스트 캐릭터 이미지를 넣지 않는다.
+///    표시한다.
+///  - [2026-12 업데이트 — "보낸사람 이미지가 캐릭터이니까 초대장에 보여도
+///    되지 않냐"는 사용자 요청] 위 도령/선녀 마스코트와는 별개로, 이
+///    화면(제출 전 편지 카드)에도 `ownerGender` 기반의 20종 캐릭터 얼굴
+///    자산(`GuinjiCharacter.resolveOwnerFace`, `assets/images/guinji/
+///    chars/`)으로 호스트 얼굴을 보여준다 — 실제 사진이 아니라 항상
+///    일러스트이므로 개인정보 노출 우려가 없고, admin_web 웹 버전
+///    `/g/[token]`의 기존 동작과도 일치시킨다.
 class GuinjiMapGuestJoinScreen extends StatefulWidget {
   const GuinjiMapGuestJoinScreen({super.key, required this.token});
 
@@ -92,6 +99,17 @@ class _GuinjiMapGuestJoinScreenState extends State<GuinjiMapGuestJoinScreen> {
   // 기존 일반화된 문구로 폴백한다.
   String? _hostName;
   GuinjiHostCharacterType? _hostCharacterType;
+  // [2026-12 추가 — "보낸사람 이미지가 캐릭터이니까 초대장에 보여도 되지
+  // 않냐"는 사용자 요청] `/profile` API는 이미 `ownerGender`를 화이트리스트
+  // 필드로 반환하고 있었다(위 [절대 원칙] 주석의 2026-10 업데이트 당시
+  // 추가됨 — 단지 이 화면에서 읽어서 쓰지 않고 있었을 뿐). 이 값을
+  // [GuinjiCharacter.resolveOwnerFace]에 그대로 넘기면, 이미 지도 소유자
+  // "나" 얼굴에 쓰이는 것과 동일한 20종 캐릭터 얼굴 자산
+  // (`assets/images/guinji/chars/`)으로 제출 전 초대장에도 호스트 얼굴을
+  // 보여줄 수 있다 — 실제 사진이 아니라 항상 일러스트 "캐릭터" 이미지이므로
+  // 개인정보 노출 우려가 없다(admin_web 웹 버전 `/g/[token]` 초대장도 동일
+  // 원리로 이미 호스트 캐릭터 얼굴을 보여주고 있다).
+  String? _hostGender;
 
   // [COPY.md "f.gender / birth / cal" — 양력 / 음력 / 윤달] H2(guinji_input_
   // screen.dart)의 3종 칩과 동일하게 맞춘다(위 [_handleSubmit] 주석 참고).
@@ -127,6 +145,7 @@ class _GuinjiMapGuestJoinScreenState extends State<GuinjiMapGuestJoinScreen> {
       _hostCharacterType = characterJson == null
           ? null
           : GuinjiHostCharacterType.fromJson(characterJson);
+      _hostGender = data['ownerGender'] as String?;
     });
   }
 
@@ -436,6 +455,7 @@ class _GuinjiMapGuestJoinScreenState extends State<GuinjiMapGuestJoinScreen> {
                         GuinjiInvitationLetter(
                           hostName: _hostName,
                           characterType: _hostCharacterType,
+                          hostGender: _hostGender,
                         ),
                         // [C] SajuForm
                         Padding(
