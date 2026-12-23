@@ -4240,6 +4240,12 @@ model GuinjiMap {
   // 필드들이 비어 있을 수 있으며, 그 경우 수정 화면이 로그인 회원의
   // 일반 프로필(UserModel) 값으로 최초 1회 보완해 채운다.
   ownerGender           String?   @map("owner_gender") // male/female
+  // [2026-12 버그수정 — "초대장 호스트 얼굴이 지도 중앙 '나' 얼굴과 다른
+  // 사람으로 보인다"] Flutter가 지도 생성 시 해시로 구체적으로 1장 고정한
+  // 캐릭터 얼굴 파일 경로(예: "assets/images/guinji/chars/m40b_face.jpg").
+  // null이면(레거시 지도) 성별 기반 기본 얼굴로 폴백한다
+  // (GuinjiCharacter.resolveOwnerFace 참고).
+  ownerFacePath         String?   @map("owner_face_path")
   ownerSolarLunar       String?   @map("owner_solar_lunar") // solar/lunar
   ownerBirthDate        String?   @map("owner_birth_date") // YYYY-MM-DD
   ownerBirthTime        String?   @map("owner_birth_time") // HH:mm, null=미입력

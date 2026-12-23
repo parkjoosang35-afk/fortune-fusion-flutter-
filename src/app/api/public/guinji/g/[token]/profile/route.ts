@@ -44,6 +44,14 @@
 //      식별 정보가 되지 않음).
 // `relation-summary/route.ts`와 동일한 비식별 경계를 따르되, 위 4번만
 // 예외로 추가되었다.
+//   5. ownerFacePath — [2026-12, 버그수정 — "초대장 호스트 얼굴이 지도
+//      중앙 '나' 얼굴과 다른 사람으로 보인다"] Flutter가 지도 생성 시
+//      해시로 구체적으로 1장 고정한 캐릭터 얼굴 자산 경로(예:
+//      "assets/images/guinji/chars/m40b_face.jpg"). 위 4번(ownerGender)과
+//      동일한 논리로, 이 값 자체는 "캐릭터 일러스트 자산 파일명"일 뿐
+//      실제 사진·생년월일 등 식별 정보를 전혀 담지 않으므로 공개해도
+//      비식별 원칙에 어긋나지 않는다. null이면(레거시 지도) 클라이언트가
+//      기존처럼 ownerGender 기반 기본 얼굴로 폴백한다.
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import type { GuinjiSajuInput } from "@/lib/guinji-relation-judger";
@@ -68,9 +76,10 @@ export async function GET(
             deletedAt: true,
             status: true,
             ownerSajuParsed: true,
-            // [2026-12, 중앙 얼굴 성별 반영] 아래 주석 "화이트리스트
-            // 원칙 4번" 참고 — ownerGender만 추가로 조회한다.
+            // [2026-12, 중앙 얼굴 성별/캐릭터 반영] 아래 주석 "화이트리스트
+            // 원칙 4·5번" 참고 — ownerGender/ownerFacePath를 추가로 조회한다.
             ownerGender: true,
+            ownerFacePath: true,
             owner: { select: { nickname: true } },
           },
         },
@@ -130,6 +139,17 @@ export async function GET(
     const ownerGender: "male" | "female" | null =
       map.ownerGender === "male" || map.ownerGender === "female" ? map.ownerGender : null;
 
+    // [2026-12, 중앙 얼굴 캐릭터 반영] ownerFacePath는 Flutter 자산 경로
+    // 관례(`assets/images/guinji/chars/{id}_face.jpg`)를 따르는 값만
+    // 신뢰하고 내려준다 — 혹시 모를 이상 값이 섞여 있어도(정직성 원칙)
+    // 형식이 안 맞으면 null로 폴백해 클라이언트의 성별 기반 기본 얼굴
+    // 폴백 경로를 그대로 타게 한다.
+    const ownerFacePath: string | null =
+      typeof map.ownerFacePath === "string" &&
+      /^assets\/images\/guinji\/chars\/[a-z0-9]+_face\.jpg$/.test(map.ownerFacePath)
+        ? map.ownerFacePath
+        : null;
+
     return NextResponse.json(
       {
         success: true,
@@ -138,6 +158,7 @@ export async function GET(
           characterType,
           inviteStatus,
           ownerGender,
+          ownerFacePath,
         },
       },
       { headers: CORS_HEADERS }

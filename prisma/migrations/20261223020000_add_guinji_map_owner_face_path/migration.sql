@@ -1,0 +1,15 @@
+-- [2026-12 버그수정 — "초대장 호스트 얼굴이 지도 중앙 '나' 얼굴과 다른
+-- 사람으로 보인다"] 지도 생성 시(Flutter GuinjiCharacter.of()) 닉네임+
+-- 생년+성별 해시로 20종 중 구체적으로 1장 고정되는 캐릭터 얼굴 파일 경로
+-- (예: "assets/images/guinji/chars/m40b_face.jpg")가 지금까지 서버에
+-- 전혀 저장되지 않고 호스트 기기 SharedPreferences에만 있었다. 그 결과
+-- 비로그인 "/profile" API는 ownerGender(성별)만 알 뿐 이 구체적인 파일을
+-- 알 수 없어, 초대장에서는 성별만 보고 고정된 기본 얼굴(m30/f30)로
+-- 대체 표시할 수밖에 없었다 — 지도 중앙 "나" 캡슐(실제 고른 얼굴)과
+-- 초대장(성별 기본 얼굴)이 서로 다른 사람으로 보이는 근본 원인이었다.
+-- 이 컬럼에 그 구체적 파일 경로를 서버에도 영속 저장해, 모든 화면이
+-- 동일한 단일 진실 소스(서버 값)를 참조하게 한다. nullable + 컬럼
+-- 추가만(ADD ONLY) — 기존 지도(마이그레이션 이전 생성분)는 null로 남고,
+-- 그 경우에만 기존처럼 성별 기반 기본 얼굴로 폴백한다(GuinjiCharacter.
+-- resolveOwnerFace의 기존 폴백 순서 그대로 유지, 동작 변경 없음).
+ALTER TABLE "guinji_map" ADD COLUMN "owner_face_path" TEXT;

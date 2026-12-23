@@ -43,6 +43,13 @@ export async function POST(request: NextRequest) {
     birthDate?: string; // 'YYYY-MM-DD'
     birthTime?: string | null; // 'HH:mm' | null(= 시간 모름)
     isLeapMonth?: boolean;
+    // [2026-12 버그수정 — "초대장 호스트 얼굴이 지도 중앙 '나' 얼굴과
+    // 다른 사람으로 보인다"] Flutter GuinjiCharacter.of()가 해시로 구체적
+    // 으로 고른 캐릭터 얼굴 자산 경로(예:
+    // "assets/images/guinji/chars/m40b_face.jpg"). 서버는 값을 검증하지
+    // 않고 그대로 저장만 한다(클라이언트 전용 자산 경로 문자열이라 서버가
+    // 그 존재를 알 길이 없음 — 형식만 방어적으로 체크).
+    ownerFacePath?: string;
   };
   try {
     body = await request.json();
@@ -86,6 +93,15 @@ export async function POST(request: NextRequest) {
     }
   }
   const ownerIsLeapMonth = ownerSolarLunar === "lunar" && body.isLeapMonth === true;
+  // [형식 검증] Flutter 자산 경로 관례(`assets/images/guinji/chars/
+  // {id}_face.jpg`)와 다른 임의 문자열이 섞여 들어오는 것을 방지한다 —
+  // 틀린 형식이면 저장을 생략할 뿐 지도 생성 자체는 막지 않는다(다른
+  // 선택 필드들과 동일한 방어적 처리 원칙).
+  const ownerFacePath =
+    typeof body.ownerFacePath === "string" &&
+    /^assets\/images\/guinji\/chars\/[a-z0-9]+_face\.jpg$/.test(body.ownerFacePath.trim())
+      ? body.ownerFacePath.trim()
+      : undefined;
 
   try {
     // 이미 지도가 있으면 그대로 반환(멱등) — @@unique([ownerId]) 보장.
@@ -116,6 +132,7 @@ export async function POST(request: NextRequest) {
             token,
             ownerSajuParsed: JSON.stringify(body.saju),
             ...(ownerGender !== undefined ? { ownerGender } : {}),
+            ...(ownerFacePath !== undefined ? { ownerFacePath } : {}),
             ...(ownerSolarLunar !== undefined ? { ownerSolarLunar } : {}),
             ...(ownerBirthDate !== undefined ? { ownerBirthDate } : {}),
             ...(ownerBirthTime !== undefined ? { ownerBirthTime } : {}),
