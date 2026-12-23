@@ -586,6 +586,11 @@ class GuinjiRepository {
   /// 반환: {mapId, ownerGender, ownerSolarLunar, ownerBirthDate,
   /// ownerBirthTime, ownerBirthTimeMissing, ownerIsLeapMonth, recalculated,
   /// recalculatedMemberCount}
+  ///
+  /// [ownerFacePath] — [2026-12 버그수정 백필 전용] 레거시 지도(이
+  /// 필드가 서버에 아직 저장된 적 없는 지도)의 owner_face_path를 채울
+  /// 때만 쓴다. 사주 재계산이 필요 없는 단순 저장이라 다른 필드와 함께
+  /// 보내지 않아도 된다(백필 호출은 이 필드 단독으로 보낸다).
   Future<ApiResult<Map<String, dynamic>>> updateOwner({
     required String mapId,
     String? gender, // 'male' | 'female'
@@ -594,6 +599,7 @@ class GuinjiRepository {
     bool includeBirthTime = false,
     String? birthTime, // 'HH:mm' | null(= 시간 모름)
     bool isLeapMonth = false,
+    String? ownerFacePath,
   }) async {
     final uri = Uri.parse(
       '${EnvConfig.adminApiBaseUrl}/api/public/guinji/maps/$mapId/owner',
@@ -613,6 +619,7 @@ class GuinjiRepository {
               if (includeBirthTime) 'birthTime': birthTime,
               if (solarLunar != null || birthDate != null)
                 'isLeapMonth': isLeapMonth,
+              if (ownerFacePath != null) 'ownerFacePath': ownerFacePath,
             }),
           )
           .timeout(const Duration(seconds: 15));

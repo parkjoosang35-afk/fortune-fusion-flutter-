@@ -616,6 +616,34 @@ class GuinjiProvider extends ChangeNotifier {
         debugPrint('[GuinjiProvider] 얼굴 로컬 복원 실패: $e');
       }
     }
+    // [2026-12 버그수정 백필 — "초대장 호스트 얼굴이 지도 중앙 '나' 얼굴과
+    // 다른 사람으로 보인다"] 이 수정 이전에 생성된 레거시 지도는
+    // GuinjiMap.owner_face_path가 서버에 저장된 적이 없어 null이다.
+    // 이 디바이스가 그 지도의 소유자라면 SharedPreferences에 실제 구체
+    // 얼굴(_ownerFacePath, 위에서 복원됨)이 남아 있으므로, 서버 값이
+    // null인 것을 확인한 이 시점에 자동으로 1회 채워 넣는다 — 사용자가
+    // "지도 재생성" 같은 존재하지 않는 기능을 찾을 필요 없이, 앱을 한 번
+    // 열기만 해도(홈 화면 진입 = loadMyMap 호출) 과거에 만든 지도도
+    // 자동으로 고쳐진다. 서버 ownerFacePath가 이미 있으면(신규 지도거나
+    // 이미 백필 완료) 아무것도 하지 않는다 — 멱등.
+    final serverOwnerFacePath = _map?['ownerFacePath'] as String?;
+    if (serverOwnerFacePath == null &&
+        _ownerFacePath != null &&
+        mapId != null) {
+      unawaited(
+        _repository
+            .updateOwner(mapId: mapId!, ownerFacePath: _ownerFacePath)
+            .then((r) {
+              if (r.success) {
+                debugPrint('[GuinjiProvider] 레거시 지도 얼굴 백필 성공');
+              } else {
+                debugPrint(
+                  '[GuinjiProvider] 레거시 지도 얼굴 백필 실패 -> ${r.errorMessage}',
+                );
+              }
+            }),
+      );
+    }
     _members = (data['members'] as List<dynamic>? ?? const [])
         .cast<Map<String, dynamic>>();
     _relationships = (data['relationships'] as List<dynamic>? ?? const [])
